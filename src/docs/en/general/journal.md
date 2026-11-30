@@ -8,13 +8,20 @@ Stats.
 
 ## Overview
 
+- The snapshot at the top is always the whole journal: total trades, net PnL,
+  win rate, average R and open risk, with the counts that qualify each number.
+  It does not follow the list filters; **All trades** is literal.
 - **Add trade** opens a form with the same inputs you would use on an exchange.
 - For a new trade, **Entry price** is prefilled from the live price once the
   symbol is mapped. With the market left Unspecified, the **Market symbol**
   picker still appears; choosing a symbol records it as Crypto.
-- **Open** trades are marked until an exit price is filled in.
+- **All / Open / Closed** above the list narrows the trades below. It is the
+  same status value as the filter sheet, and it never changes the snapshot.
+- **Open** trades are marked until an exit price is filled in. An open row shows
+  its target and stop; a closed row shows entry → exit, net PnL and R multiple.
 - Row metrics (net PnL, R multiple) are derived, never entered by hand.
-- **Edit** reopens the same form; **Delete** asks for confirmation.
+- Tap a trade row to edit it. **Edit** and **Delete** sit beside the row; Delete
+  asks for confirmation.
 
 ## Auto-close
 
@@ -36,16 +43,25 @@ Stats.
 
 ## Stats
 
+- The equity curve leads the page. Its header carries the selected period and
+  net PnL; its footer shows the closed and open trade counts and the first and
+  last trade in the range.
 - Filters by time range (7D / 30D / 90D / YTD / All).
-- Headline numbers: net PnL, win rate, average R, profit factor, best/worst.
-- Equity curve and per-trade PnL charts.
+- The metric strip shows win rate, profit factor, average R, average win/loss
+  and best/worst. Each label also states what it is measured over; closed-trade
+  counts are shown beside the averages.
+- The per-trade PnL chart sits below the curve and keeps its **Trade start–end**
+  action.
+- Every number and chart follows the filters, including the period.
 
 ## Filtering
 
-- A **Filters** button above the table opens the sheet, which holds search,
+- A **Filters** button above the list opens the sheet, which holds search,
   markets, direction, status, tags, strategies, dates, price & size,
   performance, outcome and presence (has stop / target / notes / tags)
   conditions. Changes apply live.
+- The **All / Open / Closed** control above the list shares the sheet's status
+  value and narrows only the list. The snapshot stays all-time.
 - On the list the button shows a badge with the number of active groups; the
   sheet's section headers show where those groups are. Sections start collapsed
   and a section with an active filter opens on first view.
@@ -53,12 +69,19 @@ Stats.
   the Filters button; the same control also appears in the Stats sheet.
   **Clear all** restores it to the preference default.
 - Filters are per page and are dropped when you leave the tab, so returning
-  always shows every trade. Totals, win rate and charts follow the filtered set.
+  always shows every trade. Stats totals, win rate and charts follow the filtered
+  set; the Overview snapshot does not.
 - See **Filtering** under Features for how conditions combine, the Min/Max number
   ranges and the filtered-empty state.
 
 ## Why it works this way
 
+- **The snapshot is a baseline, not another filtered total.** It answers "how is
+  the journal doing overall?" while the list answers "show me these trades". The
+  All trades label makes that scope explicit, and the status control narrows only
+  the list.
+- **One status, two places.** The segmented control and the filter sheet share
+  the same status value, so the page cannot disagree with itself.
 - **Derived data stays out of the form.** You enter what happened; ClyTrade
   computes what it means. This keeps entries fast and consistent.
 - **Every metric has one definition.** The same calculation module is used in

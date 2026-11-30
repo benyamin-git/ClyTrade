@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Download, FlaskConical, MonitorDown, RotateCcw, Upload } from 'lucide-react'
+import { Download, FlaskConical, Info, MonitorDown, RotateCcw, Upload } from 'lucide-react'
 import {
   BackupError,
   clearAllData,
@@ -10,16 +10,30 @@ import {
   type ImportMode,
 } from '@/data/backup'
 import { loadSampleData } from '@/data/sampleData'
+import { ImportModeCards } from '@/features/settings/components/ImportModeCards'
 import { useInstallPrompt } from '@/features/settings/logic/useInstallPrompt'
 import { useI18n } from '@/i18n/I18nContext'
 import { useTheme } from '@/theme/ThemeContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
-import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { Sheet } from '@/ui/components/Sheet'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 
 type Message = { tone: 'ok' | 'error'; text: string } | null
+
+function StepHeading({ step, label }: { step: number; label: string }) {
+  return (
+    <h3 className="flex items-center gap-2 text-sm font-medium">
+      <span
+        aria-hidden
+        className="flex size-6 shrink-0 items-center justify-center rounded-app-full bg-primary-container text-xs font-semibold text-on-primary-container"
+      >
+        {step}
+      </span>
+      {label}
+    </h3>
+  )
+}
 
 export function DataControlsPage() {
   const { t } = useI18n()
@@ -113,7 +127,45 @@ export function DataControlsPage() {
 
   return (
     <ViewportPage className="gap-4 overflow-y-auto">
-      <div className="flex w-full max-w-4xl flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+        <p className="flex items-start gap-2 text-xs text-on-surface-variant">
+          <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          {t('data.pageNote')}
+        </p>
+
+        <Card title={t('data.restore.title')}>
+          <div className="flex flex-col gap-4 p-4">
+            <div className="flex flex-col gap-2">
+              <StepHeading step={1} label={t('data.restore.stepMode')} />
+              <ImportModeCards value={mode} onChange={setMode} disabled={busy} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <StepHeading step={2} label={t('data.restore.stepFile')} />
+              <div>
+                <Button
+                  size="sm"
+                  variant="tonal"
+                  icon={<Upload />}
+                  disabled={busy}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {t('data.import.chooseFile')}
+                </Button>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  if (file) void handleFile(file)
+                }}
+              />
+            </div>
+          </div>
+        </Card>
+
         {canInstall || installed || isIos ? (
           <Card title={t('data.install.title')}>
             <div className="flex flex-col gap-3 p-4">
@@ -156,43 +208,6 @@ export function DataControlsPage() {
           </div>
         </Card>
 
-        <Card title={t('data.import.title')}>
-          <div className="flex flex-col gap-3 p-4">
-            <p className="text-xs text-on-surface-variant">{t('data.import.description')}</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <SegmentedControl
-                value={mode}
-                options={[
-                  { value: 'merge', label: t('data.import.merge') },
-                  { value: 'replace', label: t('data.import.replace') },
-                ]}
-                onChange={setMode}
-                size="sm"
-                ariaLabel={t('data.import.modeAria')}
-              />
-              <Button
-                size="sm"
-                variant="tonal"
-                icon={<Upload />}
-                disabled={busy}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                {t('data.import.chooseFile')}
-              </Button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/json,.json"
-                className="hidden"
-                onChange={(event) => {
-                  const file = event.target.files?.[0]
-                  if (file) void handleFile(file)
-                }}
-              />
-            </div>
-          </div>
-        </Card>
-
         <Card title={t('data.sample.title')}>
           <div className="flex flex-col gap-3 p-4">
             <p className="text-xs text-on-surface-variant">{t('data.sample.description')}</p>
@@ -210,7 +225,12 @@ export function DataControlsPage() {
           </div>
         </Card>
 
-        <Card title={t('data.reset.title')}>
+        <section className="overflow-hidden rounded-app-md border border-error/40 bg-error-container/10">
+          <header className="flex min-h-12 items-center border-b border-error/30 px-4 py-2">
+            <h2 className="text-xs font-semibold tracking-wide text-error uppercase">
+              {t('data.dangerZone')}
+            </h2>
+          </header>
           <div className="flex flex-col gap-3 p-4">
             <p className="text-xs text-on-surface-variant">{t('data.reset.description')}</p>
             <div>
@@ -225,7 +245,7 @@ export function DataControlsPage() {
               </Button>
             </div>
           </div>
-        </Card>
+        </section>
 
         {message ? (
           <p

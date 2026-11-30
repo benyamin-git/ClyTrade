@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { calculatePortfolioTotals } from '@/calculations/portfolioMetrics'
+import { Plus } from 'lucide-react'
+import { buildAllocation, calculatePortfolioTotals } from '@/calculations/portfolioMetrics'
 import type { Asset } from '@/data/models/asset'
 import { deleteAsset, listAssets } from '@/data/repositories/assets.repo'
 import { FilterBar } from '@/features/filters/FilterBar'
@@ -10,28 +10,55 @@ import { useFilterState } from '@/features/filters/useFilterState'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
-import { formatTime } from '@/lib/dates'
-import { formatCurrency, formatNumber, formatPercent, formatPrice } from '@/lib/format'
+import { formatCurrency, formatPercent } from '@/lib/format'
 import { usePrices } from '@/market/usePrices'
-import { STALE_MS, priceKeyFor, type MarketRef } from '@/market/types'
+import { priceKeyFor, type MarketRef } from '@/market/types'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
-import { DataTable, type Column } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
-import { IconButton } from '@/ui/components/IconButton'
 import { Sheet } from '@/ui/components/Sheet'
-import { Stat } from '@/ui/components/Stat'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 import { AssetFormSheet } from '../components/AssetFormSheet'
+import { PortfolioAllocationBar } from '../components/PortfolioAllocationBar'
 import { PortfolioFilterSheet } from '../components/PortfolioFilterSheet'
+import { PortfolioHoldings } from '../components/PortfolioHoldings'
+import { portfolioColor } from '../components/portfolioColors'
 import {
   ASSET_FILTER_GROUPS,
   DEFAULT_ASSET_FILTERS,
   assetNumericBounds,
   filterAssets,
   toAssetRows,
+  toPortfolioInputs,
   type AssetRow,
 } from '../logic/assetFilters'
+import {
+  allocationBarLabel,
+  allocationLookup,
+  pnlToneClass,
+  sortAllocationByValue,
+  sortRowsByValue,
+} from '../logic/portfolioDisplay'
+
+interface HeroStatProps {
+  label: string
+  value: ReactNode
+  hint?: ReactNode
+  tone?: string
+  className?: string
+}
+
+function HeroStat({ label, value, hint, tone, className }: HeroStatProps) {
+  return (
+    <div className={cn('flex min-w-0 flex-col gap-1', className)}>
+      <span className="text-xs font-medium tracking-wide text-on-surface-variant uppercase">
+        {label}
+      </span>
+      <span className={cn('tabular truncate text-2xl font-semibold', tone)}>{value}</span>
+      {hint ? <span className="truncate text-xs text-on-surface-variant">{hint}</span> : null}
+    </div>
+  )
+}
 
 export function PortfolioOverviewPage() {
   const { preferences } = usePreferences()
@@ -68,176 +95,28 @@ export function PortfolioOverviewPage() {
   const activeCount = activeGroupCount(filters, ASSET_FILTER_GROUPS)
   const bounds = useMemo(() => assetNumericBounds(rows), [rows])
 
-  const totals = useMemo(
-    () =>
-      calculatePortfolioTotals(
-        filteredRows.map((row) => ({
-          quantity: row.asset.quantity,
-          averageCost: row.asset.averageCost,
-          currentPrice: row.asset.currentPrice,
-        })),
-      ),
-    [filteredRows],
+  const inputs = useMemo(() => toPortfolioInputs(filteredRows), [filteredRows])
+  const totals = useMemo(() => calculatePortfolioTotals(inputs), [inputs])
+  const allocation = useMemo(() => buildAllocation(inputs), [inputs])
+  const sortedAllocation = useMemo(
+    () => sortAllocationByValue(inputs, allocation),
+    [inputs, allocation],
   )
+  const allocationById = useMemo(() => allocationLookup(sortedAllocation), [sortedAllocation])
+  const displayRows = useMemo(() => sortRowsByValue(filteredRows), [filteredRows])
 
-  const columns: readonly Column<AssetRow>[] = [
-    {
-      key: 'symbol',
-      header: t('portfolio.columns.asset'),
-      render: (row) => (
-        <span>
-          <span className="font-medium">{row.asset.symbol}</span>
-          {row.asset.name ? (
-            <span className="ms-1.5 text-2xs text-on-surface-variant">{row.asset.name}</span>
-          ) : null}
-        </span>
-      ),
-    },
-    {
-      key: 'market',
-      header: t('fields.market'),
-      render: (row) => (
-        <span className="text-on-surface-variant">{t(`markets.${row.asset.market}`)}</span>
-      ),
-    },
-    {
-      key: 'quantity',
-      header: t('portfolio.columns.quantity'),
-      align: 'right',
-      render: (row) => (
-        <span className="tabular">
-          {formatNumber(row.asset.quantity, { maximumFractionDigits: 8 })}
-        </span>
-      ),
-    },
-    {
-      key: 'cost',
-      header: t('portfolio.columns.avgCost'),
-      align: 'right',
-      render: (row) => <span className="tabular">{formatPrice(row.asset.averageCost)}</span>,
-    },
-    {
-      key: 'price',
-      header: t('portfolio.columns.price'),
-      align: 'right',
-      render: (row) => {
-        const autoPriced = row.asset.market === 'crypto' && row.asset.autoPrice
-        const price = autoPriced ? prices.get(priceKeyFor(row.asset)) : undefined
-        const stale = price !== undefined && now - price.fetchedAt >= STALE_MS
-        const displayPrice = price !== undefined && !stale ? price.price : row.asset.currentPrice
-        return (
-          <span className="flex flex-col items-end gap-0.5">
-            <span className="tabular">
-              {displayPrice === null ? (
-                <span className="text-on-surface-variant">{t('portfolio.atCost')}</span>
-              ) : (
-                formatPrice(displayPrice)
-              )}
-            </span>
-            {price ? (
-              <span className="flex items-center justify-end gap-1 text-2xs text-on-surface-variant">
-                <time
-                  dateTime={new Date(price.fetchedAt).toISOString()}
-                  aria-label={t('portfolio.priceUpdatedAt', {
-                    time: formatTime(price.fetchedAt),
-                  })}
-                >
-                  {formatTime(price.fetchedAt)}
-                </time>
-                {stale ? (
-                  <span className="rounded-app-full bg-error-container px-1.5 py-0.5 font-medium text-on-error-container">
-                    {t('portfolio.staleBadge')}
-                  </span>
-                ) : null}
-              </span>
-            ) : autoPriced && row.asset.binanceSymbol === null && row.asset.coingeckoId === null ? (
-              <span
-                className="text-2xs text-on-surface-variant"
-                title={t('portfolio.priceUnavailable')}
-              >
-                {t('portfolio.priceMissing')}
-              </span>
-            ) : null}
-          </span>
-        )
-      },
-    },
-    {
-      key: 'value',
-      header: t('portfolio.columns.value'),
-      align: 'right',
-      render: (row) => (
-        <span className="tabular font-medium">
-          {row.metrics ? formatCurrency(row.metrics.value, preferences.currency) : '—'}
-        </span>
-      ),
-    },
-    {
-      key: 'pnl',
-      header: t('portfolio.columns.pnl'),
-      align: 'right',
-      render: (row) => {
-        const pnl = row.metrics?.pnl ?? null
-        return (
-          <span
-            className={cn(
-              'tabular',
-              pnl === null ? 'text-on-surface-variant' : pnl >= 0 ? 'text-profit' : 'text-loss',
-            )}
-          >
-            {pnl === null ? '—' : formatCurrency(pnl, preferences.currency)}
-          </span>
-        )
-      },
-    },
-    {
-      key: 'pnlPercent',
-      header: t('portfolio.columns.pnlPercent'),
-      align: 'right',
-      render: (row) => {
-        const pct = row.metrics?.pnlPercent ?? null
-        return (
-          <span
-            className={cn(
-              'tabular',
-              pct === null ? 'text-on-surface-variant' : pct >= 0 ? 'text-profit' : 'text-loss',
-            )}
-          >
-            {pct === null ? '—' : formatPercent(pct)}
-          </span>
-        )
-      },
-    },
-    {
-      key: 'actions',
-      header: '',
-      align: 'right',
-      render: (row) => (
-        <span className="flex items-center justify-end gap-0.5">
-          <IconButton
-            label={t('portfolio.editAria', { symbol: row.asset.symbol })}
-            size="sm"
-            onClick={(event) => {
-              event.stopPropagation()
-              setForm({ asset: row.asset })
-            }}
-          >
-            <Pencil />
-          </IconButton>
-          <IconButton
-            label={t('portfolio.deleteAria', { symbol: row.asset.symbol })}
-            size="sm"
-            onClick={(event) => {
-              event.stopPropagation()
-              setDeleting(row.asset)
-            }}
-          >
-            <Trash2 />
-          </IconButton>
-        </span>
-      ),
-    },
-  ]
+  const barSegments = useMemo(
+    () =>
+      sortedAllocation.map((entry) => ({
+        id: entry.id,
+        label: entry.symbol,
+        value: entry.value,
+        sharePercent: entry.sharePercent,
+        color: portfolioColor(entry.colorIndex),
+      })),
+    [sortedAllocation],
+  )
+  const barLabel = allocationBarLabel(t('portfolio.stats.allocation'), sortedAllocation)
 
   return (
     <ViewportPage className="gap-3">
@@ -251,25 +130,55 @@ export function PortfolioOverviewPage() {
         }
       />
 
-      <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3">
-        <Stat
-          label={t('portfolio.stats.totalValue')}
-          value={formatCurrency(totals.value, preferences.currency)}
-        />
-        <Stat
-          label={t('portfolio.stats.unrealizedPnl')}
-          value={formatCurrency(totals.pnl, preferences.currency)}
-          tone={totals.pnl >= 0 ? 'profit' : 'loss'}
-          hint={totals.pnlPercent === null ? undefined : formatPercent(totals.pnlPercent)}
-        />
-      </div>
+      <Card className="shrink-0" data-testid="portfolio-hero">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-b border-outline-variant/50 p-4 sm:grid-cols-3">
+          <HeroStat
+            className="col-span-2 sm:col-span-1"
+            label={t('portfolio.stats.totalValue')}
+            value={formatCurrency(totals.value, preferences.currency)}
+            hint={t('portfolio.stats.assetCount', { count: totals.assets })}
+          />
+          <HeroStat
+            label={t('portfolio.stats.unrealizedPnl')}
+            value={formatCurrency(totals.pnl, preferences.currency)}
+            tone={pnlToneClass(totals.pnl)}
+            hint={
+              totals.pnlPercent === null ? (
+                '—'
+              ) : (
+                <span className={pnlToneClass(totals.pnlPercent)}>
+                  {formatPercent(totals.pnlPercent)}
+                </span>
+              )
+            }
+          />
+          <HeroStat
+            label={t('portfolio.stats.totalCost')}
+            value={formatCurrency(totals.cost, preferences.currency)}
+          />
+        </div>
+        {barSegments.length > 0 ? (
+          <div className="p-4">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold tracking-wide text-on-surface-variant uppercase">
+                {t('portfolio.stats.allocation')}
+              </span>
+              <span className="text-xs text-on-surface-variant">{t('portfolio.largestFirst')}</span>
+            </div>
+            <PortfolioAllocationBar segments={barSegments} label={barLabel} />
+          </div>
+        ) : null}
+      </Card>
 
-      <Card className="flex-1">
-        <DataTable
-          columns={columns}
-          rows={filteredRows}
-          getRowKey={(row) => row.asset.id}
-          onRowClick={(row) => setForm({ asset: row.asset })}
+      <Card title={t('portfolio.holdings')} className="flex-1" data-testid="portfolio-holdings">
+        <PortfolioHoldings
+          rows={displayRows}
+          allocationById={allocationById}
+          prices={prices}
+          now={now}
+          currency={preferences.currency}
+          onEdit={(asset) => setForm({ asset })}
+          onDelete={(asset) => setDeleting(asset)}
           empty={
             rows.length === 0 ? (
               <EmptyState

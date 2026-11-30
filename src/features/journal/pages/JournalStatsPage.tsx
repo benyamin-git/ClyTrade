@@ -19,13 +19,14 @@ import { activeGroupCount } from '@/features/filters/filterUtils'
 import { useFilterState } from '@/features/filters/useFilterState'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
+import { cn } from '@/lib/cn'
 import { formatDate, isWithinRange, TIME_RANGES, type TimeRange } from '@/lib/dates'
 import { formatCompact, formatCurrency, formatNumber } from '@/lib/format'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
-import { Stat } from '@/ui/components/Stat'
+import { Stat, type StatTone } from '@/ui/components/Stat'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 import { JournalFilterSheet } from '../components/JournalFilterSheet'
 import {
@@ -45,6 +46,16 @@ const tooltipStyle = {
   fontSize: 12,
   color: 'var(--md-sys-color-on-surface)',
 } as const
+
+function statTone(value: number | null): StatTone {
+  if (value === null || value === 0) return 'default'
+  return value > 0 ? 'profit' : 'loss'
+}
+
+function moneyClass(value: number | null): string {
+  if (value === null || value === 0) return 'text-on-surface'
+  return value > 0 ? 'text-profit' : 'text-loss'
+}
 
 export function JournalStatsPage() {
   const { preferences } = usePreferences()
@@ -113,10 +124,14 @@ export function JournalStatsPage() {
   const filteredEmpty = allRows.length > 0 && activeCount > 0 && stats.closed === 0
 
   const currency = preferences.currency
-  const compactMoney = (value: number | null) =>
-    value === null
-      ? '—'
-      : formatCurrency(value, currency, { notation: 'compact', maximumFractionDigits: 2 })
+  const firstPoint = curve[0]
+  const lastPoint = curve[curve.length - 1]
+  const curveRange =
+    firstPoint && lastPoint
+      ? firstPoint.t === lastPoint.t
+        ? formatDate(firstPoint.t)
+        : `${formatDate(firstPoint.t)} – ${formatDate(lastPoint.t)}`
+      : null
 
   return (
     <ViewportPage className="gap-4 overflow-y-auto">
@@ -124,14 +139,16 @@ export function JournalStatsPage() {
         activeCount={activeCount}
         onOpenFilters={() => setSheetOpen(true)}
         leading={
-          <SegmentedControl
-            value={range}
-            options={TIME_RANGES.map((id) => ({ value: id, label: t(`timeRange.${id}`) }))}
-            onChange={setRange}
-            ariaLabel={t('filters.sections.timeRange')}
-            size="sm"
-            className="no-scrollbar max-w-full overflow-x-auto"
-          />
+          <div className="flex w-full sm:w-auto">
+            <SegmentedControl
+              value={range}
+              options={TIME_RANGES.map((id) => ({ value: id, label: t(`timeRange.${id}`) }))}
+              onChange={setRange}
+              ariaLabel={t('filters.sections.timeRange')}
+              size="sm"
+              fullWidth
+            />
+          </div>
         }
         trailing={
           <span className="text-xs text-on-surface-variant">
@@ -161,14 +178,107 @@ export function JournalStatsPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
-          <Card title={t('journal.stats.performance')}>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-5 p-4 sm:grid-cols-3 lg:grid-cols-6">
-              <Stat
-                label={t('calc.feesPnl.netPnl')}
-                value={formatCurrency(stats.netPnl, currency)}
-                tone={stats.netPnl >= 0 ? 'profit' : 'loss'}
-                size="lg"
-              />
+          <Card
+            title={t('journal.stats.equityCurve')}
+            actions={
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-on-surface-variant">
+                  {t(`journal.stats.period.${range}`)}
+                </span>
+                <span className={cn('tabular text-sm font-semibold', moneyClass(stats.netPnl))}>
+                  {formatCurrency(stats.netPnl, currency)}
+                </span>
+              </div>
+            }
+          >
+            <div
+              className="h-80 p-3 sm:h-96"
+              dir="ltr"
+              role="img"
+              aria-label={t('journal.stats.equityCurve')}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={curve} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                  <defs>
+                    <linearGradient id="equityFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop
+                        offset="0%"
+                        stopColor="var(--md-sys-color-primary)"
+                        stopOpacity={0.35}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="var(--md-sys-color-primary)"
+                        stopOpacity={0.02}
+                      />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--md-sys-color-outline-variant)"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="t"
+                    tickFormatter={(value) => formatDate(Number(value))}
+                    tick={{ fill: 'var(--md-sys-color-on-surface-variant)', fontSize: 11 }}
+                    stroke="var(--md-sys-color-outline-variant)"
+                    minTickGap={24}
+                  />
+                  <YAxis
+                    tickFormatter={(value) => formatCompact(Number(value))}
+                    tick={{ fill: 'var(--md-sys-color-on-surface-variant)', fontSize: 11 }}
+                    stroke="var(--md-sys-color-outline-variant)"
+                    width={52}
+                  />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    labelFormatter={(value) => formatDate(Number(value))}
+                    formatter={(value) => [
+                      formatCurrency(Number(value), currency),
+                      t('journal.stats.cumulativePnl'),
+                    ]}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="equity"
+                    stroke="var(--md-sys-color-primary)"
+                    strokeWidth={2}
+                    fill="url(#equityFill)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+            <table className="sr-only">
+              <caption>{t('journal.stats.equityCurve')}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('journal.columns.opened')}</th>
+                  <th scope="col">{t('journal.stats.cumulativePnl')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {curve.map((point, index) => (
+                  <tr key={`${point.t}-${index}`}>
+                    <td>{formatDate(point.t)}</td>
+                    <td>{formatCurrency(point.equity, currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-outline-variant/50 px-4 py-2 text-xs text-on-surface-variant">
+              <span>
+                {t('journal.stats.closedOpen', {
+                  closed: stats.closed,
+                  open: stats.open,
+                })}
+              </span>
+              {curveRange ? <span>{curveRange}</span> : null}
+            </footer>
+          </Card>
+
+          <Card>
+            <div className="grid grid-cols-2 gap-x-6 gap-y-5 p-4 sm:grid-cols-5">
               <Stat
                 label={t('journal.stats.winRate')}
                 value={
@@ -188,7 +298,7 @@ export function JournalStatsPage() {
                     ? '—'
                     : formatNumber(stats.profitFactor, { maximumFractionDigits: 2 })
                 }
-                tone={stats.profitFactor !== null && stats.profitFactor >= 1 ? 'profit' : 'loss'}
+                tone={statTone(stats.profitFactor)}
               />
               <Stat
                 label={t('journal.stats.averageR')}
@@ -199,164 +309,121 @@ export function JournalStatsPage() {
                         value: formatNumber(stats.averageR, { maximumFractionDigits: 2 }),
                       })
                 }
-                tone={stats.averageR !== null && stats.averageR >= 0 ? 'profit' : 'loss'}
+                tone={statTone(stats.averageR)}
+                hint={t('journal.stats.perClosedTrade')}
               />
               <Stat
                 label={t('journal.stats.averageWinLoss')}
-                value={`${compactMoney(stats.averageWin)} / ${compactMoney(stats.averageLoss)}`}
+                value={
+                  <>
+                    <span className={moneyClass(stats.averageWin)}>
+                      {stats.averageWin === null ? '—' : formatCurrency(stats.averageWin, currency)}
+                    </span>
+                    <span className="text-on-surface-variant"> / </span>
+                    <span className={moneyClass(stats.averageLoss)}>
+                      {stats.averageLoss === null
+                        ? '—'
+                        : formatCurrency(stats.averageLoss, currency)}
+                    </span>
+                  </>
+                }
+                hint={t('journal.stats.closedTrades', { count: stats.closed })}
+                wrap
               />
               <Stat
                 label={t('journal.stats.bestWorst')}
-                value={`${compactMoney(stats.bestTrade)} / ${compactMoney(stats.worstTrade)}`}
+                value={
+                  <>
+                    <span className={moneyClass(stats.bestTrade)}>
+                      {stats.bestTrade === null ? '—' : formatCurrency(stats.bestTrade, currency)}
+                    </span>
+                    <span className="text-on-surface-variant"> / </span>
+                    <span className={moneyClass(stats.worstTrade)}>
+                      {stats.worstTrade === null ? '—' : formatCurrency(stats.worstTrade, currency)}
+                    </span>
+                  </>
+                }
+                hint={t('journal.stats.closedTradesLabel')}
+                wrap
               />
             </div>
           </Card>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card title={t('journal.stats.equityCurve')}>
-              <div
-                className="h-72 p-3"
-                dir="ltr"
-                role="img"
-                aria-label={t('journal.stats.equityCurve')}
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={curve} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                    <defs>
-                      <linearGradient id="equityFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop
-                          offset="0%"
-                          stopColor="var(--md-sys-color-primary)"
-                          stopOpacity={0.35}
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor="var(--md-sys-color-primary)"
-                          stopOpacity={0.02}
-                        />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="var(--md-sys-color-outline-variant)"
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey="t"
-                      tickFormatter={(value) => formatDate(Number(value))}
-                      tick={{ fill: 'var(--md-sys-color-on-surface-variant)', fontSize: 11 }}
-                      stroke="var(--md-sys-color-outline-variant)"
-                      minTickGap={24}
-                    />
-                    <YAxis
-                      tickFormatter={(value) => formatCompact(Number(value))}
-                      tick={{ fill: 'var(--md-sys-color-on-surface-variant)', fontSize: 11 }}
-                      stroke="var(--md-sys-color-outline-variant)"
-                      width={52}
-                    />
-                    <Tooltip
-                      contentStyle={tooltipStyle}
-                      labelFormatter={(value) => formatDate(Number(value))}
-                      formatter={(value) => [
-                        formatCurrency(Number(value), currency),
-                        t('journal.stats.cumulativePnl'),
-                      ]}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="equity"
-                      stroke="var(--md-sys-color-primary)"
-                      strokeWidth={2}
-                      fill="url(#equityFill)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-              <table className="sr-only">
-                <caption>{t('journal.stats.equityCurve')}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('journal.columns.opened')}</th>
-                    <th scope="col">{t('journal.stats.cumulativePnl')}</th>
+          <Card
+            title={t('journal.stats.pnlPerTrade')}
+            actions={
+              <span className="text-xs text-on-surface-variant">
+                {t('journal.stats.tradeRange', {
+                  start: 1,
+                  end: pnlBars.length,
+                })}
+              </span>
+            }
+          >
+            <div
+              className="h-72 p-3"
+              dir="ltr"
+              role="img"
+              aria-label={t('journal.stats.pnlPerTrade')}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={pnlBars} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--md-sys-color-outline-variant)"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="index"
+                    tick={{ fill: 'var(--md-sys-color-on-surface-variant)', fontSize: 11 }}
+                    stroke="var(--md-sys-color-outline-variant)"
+                  />
+                  <YAxis
+                    tickFormatter={(value) => formatCompact(Number(value))}
+                    tick={{ fill: 'var(--md-sys-color-on-surface-variant)', fontSize: 11 }}
+                    stroke="var(--md-sys-color-outline-variant)"
+                    width={52}
+                  />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    labelFormatter={(value) =>
+                      t('journal.stats.tradeNumber', { index: String(value) })
+                    }
+                    formatter={(value) => [
+                      formatCurrency(Number(value), currency),
+                      t('calc.feesPnl.netPnl'),
+                    ]}
+                    cursor={{ fill: 'var(--md-sys-color-on-surface)', fillOpacity: 0.05 }}
+                  />
+                  <Bar dataKey="pnl" radius={[2, 2, 0, 0]}>
+                    {pnlBars.map((bar) => (
+                      <Cell
+                        key={bar.index}
+                        fill={bar.pnl >= 0 ? 'var(--app-color-profit)' : 'var(--app-color-loss)'}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <table className="sr-only">
+              <caption>{t('journal.stats.pnlPerTrade')}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('journal.stats.tradeNumber', { index: '' })}</th>
+                  <th scope="col">{t('calc.feesPnl.netPnl')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pnlBars.map((bar) => (
+                  <tr key={bar.index}>
+                    <td>{t('journal.stats.tradeNumber', { index: bar.index })}</td>
+                    <td>{formatCurrency(bar.pnl, currency)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {curve.map((point, index) => (
-                    <tr key={`${point.t}-${index}`}>
-                      <td>{formatDate(point.t)}</td>
-                      <td>{formatCurrency(point.equity, currency)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
-
-            <Card title={t('journal.stats.pnlPerTrade')}>
-              <div
-                className="h-72 p-3"
-                dir="ltr"
-                role="img"
-                aria-label={t('journal.stats.pnlPerTrade')}
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={pnlBars} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="var(--md-sys-color-outline-variant)"
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey="index"
-                      tick={{ fill: 'var(--md-sys-color-on-surface-variant)', fontSize: 11 }}
-                      stroke="var(--md-sys-color-outline-variant)"
-                    />
-                    <YAxis
-                      tickFormatter={(value) => formatCompact(Number(value))}
-                      tick={{ fill: 'var(--md-sys-color-on-surface-variant)', fontSize: 11 }}
-                      stroke="var(--md-sys-color-outline-variant)"
-                      width={52}
-                    />
-                    <Tooltip
-                      contentStyle={tooltipStyle}
-                      labelFormatter={(value) =>
-                        t('journal.stats.tradeNumber', { index: String(value) })
-                      }
-                      formatter={(value) => [
-                        formatCurrency(Number(value), currency),
-                        t('calc.feesPnl.netPnl'),
-                      ]}
-                      cursor={{ fill: 'var(--md-sys-color-on-surface)', fillOpacity: 0.05 }}
-                    />
-                    <Bar dataKey="pnl" radius={[2, 2, 0, 0]}>
-                      {pnlBars.map((bar) => (
-                        <Cell
-                          key={bar.index}
-                          fill={bar.pnl >= 0 ? 'var(--app-color-profit)' : 'var(--app-color-loss)'}
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-              <table className="sr-only">
-                <caption>{t('journal.stats.pnlPerTrade')}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('journal.stats.tradeNumber', { index: '' })}</th>
-                    <th scope="col">{t('calc.feesPnl.netPnl')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pnlBars.map((bar) => (
-                    <tr key={bar.index}>
-                      <td>{t('journal.stats.tradeNumber', { index: bar.index })}</td>
-                      <td>{formatCurrency(bar.pnl, currency)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
-          </div>
+                ))}
+              </tbody>
+            </table>
+          </Card>
         </div>
       )}
 

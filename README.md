@@ -37,17 +37,17 @@ release lists the portable EXE, the installer and the universal APK.
 
 Captured in the desktop layout with sample data and the Dark theme, at 1440×900.
 
-| Journal stats                                                                            | Portfolio stats                                                                             |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| ![Journal stats — equity curve and PnL per trade](screenshots/desktop/journal-stats.png) | ![Portfolio stats — allocation and unrealized PnL](screenshots/desktop/portfolio-stats.png) |
+| Journal stats                                                                            | Portfolio stats                                                                            |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| ![Journal stats — equity curve and PnL per trade](screenshots/desktop/journal-stats.png) | ![Portfolio stats — portfolio map and allocation](screenshots/desktop/portfolio-stats.png) |
 
-| Journal overview                                                                                         | Calculations                                                                                                                         |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| ![Journal overview — trade table with net PnL and R multiples](screenshots/desktop/journal-overview.png) | ![Calculations — position sizing, margin, R/R, P&L and liquidation from one shared input form](screenshots/desktop/calculations.png) |
+| Journal overview                                                                                        | Calculations                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| ![Journal overview — all-time snapshot and carded trade list](screenshots/desktop/journal-overview.png) | ![Calculations — position sizing, margin, R/R, P&L and liquidation from one shared input form](screenshots/desktop/calculations.png) |
 
 ![Alerts — create a price or percent rule](screenshots/desktop/alerts.png)
 
-![Settings — three themes and accent palettes](screenshots/desktop/settings-themes.png)
+![Settings — theme gallery with accents](screenshots/desktop/settings-themes.png)
 
 Regenerate them with `npm run screenshots`; run `npm run screenshots:install`
 once first to fetch the Chromium build Playwright uses. The script starts Vite on

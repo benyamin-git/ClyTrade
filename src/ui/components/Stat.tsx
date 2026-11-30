@@ -18,9 +18,18 @@ export interface StatProps {
   hint?: string
   size?: 'sm' | 'md' | 'lg'
   className?: string
+  wrap?: boolean
 }
 
-export function Stat({ label, value, tone = 'default', hint, size = 'md', className }: StatProps) {
+export function Stat({
+  label,
+  value,
+  tone = 'default',
+  hint,
+  size = 'md',
+  className,
+  wrap = false,
+}: StatProps) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-1', className)}>
       <span className="text-xs font-medium tracking-wide text-on-surface-variant uppercase">
@@ -28,7 +37,8 @@ export function Stat({ label, value, tone = 'default', hint, size = 'md', classN
       </span>
       <span
         className={cn(
-          'tabular truncate font-semibold',
+          'tabular font-semibold',
+          wrap ? 'break-words whitespace-normal' : 'truncate',
           size === 'sm' && 'text-sm',
           size === 'md' && 'text-lg',
           size === 'lg' && 'text-2xl',
@@ -37,7 +47,9 @@ export function Stat({ label, value, tone = 'default', hint, size = 'md', classN
       >
         {value}
       </span>
-      {hint ? <span className="truncate text-xs text-on-surface-variant">{hint}</span> : null}
+      {hint ? (
+        <span className={cn('text-xs text-on-surface-variant', !wrap && 'truncate')}>{hint}</span>
+      ) : null}
     </div>
   )
 }

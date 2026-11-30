@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Info } from 'lucide-react'
 import { MARKET_IDS } from '@/data/models/market'
 import { PREFERENCE_LIMITS, type BoundedPreference } from '@/data/models/settings'
 import { getMarketApiKey, setMarketApiKey } from '@/data/repositories/settings.repo'
@@ -97,20 +98,6 @@ function MarketDataCard() {
           onChange={(value) => updatePreferences({ priceProvider: value })}
           hint={t('preferences.priceProviderHint')}
         />
-        <Field
-          label={t('preferences.autoCloseByDefault')}
-          hint={t('preferences.autoCloseByDefaultHint')}
-        >
-          <SegmentedControl
-            value={preferences.autoCloseByDefault ? 'included' : 'excluded'}
-            options={[
-              { value: 'included', label: t('preferences.included') },
-              { value: 'excluded', label: t('preferences.excluded') },
-            ]}
-            onChange={(value) => updatePreferences({ autoCloseByDefault: value === 'included' })}
-            ariaLabel={t('preferences.autoCloseByDefault')}
-          />
-        </Field>
         <div className="flex flex-col gap-1.5">
           <p className="text-xs font-medium tracking-wide text-on-surface-variant uppercase">
             {t('preferences.notifications')}
@@ -143,22 +130,21 @@ function PreferencesForm() {
 
   return (
     <ViewportPage className="gap-4 overflow-y-auto">
-      <div className="flex w-full max-w-4xl flex-col gap-4">
-        <Card title={t('preferences.defaults')}>
-          <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
-            <SelectField
-              label={t('preferences.currency')}
-              value={preferences.currency}
-              options={currencyOptions}
-              onChange={(value) => updatePreferences({ currency: value })}
-              hint={t('preferences.currencyHint')}
-            />
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+        <p className="flex items-start gap-2 text-xs text-on-surface-variant">
+          <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          {t('preferences.footerNote')}
+        </p>
+
+        <Card title={t('preferences.tradingDefaults')}>
+          <div className="grid grid-cols-2 gap-4 p-4 lg:grid-cols-3">
             <SelectField
               label={t('preferences.defaultMarket')}
               value={preferences.defaultMarket}
               options={MARKET_IDS.map((id) => ({ value: id, label: t(`markets.${id}`) }))}
               onChange={(value) => updatePreferences({ defaultMarket: value })}
               hint={t('preferences.defaultMarketHint')}
+              className="col-span-2 lg:col-span-1"
             />
             <NumberField
               label={t('fields.accountSize')}
@@ -230,6 +216,35 @@ function PreferencesForm() {
                 ariaLabel={t('preferences.feesInRisk')}
               />
             </Field>
+            <Field
+              label={t('preferences.autoCloseByDefault')}
+              hint={t('preferences.autoCloseByDefaultHint')}
+              className="col-span-2 lg:col-span-1"
+            >
+              <SegmentedControl
+                value={preferences.autoCloseByDefault ? 'included' : 'excluded'}
+                options={[
+                  { value: 'included', label: t('preferences.included') },
+                  { value: 'excluded', label: t('preferences.excluded') },
+                ]}
+                onChange={(value) =>
+                  updatePreferences({ autoCloseByDefault: value === 'included' })
+                }
+                ariaLabel={t('preferences.autoCloseByDefault')}
+              />
+            </Field>
+          </div>
+        </Card>
+
+        <Card title={t('preferences.display')}>
+          <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
+            <SelectField
+              label={t('preferences.currency')}
+              value={preferences.currency}
+              options={currencyOptions}
+              onChange={(value) => updatePreferences({ currency: value })}
+              hint={t('preferences.currencyHint')}
+            />
             <SelectField
               label={t('preferences.defaultStatsRange')}
               value={preferences.defaultTimeRange}
@@ -242,7 +257,7 @@ function PreferencesForm() {
         <MarketDataCard />
 
         <Card title={t('preferences.interface')}>
-          <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
             <SelectField
               label={t('preferences.language')}
               value={locale}
@@ -265,8 +280,6 @@ function PreferencesForm() {
             ) : null}
           </div>
         </Card>
-
-        <p className="text-xs text-on-surface-variant">{t('preferences.footerNote')}</p>
 
         <p className="text-xs text-on-surface-variant">
           ClyTrade {APP_VERSION} · {platform}

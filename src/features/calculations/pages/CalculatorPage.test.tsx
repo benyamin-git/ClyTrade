@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -66,6 +66,56 @@ describe('CalculatorPage', () => {
     expect(await screen.findByText('Unit size')).toBeInTheDocument()
     expect(screen.queryByText('R/R')).not.toBeInTheDocument()
     expect(screen.queryByText('Required margin')).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('leads with the R/R and required margin answer and a direction chip', async () => {
+    setInputs(fullInputs)
+    renderPage()
+
+    const hero = (await screen.findByText('Results')).closest('section')
+    expect(hero).not.toBeNull()
+    const region = within(hero as HTMLElement)
+    expect(region.getByText('2.85R')).toBeInTheDocument()
+    expect(region.getByText('Required margin')).toBeInTheDocument()
+    expect(region.getByText('Long')).toBeInTheDocument()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('status')).toContainElement(region.getByText('2.85R'))
+  })
+
+  it('groups the remaining results under Position, Levels and Edge', async () => {
+    setInputs(fullInputs)
+    renderPage()
+
+    const position = (await screen.findByText('Position')).closest('section') as HTMLElement
+    const levels = screen.getByText('Levels').closest('section') as HTMLElement
+    const edge = screen.getByText('Edge').closest('section') as HTMLElement
+
+    expect(within(position).getByText('Notional')).toBeInTheDocument()
+    expect(within(position).getByText('Unit size')).toBeInTheDocument()
+    expect(within(levels).getByText('Stop distance')).toBeInTheDocument()
+    expect(within(levels).getByText('Liquidation price')).toBeInTheDocument()
+    expect(within(edge).getByText('P&L')).toBeInTheDocument()
+    expect(within(edge).getByText('Recommended risk')).toBeInTheDocument()
+
+    const hero = screen.getByText('Results').closest('section') as HTMLElement
+    expect(within(hero).queryByText('P&L')).not.toBeInTheDocument()
+  })
+
+  it('lets the combined distance values wrap', async () => {
+    setInputs(fullInputs)
+    renderPage()
+
+    expect(await screen.findByText('5 · 5%')).toHaveClass('whitespace-normal')
+    expect(screen.getByText('15 · 15%')).toHaveClass('whitespace-normal')
+    expect(screen.getByText('9.5 · 9.5%')).toHaveClass('whitespace-normal')
+  })
+
+  it('shows a Short chip when the stop sits above the entry', async () => {
+    setInputs({ ...fullInputs, targetPrice: 85, stopPrice: 105 })
+    renderPage()
+
+    expect(await screen.findByText('Short')).toBeInTheDocument()
   })
 
   it('shows the empty state when nothing can be calculated', async () => {
@@ -73,6 +123,18 @@ describe('CalculatorPage', () => {
     renderPage()
 
     expect(await screen.findByText('Not enough inputs yet')).toBeInTheDocument()
+  })
+
+  it('clears the inputs and returns to the empty state', async () => {
+    setInputs(fullInputs)
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText('2.85R')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear' }))
+
+    expect(await screen.findByText('Not enough inputs yet')).toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('prefills leverage, fee per side and maintenance margin from preferences', async () => {

@@ -1,5 +1,6 @@
 /.superpowers/
 docs/superpowers/
+docs/redesign/mockups/
 src-tauri/target/
 src-tauri/gen/android/**/build/
 src-tauri/gen/android/app/src/main/assets/tauri.conf.json

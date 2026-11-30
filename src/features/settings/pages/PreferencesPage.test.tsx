@@ -66,7 +66,7 @@ describe('PreferencesPage', () => {
 
     await user.selectOptions(await screen.findByLabelText('Currency'), 'EUR')
 
-    expect(await screen.findByText('Defaults')).toBeInTheDocument()
+    expect(await screen.findByText('Trading defaults')).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('en')
     await waitFor(async () => {
       const stored = await getPreferences()
@@ -85,6 +85,53 @@ describe('PreferencesPage', () => {
     await waitFor(async () => {
       expect((await getPreferences()).defaultMarket).toBe('forex')
     })
+  })
+
+  it('keeps auto-close in Trading defaults and out of Market data', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    renderPage()
+
+    const tradingDefaults = (await screen.findByText('Trading defaults')).closest('section')
+    const marketData = screen.getByText('Market data').closest('section')
+
+    expect(tradingDefaults).not.toBeNull()
+    expect(marketData).not.toBeNull()
+    expect(
+      within(tradingDefaults as HTMLElement).getByRole('radiogroup', {
+        name: 'Auto-close new trades',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      within(marketData as HTMLElement).queryByRole('radiogroup', {
+        name: 'Auto-close new trades',
+      }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows the save note before the first card', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    renderPage()
+
+    const note = await screen.findByText(/These defaults pre-fill/)
+    const firstCard = (await screen.findByText('Trading defaults')).closest('section')
+
+    expect(firstCard).not.toBeNull()
+    expect((firstCard as HTMLElement).contains(note)).toBe(false)
+    expect(
+      note.compareDocumentPosition(firstCard as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('shows currency and the default stats range in Display', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    renderPage()
+
+    const display = (await screen.findByText('Display')).closest('section')
+
+    expect(display).not.toBeNull()
+    expect(within(display as HTMLElement).getByLabelText('Currency')).toBeInTheDocument()
+    expect(within(display as HTMLElement).getByLabelText('Default stats range')).toBeInTheDocument()
+    expect(within(display as HTMLElement).queryByLabelText('Language')).not.toBeInTheDocument()
   })
 
   it('clamps a below-minimum number before persisting and keeps the other fields', async () => {
@@ -191,7 +238,7 @@ describe('PreferencesPage', () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
     renderPage()
 
-    await screen.findByText('Defaults')
+    await screen.findByText('Trading defaults')
 
     expect(screen.getAllByLabelText('When closing')).toHaveLength(1)
   })
@@ -201,7 +248,7 @@ describe('PreferencesPage', () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
     renderPage()
 
-    await screen.findByText('Defaults')
+    await screen.findByText('Trading defaults')
 
     expect(screen.queryByLabelText('When closing')).not.toBeInTheDocument()
   })

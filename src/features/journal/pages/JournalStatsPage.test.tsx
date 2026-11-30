@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
@@ -6,10 +6,18 @@ import type { TradeDraft } from '@/data/models/trade'
 import { clearTrades, createTrade } from '@/data/repositories/trades.repo'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
+import { formatDate } from '@/lib/dates'
 import { JournalStatsPage } from './JournalStatsPage'
 
-function closedDraft(symbol: string, market: TradeDraft['market'], exitPrice = 110): TradeDraft {
-  const openedAt = Date.now() - 86_400_000
+const DAY = 86_400_000
+
+function closedDraft(
+  symbol: string,
+  market: TradeDraft['market'],
+  exitPrice = 110,
+  closedAt = Date.now() - DAY,
+): TradeDraft {
+  const openedAt = closedAt - 3_600_000
   return {
     symbol,
     market,
@@ -23,7 +31,7 @@ function closedDraft(symbol: string, market: TradeDraft['market'], exitPrice = 1
     targetPrice: 120,
     fees: 0,
     openedAt,
-    closedAt: openedAt + 3_600_000,
+    closedAt,
     strategy: null,
     notes: null,
     tags: [],
@@ -63,6 +71,15 @@ function renderPage() {
   )
 }
 
+function curveCard(): HTMLElement {
+  const heading = screen.getByRole('heading', { name: 'Equity curve' })
+  return heading.closest('section') as HTMLElement
+}
+
+function statFor(label: string): HTMLElement {
+  return screen.getByText(label).parentElement as HTMLElement
+}
+
 describe('JournalStatsPage filters', () => {
   beforeEach(async () => {
     await clearTrades()
@@ -73,13 +90,15 @@ describe('JournalStatsPage filters', () => {
     await createTrade(closedDraft('AAPL', 'stocks'))
 
     renderPage()
-    expect(await screen.findByText(/2 closed/)).toBeInTheDocument()
+    expect(await screen.findAllByText('2 closed · 0 open')).toHaveLength(2)
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Market/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Stocks' }))
 
-    expect(await screen.findByText(/1 closed/)).toBeInTheDocument()
+    await waitFor(() => {
+      expect(within(curveCard()).getByText('1 closed · 0 open')).toBeInTheDocument()
+    })
   })
 
   it('narrows the headline numbers with an outcome filter', async () => {
@@ -87,14 +106,16 @@ describe('JournalStatsPage filters', () => {
     await createTrade(closedDraft('AAPL', 'stocks', 90))
 
     renderPage()
-    expect(await screen.findByText(/2 closed/)).toBeInTheDocument()
+    expect(await screen.findAllByText('2 closed · 0 open')).toHaveLength(2)
     expect(screen.getByText('1W / 1L')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Outcome/ }))
     await userEvent.click(screen.getByRole('radio', { name: 'Wins' }))
 
-    expect(await screen.findByText(/1 closed/)).toBeInTheDocument()
+    await waitFor(() => {
+      expect(within(curveCard()).getByText('1 closed · 0 open')).toBeInTheDocument()
+    })
     expect(screen.getByText('1W / 0L')).toBeInTheDocument()
   })
 
@@ -102,7 +123,7 @@ describe('JournalStatsPage filters', () => {
     await createTrade(closedDraft('BTCUSDT', 'crypto', 110))
 
     renderPage()
-    expect(await screen.findByText(/1 closed/)).toBeInTheDocument()
+    expect(await screen.findAllByText('1 closed · 0 open')).toHaveLength(2)
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Outcome/ }))
@@ -112,29 +133,33 @@ describe('JournalStatsPage filters', () => {
     expect(screen.getAllByRole('button', { name: 'Clear all' }).length).toBeGreaterThan(0)
   })
 
-  it('counts open trades in the header', async () => {
+  it('counts open trades in the toolbar and the curve footer', async () => {
     await createTrade(closedDraft('BTCUSDT', 'crypto'))
     await createTrade(openDraft('ETHUSDT', 'crypto'))
 
     renderPage()
 
-    expect(await screen.findByText('1 closed · 1 open')).toBeInTheDocument()
+    expect(await screen.findAllByText('1 closed · 1 open')).toHaveLength(2)
   })
 
   it('marks the money stats with the selected currency', async () => {
     await createTrade(closedDraft('BTCUSDT', 'crypto'))
 
     renderPage()
+    const averageWinLoss = (await screen.findByText('Average win / loss'))
+      .parentElement as HTMLElement
+    expect(within(averageWinLoss).getByText('$10.00')).toBeInTheDocument()
+    expect(within(averageWinLoss).getByText('—')).toBeInTheDocument()
 
-    expect(await screen.findByText('$10.00 / —')).toBeInTheDocument()
-    expect(screen.getByText('$10.00 / $10.00')).toBeInTheDocument()
+    const bestWorst = statFor('Best / worst')
+    expect(within(bestWorst).getAllByText('$10.00')).toHaveLength(2)
   })
 
   it('resets the time range to the preference default with Clear all', async () => {
     await createTrade(closedDraft('BTCUSDT', 'crypto'))
 
     renderPage()
-    expect(await screen.findByText(/1 closed/)).toBeInTheDocument()
+    expect(await screen.findAllByText('1 closed · 0 open')).toHaveLength(2)
 
     const timeRange = screen.getByRole('radiogroup', { name: 'Time range' })
     await userEvent.click(within(timeRange).getByRole('radio', { name: '7D' }))
@@ -150,5 +175,72 @@ describe('JournalStatsPage filters', () => {
       'aria-checked',
       'true',
     )
+  })
+})
+
+describe('JournalStatsPage curve and performance strip', () => {
+  beforeEach(async () => {
+    await clearTrades()
+  })
+
+  it('shows the period and net PnL in the curve header', async () => {
+    await createTrade(closedDraft('BTCUSDT', 'crypto'))
+
+    renderPage()
+    await screen.findAllByText('1 closed · 0 open')
+
+    const period = within(curveCard()).getByText('Last 30 days')
+    const actions = period.parentElement as HTMLElement
+    expect(within(actions).getByText('$10.00')).toBeInTheDocument()
+  })
+
+  it('renders the five performance cells', async () => {
+    await createTrade(closedDraft('BTCUSDT', 'crypto'))
+
+    renderPage()
+    await screen.findByText('Average win / loss')
+
+    expect(screen.getByText('Win rate')).toBeInTheDocument()
+    expect(screen.getByText('Profit factor')).toBeInTheDocument()
+    expect(screen.getByText('Average R')).toBeInTheDocument()
+    expect(screen.getByText('Average win / loss')).toBeInTheDocument()
+    expect(screen.getByText('Best / worst')).toBeInTheDocument()
+    expect(screen.getByText('Per closed trade')).toBeInTheDocument()
+    expect(screen.getByText('1W / 0L')).toBeInTheDocument()
+    expect(screen.getByText('1 closed trade')).toBeInTheDocument()
+    expect(screen.getByText('Closed trades')).toBeInTheDocument()
+  })
+
+  it('keeps a single time-range radiogroup while the sheet is closed', async () => {
+    await createTrade(closedDraft('BTCUSDT', 'crypto'))
+
+    renderPage()
+    await screen.findAllByText('1 closed · 0 open')
+
+    expect(screen.getAllByRole('radiogroup', { name: 'Time range' })).toHaveLength(1)
+  })
+
+  it('updates the curve footer when the range changes', async () => {
+    const older = Date.now() - 10 * DAY
+    const newer = Date.now() - 2 * DAY
+    await createTrade(closedDraft('OLDER', 'crypto', 110, older))
+    await createTrade(closedDraft('NEWER', 'crypto', 110, newer))
+
+    renderPage()
+    await screen.findAllByText('2 closed · 0 open')
+
+    const footer = curveCard().querySelector('footer') as HTMLElement
+    expect(
+      within(footer).getByText(`${formatDate(older)} – ${formatDate(newer)}`),
+    ).toBeInTheDocument()
+
+    const timeRange = screen.getByRole('radiogroup', { name: 'Time range' })
+    await userEvent.click(within(timeRange).getByRole('radio', { name: '7D' }))
+
+    await waitFor(() => {
+      expect(within(footer).getByText(formatDate(newer))).toBeInTheDocument()
+    })
+    expect(within(footer).queryByText(formatDate(older))).not.toBeInTheDocument()
+    expect(within(curveCard()).getByText('Last 7 days')).toBeInTheDocument()
   })
 })

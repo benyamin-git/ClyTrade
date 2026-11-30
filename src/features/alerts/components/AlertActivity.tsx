@@ -37,7 +37,9 @@ export function AlertActivity({
   onDelete,
 }: AlertActivityProps) {
   const { t } = useI18n()
-  const [scope, setScope] = useState<ActivityScope>('all')
+  const [scope, setScope] = useState<ActivityScope>(() =>
+    events.some(isReviewEvent) ? 'review' : 'all',
+  )
   const [kind, setKind] = useState<ActivityKind>('all')
   const filtered = filterActivityEvents(events, scope, kind)
   const scopeOptions: SegmentedControlOption<ActivityScope>[] = [
@@ -95,9 +97,15 @@ export function AlertActivity({
           />
         )
       ) : (
-        <ul className="flex min-h-0 flex-col gap-3">
+        <ul
+          className={
+            scope === 'review'
+              ? 'grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-2'
+              : 'flex min-h-0 flex-col gap-3'
+          }
+        >
           {filtered.map((event) => (
-            <li key={event.id}>
+            <li key={event.id} className="min-w-0 [&>article]:h-full">
               {isReviewEvent(event) ? (
                 <AlertReviewItem
                   event={event}

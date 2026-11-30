@@ -24,7 +24,7 @@ const PAGES = [
   {
     slug: 'portfolio-stats',
     route: '/portfolio/stats',
-    ready: (page) => page.getByText('Unrealized PnL by asset'),
+    ready: (page) => page.getByText('Portfolio map'),
   },
   {
     slug: 'journal-overview',

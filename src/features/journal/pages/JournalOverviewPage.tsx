@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import type { Trade } from '@/data/models/trade'
 import { deleteTrade, listTrades } from '@/data/repositories/trades.repo'
 import { FilterBar } from '@/features/filters/FilterBar'
@@ -8,18 +8,18 @@ import { activeGroupCount } from '@/features/filters/filterUtils'
 import { useFilterState } from '@/features/filters/useFilterState'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
-import { formatCurrency, formatNumber, formatPrice } from '@/lib/format'
-import { formatDate } from '@/lib/dates'
 import { cn } from '@/lib/cn'
+import { formatCurrency, formatNumber } from '@/lib/format'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
-import { DataTable, type Column } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
-import { IconButton } from '@/ui/components/IconButton'
+import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { Sheet } from '@/ui/components/Sheet'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 import { JournalFilterSheet } from '../components/JournalFilterSheet'
+import { JournalTradeList } from '../components/JournalTradeList'
 import { TradeFormSheet } from '../components/TradeFormSheet'
+import { calculateJournalSnapshot } from '../logic/journalSnapshot'
 import {
   DEFAULT_TRADE_FILTERS,
   TRADE_FILTER_GROUPS,
@@ -28,7 +28,39 @@ import {
   tradeStrategyOptions,
   tradeTagOptions,
 } from '../logic/tradeFilters'
-import { toTradeRows, type TradeRow } from '../logic/tradeRows'
+import { toTradeRows } from '../logic/tradeRows'
+
+interface SnapshotKpiProps {
+  label: string
+  value: string
+  hint: ReactNode
+  tone?: 'default' | 'profit' | 'loss'
+}
+
+function SnapshotKpi({ label, value, hint, tone = 'default' }: SnapshotKpiProps) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <span className="text-xs font-medium tracking-wide text-on-surface-variant uppercase">
+        {label}
+      </span>
+      <span
+        className={cn(
+          'tabular text-xl font-semibold',
+          tone === 'profit' && 'text-profit',
+          tone === 'loss' && 'text-loss',
+        )}
+      >
+        {value}
+      </span>
+      <span className="text-xs text-on-surface-variant">{hint}</span>
+    </div>
+  )
+}
+
+function pnlTone(value: number): 'default' | 'profit' | 'loss' {
+  if (value === 0) return 'default'
+  return value > 0 ? 'profit' : 'loss'
+}
 
 export function JournalOverviewPage() {
   const { preferences } = usePreferences()
@@ -43,161 +75,39 @@ export function JournalOverviewPage() {
   const [form, setForm] = useState<{ trade: Trade | null } | null>(null)
   const [deleting, setDeleting] = useState<Trade | null>(null)
 
+  const snapshot = useMemo(() => calculateJournalSnapshot(rows), [rows])
+  const otherFiltered = useMemo(
+    () => filterTrades(rows, { ...filters, status: 'all' }),
+    [rows, filters],
+  )
+  const statusCounts = useMemo(
+    () => ({
+      all: otherFiltered.length,
+      open: otherFiltered.filter((row) => row.trade.exitPrice === null).length,
+      closed: otherFiltered.filter((row) => row.trade.exitPrice !== null).length,
+    }),
+    [otherFiltered],
+  )
   const filtered = useMemo(() => filterTrades(rows, filters), [rows, filters])
   const activeCount = activeGroupCount(filters, TRADE_FILTER_GROUPS)
   const tagOptions = useMemo(() => tradeTagOptions(trades ?? []), [trades])
   const strategyOptions = useMemo(() => tradeStrategyOptions(trades ?? []), [trades])
   const bounds = useMemo(() => tradeNumericBounds(rows), [rows])
+  const currency = preferences.currency
+  const stats = snapshot.stats
 
-  const columns: readonly Column<TradeRow>[] = [
-    {
-      key: 'symbol',
-      header: t('journal.columns.symbol'),
-      render: (row) => (
-        <span className="font-medium">
-          {row.trade.symbol}
-          {row.trade.tags.length > 0 ? (
-            <span className="ms-1.5 text-2xs text-on-surface-variant">
-              {row.trade.tags.map((tag) => `#${tag}`).join(' ')}
-            </span>
-          ) : null}
+  const openRiskHint = (
+    <>
+      <span className="block">
+        {t('journal.snapshot.positions', { count: snapshot.openPositions })}
+      </span>
+      {snapshot.openWithoutStop > 0 ? (
+        <span className="block">
+          {t('journal.snapshot.withoutStop', { count: snapshot.openWithoutStop })}
         </span>
-      ),
-    },
-    {
-      key: 'market',
-      header: t('fields.market'),
-      render: (row) => (
-        <span className="text-on-surface-variant">{t(`markets.${row.trade.market}`)}</span>
-      ),
-    },
-    {
-      key: 'direction',
-      header: t('journal.columns.side'),
-      render: (row) => (
-        <span className={row.trade.direction === 'long' ? 'text-profit' : 'text-loss'}>
-          {row.trade.direction === 'long' ? t('direction.long') : t('direction.short')}
-        </span>
-      ),
-    },
-    {
-      key: 'status',
-      header: t('journal.columns.status'),
-      render: (row) => (
-        <span
-          className={cn(
-            'rounded-app-full px-1.5 py-0.5 text-2xs font-medium',
-            row.trade.exitPrice === null
-              ? 'bg-primary-container text-on-primary-container'
-              : 'bg-surface-container-high text-on-surface-variant',
-          )}
-        >
-          {row.trade.exitPrice === null ? t('status.open') : t('status.closed')}
-        </span>
-      ),
-    },
-    {
-      key: 'entry',
-      header: t('journal.columns.entry'),
-      align: 'right',
-      render: (row) => <span className="tabular">{formatPrice(row.trade.entryPrice)}</span>,
-    },
-    {
-      key: 'exit',
-      header: t('journal.columns.exit'),
-      align: 'right',
-      render: (row) => (
-        <span className="tabular">
-          {row.trade.exitPrice === null ? '—' : formatPrice(row.trade.exitPrice)}
-        </span>
-      ),
-    },
-    {
-      key: 'size',
-      header: t('journal.columns.size'),
-      align: 'right',
-      render: (row) => (
-        <span className="tabular">
-          {formatNumber(row.trade.size, { maximumFractionDigits: 6 })}
-        </span>
-      ),
-    },
-    {
-      key: 'pnl',
-      header: t('journal.columns.netPnl'),
-      align: 'right',
-      render: (row) => {
-        const pnl = row.metrics?.netPnl ?? null
-        return (
-          <span
-            className={cn(
-              'tabular font-medium',
-              pnl === null ? 'text-on-surface-variant' : pnl >= 0 ? 'text-profit' : 'text-loss',
-            )}
-          >
-            {pnl === null ? '—' : formatCurrency(pnl, preferences.currency)}
-          </span>
-        )
-      },
-    },
-    {
-      key: 'r',
-      header: t('journal.columns.r'),
-      align: 'right',
-      render: (row) => {
-        const r = row.metrics?.rMultiple ?? null
-        return (
-          <span
-            className={cn(
-              'tabular',
-              r === null ? 'text-on-surface-variant' : r >= 0 ? 'text-profit' : 'text-loss',
-            )}
-          >
-            {r === null
-              ? '—'
-              : t('journal.rValue', { value: formatNumber(r, { maximumFractionDigits: 2 }) })}
-          </span>
-        )
-      },
-    },
-    {
-      key: 'opened',
-      header: t('journal.columns.opened'),
-      align: 'right',
-      render: (row) => (
-        <span className="text-on-surface-variant">{formatDate(row.trade.openedAt)}</span>
-      ),
-    },
-    {
-      key: 'actions',
-      header: '',
-      align: 'right',
-      render: (row) => (
-        <span className="flex items-center justify-end gap-0.5">
-          <IconButton
-            label={t('journal.editAria', { symbol: row.trade.symbol })}
-            size="sm"
-            onClick={(event) => {
-              event.stopPropagation()
-              setForm({ trade: row.trade })
-            }}
-          >
-            <Pencil />
-          </IconButton>
-          <IconButton
-            label={t('journal.deleteAria', { symbol: row.trade.symbol })}
-            size="sm"
-            onClick={(event) => {
-              event.stopPropagation()
-              setDeleting(row.trade)
-            }}
-          >
-            <Trash2 />
-          </IconButton>
-        </span>
-      ),
-    },
-  ]
+      ) : null}
+    </>
+  )
 
   return (
     <ViewportPage className="gap-3">
@@ -216,12 +126,81 @@ export function JournalOverviewPage() {
         }
       />
 
-      <Card className="flex-1">
-        <DataTable
-          columns={columns}
+      <Card
+        className="shrink-0"
+        title={t('journal.snapshot.allTrades')}
+        actions={
+          <span className="text-xs text-on-surface-variant">
+            {t('journal.snapshot.total', { count: stats.trades })}
+          </span>
+        }
+      >
+        <div className="grid grid-cols-2 gap-x-6 gap-y-4 p-4 sm:grid-cols-4">
+          <SnapshotKpi
+            label={t('calc.feesPnl.netPnl')}
+            value={formatCurrency(stats.netPnl, currency)}
+            hint={t('journal.snapshot.closedCount', { count: stats.closed })}
+            tone={pnlTone(stats.netPnl)}
+          />
+          <SnapshotKpi
+            label={t('journal.stats.winRate')}
+            value={
+              stats.winRatePercent === null
+                ? '—'
+                : `${formatNumber(stats.winRatePercent, { maximumFractionDigits: 1 })}%`
+            }
+            hint={t('journal.stats.winRateHint', {
+              losses: stats.losses,
+              wins: stats.wins,
+            })}
+          />
+          <SnapshotKpi
+            label={t('journal.stats.averageR')}
+            value={
+              stats.averageR === null
+                ? '—'
+                : t('journal.rValue', {
+                    value: formatNumber(stats.averageR, { maximumFractionDigits: 2 }),
+                  })
+            }
+            hint={t('journal.snapshot.perClosedTrade')}
+          />
+          <SnapshotKpi
+            label={t('journal.snapshot.openRisk')}
+            value={formatCurrency(snapshot.openRisk, currency)}
+            hint={openRiskHint}
+          />
+        </div>
+      </Card>
+
+      <div className="w-full shrink-0 sm:max-w-[480px]">
+        <SegmentedControl
+          value={filters.status}
+          onChange={(status) => patch({ status })}
+          ariaLabel={t('journal.statusFilter')}
+          fullWidth
+          options={[
+            { value: 'all', label: `${t('common.all')} ${statusCounts.all}` },
+            { value: 'open', label: `${t('status.open')} ${statusCounts.open}` },
+            { value: 'closed', label: `${t('status.closed')} ${statusCounts.closed}` },
+          ]}
+        />
+      </div>
+
+      <Card
+        className="min-h-0 flex-1"
+        title={t('journal.snapshot.recentTrades')}
+        actions={
+          <span className="text-xs text-on-surface-variant">
+            {t('journal.snapshot.newestFirst')}
+          </span>
+        }
+      >
+        <JournalTradeList
           rows={filtered}
-          getRowKey={(row) => row.trade.id}
-          onRowClick={(row) => setForm({ trade: row.trade })}
+          currency={currency}
+          onEdit={(trade) => setForm({ trade })}
+          onDelete={setDeleting}
           empty={
             rows.length === 0 ? (
               <EmptyState

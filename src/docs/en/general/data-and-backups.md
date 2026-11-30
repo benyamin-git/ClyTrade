@@ -53,16 +53,17 @@ Your journal, portfolio, preferences, alert rules and alert history are what a
 backup exists to preserve; everything above is secret, reproducible or specific
 to this install.
 
-## Import
+## Restore
 
-Two modes:
+Restore is a two-step choice. First pick how to restore:
 
 - **Merge** adds the file's records and overwrites records with the same id.
 - **Replace** clears the database first, then imports. Alert rules and history
   are replaced too, and the stored CoinGecko key is cleared.
 
-Imports are validated before anything is written. A file that is not valid JSON
-or not a ClyTrade backup is rejected with a message and no changes.
+Then choose the backup file. Imports are validated before anything is written. A
+file that is not valid JSON or not a ClyTrade backup is rejected with a message
+and no changes.
 
 - **v1 and v2 files still import.** They carry no alert rules or history, and
   fields added in 0.5 fall back to safe defaults: auto-close is off, imported

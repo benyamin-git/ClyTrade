@@ -6,12 +6,14 @@
 - **Dark** — the default dark palette for low-light use.
 - **OLED** — pure-black surfaces for night sessions.
 
-Pick one in Settings → Themes. Until you pick one, the app follows the
-operating system's light or dark setting and reacts when it changes while the
-app is open. OLED is never chosen automatically; pick it yourself. Once you
-pick a theme it is stored locally and always wins. Either way the theme is
-applied before the first paint, so there is no flash of the wrong theme when
-the app opens.
+Pick one in Settings → Themes. Each theme appears as a preview card painted with
+its real surface and accent colors, so you can compare them without applying
+one first. The active card is outlined and checked. Until you pick a theme, the
+app follows the operating system's light or dark setting and reacts when it
+changes while the app is open. OLED is never chosen automatically; pick it
+yourself. Once you pick a theme it is stored locally and always wins. Either way
+the theme is applied before the first paint, so there is no flash of the wrong
+theme when the app opens.
 
 Older installs migrate automatically: Material Light, Material Dark and Black
 Night become Light, Dark and OLED.
@@ -21,8 +23,9 @@ Night become Light, Dark and OLED.
 **Blue** is the default. You can also pick Teal, Green, Orange, Rose or
 Violet. An accent is a complete tonal palette, not a single color: it recolors
 the primary, secondary and tertiary families and tints the surfaces,
-containers, outlines and text with the accent's hue. Light and Dark get the
-full treatment; OLED keeps its pure-black surfaces and only takes the accent
+containers, outlines and text with the accent's hue. The accent row shows a
+three-color triad for each option and checks the active one. Light and Dark get
+the full treatment; OLED keeps its pure-black surfaces and only takes the accent
 families, so the OLED theme stays OLED.
 
 Like the theme, the accent is stored locally and applied before the first

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BACKUP_APP_ID, BACKUP_SCHEMA_VERSION } from '@/data/backup'
@@ -50,6 +50,86 @@ describe('DataControlsPage', () => {
     renderPage()
 
     expect(screen.getByRole('radiogroup', { name: 'Import mode' })).toBeInTheDocument()
+  })
+
+  it('shows merge and replace as radio cards with descriptions and roving tabindex', () => {
+    renderPage()
+
+    const group = screen.getByRole('radiogroup', { name: 'Import mode' })
+    const merge = within(group).getByRole('radio', { name: 'Merge' })
+    const replace = within(group).getByRole('radio', { name: 'Replace' })
+
+    expect(merge).toHaveAttribute('aria-checked', 'true')
+    expect(merge).toHaveAttribute('tabindex', '0')
+    expect(replace).toHaveAttribute('aria-checked', 'false')
+    expect(replace).toHaveAttribute('tabindex', '-1')
+    expect(
+      within(group).getByText('Keep existing records and overwrite matching ids.'),
+    ).toBeInTheDocument()
+    expect(within(group).getByText('Clear the database first, then import.')).toBeInTheDocument()
+
+    const descriptionId = merge.getAttribute('aria-describedby')
+    expect(descriptionId).toBeTruthy()
+    expect(document.getElementById(descriptionId as string)).toHaveTextContent(
+      'Keep existing records and overwrite matching ids.',
+    )
+  })
+
+  it('moves the import mode with arrow keys, Home and End', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const merge = screen.getByRole('radio', { name: 'Merge' })
+    const replace = screen.getByRole('radio', { name: 'Replace' })
+
+    merge.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(replace).toHaveAttribute('aria-checked', 'true')
+    expect(replace).toHaveAttribute('tabindex', '0')
+    expect(replace).toHaveFocus()
+
+    await user.keyboard('{Home}')
+    expect(merge).toHaveAttribute('aria-checked', 'true')
+    expect(merge).toHaveFocus()
+
+    await user.keyboard('{End}')
+    expect(replace).toHaveAttribute('aria-checked', 'true')
+    expect(replace).toHaveFocus()
+
+    await user.keyboard('{ArrowUp}')
+    expect(merge).toHaveAttribute('aria-checked', 'true')
+    expect(merge).toHaveFocus()
+
+    await user.keyboard('{ArrowDown}')
+    expect(replace).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('shows the local-first note and keeps reset in the danger zone', () => {
+    renderPage()
+
+    expect(
+      screen.getByText('All data is stored on this device. Export a backup before resetting.'),
+    ).toBeInTheDocument()
+
+    const dangerZone = screen.getByText('Danger zone').closest('section')
+    expect(dangerZone).not.toBeNull()
+    expect(
+      within(dangerZone as HTMLElement).getByRole('button', { name: 'Reset all data' }),
+    ).toBeInTheDocument()
+  })
+
+  it('imports with the selected replace mode', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(screen.getByRole('radio', { name: 'Replace' }))
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+
+    await user.upload(input, backupWithUi({ theme: 'light', accent: 'rose' }))
+
+    expect(
+      await screen.findByText('Imported 0 trades, 0 assets and 0 alerts (Replace).'),
+    ).toBeInTheDocument()
   })
 
   it('clears all data and shows a confirmation', async () => {

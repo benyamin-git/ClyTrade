@@ -4,12 +4,20 @@
 
 Every list and every stats view in the Journal and the Portfolio can be narrowed
 down without leaving the page. The filters are the same idea in both places: a
-single **Filters** button that opens a sheet holding every control for that page.
+single **Filters** button that opens a sheet holding the filter controls for that
+page. There are two deliberate exceptions: the Journal Stats time range and the
+Journal Overview status control stay inline because they are the most frequent
+cuts.
 
 ## The Filters button
 
-- Each page shows one compact **Filters** button above its table or charts, never
-  a row of controls. The button is the only filter affordance on the page.
+- Each page shows one compact **Filters** button above its table or charts. The
+  button is the main filter affordance on the page.
+- The Journal Overview keeps a **status** segmented control (All / Open / Closed)
+  beside the list. It shares its value with the sheet's status section and narrows
+  only the list; the snapshot above it always describes every trade.
+- Journal Stats keeps its time range next to the button, because period is the
+  most frequent cut; the same range still appears as a sheet section.
 - When filters are active the button shows a badge with the number of active
   groups, so you can tell at a glance that the page is narrowed without opening
   anything.
@@ -18,10 +26,10 @@ single **Filters** button that opens a sheet holding every control for that page
 
 ## The sheet
 
-- The sheet is the single home for every condition: search, markets, direction,
-  status, dates, price & size, performance, outcome, tags, strategies and
-  presence (has stop / target / notes / tags). The Journal Stats sheet also
-  carries the time range (7D / 30D / 90D / YTD / All).
+- The sheet is the home for every condition: search, markets, direction, status,
+  dates, price & size, performance, outcome, tags, strategies and presence (has
+  stop / target / notes / tags). The Journal Stats sheet also carries the time
+  range (7D / 30D / 90D / YTD / All).
 - Conditions are grouped into collapsible sections. A section header shows how
   many of its fields are set.
 - Sections start **collapsed**, so the sheet opens tidy. A section that already
@@ -32,7 +40,9 @@ single **Filters** button that opens a sheet holding every control for that page
   **Done** only hides it. The table and the charts update as you type and toggle.
 - Journal Stats keeps its time-range control inline next to the Filters button,
   because period is the most frequent cut; it still appears in the sheet as a
-  section. **Clear all** restores it to your preferred default rather than to All.
+  section. The Journal Overview status segmented control stays above the list and
+  shares `filters.status` with the sheet. **Clear all** restores every control,
+  including the Stats range, to the page default rather than to All.
 
 ## How conditions combine
 
@@ -67,9 +77,18 @@ single **Filters** button that opens a sheet holding every control for that page
 
 - **One tidy home.** A persistent quick bar and a row of removable chips read as
   heavy on the real screens: they compete with the table and the charts for
-  vertical space. Moving every control into the sheet gives the dense trading
+  vertical space. Moving every condition into the sheet gives the dense trading
   views back their room, and keeps the one piece of always-visible state — the
-  badge — that actually matters.
+  badge — that actually matters. The two inline controls are the exception that
+  earns its space: period and trade status are the cuts people make constantly,
+  and putting them one tap away would slow the most common workflow.
+- **One status, two places.** The Journal Overview control and the sheet section
+  edit the same value. The control does not fork the filter state; it is another
+  view of it, so closing the sheet never leaves the page disagreeing with itself.
+- **The Overview snapshot is a baseline.** The snapshot always describes every
+  trade, even when the list is narrowed, so its **All trades** label is literal.
+  It answers "how is the journal doing?" while the list answers "show me these
+  trades." The Stats page is where every number follows the filters.
 - **Collapsed by default, open when active.** Opening the sheet used to unfold
   every section at once, which was more noise than help. Starting collapsed keeps
   it calm, while auto-opening a section that hides an active filter makes the
@@ -84,10 +103,12 @@ single **Filters** button that opens a sheet holding every control for that page
   full picture. This is also why the market filter starts on All markets rather
   than on your default market: a preference for new records must not hide
   existing ones.
-- **Filtered totals are real totals.** The headline numbers and every chart are
-  computed from the filtered rows, not from the whole table. If you filter to
-  one strategy, the PnL, win rate and equity curve describe that strategy. A
-  total that ignored the filter would be a different, and misleading, number.
+- **Filtered totals are real totals.** On the Stats pages and the Portfolio
+  overview, the headline numbers and every chart are computed from the filtered
+  rows, not from the whole table. If you filter to one strategy, the PnL, win
+  rate and equity curve describe that strategy. A total that ignored the filter
+  would be a different, and misleading, number. The Journal Overview snapshot is
+  the exception described above: it is the unfiltered baseline.
 - **The badge makes filters visible.** Hidden active filters are the main way
   list views confuse people. The badge on the button is the always-visible signal
   that the page is narrowed, and the per-section counts inside the sheet show

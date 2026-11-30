@@ -242,11 +242,14 @@ Kelly. Do not move this math into `src/calculations/**` without owner approval.
   active provider and last/next refresh) and opens a details sheet containing the
   full `AlertStatusStrip` and `BackgroundMonitoringCard`. The sheet is the only
   place for monthly usage and background controls.
-- `AlertActivity` is the single timeline: `Needs review` / `Unread` / `All`
-  scope plus an event-kind filter. Review events render as `AlertReviewItem`
-  warning cards with their actions and per-event delete; other events render as
-  `AlertHistoryRow`. `Mark all read` stays in the header, and `Clear history` is a
-  subordinate text action with the confirmation sheet.
+- Activity sits above Active rules. `AlertActivity` is the single timeline:
+  `Needs review` / `Unread` / `All` scope plus an event-kind filter. It opens on
+  `Needs review` when the loaded events contain a review event, otherwise on
+  `All`; the choice is initial and is not forced again. Review events render as
+  `AlertReviewItem` warning cards with their actions and per-event delete; other
+  events render as `AlertHistoryRow`. `Mark all read` stays in the header, and
+  `Clear history` is a subordinate text action with the confirmation sheet.
+  Active rules render below Activity as compact rows.
 - `logic/status.ts` owns the provider and error labels; `logic/alertActivity.ts`
   owns review detection and activity filtering. `AlertHistory`,
   `AlertReviewList` and `logic/alertHistory.ts` are gone — do not reintroduce a
@@ -288,15 +291,20 @@ Kelly. Do not move this math into `src/calculations/**` without owner approval.
   journal.
 - Journal and Portfolio filtering lives in `src/features/*/logic/*Filters.ts`
   (`tradeFilters.ts`, `assetFilters.ts`), with shared primitives in
-  `src/features/filters/`. A page shows only a filters button (with an active
+  `src/features/filters/`. A page shows a filters button (with an active
   group-count badge); every filter control lives in the filter sheet, opened
-  from that button. There is no on-page quick bar or chips. Filter state is
+  from that button, except the two controls called out below. There is no
+  on-page quick bar or chips. Filter state is
   page-local: it is not persisted to the URL or `localStorage` and resets when
   the page unmounts. The Journal Stats sheet offers every filter group except
-  status and always analyzes closed trades. The **one deliberate exception** to
-  the sheet-only rule is the Journal Stats time-range control: it stays inline
-  next to the filters button (period is the most frequent cut) while also
-  appearing as a sheet section — do not move it into the sheet.
+  status and always analyzes closed trades. There are **two deliberate
+  exceptions** to the sheet-only rule. The Journal Stats time-range control stays
+  inline next to the filters button (period is the most frequent cut) while also
+  appearing as a sheet section. The Journal Overview status segmented control
+  stays inline above the trade list and shares `filters.status` with the sheet;
+  it narrows only the list. The Journal Overview snapshot is always computed from
+  all trades and does not follow filters, so its **All trades** label is literal.
+  Do not move either control into the sheet or add more inline filters.
 - `__APP_VERSION__` and `__APP_PLATFORM__` are injected by `vite.config.ts` from
   `package.json` and `TAURI_ENV_PLATFORM`. Read them through `src/lib/version.ts`;
   never touch `process.env` from app code. The pre-paint theme config

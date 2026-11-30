@@ -11,11 +11,13 @@ It covers two things:
   auto-close is on.
 
 Hits land in the in-app inbox and, when the platform allows it, as an operating
-system notification. The tab shows a compact status line, the active rules and
-one **Activity** timeline for the last 500 events. Review items sit in the same
-timeline as warning cards; the rest are compact rows. Events can be deleted one
-at a time with the trash button, or all at once with **Clear history**. Clearing
-removes only the in-app record; alert rules and journal trades are untouched.
+system notification. The tab leads with the compact status line, then one **Activity** timeline for the last 500 events, then the active rules as
+compact rows. Activity opens on **Needs review** when a review item exists, so
+anything waiting on you is the first thing you see; otherwise it opens on
+**All**. Review items sit in the same timeline as warning cards; the rest are
+compact rows. Events can be deleted one at a time with the trash button, or all
+at once with **Clear history**. Clearing removes only the in-app record; alert
+rules and journal trades are untouched.
 
 ## Rules
 
@@ -33,11 +35,13 @@ removes only the in-app record; alert rules and journal trades are untouched.
   trade with a target or stop is watched even when auto-close is off, because
   you still want to know the level was reached.
 
-Rules can be paused, resumed, edited and deleted. The compact status line names
-the selected provider and the last or next refresh, with a health dot for live,
-stale, waiting or error. Open it for the full status details, including the
-provider that actually answered, the current error and the background
-monitoring card.
+Rules can be paused, resumed, edited and deleted. Active rules render below
+Activity as compact rows, two per line on a desktop, so the rules and the
+timeline can be scanned together without one pushing the other off screen. The
+compact status line names the selected provider and the last or next refresh,
+with a health dot for live, stale, waiting or error. Open it for the full status
+details, including the provider that actually answered, the current error and the
+background monitoring card.
 
 ## Automatic close
 
@@ -58,10 +62,11 @@ Auto-close is deliberately conservative:
   is more than 24 hours old) becomes a **conflict** review item.
 
 Review items are never applied silently. You choose to close, edit, refresh,
-dismiss or delete. Use the **Needs review** filter in Activity to see only those
-items; **Unread** shows every unread event and **All** is the default. Closing a
-gap review is a manual action: it closes the trade at the chosen level but does
-not add the `auto-closed` tag.
+dismiss or delete. Activity opens on **Needs review** when one of those items is
+waiting, and on **All** otherwise. You can switch to **Unread** to see every
+unread event or **All** to see the full timeline; once you choose a scope, the
+page does not force it back. Closing a gap review is a manual action: it closes
+the trade at the chosen level but does not add the `auto-closed` tag.
 
 ## Prices and limits
 
@@ -146,6 +151,10 @@ that file never leaves the device and is not exported.
 
 ## Why it works this way
 
+- **Triage comes first.** An alert inbox is only useful if the item that needs a
+  decision is the first thing on screen. Activity therefore sits above the rules,
+  and it opens on Needs review when something is waiting. Rules stay visible
+  below as compact rows, because they are reference material, not the task.
 - **A server would break the promise.** Push notifications normally need a
   backend that knows your positions. Fetching directly from the providers keeps
   the app account-free and lets it work offline for everything except prices.

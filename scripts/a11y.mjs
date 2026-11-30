@@ -37,11 +37,11 @@ const ROUTES = [
   },
   {
     route: '/portfolio/overview',
-    ready: (page) => page.getByText('Bitcoin'),
+    ready: (page) => page.getByText('BTC', { exact: true }).first(),
   },
   {
     route: '/portfolio/stats',
-    ready: (page) => page.getByText('Unrealized PnL by asset'),
+    ready: (page) => page.getByText('Portfolio map'),
   },
   {
     route: '/settings/themes',

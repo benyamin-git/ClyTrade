@@ -4,8 +4,9 @@
 
 One calculator replaces the old separate position-size, margin, liquidation,
 risk/reward, fees and PnL pages. Enter the numbers you already know in the
-**Inputs** card; the **Results** card underneath shows every answer those numbers
-can support.
+**Inputs** card; the answer hero above it shows the two numbers that usually
+decide the trade: reward-to-risk and required margin. The grouped result cards
+below hold the rest.
 
 ## How to use it
 
@@ -13,7 +14,9 @@ can support.
    except an entry price.
 2. Leave the fields you do not know blank. A blank input only hides the results
    that depend on it — the rest still calculate.
-3. Read the answers in **Results** as you type; there is no Calculate button.
+3. Read the answer hero and the **Position**, **Levels** and **Edge** groups as
+   you type; there is no Calculate button. Long distances wrap rather than
+   truncate.
 4. Use **Clear** to start again.
 
 ## Why it works this way
@@ -21,6 +24,10 @@ can support.
 - **One set of inputs.** Position size, margin, R multiples, PnL and
   liquidation share the same prices. Typing them once removes the old
   copy-and-paste between calculators.
+- **The decision comes first.** R/R and required margin are the two numbers most
+  people check before entering, so they sit in the hero above the form. Position,
+  level and edge details stay below in fixed groups instead of a single wall of
+  results.
 - **Partial answers beat empty pages.** If you only know entry, stop and risk,
   you still get size and notional. Add a target and R/R, P&L and expectancy
   appear.

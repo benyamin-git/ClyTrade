@@ -57,14 +57,22 @@ describe('PortfolioStatsPage filters', () => {
     await createAsset(draft({ symbol: 'CCC', market: 'forex', quantity: 1, currentPrice: 50 }))
 
     renderPage()
-    expect(await screen.findByText('$900.00')).toBeInTheDocument()
+    const summary = await screen.findByTestId('portfolio-summary')
+    expect(within(summary).getByText('$900.00')).toBeInTheDocument()
+    expect(
+      within(screen.getByTestId('portfolio-allocation-total')).getByText('$900.00'),
+    ).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Outcome/ }))
     await userEvent.click(screen.getByRole('radio', { name: 'Gains' }))
     await userEvent.click(screen.getByRole('button', { name: 'Done' }))
 
-    expect(await screen.findByText('$850.00')).toBeInTheDocument()
+    expect(await screen.findAllByText('$850.00')).toHaveLength(2)
+    expect(within(summary).getByText('$850.00')).toBeInTheDocument()
+    expect(
+      within(screen.getByTestId('portfolio-allocation-total')).getByText('$850.00'),
+    ).toBeInTheDocument()
     expect(screen.queryByText('$900.00')).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters: 1 active' }))
@@ -72,7 +80,8 @@ describe('PortfolioStatsPage filters', () => {
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Clear all' }),
     )
 
-    expect(await screen.findByText('$900.00')).toBeInTheDocument()
+    expect(await screen.findAllByText('$900.00')).toHaveLength(2)
+    expect(within(summary).getByText('$900.00')).toBeInTheDocument()
     expect(screen.queryByText('$850.00')).not.toBeInTheDocument()
   })
 
@@ -104,6 +113,14 @@ describe('PortfolioStatsPage filters', () => {
     renderPage()
 
     expect(await screen.findByText('2 assets')).toBeInTheDocument()
+    expect(
+      within(screen.getByTestId('portfolio-allocation')).getAllByRole('listitem'),
+    ).toHaveLength(2)
+    expect(
+      within(screen.getByTestId('portfolio-map')).getByRole('img', {
+        name: /Portfolio map: Size = value/,
+      }),
+    ).toBeInTheDocument()
     const duplicateKeyWarnings = errorSpy.mock.calls.filter((call) =>
       call.some((argument) => typeof argument === 'string' && argument.includes('same key')),
     )
@@ -135,5 +152,83 @@ describe('PortfolioStatsPage filters', () => {
     )
 
     expect(await screen.findByText('1 asset')).toBeInTheDocument()
+  })
+
+  it('renders the portfolio map with its hint and accessible label', async () => {
+    await createAsset(draft({ symbol: 'BTC', quantity: 1, currentPrice: 100 }))
+
+    renderPage()
+    const map = await screen.findByTestId('portfolio-map')
+    expect(within(map).getByText('Portfolio map')).toBeInTheDocument()
+    expect(within(map).getByText('Size = value · Color = unrealized PnL')).toBeInTheDocument()
+    expect(
+      within(map).getByRole('img', { name: /Portfolio map: Size = value/ }),
+    ).toBeInTheDocument()
+  })
+
+  it('shows allocation shares, values and PnL with a total row', async () => {
+    await createAsset(draft({ symbol: 'BIG', quantity: 1, averageCost: 100, currentPrice: 300 }))
+    await createAsset(draft({ symbol: 'SMALL', quantity: 1, averageCost: 100, currentPrice: 100 }))
+
+    renderPage()
+    const allocation = await screen.findByTestId('portfolio-allocation')
+    const items = within(allocation).getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('BIG')
+    expect(items[0]).toHaveTextContent('75%')
+    expect(items[0]).toHaveTextContent('$300.00')
+    expect(items[0]).toHaveTextContent('$200.00')
+    expect(items[1]).toHaveTextContent('SMALL')
+    expect(items[1]).toHaveTextContent('25%')
+    expect(items[1]).toHaveTextContent('$100.00')
+    expect(items[1]).toHaveTextContent('$0.00')
+
+    const total = within(allocation).getByTestId('portfolio-allocation-total')
+    expect(total).toHaveTextContent('Total')
+    expect(total).toHaveTextContent('100%')
+    expect(total).toHaveTextContent('$400.00')
+    expect(total).toHaveTextContent('$200.00')
+  })
+
+  it('renders flat PnL in the allocation list with neutral classes', async () => {
+    await createAsset(draft({ symbol: 'FLAT', quantity: 1, averageCost: 100, currentPrice: 100 }))
+
+    renderPage()
+    const allocation = await screen.findByTestId('portfolio-allocation')
+    const row = within(allocation).getAllByRole('listitem')[0]!
+    const pnl = within(row).getByText('$0.00')
+    expect(pnl).toHaveClass('text-on-surface')
+    expect(pnl).not.toHaveClass('text-profit')
+    expect(pnl).not.toHaveClass('text-loss')
+  })
+
+  it('excludes invalid rows from the totals, map and allocation', async () => {
+    await createAsset(draft({ symbol: 'BTC', quantity: 1, currentPrice: 100 }))
+    await createAsset(draft({ symbol: 'BROKEN', quantity: -1, currentPrice: 100 }))
+
+    renderPage()
+    const summary = await screen.findByTestId('portfolio-summary')
+    expect(within(summary).getByText('1 asset')).toBeInTheDocument()
+    expect(within(summary).getAllByText('$100.00')).toHaveLength(2)
+    expect(screen.queryByText('BROKEN')).not.toBeInTheDocument()
+    expect(
+      within(screen.getByTestId('portfolio-map')).queryByText('BROKEN'),
+    ).not.toBeInTheDocument()
+    expect(
+      within(screen.getByTestId('portfolio-allocation')).getAllByRole('listitem'),
+    ).toHaveLength(1)
+  })
+
+  it('orders the accessible PnL table by absolute impact', async () => {
+    await createAsset(draft({ symbol: 'AAA', quantity: 1, averageCost: 100, currentPrice: 105 }))
+    await createAsset(draft({ symbol: 'BBB', quantity: 1, averageCost: 100, currentPrice: 1 }))
+    await createAsset(draft({ symbol: 'CCC', quantity: 1, averageCost: 100, currentPrice: 150 }))
+
+    renderPage()
+    const map = await screen.findByTestId('portfolio-map')
+    const rows = within(within(map).getByRole('table')).getAllByRole('row')
+    expect(rows[1]).toHaveTextContent('BBB')
+    expect(rows[2]).toHaveTextContent('CCC')
+    expect(rows[3]).toHaveTextContent('AAA')
   })
 })

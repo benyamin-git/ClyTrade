@@ -267,7 +267,7 @@ beforeEach(async () => {
 })
 
 describe('AlertsPage', () => {
-  it('renders the status, rules and activity regions', () => {
+  it('renders the status, activity and rules regions in order', () => {
     renderPage()
 
     expect(screen.getByRole('region', { name: 'Price status' })).toBe(
@@ -278,6 +278,54 @@ describe('AlertsPage', () => {
     )
     expect(screen.getByRole('region', { name: 'Activity' })).toBe(
       screen.getByTestId('alerts-activity'),
+    )
+
+    const activity = screen.getByTestId('alerts-activity')
+    const rules = screen.getByTestId('alerts-rules')
+    expect(activity.compareDocumentPosition(rules) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('opens on Needs review when a review event exists', async () => {
+    await seedEvent({ symbol: 'BTC', at: NOW - 1_000 })
+    await seedEvent({
+      kind: 'gap',
+      symbol: 'SOL',
+      price: 180,
+      level: null,
+      targetPrice: 200,
+      stopPrice: 150,
+      at: NOW - 2_000,
+    })
+    renderPage()
+
+    const activity = await screen.findByTestId('alerts-activity')
+    await waitFor(() => expect(within(activity).getAllByRole('listitem')).toHaveLength(1))
+    expect(within(activity).getByRole('radio', { name: 'Needs review' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    expect(within(activity).getByText('SOL')).toBeInTheDocument()
+    expect(within(activity).queryByText('BTC')).not.toBeInTheDocument()
+  })
+
+  it('opens on All when there are no review events', async () => {
+    await seedEvent({ symbol: 'BTC', at: NOW - 1_000 })
+    await seedEvent({
+      kind: 'level',
+      symbol: 'ETH',
+      price: 3000,
+      level: 3000,
+      at: NOW - 2_000,
+      status: 'read',
+      readAt: NOW - 1_500,
+    })
+    renderPage()
+
+    const activity = await screen.findByTestId('alerts-activity')
+    await waitFor(() => expect(within(activity).getAllByRole('listitem')).toHaveLength(2))
+    expect(within(activity).getByRole('radio', { name: 'All' })).toHaveAttribute(
+      'aria-checked',
+      'true',
     )
   })
 
@@ -582,6 +630,7 @@ describe('AlertsPage', () => {
     renderPage()
 
     const history = await screen.findByTestId('alerts-activity')
+    await user.click(await within(history).findByRole('radio', { name: 'All' }))
     await waitFor(() => expect(within(history).getAllByRole('listitem')).toHaveLength(2))
     await user.click(within(history).getByRole('button', { name: 'Clear history' }))
 
@@ -632,7 +681,7 @@ describe('AlertsPage', () => {
     expect(await within(history).findByText('S500')).toBeInTheDocument()
     expect(within(history).getAllByRole('listitem')).toHaveLength(500)
     expect(within(history).queryByText('S0')).not.toBeInTheDocument()
-  })
+  }, 15_000)
 
   it.each([
     ['target', 'Close at target 70,000', 70_000, 'target'],

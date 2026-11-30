@@ -7,10 +7,19 @@ worth now, and how the allocation is distributed.
 
 ## Overview
 
+- The header summarizes the filtered portfolio: total value with the asset count,
+  unrealized PnL with return, and total cost. The allocation bar underneath shows
+  the same holdings largest first.
 - **Add asset** records a symbol, quantity, average cost and optional current
   price.
 - Crypto holdings can track a live price; see **Automatic prices** below.
 - Value, unrealized PnL and allocation are derived per row.
+- Holdings are ordered by value, largest first; invalid or unpriced records fall
+  to the bottom. Each row carries its allocation color, so the list and the bar
+  share one visual order.
+- On a phone, tap a row to edit it; the delete action stays beside the row. On a
+  desktop the row also shows an edit button. Assets valued at cost are marked
+  **At cost**, and manual prices show **Manual** with no live timestamp.
 
 ## Automatic prices
 
@@ -33,8 +42,14 @@ worth now, and how the allocation is distributed.
 
 ## Stats
 
-- Total value, total cost and unrealized PnL across all holdings.
-- Allocation chart by asset, plus unrealized PnL per asset.
+- Total value, total cost and unrealized PnL across all filtered holdings.
+- The **Portfolio map** sizes each asset by value and colors it by unrealized
+  PnL, so the largest positions and the winners and losers stand out together.
+  Small cells are unlabeled on the map; the same data is in its screen-reader
+  table.
+- The **Allocation** card repeats the value order as a bar and a legend with each
+  asset's share, value and PnL, followed by the total. The legend and the map use
+  the same colors.
 - Assets without a current price are valued at cost, so totals stay honest instead
   of guessing. Turn on automatic pricing or enter a price in the overview to see
   unrealized PnL.
@@ -55,6 +70,13 @@ worth now, and how the allocation is distributed.
 
 ## Why it works this way
 
+- **Allocation is the first question.** On an overview the first thing most
+  people want is "where is my money?", not a long table. The value/PnL/cost hero
+  and the bar answer that before the holdings list, without hiding the exact
+  rows underneath.
+- **The map shows two questions at once.** Size answers "how much is here?" and
+  color answers "is it working?". The allocation card still gives the exact
+  share, value and PnL, so a quick visual never replaces the numbers.
 - **Automatic pricing is per-asset and bounded.** A local-first app should not
   silently depend on a price API to show you your own data. Per-asset control, a
   5-minute cache and a 15-minute stale guard keep the portfolio honest and the

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
 import type { TradeDraft } from '@/data/models/trade'
+import { updatePreferences } from '@/data/repositories/settings.repo'
 import {
   applyAutoClose,
   AUTO_CLOSED_TAG,
@@ -13,6 +14,8 @@ import {
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { JournalOverviewPage } from './JournalOverviewPage'
+
+const DAY = 86_400_000
 
 function draft(partial: Partial<TradeDraft> & Pick<TradeDraft, 'symbol'>): TradeDraft {
   return {
@@ -47,12 +50,18 @@ function renderPage() {
   )
 }
 
+function snapshotCard(): HTMLElement {
+  const heading = screen.getByRole('heading', { name: 'All trades' })
+  return heading.closest('section') as HTMLElement
+}
+
 describe('JournalOverviewPage market filter', () => {
   beforeEach(async () => {
     await clearTrades()
+    await updatePreferences({ feesInRisk: true })
   })
 
-  it('filters the table to the selected market', async () => {
+  it('filters the list to the selected market', async () => {
     await createTrade(draft({ symbol: 'BTCUSDT', market: 'crypto' }))
     await createTrade(draft({ symbol: 'AAPL', market: 'stocks' }))
 
@@ -68,7 +77,7 @@ describe('JournalOverviewPage market filter', () => {
     expect(screen.getByText('AAPL')).toBeInTheDocument()
   })
 
-  it('narrows the table with the search field and restores it with Clear all', async () => {
+  it('narrows the list with the search field and restores it with Clear all', async () => {
     await createTrade(draft({ symbol: 'BTCUSDT', market: 'crypto' }))
     await createTrade(draft({ symbol: 'AAPL', market: 'stocks' }))
 
@@ -99,19 +108,137 @@ describe('JournalOverviewPage market filter', () => {
 
     renderPage()
 
-    const exitRow = (await screen.findByText('EXITONLY')).closest('tr')
+    const exitRow = (await screen.findByText('EXITONLY')).closest('li')
     expect(exitRow).not.toBeNull()
     expect(within(exitRow as HTMLElement).getByText('Closed')).toBeInTheDocument()
 
-    const closeRow = screen.getByText('CLOSEONLY').closest('tr')
+    const closeRow = screen.getByText('CLOSEONLY').closest('li')
     expect(closeRow).not.toBeNull()
     expect(within(closeRow as HTMLElement).getByText('Open')).toBeInTheDocument()
+  })
+})
+
+describe('JournalOverviewPage snapshot', () => {
+  beforeEach(async () => {
+    await clearTrades()
+    await updatePreferences({ feesInRisk: true })
+  })
+
+  async function seedMixedTrades() {
+    const now = Date.now()
+    await createTrade(
+      draft({
+        symbol: 'WIN',
+        status: 'closed',
+        exitPrice: 110,
+        stopPrice: 95,
+        closedAt: now,
+        openedAt: now - DAY,
+      }),
+    )
+    await createTrade(
+      draft({
+        symbol: 'LOSS',
+        status: 'closed',
+        exitPrice: 90,
+        stopPrice: 95,
+        closedAt: now - DAY,
+        openedAt: now - 2 * DAY,
+      }),
+    )
+    await createTrade(draft({ symbol: 'OPENRISK', size: 2, stopPrice: 90, fees: 10 }))
+    await createTrade(draft({ symbol: 'NOSTOP', fees: 5 }))
+  }
+
+  it('shows the all-time snapshot from mixed open and closed trades', async () => {
+    await seedMixedTrades()
+
+    renderPage()
+    expect(await screen.findByText('4 total')).toBeInTheDocument()
+
+    const card = snapshotCard()
+    expect(within(card).getByText('Net PnL')).toBeInTheDocument()
+    expect(within(card).getByText('$0.00')).toBeInTheDocument()
+    expect(within(card).getByText('50%')).toBeInTheDocument()
+    expect(within(card).getByText('1W / 1L')).toBeInTheDocument()
+    expect(within(card).getByText('0R')).toBeInTheDocument()
+    expect(within(card).getByText('$30.00')).toBeInTheDocument()
+    expect(within(card).getByText('2 closed')).toBeInTheDocument()
+    expect(within(card).getByText('1 position')).toBeInTheDocument()
+    expect(within(card).getByText('1 without stop')).toBeInTheDocument()
+  })
+
+  it('includes fees in open risk by default', async () => {
+    await createTrade(draft({ symbol: 'OPENRISK', size: 2, stopPrice: 90, fees: 10 }))
+
+    renderPage()
+    expect(await screen.findByText('$30.00')).toBeInTheDocument()
+  })
+
+  it('excludes fees from open risk when the preference says so', async () => {
+    await updatePreferences({ feesInRisk: false })
+    await createTrade(draft({ symbol: 'OPENRISK', size: 2, stopPrice: 90, fees: 10 }))
+
+    renderPage()
+    expect(await screen.findByText('$20.00')).toBeInTheDocument()
+  })
+
+  it('filters the list with the status control without changing the snapshot', async () => {
+    await seedMixedTrades()
+
+    renderPage()
+    expect(await screen.findByText('4 total')).toBeInTheDocument()
+
+    const status = screen.getByRole('radiogroup', { name: 'Trade status' })
+    expect(within(status).getByRole('radio', { name: 'All 4' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+
+    await userEvent.click(within(status).getByRole('radio', { name: 'Open 2' }))
+
+    expect(screen.getByText('OPENRISK')).toBeInTheDocument()
+    expect(screen.getByText('NOSTOP')).toBeInTheDocument()
+    expect(screen.queryByText('WIN')).not.toBeInTheDocument()
+    expect(screen.queryByText('LOSS')).not.toBeInTheDocument()
+    expect(within(snapshotCard()).getByText('4 total')).toBeInTheDocument()
+    expect(within(snapshotCard()).getByText('$30.00')).toBeInTheDocument()
+  })
+
+  it('keeps the status control and the filter sheet in sync', async () => {
+    await seedMixedTrades()
+
+    renderPage()
+    expect(await screen.findByText('4 total')).toBeInTheDocument()
+
+    const status = screen.getByRole('radiogroup', { name: 'Trade status' })
+    await userEvent.click(within(status).getByRole('radio', { name: 'Closed 2' }))
+    expect(screen.queryByText('OPENRISK')).not.toBeInTheDocument()
+    expect(screen.getByText('WIN')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /Filters/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' })
+    const sheetStatus = within(sheet).getByRole('radiogroup', { name: 'Status' })
+    expect(within(sheetStatus).getByRole('radio', { name: 'Closed' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+
+    await userEvent.click(within(sheetStatus).getByRole('radio', { name: 'All' }))
+
+    expect(within(status).getByRole('radio', { name: 'All 4' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    expect(screen.getByText('OPENRISK')).toBeInTheDocument()
+    expect(screen.getByText('WIN')).toBeInTheDocument()
   })
 })
 
 describe('JournalOverviewPage auto-closed trades', () => {
   beforeEach(async () => {
     await clearTrades()
+    await updatePreferences({ feesInRisk: true })
   })
 
   it('shows the auto-closed tag and note and keeps the trade editable', async () => {
@@ -123,7 +250,7 @@ describe('JournalOverviewPage auto-closed trades', () => {
 
     renderPage()
 
-    const row = (await screen.findByText('AUTOCLOSE')).closest('tr')
+    const row = (await screen.findByText('AUTOCLOSE')).closest('li')
     expect(row).not.toBeNull()
     expect(within(row as HTMLElement).getByText(`#${AUTO_CLOSED_TAG}`)).toBeInTheDocument()
     expect(within(row as HTMLElement).getByText('Closed')).toBeInTheDocument()

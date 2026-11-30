@@ -42,7 +42,7 @@ function draft(partial: Partial<AssetDraft> & Pick<AssetDraft, 'symbol'>): Asset
 }
 
 function renderPage() {
-  render(
+  return render(
     <SettingsProvider>
       <SettingsI18nBridge>
         <PreferencesGate>
@@ -79,13 +79,16 @@ describe('PortfolioOverviewPage filters', () => {
     await createAsset(draft({ symbol: 'EURUSD', market: 'forex', quantity: 2, currentPrice: 100 }))
 
     renderPage()
-    expect(await screen.findByText('$300.00')).toBeInTheDocument()
+    expect(await screen.findByText('BTC')).toBeInTheDocument()
+    const hero = screen.getByTestId('portfolio-hero')
+    expect(within(hero).getAllByText('$300.00')).toHaveLength(2)
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Market/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Forex' }))
 
     expect(await screen.findByText('EURUSD')).toBeInTheDocument()
+    expect(within(screen.getByTestId('portfolio-hero')).getAllByText('$200.00')).toHaveLength(2)
     expect(screen.queryByText('$300.00')).not.toBeInTheDocument()
   })
 
@@ -150,6 +153,93 @@ function providerPrice(
     ...overrides,
   }
 }
+
+describe('PortfolioOverviewPage holdings', () => {
+  beforeEach(async () => {
+    await clearAssets()
+    marketState.prices = new Map()
+  })
+
+  it('orders holdings by value and keeps invalid rows last', async () => {
+    await createAsset(draft({ symbol: 'SMALL', quantity: 1, averageCost: 50, currentPrice: 50 }))
+    await createAsset(draft({ symbol: 'BIG', quantity: 2, averageCost: 100, currentPrice: 150 }))
+    await createAsset(draft({ symbol: 'BROKEN', quantity: -1, averageCost: 100 }))
+
+    renderPage()
+    expect(await screen.findByText('BIG')).toBeInTheDocument()
+
+    const items = within(screen.getByTestId('portfolio-holdings')).getAllByRole('listitem')
+    expect(items).toHaveLength(3)
+    expect(items[0]).toHaveTextContent('BIG')
+    expect(items[1]).toHaveTextContent('SMALL')
+    expect(items[2]).toHaveTextContent('BROKEN')
+    expect(screen.getByText('2 assets')).toBeInTheDocument()
+    expect(screen.queryByText('3 assets')).not.toBeInTheDocument()
+    expect(within(items[2]!).getAllByText('—')).toHaveLength(3)
+  })
+
+  it('assigns allocation shares and colors after sorting by value', async () => {
+    await createAsset(draft({ symbol: 'BIG', quantity: 1, averageCost: 100, currentPrice: 300 }))
+    await createAsset(draft({ symbol: 'SMALL', quantity: 1, averageCost: 100, currentPrice: 100 }))
+
+    renderPage()
+    expect(await screen.findByText('BIG')).toBeInTheDocument()
+
+    expect(screen.getByRole('img', { name: 'Allocation: BIG 75%, SMALL 25%' })).toBeInTheDocument()
+    const items = within(screen.getByTestId('portfolio-holdings')).getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('75%')
+    expect(items[1]).toHaveTextContent('25%')
+    const dots = items.map((item) => item.querySelector<HTMLElement>('span[aria-hidden="true"]'))
+    expect(dots[0]?.style.backgroundColor).toBe('var(--md-sys-color-primary)')
+    expect(dots[1]?.style.backgroundColor).toBe('var(--md-sys-color-tertiary)')
+  })
+
+  it('labels manual prices and does not render a provider time', async () => {
+    await createAsset(
+      draft({
+        symbol: 'USDT',
+        market: 'forex',
+        quantity: 500,
+        averageCost: 1,
+        currentPrice: 1,
+      }),
+    )
+
+    const { container } = renderPage()
+    expect(await screen.findByText('Manual')).toBeInTheDocument()
+    expect(container.querySelector('time')).toBeNull()
+  })
+
+  it('renders flat PnL with neutral classes', async () => {
+    await createAsset(draft({ symbol: 'FLAT', quantity: 1, averageCost: 100, currentPrice: 100 }))
+
+    renderPage()
+    expect(await screen.findByText('FLAT')).toBeInTheDocument()
+
+    const row = within(screen.getByTestId('portfolio-holdings')).getAllByRole('listitem')[0]!
+    const pnl = within(row).getByText('$0.00')
+    expect(pnl).toHaveClass('text-on-surface')
+    expect(pnl).not.toHaveClass('text-profit')
+    expect(pnl).not.toHaveClass('text-loss')
+  })
+
+  it('keeps row-tap edit and deletes through the confirmation sheet', async () => {
+    await createAsset(draft({ symbol: 'BTC', quantity: 1, currentPrice: 100 }))
+
+    renderPage()
+    expect(await screen.findByText('BTC')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByText('BTC'))
+    expect(await screen.findByText('Edit BTC')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete BTC' }))
+    const dialog = screen.getByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByText('No assets yet')).toBeInTheDocument()
+  })
+})
 
 describe('PortfolioOverviewPage automatic prices', () => {
   beforeEach(async () => {

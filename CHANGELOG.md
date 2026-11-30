@@ -6,6 +6,45 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-30
+
+### Added
+
+- A redesigned **Journal overview** with an all-time snapshot, an
+  All / Open / Closed control that filters only the trade list, and carded
+  trade rows that open the editor.
+- A curve-first **Journal stats** page with the period and net PnL in the
+  equity-curve header, a five-cell performance strip and a full-width per-trade
+  PnL chart.
+- An allocation-first **Portfolio overview** with a value/PnL/cost hero, a
+  shared allocation bar and value-ordered holdings.
+- A **Portfolio map** on Portfolio stats: a value-sized, PnL-colored treemap
+  beside a merged allocation card with a legend and total row.
+- A triage-first **Alerts** layout with Activity above the rules and compact
+  rule rows.
+- An answer-first **Calculations** page with an R/R and required-margin hero
+  above grouped Position, Levels and Edge results.
+- Grouped **Preferences**, a theme gallery with richer previews and accent
+  triads, a two-step **Restore** flow with radio mode cards, and a Start here
+  card in **Documentation**.
+
+### Changed
+
+- Alerts Activity opens on **Needs review** when review items exist, and on
+  **All** otherwise.
+- Portfolio rows on mobile open the editor when tapped; the pencil is shown
+  only on desktop, while delete stays beside the row.
+- The Journal overview snapshot is always computed from every trade and does
+  not follow filters.
+- Settings pages are centered on wide screens and their notes sit above the
+  cards.
+- Data Controls presents Restore first and isolates reset in a Danger zone.
+
+### Fixed
+
+- Open risk in the Journal snapshot honors the **Fees in risk** preference and
+  excludes stopless positions from the dollar sum.
+
 ## [0.6.1] - 2026-11-27
 
 ### Changed
@@ -308,7 +347,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.7.0
 [0.6.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.6.1
 [0.6.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.6.0
 [0.5.6]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.5.6

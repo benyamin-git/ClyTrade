@@ -18,12 +18,18 @@ import {
 import { calculatePosition } from '../logic/positionCalculator'
 import type { CalculatorPageProps } from '../registry'
 
-function ResultsGrid({ children }: { children: ReactNode }) {
+function GroupCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4 [&>div]:rounded-app-sm [&>div]:bg-surface-container [&>div]:p-3">
-      {children}
-    </div>
+    <Card title={title}>
+      <div className="grid grid-cols-2 gap-2 p-3 [&>div]:rounded-app-sm [&>div]:bg-surface-container [&>div]:p-3">
+        {children}
+      </div>
+    </Card>
   )
+}
+
+function distanceValue(distance: number, percent: number): string {
+  return `${formatPrice(distance)} · ${formatPercent(percent)}`
 }
 
 export function CalculatorPage({ docSlug }: CalculatorPageProps) {
@@ -33,6 +39,7 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
   const result = useMemo(() => calculatePosition(inputs), [inputs])
   const hasResults =
     result !== null && Object.values(result).some((value) => typeof value === 'number')
+  const hasHero = result !== null && (result.rr !== null || result.requiredMargin !== null)
   const currency = preferences.currency
   const symbol = currencySymbol(currency)
 
@@ -69,11 +76,43 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
         <HelpButton docSlug={docSlug} />
       </header>
 
+      {result && hasResults && hasHero ? (
+        <Card className="shrink-0">
+          <div role="status" aria-live="polite" className="flex flex-col gap-3 p-4">
+            <div className="flex items-center gap-3">
+              <h2 className="text-xs font-semibold tracking-wide text-on-surface-variant uppercase">
+                {t('calc.results')}
+              </h2>
+              {result.direction === null ? null : (
+                <span className="ms-auto rounded-app-full bg-primary-container px-2.5 py-0.5 text-2xs font-medium text-on-primary-container">
+                  {result.direction === 'long' ? t('direction.long') : t('direction.short')}
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-2 items-end gap-3">
+              {result.rr !== null ? (
+                <Stat
+                  label={t('calc.rr')}
+                  value={`${formatNumber(result.rr, { maximumFractionDigits: 2 })}R`}
+                  tone="primary"
+                  size="lg"
+                />
+              ) : null}
+              {result.requiredMargin !== null ? (
+                <Stat
+                  label={t('calc.requiredMargin')}
+                  value={formatCurrency(result.requiredMargin, currency)}
+                  size="lg"
+                  className="items-end text-end"
+                />
+              ) : null}
+            </div>
+          </div>
+        </Card>
+      ) : null}
+
       <Card title={t('calc.inputs')} className="shrink-0">
-        <div
-          className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3"
-          onKeyDown={focusNextInput}
-        >
+        <div className="grid grid-cols-2 gap-4 p-4 lg:grid-cols-4" onKeyDown={focusNextInput}>
           <NumberField
             label={t('fields.risk')}
             unit={symbol}
@@ -137,32 +176,10 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
         </div>
       </Card>
 
-      <Card title={t('calc.results')} className="shrink-0">
-        <div role="status" aria-live="polite" className="p-3">
-          {result && hasResults ? (
-            <ResultsGrid>
-              {result.requiredMargin !== null ? (
-                <Stat
-                  label={t('calc.requiredMargin')}
-                  value={formatCurrency(result.requiredMargin, currency)}
-                />
-              ) : null}
-              {result.rr !== null ? (
-                <Stat
-                  label={t('calc.rr')}
-                  value={`${formatNumber(result.rr, { maximumFractionDigits: 2 })}R`}
-                  tone="primary"
-                  size="lg"
-                />
-              ) : null}
-              {result.pnl !== null ? (
-                <Stat
-                  label={t('calc.pnl')}
-                  value={formatCurrency(result.pnl, currency)}
-                  hint={t('calc.netOfFees')}
-                  tone={pnlTone(result.pnl)}
-                />
-              ) : null}
+      {result && hasResults ? (
+        <div className="grid shrink-0 grid-cols-1 gap-3 lg:grid-cols-3">
+          {result.notional !== null || result.unitSize !== null ? (
+            <GroupCard title={t('calc.groups.position')}>
               {result.notional !== null ? (
                 <Stat
                   label={t('calc.notional')}
@@ -176,28 +193,58 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
                   hint={t('calc.units')}
                 />
               ) : null}
+            </GroupCard>
+          ) : null}
+
+          {result.stopDistance !== null ||
+          result.targetDistance !== null ||
+          result.liquidationDistance !== null ||
+          result.liquidationPrice !== null ? (
+            <GroupCard title={t('calc.groups.levels')}>
               {result.stopDistance !== null && result.stopDistancePercent !== null ? (
                 <Stat
                   label={t('calc.stopDistance')}
-                  value={`${formatPrice(result.stopDistance)} · ${formatPercent(result.stopDistancePercent)}`}
+                  value={distanceValue(result.stopDistance, result.stopDistancePercent)}
+                  wrap
                 />
               ) : null}
               {result.targetDistance !== null && result.targetDistancePercent !== null ? (
                 <Stat
                   label={t('calc.targetDistance')}
-                  value={`${formatPrice(result.targetDistance)} · ${formatPercent(result.targetDistancePercent)}`}
+                  value={distanceValue(result.targetDistance, result.targetDistancePercent)}
+                  wrap
                 />
               ) : null}
               {result.liquidationDistance !== null && result.liquidationDistancePercent !== null ? (
                 <Stat
                   label={t('calc.liquidationDistance')}
-                  value={`${formatPrice(result.liquidationDistance)} · ${formatPercent(result.liquidationDistancePercent)}`}
+                  value={distanceValue(
+                    result.liquidationDistance,
+                    result.liquidationDistancePercent,
+                  )}
+                  wrap
                 />
               ) : null}
               {result.liquidationPrice !== null ? (
                 <Stat
                   label={t('calc.liquidationPrice')}
                   value={formatPrice(result.liquidationPrice)}
+                />
+              ) : null}
+            </GroupCard>
+          ) : null}
+
+          {result.pnl !== null ||
+          result.breakEvenWinRatePercent !== null ||
+          result.expectancyR !== null ||
+          result.recommendedRiskPercent !== null ? (
+            <GroupCard title={t('calc.groups.edge')}>
+              {result.pnl !== null ? (
+                <Stat
+                  label={t('calc.pnl')}
+                  value={formatCurrency(result.pnl, currency)}
+                  hint={t('calc.netOfFees')}
+                  tone={pnlTone(result.pnl)}
                 />
               ) : null}
               {result.breakEvenWinRatePercent !== null ? (
@@ -220,15 +267,17 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
                   hint={t('calc.recommendedRiskHint')}
                 />
               ) : null}
-            </ResultsGrid>
-          ) : (
-            <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium">{t('calc.emptyTitle')}</p>
-              <p className="text-xs text-on-surface-variant">{t('calc.emptyDescription')}</p>
-            </div>
-          )}
+            </GroupCard>
+          ) : null}
         </div>
-      </Card>
+      ) : (
+        <Card title={t('calc.results')} className="shrink-0">
+          <div className="flex flex-col gap-1 p-4">
+            <p className="text-sm font-medium">{t('calc.emptyTitle')}</p>
+            <p className="text-xs text-on-surface-variant">{t('calc.emptyDescription')}</p>
+          </div>
+        </Card>
+      )}
     </ViewportPage>
   )
 }
