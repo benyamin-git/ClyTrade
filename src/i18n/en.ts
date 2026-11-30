@@ -460,6 +460,11 @@ export const en = {
       priceUnavailable:
         'No live price for this trade. Only crypto prices are available in this version.',
       tradeEditAria: 'Edit {{symbol}} trade',
+      tradeDeleteAria: 'Delete {{symbol}} trade alert',
+      tradeDeleteTitle: 'Delete trade alert?',
+      tradeDeleteConfirm:
+        'Remove the target and stop from {{symbol}}? The open trade stays in your journal.',
+      tradeDeleteAction: 'Delete alert',
       tradeLevels: 'Target {{target}} · Stop {{stop}}',
       tradeStop: 'Stop {{level}}',
       tradeTarget: 'Target {{level}}',

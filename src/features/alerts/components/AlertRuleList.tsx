@@ -27,6 +27,7 @@ export interface AlertRuleListProps {
   prices: ReadonlyMap<string, ProviderPrice>
   onEdit: (rule: PriceAlert) => void
   onDelete: (rule: PriceAlert) => void
+  onDeleteTrade: (trade: Trade) => void
   onToggle: (rule: PriceAlert) => void
   onEditTrade: (trade: Trade) => void
 }
@@ -159,6 +160,7 @@ export function AlertRuleList({
   prices,
   onEdit,
   onDelete,
+  onDeleteTrade,
   onToggle,
   onEditTrade,
 }: AlertRuleListProps) {
@@ -307,6 +309,13 @@ export function AlertRuleList({
                     onClick={() => onEditTrade(trade)}
                   >
                     <Pencil />
+                  </IconButton>
+                  <IconButton
+                    label={t('alerts.rules.tradeDeleteAria', { symbol: trade.symbol })}
+                    size="sm"
+                    onClick={() => onDeleteTrade(trade)}
+                  >
+                    <Trash2 />
                   </IconButton>
                 </div>
               </div>

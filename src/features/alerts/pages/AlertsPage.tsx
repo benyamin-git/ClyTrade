@@ -96,6 +96,7 @@ export function AlertsPage() {
   } | null>(null)
   const [tradeForm, setTradeForm] = useState<{ trade: Trade; reviewEventId?: string } | null>(null)
   const [deleting, setDeleting] = useState<PriceAlert | null>(null)
+  const [deletingTradeAlert, setDeletingTradeAlert] = useState<Trade | null>(null)
   const [clearingHistory, setClearingHistory] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [reviewError, setReviewError] = useState<string | null>(null)
@@ -302,6 +303,7 @@ export function AlertsPage() {
             prices={prices}
             onEdit={(rule) => setRuleForm({ alert: rule })}
             onDelete={setDeleting}
+            onDeleteTrade={setDeletingTradeAlert}
             onToggle={handleToggle}
             onEditTrade={(trade) => setTradeForm({ trade })}
           />
@@ -360,6 +362,39 @@ export function AlertsPage() {
       >
         <p className="text-sm">
           {t('alerts.rules.deleteConfirm', { symbol: deleting?.symbol ?? '' })}
+        </p>
+      </Sheet>
+
+      <Sheet
+        open={deletingTradeAlert !== null}
+        onClose={() => setDeletingTradeAlert(null)}
+        title={t('alerts.rules.tradeDeleteTitle')}
+        footer={
+          <>
+            <Button variant="text" onClick={() => setDeletingTradeAlert(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (deletingTradeAlert) {
+                  void updateTrade(deletingTradeAlert.id, {
+                    targetPrice: null,
+                    stopPrice: null,
+                  }).catch(() => undefined)
+                }
+                setDeletingTradeAlert(null)
+              }}
+            >
+              {t('alerts.rules.tradeDeleteAction')}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm">
+          {t('alerts.rules.tradeDeleteConfirm', {
+            symbol: deletingTradeAlert?.symbol ?? '',
+          })}
         </p>
       </Sheet>
 

@@ -31,9 +31,10 @@ rules and journal trades are untouched.
   again after 15 to 1440 minutes while the condition still holds; the default
   is 60).
 - Trade rows are generated from the Journal: the pencil opens the trade form,
-  and the row disappears when the trade closes or loses its levels. Every open
-  trade with a target or stop is watched even when auto-close is off, because
-  you still want to know the level was reached.
+  and the trash button clears the trade's target and stop after confirmation.
+  The trade stays open; its alert row disappears once it has no levels, or when
+  the trade closes. Every open trade with a target or stop is watched even when
+  auto-close is off, because you still want to know the level was reached.
 
 Rules can be paused, resumed, edited and deleted. The edit sheet ends with a
 **Delete alert** section, so removing a rule no longer depends on finding a

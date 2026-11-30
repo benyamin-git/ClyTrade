@@ -39,6 +39,8 @@ All notable changes to ClyTrade are documented here. The format follows
   fill the viewport when scrolled to the bottom.
 - Alert rules have a dedicated **Delete alert** section in their edit sheet,
   with the same confirmation used by the rules list.
+- Journal-trade alert rows now show a delete action. Confirming it clears the
+  trade's target and stop while leaving the trade open.
 - Alerts Activity opens on **Needs review** when review items exist, and on
   **All** otherwise.
 - Portfolio rows on mobile open the editor when tapped; the pencil is shown

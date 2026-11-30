@@ -9,7 +9,7 @@ import {
   replaceAllAlertEvents,
   replaceAllAlerts,
 } from '@/data/repositories/alerts.repo'
-import { createTrade, replaceAllTrades } from '@/data/repositories/trades.repo'
+import { createTrade, getTrade, replaceAllTrades } from '@/data/repositories/trades.repo'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import type { SchedulerStatus } from '@/market/scheduler'
@@ -275,7 +275,7 @@ describe('AlertsPage rule rows', () => {
     expect(region).toContainElement(screen.getByRole('button', { name: 'New alert' }))
   })
 
-  it('lists open trade levels as read-only rows that open the trade form', async () => {
+  it('lists open trade levels and opens the trade form', async () => {
     await seedTrade()
     const user = userEvent.setup()
     renderPage()
@@ -283,10 +283,31 @@ describe('AlertsPage rule rows', () => {
     expect(await screen.findByText('Target 70,000 · Stop 60,000')).toBeInTheDocument()
     expect(screen.getByText('Journal trade')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Pause BTC alert' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Delete BTC alert' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete BTC trade alert' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Edit BTC trade' }))
     expect(await screen.findByRole('dialog', { name: 'Edit BTC' })).toBeInTheDocument()
+  })
+
+  it('deletes a trade alert by clearing its levels', async () => {
+    const trade = await seedTrade()
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Delete BTC trade alert' }))
+    expect(await screen.findByRole('dialog', { name: 'Delete trade alert?' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Delete alert' }))
+    await waitFor(async () => {
+      expect(await getTrade(trade.id)).toMatchObject({
+        targetPrice: null,
+        stopPrice: null,
+        status: 'open',
+      })
+    })
+    await waitFor(() => {
+      expect(screen.queryByText('Journal trade')).not.toBeInTheDocument()
+    })
   })
 
   it('shows a single trade level when only one is set', async () => {

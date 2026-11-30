@@ -463,6 +463,11 @@ export const fa = {
       priceUnavailable:
         'قیمت زنده‌ای برای این معامله موجود نیست. در این نسخه فقط قیمت رمزارزها ارائه می‌شود.',
       tradeEditAria: 'ویرایش معاملهٔ {{symbol}}',
+      tradeDeleteAria: 'حذف هشدار معاملهٔ {{symbol}}',
+      tradeDeleteTitle: 'حذف هشدار معامله؟',
+      tradeDeleteConfirm:
+        'تارگت و استاپ از {{symbol}} حذف شود؟ معاملهٔ باز در ژورنال باقی می‌ماند.',
+      tradeDeleteAction: 'حذف هشدار',
       tradeLevels: 'تارگت {{target}} · استاپ {{stop}}',
       tradeStop: 'استاپ {{level}}',
       tradeTarget: 'تارگت {{level}}',
