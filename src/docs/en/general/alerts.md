@@ -35,13 +35,14 @@ rules and journal trades are untouched.
   trade with a target or stop is watched even when auto-close is off, because
   you still want to know the level was reached.
 
-Rules can be paused, resumed, edited and deleted. Active rules render below
-Activity as compact rows, two per line on a desktop, so the rules and the
-timeline can be scanned together without one pushing the other off screen. The
-compact status line names the selected provider and the last or next refresh,
-with a health dot for live, stale, waiting or error. Open it for the full status
-details, including the provider that actually answered, the current error and the
-background monitoring card.
+Rules can be paused, resumed, edited and deleted. The edit sheet ends with a
+**Delete alert** section, so removing a rule no longer depends on finding a
+footer action. Active rules render below Activity as compact rows, two per line
+on a desktop, so the rules and the timeline can be scanned together without one
+pushing the other off screen. The compact status line names the selected
+provider and the last or next refresh, with a health dot for live, stale,
+waiting or error. Open it for the full status details, including the provider
+that actually answered, the current error and the background monitoring card.
 
 ## Automatic close
 

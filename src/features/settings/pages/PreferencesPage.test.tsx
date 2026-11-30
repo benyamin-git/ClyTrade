@@ -97,12 +97,12 @@ describe('PreferencesPage', () => {
     expect(tradingDefaults).not.toBeNull()
     expect(marketData).not.toBeNull()
     expect(
-      within(tradingDefaults as HTMLElement).getByRole('checkbox', {
+      within(tradingDefaults as HTMLElement).getByRole('switch', {
         name: 'Include auto-close for new trades',
       }),
     ).toBeInTheDocument()
     expect(
-      within(marketData as HTMLElement).queryByRole('checkbox', {
+      within(marketData as HTMLElement).queryByRole('switch', {
         name: 'Include auto-close for new trades',
       }),
     ).not.toBeInTheDocument()
@@ -182,17 +182,17 @@ describe('PreferencesPage', () => {
       expect(await getMarketApiKey()).toBe('demo-key')
     })
 
-    const fees = screen.getByRole('checkbox', { name: 'Include fees in risk' })
-    expect(fees).toBeChecked()
+    const fees = screen.getByRole('switch', { name: 'Include fees in risk' })
+    expect(fees).toHaveAttribute('aria-checked', 'true')
     await user.click(fees)
     await waitFor(async () => {
       expect((await getPreferences()).feesInRisk).toBe(false)
     })
 
-    const autoClose = screen.getByRole('checkbox', {
+    const autoClose = screen.getByRole('switch', {
       name: 'Include auto-close for new trades',
     })
-    expect(autoClose).not.toBeChecked()
+    expect(autoClose).toHaveAttribute('aria-checked', 'false')
     await user.click(autoClose)
     await waitFor(async () => {
       expect((await getPreferences()).autoCloseByDefault).toBe(true)

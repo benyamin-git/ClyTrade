@@ -25,7 +25,7 @@ Stats.
 
 ## Auto-close
 
-- **Auto-close** closes a trade when its target or stop is reached. The switch
+- **Auto-close** closes a trade when its target or stop is reached. The toggle
   lives in the trade form and defaults to Preferences → **Include auto-close
   for new trades**; each trade can override it.
 - A close needs a fresh live price (under 15 minutes old) and exactly one level

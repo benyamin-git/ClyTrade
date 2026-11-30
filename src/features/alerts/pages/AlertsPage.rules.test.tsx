@@ -257,8 +257,9 @@ describe('AlertsPage rule rows', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Edit BTC alert' }))
     expect(await screen.findByRole('dialog', { name: 'Edit BTC alert' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Delete alert' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Delete alert' }))
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(await screen.findByRole('dialog', { name: 'Delete alert' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Delete' }))

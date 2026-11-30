@@ -15,7 +15,7 @@ import { Card } from '@/ui/components/Card'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { Sheet } from '@/ui/components/Sheet'
-import { ViewportPage } from '@/ui/layout/ViewportPage'
+import { VIEWPORT_CARD_MIN_HEIGHT, ViewportPage } from '@/ui/layout/ViewportPage'
 import { JournalFilterSheet } from '../components/JournalFilterSheet'
 import { JournalTradeList } from '../components/JournalTradeList'
 import { TradeFormSheet } from '../components/TradeFormSheet'
@@ -110,7 +110,7 @@ export function JournalOverviewPage() {
   )
 
   return (
-    <ViewportPage className="gap-3">
+    <ViewportPage className="gap-3 overflow-y-auto">
       <FilterBar
         activeCount={activeCount}
         onOpenFilters={() => setSheetOpen(true)}
@@ -188,13 +188,14 @@ export function JournalOverviewPage() {
       </div>
 
       <Card
-        className="min-h-0 flex-1"
+        className={cn('shrink-0', filtered.length > 0 && VIEWPORT_CARD_MIN_HEIGHT)}
         title={t('journal.snapshot.recentTrades')}
         actions={
           <span className="text-xs text-on-surface-variant">
             {t('journal.snapshot.newestFirst')}
           </span>
         }
+        data-testid="journal-trades"
       >
         <JournalTradeList
           rows={filtered}

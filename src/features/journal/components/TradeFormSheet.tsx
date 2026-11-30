@@ -16,7 +16,6 @@ import { usePrices } from '@/market/usePrices'
 import { useSymbolCandidates } from '@/market/useSymbolCandidates'
 import { Button } from '@/ui/components/Button'
 import { DateField } from '@/ui/components/DateField'
-import { Field } from '@/ui/components/Field'
 import { NumberField } from '@/ui/components/NumberField'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { SelectField } from '@/ui/components/SelectField'
@@ -24,6 +23,7 @@ import { Sheet } from '@/ui/components/Sheet'
 import { SymbolPicker } from '@/ui/components/SymbolPicker'
 import { TextAreaField } from '@/ui/components/TextAreaField'
 import { TextField } from '@/ui/components/TextField'
+import { ToggleField } from '@/ui/components/ToggleField'
 
 export interface TradeFormSheetProps {
   trade: Trade | null
@@ -399,17 +399,13 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
           onChange={setTargetPrice}
           min={0}
         />
-        <Field label={t('journal.autoClose')} hint={t('journal.autoCloseHint')}>
-          <SegmentedControl
-            value={autoClose ? 'included' : 'excluded'}
-            options={[
-              { value: 'included', label: t('journal.autoCloseOn') },
-              { value: 'excluded', label: t('journal.autoCloseOff') },
-            ]}
-            onChange={(value) => setAutoClose(value === 'included')}
-            ariaLabel={t('journal.autoClose')}
-          />
-        </Field>
+        <ToggleField
+          className="col-span-2 sm:col-span-3"
+          label={t('journal.autoClose')}
+          hint={t('journal.autoCloseHint')}
+          checked={autoClose}
+          onChange={setAutoClose}
+        />
         {(isCrypto || market === 'unspecified') && normalizedSymbol !== '' ? (
           <div className="col-span-2 sm:col-span-3">
             <TradeSymbolMapping

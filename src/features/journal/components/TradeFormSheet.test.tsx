@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
@@ -336,11 +336,8 @@ describe('TradeFormSheet auto-close', () => {
     const user = userEvent.setup()
     renderForm(null)
 
-    const group = await screen.findByRole('radiogroup', { name: 'Auto-close' })
-    expect(within(group).getByRole('radio', { name: 'Included' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
+    const autoClose = await screen.findByRole('switch', { name: 'Auto-close' })
+    expect(autoClose).toHaveAttribute('aria-checked', 'true')
     expect(
       screen.getByText(
         'Closes this trade when its target or stop is reached. Needs a fresh live price.',
@@ -361,11 +358,8 @@ describe('TradeFormSheet auto-close', () => {
     const user = userEvent.setup()
     renderForm(seeded)
 
-    const group = await screen.findByRole('radiogroup', { name: 'Auto-close' })
-    expect(within(group).getByRole('radio', { name: 'Excluded' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
+    const autoClose = await screen.findByRole('switch', { name: 'Auto-close' })
+    expect(autoClose).toHaveAttribute('aria-checked', 'false')
 
     const [trade] = await saveChanges(user)
     expect(trade?.autoClose).toBe(false)
@@ -379,7 +373,7 @@ describe('TradeFormSheet auto-close', () => {
     await user.type(await screen.findByLabelText('Symbol'), 'ETHUSDT')
     await user.type(screen.getByLabelText('Entry price'), '100')
     await user.type(screen.getByLabelText('Size'), '1')
-    await user.click(screen.getByRole('radio', { name: 'Included' }))
+    await user.click(screen.getByRole('switch', { name: 'Auto-close' }))
 
     const [trade] = await saveNewTrade(user)
     expect(trade?.autoClose).toBe(true)
@@ -391,7 +385,7 @@ describe('TradeFormSheet auto-close', () => {
     renderForm(seeded)
 
     await screen.findByLabelText('Symbol')
-    await user.click(screen.getByRole('radio', { name: 'Excluded' }))
+    await user.click(screen.getByRole('switch', { name: 'Auto-close' }))
 
     const [trade] = await saveChanges(user)
     expect(trade?.autoClose).toBe(false)
@@ -408,7 +402,7 @@ describe('TradeFormSheet auto-close', () => {
     renderForm(seeded)
 
     await screen.findByLabelText('Symbol')
-    await user.click(screen.getByRole('radio', { name: 'Excluded' }))
+    await user.click(screen.getByRole('switch', { name: 'Auto-close' }))
 
     const [trade] = await saveChanges(user)
     expect(trade).toMatchObject({
@@ -542,7 +536,7 @@ describe('TradeFormSheet symbol mapping and entry prefill', () => {
     renderForm(null)
 
     await user.type(await screen.findByLabelText('Symbol'), 'EURUSD')
-    expect(screen.getByRole('radiogroup', { name: 'Auto-close' })).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Auto-close' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Market symbol')).not.toBeInTheDocument()
     expect(
       screen.queryByText(

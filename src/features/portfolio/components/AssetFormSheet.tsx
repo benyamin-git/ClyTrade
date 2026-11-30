@@ -12,14 +12,13 @@ import { STALE_MS, priceKeyFor, type MarketProvider, type MarketRef } from '@/ma
 import { usePrices } from '@/market/usePrices'
 import { useSymbolCandidates } from '@/market/useSymbolCandidates'
 import { Button } from '@/ui/components/Button'
-import { Field } from '@/ui/components/Field'
 import { NumberField } from '@/ui/components/NumberField'
-import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { SelectField } from '@/ui/components/SelectField'
 import { Sheet } from '@/ui/components/Sheet'
 import { SymbolPicker } from '@/ui/components/SymbolPicker'
 import { TextAreaField } from '@/ui/components/TextAreaField'
 import { TextField } from '@/ui/components/TextField'
+import { ToggleField } from '@/ui/components/ToggleField'
 
 export interface AssetFormSheetProps {
   asset: Asset | null
@@ -310,20 +309,16 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
           hint={t('portfolio.currentPriceHint')}
         />
         {market === 'crypto' ? (
-          <Field label={t('portfolio.autoPrice')} hint={t('portfolio.autoPriceHint')}>
-            <SegmentedControl
-              value={autoPrice ? 'auto' : 'manual'}
-              options={[
-                { value: 'auto', label: t('portfolio.autoPriceOn') },
-                { value: 'manual', label: t('portfolio.autoPriceOff') },
-              ]}
-              onChange={(value) => {
-                autoPriceTouchedRef.current = true
-                setAutoPrice(value === 'auto')
-              }}
-              ariaLabel={t('portfolio.autoPrice')}
-            />
-          </Field>
+          <ToggleField
+            className="col-span-2 sm:col-span-3"
+            label={t('portfolio.autoPrice')}
+            hint={t('portfolio.autoPriceHint')}
+            checked={autoPrice}
+            onChange={(checked) => {
+              autoPriceTouchedRef.current = true
+              setAutoPrice(checked)
+            }}
+          />
         ) : null}
         {normalizedSymbol !== '' &&
         (market === 'unspecified' || (market === 'crypto' && autoPrice)) ? (

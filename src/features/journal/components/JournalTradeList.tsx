@@ -14,7 +14,6 @@ export interface JournalTradeListProps {
   onEdit: (trade: Trade) => void
   onDelete: (trade: Trade) => void
   empty?: ReactNode
-  className?: string
 }
 
 function valueTone(value: number | null): string {
@@ -28,14 +27,13 @@ export function JournalTradeList({
   onEdit,
   onDelete,
   empty,
-  className,
 }: JournalTradeListProps) {
   const { t } = useI18n()
 
   if (rows.length === 0 && empty) return <>{empty}</>
 
   return (
-    <ul className={cn('min-h-0 flex-1 overflow-y-auto', className)}>
+    <ul>
       {rows.map((row) => {
         const { trade, metrics } = row
         const isOpen = trade.exitPrice === null

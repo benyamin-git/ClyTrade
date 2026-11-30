@@ -375,6 +375,8 @@ export const en = {
       priceUnavailable:
         'No current price for this coin yet. A percent rule needs a price before it can be saved.',
       saveFailed: 'Could not save this alert. Check the values and try again.',
+      deleteSection: 'Delete alert',
+      deleteHint: 'Remove this alert rule permanently. This cannot be undone.',
       validation: {
         symbolRequired: 'Choose a coin and its market symbol.',
         priceModeRequired: 'Choose a price mode.',
@@ -523,8 +525,6 @@ export const en = {
     autoClose: 'Auto-close',
     autoCloseHint:
       'Closes this trade when its target or stop is reached. Needs a fresh live price.',
-    autoCloseOff: 'Excluded',
-    autoCloseOn: 'Included',
     deleteConfirm: 'Delete {{symbol}}? This cannot be undone.',
     deleteTitle: 'Delete trade',
     editAria: 'Edit {{symbol}}',

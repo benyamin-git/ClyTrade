@@ -17,7 +17,7 @@ import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { Sheet } from '@/ui/components/Sheet'
-import { ViewportPage } from '@/ui/layout/ViewportPage'
+import { VIEWPORT_CARD_MIN_HEIGHT, ViewportPage } from '@/ui/layout/ViewportPage'
 import { AssetFormSheet } from '../components/AssetFormSheet'
 import { PortfolioAllocationBar } from '../components/PortfolioAllocationBar'
 import { PortfolioFilterSheet } from '../components/PortfolioFilterSheet'
@@ -172,11 +172,7 @@ export function PortfolioOverviewPage() {
 
       <Card
         title={t('portfolio.holdings')}
-        className={cn(
-          'shrink-0',
-          displayRows.length > 0 &&
-            'min-h-[calc(100dvh-var(--spacing-topbar-safe)-var(--spacing-subtabbar)-2rem)] sm:min-h-[calc(100dvh-var(--spacing-topbar-safe)-var(--spacing-subtabbar)-3rem)]',
-        )}
+        className={cn('shrink-0', displayRows.length > 0 && VIEWPORT_CARD_MIN_HEIGHT)}
         data-testid="portfolio-holdings"
       >
         <PortfolioHoldings

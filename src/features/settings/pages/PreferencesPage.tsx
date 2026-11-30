@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Info } from 'lucide-react'
 import { MARKET_IDS } from '@/data/models/market'
@@ -13,7 +13,6 @@ import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { useI18n } from '@/i18n/I18nContext'
 import { LOCALES } from '@/i18n/locales'
 import type { Translator } from '@/i18n/translate'
-import { cn } from '@/lib/cn'
 import { CURRENCIES, currencySymbol } from '@/lib/currency'
 import { TIME_RANGES } from '@/lib/dates'
 import { clamp } from '@/lib/money'
@@ -23,49 +22,12 @@ import { Card } from '@/ui/components/Card'
 import { NumberField } from '@/ui/components/NumberField'
 import { SelectField } from '@/ui/components/SelectField'
 import { TextField } from '@/ui/components/TextField'
+import { ToggleField } from '@/ui/components/ToggleField'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 
 function clampPreference(key: BoundedPreference, value: number): number {
   const limits = PREFERENCE_LIMITS[key]
   return clamp(value, limits.min, limits.max)
-}
-
-function PreferenceCheckbox({
-  label,
-  hint,
-  checked,
-  onChange,
-  className,
-}: {
-  label: string
-  hint: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-  className?: string
-}) {
-  const id = useId()
-  const hintId = `${id}-hint`
-
-  return (
-    <label className={cn('flex min-h-control cursor-pointer items-start gap-3', className)}>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        aria-labelledby={`${id}-label`}
-        aria-describedby={hintId}
-        className="mt-0.5 size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      />
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span id={`${id}-label`} className="text-sm font-medium text-on-surface">
-          {label}
-        </span>
-        <span id={hintId} className="text-xs text-on-surface-variant">
-          {hint}
-        </span>
-      </span>
-    </label>
-  )
 }
 
 function notificationStatus(permission: NotificationPermissionState, t: Translator): string {
@@ -242,13 +204,14 @@ function PreferencesForm() {
               min={PREFERENCE_LIMITS.maintenanceMarginPercent.min}
               max={PREFERENCE_LIMITS.maintenanceMarginPercent.max}
             />
-            <PreferenceCheckbox
+            <ToggleField
+              className="col-span-2 lg:col-span-1"
               label={t('preferences.feesInRisk')}
               hint={t('preferences.feesInRiskHint')}
               checked={preferences.feesInRisk}
               onChange={(checked) => updatePreferences({ feesInRisk: checked })}
             />
-            <PreferenceCheckbox
+            <ToggleField
               className="col-span-2 lg:col-span-1"
               label={t('preferences.autoCloseByDefault')}
               hint={t('preferences.autoCloseByDefaultHint')}

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
@@ -209,11 +209,8 @@ describe('AssetFormSheet automatic prices', () => {
     const user = userEvent.setup()
     await renderForm(null)
 
-    const group = await screen.findByRole('radiogroup', { name: 'Automatic price' })
-    expect(within(group).getByRole('radio', { name: 'Automatic' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
+    const autoPrice = await screen.findByRole('switch', { name: 'Automatic price' })
+    expect(autoPrice).toHaveAttribute('aria-checked', 'true')
 
     await fillNewAsset(user)
     const [asset] = await saveNewAsset(user)
@@ -225,7 +222,7 @@ describe('AssetFormSheet automatic prices', () => {
     const user = userEvent.setup()
     await renderForm(null)
 
-    expect(screen.queryByRole('radiogroup', { name: 'Automatic price' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Automatic price' })).not.toBeInTheDocument()
 
     await fillNewAsset(user, 'EURUSD')
     const [asset] = await saveNewAsset(user)
@@ -242,11 +239,8 @@ describe('AssetFormSheet automatic prices', () => {
     await user.selectOptions(picker, 'coingecko:bitcoin')
 
     expect(screen.getByLabelText('Market')).toHaveValue('crypto')
-    const group = await screen.findByRole('radiogroup', { name: 'Automatic price' })
-    expect(within(group).getByRole('radio', { name: 'Automatic' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
+    const autoPrice = await screen.findByRole('switch', { name: 'Automatic price' })
+    expect(autoPrice).toHaveAttribute('aria-checked', 'true')
 
     await user.type(screen.getByLabelText('Quantity'), '1')
     await user.type(screen.getByLabelText('Average cost'), '100')
@@ -300,11 +294,8 @@ describe('AssetFormSheet automatic prices', () => {
     const user = userEvent.setup()
     await renderForm(seeded)
 
-    const group = await screen.findByRole('radiogroup', { name: 'Automatic price' })
-    expect(within(group).getByRole('radio', { name: 'Manual' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
+    const autoPrice = await screen.findByRole('switch', { name: 'Automatic price' })
+    expect(autoPrice).toHaveAttribute('aria-checked', 'false')
 
     const [asset] = await saveChanges(user)
     expect(asset).toMatchObject({ autoPrice: false, binanceSymbol: 'BTCUSDT', coingeckoId: null })
@@ -315,7 +306,7 @@ describe('AssetFormSheet automatic prices', () => {
     const user = userEvent.setup()
     await renderForm(seeded)
 
-    expect(screen.queryByRole('radiogroup', { name: 'Automatic price' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Automatic price' })).not.toBeInTheDocument()
 
     const [asset] = await saveChanges(user)
     expect(asset?.autoPrice).toBe(true)
@@ -427,7 +418,7 @@ describe('AssetFormSheet automatic prices', () => {
     const user = userEvent.setup()
     await renderForm(seeded)
 
-    await user.click(screen.getByRole('radio', { name: 'Manual' }))
+    await user.click(screen.getByRole('switch', { name: 'Automatic price' }))
 
     const [asset] = await saveChanges(user)
     expect(asset).toMatchObject({

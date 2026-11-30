@@ -23,7 +23,7 @@ worth now, and how the allocation is distributed.
 
 ## Automatic prices
 
-- The asset form has an **Automatic price** switch. It is on for new assets
+- The asset form has an **Automatic price** toggle. It is on for new assets
   while the market is Crypto or Unspecified, and off for the other markets;
   each asset can be changed at any time.
 - The **Market symbol** picker also appears while the market is Unspecified.
@@ -35,7 +35,7 @@ worth now, and how the allocation is distributed.
 - A price older than 15 minutes is never written. The row still shows the last
   update time, with a **Stale** badge, so an old quote is visible instead of
   silently becoming your valuation.
-- Turn the switch off before typing a price by hand, so the next refresh does
+- Turn the toggle off before typing a price by hand, so the next refresh does
   not overwrite it. An empty price means the holding is valued at cost, and
   totals stay honest rather than guessing.
 - Only crypto is covered. Forex, stocks and the other markets stay manual.

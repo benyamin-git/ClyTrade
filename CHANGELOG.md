@@ -30,12 +30,15 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ### Changed
 
-- Preferences uses compact tick checkboxes for **Include fees in risk** and
-  **Include auto-close for new trades** instead of Included/Excluded toggles.
+- Boolean settings share one compact pill toggle across Preferences, trade
+  auto-close and asset automatic pricing: the thumb slides across an X-to-check
+  icon and the track shifts from grey to accent.
+- The Journal overview scrolls as one page, matching Portfolio, and its recent
+  trades card expands to fill the viewport when scrolled to the bottom.
 - The Portfolio overview scrolls as one page and its holdings card expands to
   fill the viewport when scrolled to the bottom.
-- Alert rules can be deleted directly from their edit sheet, with the same
-  confirmation used by the rules list.
+- Alert rules have a dedicated **Delete alert** section in their edit sheet,
+  with the same confirmation used by the rules list.
 - Alerts Activity opens on **Needs review** when review items exist, and on
   **All** otherwise.
 - Portfolio rows on mobile open the editor when tapped; the pencil is shown
@@ -50,6 +53,8 @@ All notable changes to ClyTrade are documented here. The format follows
 
 - Open risk in the Journal snapshot honors the **Fees in risk** preference and
   excludes stopless positions from the dollar sum.
+- The full-height card on Journal and Portfolio no longer slides under the
+  subtab bar when the device reports a bottom safe-area inset.
 
 ## [0.6.1] - 2026-11-27
 

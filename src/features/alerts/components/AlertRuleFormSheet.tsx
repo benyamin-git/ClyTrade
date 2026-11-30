@@ -231,16 +231,6 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
       }
       footer={
         <>
-          {alert && onDelete ? (
-            <Button
-              variant="danger"
-              className="me-auto"
-              onClick={() => onDelete(alert)}
-              disabled={saving}
-            >
-              {t('alerts.rules.deleteTitle')}
-            </Button>
-          ) : null}
           <Button variant="text" onClick={onClose} disabled={saving}>
             {t('common.cancel')}
           </Button>
@@ -395,6 +385,26 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
         <p role="alert" className="mt-3 text-xs text-error">
           {error}
         </p>
+      ) : null}
+
+      {alert && onDelete ? (
+        <section
+          aria-labelledby="alert-delete-title"
+          className="mt-5 border-t border-outline-variant/60 pt-4"
+        >
+          <h3 id="alert-delete-title" className="text-sm font-semibold text-error">
+            {t('alerts.form.deleteSection')}
+          </h3>
+          <p className="mt-1 text-xs text-on-surface-variant">{t('alerts.form.deleteHint')}</p>
+          <Button
+            variant="danger"
+            className="mt-3"
+            onClick={() => onDelete(alert)}
+            disabled={saving}
+          >
+            {t('common.delete')}
+          </Button>
+        </section>
       ) : null}
     </Sheet>
   )
