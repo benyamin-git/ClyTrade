@@ -751,7 +751,7 @@ export const en = {
     windows: 'Windows',
   },
   preferences: {
-    autoCloseByDefault: 'Auto-close new trades',
+    autoCloseByDefault: 'Include auto-close for new trades',
     autoCloseByDefaultHint: 'New trades start with this setting; you can change each trade.',
     clearKey: 'Clear key',
     display: 'Display',
@@ -764,13 +764,11 @@ export const en = {
     defaultMarketHint: 'Pre-fills new journal and portfolio entries',
     defaultStatsRange: 'Default stats range',
     defaults: 'Defaults',
-    excluded: 'Excluded',
-    feesInRisk: 'Fees in risk',
+    feesInRisk: 'Include fees in risk',
     feesInRiskHint: 'Count fees toward the risk budget',
     footerNote:
       'These defaults pre-fill the calculators and new journal entries. Changes are saved immediately.',
     hideKey: 'Hide key',
-    included: 'Included',
     interface: 'Interface',
     language: 'Language',
     languageHint: 'Applies to the interface immediately',

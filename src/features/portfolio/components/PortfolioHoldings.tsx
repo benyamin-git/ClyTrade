@@ -200,7 +200,7 @@ export function PortfolioHoldings({
   if (rows.length === 0) return <>{empty}</>
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex flex-col">
       <div className="hidden shrink-0 items-center gap-3 border-b border-outline-variant/60 bg-surface-container px-3 py-2.5 text-2xs font-semibold tracking-wide text-on-surface-variant uppercase sm:flex">
         <div className={cn('grid min-w-0 flex-1 gap-3', DESKTOP_COLUMNS)}>
           <span>{t('portfolio.columns.asset')}</span>
@@ -211,7 +211,7 @@ export function PortfolioHoldings({
         </div>
         <span aria-hidden="true" className="w-20 shrink-0" />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div>
         <ul aria-label={t('portfolio.holdings')}>
           {rows.map((row) => (
             <PortfolioHoldingRow

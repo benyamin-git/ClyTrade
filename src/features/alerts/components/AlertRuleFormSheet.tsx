@@ -35,6 +35,7 @@ export interface AlertRuleFormSheetProps {
   alert: PriceAlert | null
   onClose: () => void
   onSaved?: () => void
+  onDelete?: (alert: PriceAlert) => void
 }
 
 function candidateFromAlert(alert: PriceAlert): SymbolCandidate | null {
@@ -88,7 +89,7 @@ async function saveAlert(alert: PriceAlert | null, values: AlertFormValues): Pro
   })
 }
 
-export function AlertRuleFormSheet({ alert, onClose, onSaved }: AlertRuleFormSheetProps) {
+export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertRuleFormSheetProps) {
   const { t } = useI18n()
   const [kind, setKind] = useState<'price' | 'percent'>(alert?.kind ?? 'price')
   const [symbol, setSymbol] = useState(alert?.symbol ?? '')
@@ -230,6 +231,16 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved }: AlertRuleFormShe
       }
       footer={
         <>
+          {alert && onDelete ? (
+            <Button
+              variant="danger"
+              className="me-auto"
+              onClick={() => onDelete(alert)}
+              disabled={saving}
+            >
+              {t('alerts.rules.deleteTitle')}
+            </Button>
+          ) : null}
           <Button variant="text" onClick={onClose} disabled={saving}>
             {t('common.cancel')}
           </Button>

@@ -320,6 +320,10 @@ export function AlertsPage() {
           alert={ruleForm.alert}
           onClose={() => setRuleForm(null)}
           onSaved={() => resolveEditedReview(ruleForm.reviewEventId)}
+          onDelete={(alert) => {
+            setRuleForm(null)
+            setDeleting(alert)
+          }}
         />
       ) : null}
 

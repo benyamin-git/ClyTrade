@@ -250,6 +250,23 @@ describe('AlertsPage rule rows', () => {
     })
   })
 
+  it('deletes a rule from its edit sheet', async () => {
+    await seedAlert()
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Edit BTC alert' }))
+    expect(await screen.findByRole('dialog', { name: 'Edit BTC alert' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Delete alert' }))
+    expect(await screen.findByRole('dialog', { name: 'Delete alert' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await waitFor(async () => {
+      expect(await listAlerts()).toHaveLength(0)
+    })
+  })
+
   it('renders the new alert action inside the rules region', () => {
     renderPage()
 

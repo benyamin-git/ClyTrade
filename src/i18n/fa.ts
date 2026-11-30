@@ -756,7 +756,7 @@ export const fa = {
     windows: 'ویندوز',
   },
   preferences: {
-    autoCloseByDefault: 'بستن خودکار معاملات جدید',
+    autoCloseByDefault: 'شامل بستن خودکار معاملات جدید',
     autoCloseByDefaultHint:
       'معاملات جدید با این تنظیم شروع می‌شوند؛ می‌توانید هر معامله را تغییر دهید.',
     clearKey: 'پاک کردن کلید',
@@ -770,13 +770,11 @@ export const fa = {
     defaultMarketHint: 'معاملات و دارایی‌های جدید را پیش‌پر می‌کند',
     defaultStatsRange: 'بازهٔ پیش‌فرض آمار',
     defaults: 'پیش‌فرض‌ها',
-    excluded: 'غیرفعال',
-    feesInRisk: 'کارمزد در ریسک',
+    feesInRisk: 'شامل کارمزد در ریسک',
     feesInRiskHint: 'احتساب کارمزد در بودجهٔ ریسک',
     footerNote:
       'این پیش‌فرض‌ها ماشین‌حساب‌ها و معاملات جدید را پیش‌پر می‌کنند. تغییرات بی‌درنگ ذخیره می‌شوند.',
     hideKey: 'پنهان کردن کلید',
-    included: 'فعال',
     interface: 'رابط کاربری',
     language: 'زبان',
     languageHint: 'فوراً روی رابط کاربری اعمال می‌شود',

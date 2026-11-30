@@ -119,7 +119,7 @@ export function PortfolioOverviewPage() {
   const barLabel = allocationBarLabel(t('portfolio.stats.allocation'), sortedAllocation)
 
   return (
-    <ViewportPage className="gap-3">
+    <ViewportPage className="gap-3 overflow-y-auto">
       <FilterBar
         activeCount={activeCount}
         onOpenFilters={() => setSheetOpen(true)}
@@ -170,7 +170,15 @@ export function PortfolioOverviewPage() {
         ) : null}
       </Card>
 
-      <Card title={t('portfolio.holdings')} className="flex-1" data-testid="portfolio-holdings">
+      <Card
+        title={t('portfolio.holdings')}
+        className={cn(
+          'shrink-0',
+          displayRows.length > 0 &&
+            'min-h-[calc(100dvh-var(--spacing-topbar-safe)-var(--spacing-subtabbar)-2rem)] sm:min-h-[calc(100dvh-var(--spacing-topbar-safe)-var(--spacing-subtabbar)-3rem)]',
+        )}
+        data-testid="portfolio-holdings"
+      >
         <PortfolioHoldings
           rows={displayRows}
           allocationById={allocationById}
