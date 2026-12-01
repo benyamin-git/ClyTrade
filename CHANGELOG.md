@@ -6,6 +6,21 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-01
+
+### Added
+
+- Calculator sizing from the recommended risk when the risk field is empty,
+  required margin as a share of the account size, and a calculated minimum
+  leverage that keeps isolated-mode liquidation at least 20% beyond the stop.
+- A calculator warning when a manually entered leverage would liquidate before
+  the stop.
+
+### Changed
+
+- The calculator no longer pre-fills 10× leverage; a blank leverage uses the
+  calculated minimum, and a manual value overrides it.
+
 ## [0.7.0] - 2026-11-30
 
 ### Added
@@ -360,7 +375,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.8.0
 [0.7.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.7.0
 [0.6.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.6.1
 [0.6.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.6.0
