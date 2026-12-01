@@ -271,10 +271,10 @@ export const en = {
     recommendedRisk: 'Recommended risk',
     recommendedRiskHint: '1/8 Kelly',
     requiredMarginOfAccount: '{{percent}} of account',
-    minimumLeverageHint: 'Minimum: {{leverage}}×',
+    maximumLeverageHint: 'Maximum: {{leverage}}×',
     riskFromRecommended: 'Using recommended {{percent}}',
     liquidationWarning:
-      'At {{leverage}}× your position liquidates before the stop. Use {{minimum}}× or less in isolated margin.',
+      'At {{leverage}}× your position liquidates before the stop. Use {{maximum}}× or less in isolated margin.',
     netOfFees: 'net of fees',
     clear: 'Clear',
     emptyTitle: 'Not enough inputs yet',

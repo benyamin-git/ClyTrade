@@ -150,14 +150,15 @@ describe('CalculatorPage', () => {
     expect(screen.getByLabelText('Maintenance margin')).toHaveValue('0.5')
   })
 
-  it('uses the calculated minimum leverage when empty and warns on a riskier one', async () => {
+  it('uses the calculated maximum leverage when empty and warns on a riskier one', async () => {
     setInputs({ ...fullInputs, risk: null, leverage: null })
     const user = userEvent.setup()
     renderPage()
 
     const leverage = await screen.findByLabelText('Leverage')
     expect(leverage).toHaveAttribute('placeholder', '15')
-    expect(screen.getByText('Minimum: 15×')).toBeInTheDocument()
+    expect(screen.getByLabelText('Risk')).toHaveAttribute('placeholder', '40.54')
+    expect(screen.getByText('Maximum: 15×')).toBeInTheDocument()
     expect(screen.getByText('Using recommended 4.05%')).toBeInTheDocument()
     expect(screen.getByText('5.2% of account')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

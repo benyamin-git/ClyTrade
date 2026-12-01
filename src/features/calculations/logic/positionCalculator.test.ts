@@ -22,7 +22,7 @@ describe('calculatePosition', () => {
     expect(result?.notional).toBeCloseTo(1924.927815, 6)
     expect(result?.requiredMargin).toBeCloseTo(192.492782, 6)
     expect(result?.requiredMarginPercent).toBeCloseTo(19.249278, 6)
-    expect(result?.minimumLeverage).toBe(15)
+    expect(result?.maximumLeverage).toBe(15)
     expect(result?.stopDistance).toBe(5)
     expect(result?.stopDistancePercent).toBe(5)
     expect(result?.targetDistance).toBe(15)
@@ -55,7 +55,7 @@ describe('calculatePosition', () => {
     expect(result?.notional).toBe(1000)
     expect(result?.requiredMargin).toBe(200)
     expect(result?.requiredMarginPercent).toBe(20)
-    expect(result?.minimumLeverage).toBe(10)
+    expect(result?.maximumLeverage).toBe(10)
     expect(result?.rr).toBe(2)
     expect(result?.pnl).toBe(100)
     expect(result?.liquidationDistance).toBe(19)
@@ -84,7 +84,7 @@ describe('calculatePosition', () => {
     expect(result?.stopDistance).toBe(5)
     expect(result?.requiredMargin).toBeNull()
     expect(result?.requiredMarginPercent).toBeNull()
-    expect(result?.minimumLeverage).toBeNull()
+    expect(result?.maximumLeverage).toBeNull()
     expect(result?.rr).toBeNull()
     expect(result?.pnl).toBeNull()
     expect(result?.liquidationDistance).toBeNull()
@@ -177,6 +177,7 @@ describe('calculatePosition', () => {
     const result = calculatePosition({ ...base, risk: null, leverage: null })
 
     expect(result?.recommendedRiskPercent).toBeCloseTo(4.0539398, 6)
+    expect(result?.recommendedRiskAmount).toBeCloseTo(40.539398, 6)
     expect(result?.unitSize).toBeCloseTo(7.8035415, 6)
     expect(result?.notional).toBeCloseTo(780.354149, 6)
     expect(result?.requiredMargin).toBeCloseTo(52.02361, 5)
@@ -185,6 +186,9 @@ describe('calculatePosition', () => {
 
   it('cannot size from the recommended risk without an account size', () => {
     expect(calculatePosition({ ...base, risk: null, accountSize: null })?.unitSize).toBeNull()
+    expect(
+      calculatePosition({ ...base, risk: null, accountSize: null })?.recommendedRiskAmount,
+    ).toBeNull()
     expect(calculatePosition({ ...base, risk: null, winRatePercent: null })?.unitSize).toBeNull()
   })
 
@@ -194,19 +198,19 @@ describe('calculatePosition', () => {
     expect(calculatePosition({ ...base, accountSize: 0 })?.requiredMarginPercent).toBeNull()
   })
 
-  it('uses the minimum leverage when the leverage input is empty', () => {
+  it('uses the maximum leverage when the leverage input is empty', () => {
     const result = calculatePosition({ ...base, leverage: null })
 
-    expect(result?.minimumLeverage).toBe(15)
+    expect(result?.maximumLeverage).toBe(15)
     expect(result?.requiredMargin).toBeCloseTo(128.328521, 6)
     expect(result?.liquidationDistancePercent).toBeCloseTo(100 / 15 - 0.5, 10)
     expect(result?.liquidationPrice).toBeCloseTo(93.833333, 6)
   })
 
-  it('uses a manual leverage for results and still reports the minimum', () => {
+  it('uses a manual leverage for results and still reports the maximum', () => {
     const result = calculatePosition(base)
 
-    expect(result?.minimumLeverage).toBe(15)
+    expect(result?.maximumLeverage).toBe(15)
     expect(result?.requiredMargin).toBeCloseTo(192.492782, 6)
     expect(result?.liquidationDistancePercent).toBe(9.5)
     expect(result?.liquidationBeforeStop).toBe(false)
@@ -232,7 +236,7 @@ describe('calculatePosition', () => {
       maintenanceMarginPercent: maintenance,
     })
 
-    expect(result?.minimumLeverage).toBe(expected)
+    expect(result?.maximumLeverage).toBe(expected)
     expect(result?.liquidationDistancePercent).toBeGreaterThanOrEqual(stopPercent * 1.2 - 1e-9)
   })
 

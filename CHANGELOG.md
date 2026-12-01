@@ -11,15 +11,16 @@ All notable changes to ClyTrade are documented here. The format follows
 ### Added
 
 - Calculator sizing from the recommended risk when the risk field is empty,
-  required margin as a share of the account size, and a calculated minimum
-  leverage that keeps isolated-mode liquidation at least 20% beyond the stop.
+  with the dollar amount shown in the field, required margin as a share of the
+  account size, and a calculated maximum leverage that keeps isolated-mode
+  liquidation at least 20% beyond the stop.
 - A calculator warning when a manually entered leverage would liquidate before
   the stop.
 
 ### Changed
 
 - The calculator no longer pre-fills 10× leverage; a blank leverage uses the
-  calculated minimum, and a manual value overrides it.
+  calculated maximum, and a manual value overrides it.
 
 ## [0.7.0] - 2026-11-30
 

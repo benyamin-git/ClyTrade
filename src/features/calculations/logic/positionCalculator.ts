@@ -16,7 +16,8 @@ export interface PositionCalculatorResult {
   direction: Direction | null
   requiredMargin: number | null
   requiredMarginPercent: number | null
-  minimumLeverage: number | null
+  maximumLeverage: number | null
+  recommendedRiskAmount: number | null
   rr: number | null
   pnl: number | null
   notional: number | null
@@ -57,7 +58,7 @@ function inferDirection(
 
 // Liquidation moves closer as leverage rises, so this is the highest safe leverage,
 // rounded down to a multiple of 5 (1x when no multiple of 5 fits).
-function minimumSafeLeverage(stopPercent: number, maintenancePercent: number): number | null {
+function maximumSafeLeverage(stopPercent: number, maintenancePercent: number): number | null {
   const maxSafe = 100 / (stopPercent * (1 + LIQUIDATION_ROOM) + maintenancePercent)
   if (!Number.isFinite(maxSafe) || maxSafe < 1) return null
   return Math.max(1, Math.floor(maxSafe / 5 + 1e-9) * 5)
@@ -131,20 +132,19 @@ export function calculatePosition(input: PositionCalculatorInput): PositionCalcu
     recommendedRiskPercent = Math.max(0, kellyFraction) * KELLY_FRACTION * 100
   }
 
-  const riskAmount =
-    risk !== null
-      ? risk
-      : recommendedRiskPercent !== null && accountSize !== null && accountSize > 0
-        ? (accountSize * recommendedRiskPercent) / 100
-        : null
+  const recommendedRiskAmount =
+    recommendedRiskPercent !== null && accountSize !== null && accountSize > 0
+      ? (accountSize * recommendedRiskPercent) / 100
+      : null
+  const riskAmount = risk !== null ? risk : recommendedRiskAmount
   const unitSize =
     riskAmount !== null && riskAmount > 0 && lossPerUnit !== null ? riskAmount / lossPerUnit : null
   const notional = unitSize === null ? null : unitSize * entryPrice
-  const minimumLeverage =
+  const maximumLeverage =
     stopDistancePercent !== null && stopDistancePercent > 0 && maintenanceMarginPercent !== null
-      ? minimumSafeLeverage(stopDistancePercent, maintenanceMarginPercent)
+      ? maximumSafeLeverage(stopDistancePercent, maintenanceMarginPercent)
       : null
-  const effectiveLeverage = leverage ?? minimumLeverage
+  const effectiveLeverage = leverage ?? maximumLeverage
   const requiredMargin =
     notional !== null && effectiveLeverage !== null ? notional / effectiveLeverage : null
   const requiredMarginPercent =
@@ -186,7 +186,8 @@ export function calculatePosition(input: PositionCalculatorInput): PositionCalcu
     direction,
     requiredMargin,
     requiredMarginPercent,
-    minimumLeverage,
+    maximumLeverage,
+    recommendedRiskAmount,
     rr,
     pnl,
     notional,

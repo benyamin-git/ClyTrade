@@ -15,7 +15,7 @@ below hold the rest.
 2. Leave the fields you do not know blank. A blank input only hides the results
    that depend on it — the rest still calculate. A blank **Risk** is filled with
    the recommended risk, and a blank **Leverage** is filled with the calculated
-   minimum leverage.
+   maximum leverage.
 3. Read the answer hero and the **Position**, **Levels** and **Edge** groups as
    you type; there is no Calculate button. Long distances wrap rather than
    truncate.
@@ -38,11 +38,11 @@ below hold the rest.
   maximum loss.
 - **Empty risk falls back to the recommendation.** Without a risk budget, the
   recommended risk (eighth Kelly) is applied to the account size from
-  **Preferences**, so the calculator can size the position anyway. The hero
-  then also shows required margin as a share of the account, not just in
-  currency.
+  **Preferences**, so the calculator can size the position anyway; the dollar
+  amount appears in the Risk field. The hero then also shows required margin as
+  a share of the account, not just in currency.
 - **Leverage starts from the stop.** Leaving the leverage field blank uses the
-  calculated minimum leverage: the highest multiple of 5 whose isolated
+  calculated maximum leverage: the highest multiple of 5 whose isolated
   liquidation distance stays at least 20% beyond the stop. A leverage you type
   always wins, and you get a warning when it would liquidate before the stop.
 - **Direction is inferred.** A stop below entry means long; a stop above entry
@@ -72,8 +72,8 @@ unitSize        = riskAmount / lossPerUnit
 notional        = unitSize × entry
 
 maximumSafeLeverage = 100 / (stopDistancePercent × 1.2 + maintenanceMarginPercent)
-minimumLeverage     = max(1, floor(maximumSafeLeverage / 5) × 5)
-leverageUsed        = leverage, else minimumLeverage
+maximumLeverage     = max(1, floor(maximumSafeLeverage / 5) × 5)
+leverageUsed        = leverage, else maximumLeverage
 
 requiredMargin        = notional / leverageUsed
 requiredMarginPercent = requiredMargin / accountSize × 100
@@ -93,7 +93,7 @@ expectancyR     = winRate × rr − (1 − winRate)
 - Liquidation uses isolated margin with the full position margin posted and no
   added collateral. Exchange formulas differ slightly, so treat it as a planning
   estimate.
-- The minimum leverage keeps a 20% cushion beyond the stop distance and rounds
+- The maximum leverage keeps a 20% cushion beyond the stop distance and rounds
   down to a multiple of 5, so a manual leverage above it liquidates first.
 - The account size comes from **Preferences**; margin as a share of the account
   is hidden when it is zero.

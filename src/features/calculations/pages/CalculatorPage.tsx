@@ -45,10 +45,10 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
   const hasHero = result !== null && (result.rr !== null || result.requiredMargin !== null)
   const currency = preferences.currency
   const symbol = currencySymbol(currency)
-  const minimumLeverage = result?.minimumLeverage ?? null
+  const maximumLeverage = result?.maximumLeverage ?? null
   const liquidationWarning =
     result !== null &&
-    minimumLeverage !== null &&
+    maximumLeverage !== null &&
     inputs.leverage !== null &&
     result.liquidationBeforeStop
 
@@ -133,6 +133,11 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
             unit={symbol}
             value={inputs.risk}
             onChange={(value) => setCalculatorInput('risk', value)}
+            placeholder={
+              result?.recommendedRiskAmount != null
+                ? formatNumber(result.recommendedRiskAmount, { maximumFractionDigits: 2 })
+                : undefined
+            }
             hint={
               inputs.risk === null && result?.recommendedRiskPercent != null
                 ? t('calc.riskFromRecommended', {
@@ -172,10 +177,10 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
             unit="×"
             value={inputs.leverage}
             onChange={(value) => setCalculatorInput('leverage', value)}
-            placeholder={minimumLeverage === null ? undefined : String(minimumLeverage)}
+            placeholder={maximumLeverage === null ? undefined : String(maximumLeverage)}
             hint={
-              inputs.leverage === null && minimumLeverage !== null
-                ? t('calc.minimumLeverageHint', { leverage: minimumLeverage })
+              inputs.leverage === null && maximumLeverage !== null
+                ? t('calc.maximumLeverageHint', { leverage: maximumLeverage })
                 : undefined
             }
             min={1}
@@ -211,7 +216,7 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
         >
           {t('calc.liquidationWarning', {
             leverage: formatNumber(inputs.leverage ?? 0, { maximumFractionDigits: 2 }),
-            minimum: formatNumber(minimumLeverage ?? 0),
+            maximum: formatNumber(maximumLeverage ?? 0),
           })}
         </div>
       ) : null}
