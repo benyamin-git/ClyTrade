@@ -13,7 +13,8 @@
 1. **محاسبات** را باز کنید و هر چه دارید وارد کنید. به‌جز قیمت ورود، هیچ
    فیلدی الزامی نیست.
 2. فیلدهایی را که نمی‌دانید خالی بگذارید. ورودی خالی فقط نتیجه‌هایی را که به
-   آن وابسته‌اند پنهان می‌کند؛ بقیه همچنان محاسبه می‌شوند.
+   آن وابسته‌اند پنهان می‌کند؛ بقیه همچنان محاسبه می‌شوند. **ریسک** خالی با
+   ریسک پیشنهادی و **اهرم** خالی با حداقل اهرم محاسبه‌شده پر می‌شود.
 3. همان‌طور که تایپ می‌کنید قهرمان پاسخ و گروه‌های **پوزیشن**، **سطوح** و
    **مزیت** را ببینید؛ دکمهٔ «محاسبه» وجود ندارد. فاصله‌های بلند به‌جای بریده
    شدن، می‌پیچند.
@@ -34,6 +35,14 @@
 - **ریسک شامل کارمزد است.** سایز طوری تعیین می‌شود که زیان حد ضرر به‌همراه
   کارمزد هر دو سمت با مبلغ ریسکی که وارد کرده‌اید برابر شود. حداکثر زیانی
   که نوشته‌اید، همان حداکثر زیان می‌ماند.
+- **ریسک خالی از پیشنهاد می‌آید.** اگر مبلغ ریسک را وارد نکنید، ریسک پیشنهادی
+  (یک‌هشتم کِلی) روی حجم سرمایهٔ **تنظیمات** اعمال می‌شود تا سایز باز هم حساب
+  شود. در این حالت قهرمان پاسخ، مارجین لازم را علاوه بر ارز، به‌صورت سهمی از
+  سرمایه هم نشان می‌دهد.
+- **اهرم از حد ضرر شروع می‌شود.** خالی گذاشتن اهرم از حداقل اهرم محاسبه‌شده
+  استفاده می‌کند: بزرگ‌ترین مضرب ۵ که فاصلهٔ لیکویید شدن در مارجین ایزوله را
+  حداقل ۲۰٪ دورتر از حد ضرر نگه می‌دارد. اهرمی که خودتان وارد کنید همیشه
+  اولویت دارد و اگر پیش از حد ضرر لیکویید شوید هشدار می‌گیرید.
 - **جهت خودکار تشخیص داده می‌شود.** حد ضرر پایین‌تر از ورود یعنی لانگ و
   بالاتر از ورود یعنی شورت. اگر حد ضرر نباشد، تارگت تعیین‌کننده است.
   نتیجه‌هایی که به جهت وابسته‌اند تا روشن شدن جهت پنهان می‌مانند.
@@ -47,24 +56,31 @@
 
 ```
 feePerSide      = feePercent / 100
-winRate         = winRatePercent / 100
 stopMove        = direction is long ? entry − stop : stop − entry
 targetMove      = direction is long ? target − entry : entry − target
 lossPerUnit     = stopMove + (entry + stop) × feePerSide
-unitSize        = risk / lossPerUnit
-notional        = unitSize × entry
-requiredMargin  = notional / leverage
 
 rr              = (targetMove − (entry + target) × feePerSide) / lossPerUnit
-pnl             = unitSize × (targetMove − (entry + target) × feePerSide)
+winRate         = winRatePercent / 100
+kellyFraction   = winRate − (1 − winRate) / rr
+recommendedRisk = max(0, kellyFraction) / 8 × 100
 
-liquidationDistancePercent = 100 / leverage − maintenanceMarginPercent
+riskAmount      = risk, else accountSize × recommendedRisk / 100
+unitSize        = riskAmount / lossPerUnit
+notional        = unitSize × entry
+
+maximumSafeLeverage = 100 / (stopDistancePercent × 1.2 + maintenanceMarginPercent)
+minimumLeverage     = max(1, floor(maximumSafeLeverage / 5) × 5)
+leverageUsed        = leverage, else minimumLeverage
+
+requiredMargin        = notional / leverageUsed
+requiredMarginPercent = requiredMargin / accountSize × 100
+pnl                   = unitSize × (targetMove − (entry + target) × feePerSide)
+
+liquidationDistancePercent = 100 / leverageUsed − maintenanceMarginPercent
 liquidationDistance = entry × liquidationDistancePercent / 100
 breakEvenWinRate = 1 / (1 + rr) × 100
 expectancyR     = winRate × rr − (1 − winRate)
-
-kellyFraction   = winRate − (1 − winRate) / rr
-recommendedRisk = max(0, kellyFraction) / 8 × 100
 ```
 
 ## فرض‌ها
@@ -75,6 +91,10 @@ recommendedRisk = max(0, kellyFraction) / 8 × 100
 - لیکویید شدن با مارجین ایزوله و واریز کامل مارجین پوزیشن و بدون وثیقهٔ
   اضافه محاسبه می‌شود. فرمول صرافی‌ها کمی متفاوت است، پس آن را برآورد
   برنامه‌ریزی بدانید.
+- حداقل اهرم حاشیهٔ ۲۰٪ فراتر از حد ضرر را نگه می‌دارد و به مضرب ۵ به پایین
+  گرد می‌شود؛ پس اهرمی بیشتر از آن زودتر لیکویید می‌شود.
+- حجم سرمایه از **تنظیمات** خوانده می‌شود؛ وقتی صفر باشد سهم مارجین از سرمایه
+  نمایش داده نمی‌شود.
 - فاصله‌ها و درصدها نسبت به قیمت ورود اندازه‌گیری می‌شوند.
 - R/R و سود و زیان به تارگت نیاز دارند.
 - ریسک پیشنهادی فرض می‌کند نرخ برد و R/R برآوردهای پایداری‌اند؛ کِلی به هر

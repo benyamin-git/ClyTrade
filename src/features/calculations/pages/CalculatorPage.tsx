@@ -36,21 +36,29 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
   const { preferences, ready } = usePreferences()
   const { t } = useI18n()
   const inputs = useCalculatorInputs()
-  const result = useMemo(() => calculatePosition(inputs), [inputs])
+  const result = useMemo(
+    () => calculatePosition({ ...inputs, accountSize: preferences.accountSize }),
+    [inputs, preferences.accountSize],
+  )
   const hasResults =
     result !== null && Object.values(result).some((value) => typeof value === 'number')
   const hasHero = result !== null && (result.rr !== null || result.requiredMargin !== null)
   const currency = preferences.currency
   const symbol = currencySymbol(currency)
+  const minimumLeverage = result?.minimumLeverage ?? null
+  const liquidationWarning =
+    result !== null &&
+    minimumLeverage !== null &&
+    inputs.leverage !== null &&
+    result.liquidationBeforeStop
 
   useEffect(() => {
     if (!ready) return
     applyCalculatorDefaults({
-      leverage: preferences.leverage,
       feePercent: preferences.feePercent,
       maintenanceMarginPercent: preferences.maintenanceMarginPercent,
     })
-  }, [ready, preferences.leverage, preferences.feePercent, preferences.maintenanceMarginPercent])
+  }, [ready, preferences.feePercent, preferences.maintenanceMarginPercent])
 
   function pnlTone(value: number) {
     return value > 0 ? 'profit' : value < 0 ? 'loss' : 'default'
@@ -102,6 +110,13 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
                 <Stat
                   label={t('calc.requiredMargin')}
                   value={formatCurrency(result.requiredMargin, currency)}
+                  hint={
+                    result.requiredMarginPercent !== null
+                      ? t('calc.requiredMarginOfAccount', {
+                          percent: formatPercent(result.requiredMarginPercent),
+                        })
+                      : undefined
+                  }
                   size="lg"
                   className="items-end text-end"
                 />
@@ -118,6 +133,13 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
             unit={symbol}
             value={inputs.risk}
             onChange={(value) => setCalculatorInput('risk', value)}
+            hint={
+              inputs.risk === null && result?.recommendedRiskPercent != null
+                ? t('calc.riskFromRecommended', {
+                    percent: formatPercent(result.recommendedRiskPercent),
+                  })
+                : undefined
+            }
             min={0}
           />
           <NumberField
@@ -150,6 +172,12 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
             unit="×"
             value={inputs.leverage}
             onChange={(value) => setCalculatorInput('leverage', value)}
+            placeholder={minimumLeverage === null ? undefined : String(minimumLeverage)}
+            hint={
+              inputs.leverage === null && minimumLeverage !== null
+                ? t('calc.minimumLeverageHint', { leverage: minimumLeverage })
+                : undefined
+            }
             min={1}
           />
           <NumberField
@@ -175,6 +203,18 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
           </Button>
         </div>
       </Card>
+
+      {liquidationWarning ? (
+        <div
+          role="alert"
+          className="shrink-0 rounded-app-md border border-error/40 bg-error-container/10 p-3 text-sm text-error"
+        >
+          {t('calc.liquidationWarning', {
+            leverage: formatNumber(inputs.leverage ?? 0, { maximumFractionDigits: 2 }),
+            minimum: formatNumber(minimumLeverage ?? 0),
+          })}
+        </div>
+      ) : null}
 
       {result && hasResults ? (
         <div className="grid shrink-0 grid-cols-1 gap-3 lg:grid-cols-3">

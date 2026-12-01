@@ -60,7 +60,12 @@ describe('CalculatorPage', () => {
   })
 
   it('hides results that need missing inputs', async () => {
-    setInputs({ ...fullInputs, targetPrice: null, leverage: null })
+    setInputs({
+      ...fullInputs,
+      targetPrice: null,
+      leverage: null,
+      maintenanceMarginPercent: null,
+    })
     renderPage()
 
     expect(await screen.findByText('Unit size')).toBeInTheDocument()
@@ -137,12 +142,31 @@ describe('CalculatorPage', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('prefills leverage, fee per side and maintenance margin from preferences', async () => {
+  it('prefills fee per side and maintenance margin from preferences', async () => {
     renderPage()
 
     expect(await screen.findByDisplayValue('0.05')).toBeInTheDocument()
-    expect(screen.getByLabelText('Leverage')).toHaveValue('10')
+    expect(screen.getByLabelText('Leverage')).toHaveValue('')
     expect(screen.getByLabelText('Maintenance margin')).toHaveValue('0.5')
+  })
+
+  it('uses the calculated minimum leverage when empty and warns on a riskier one', async () => {
+    setInputs({ ...fullInputs, risk: null, leverage: null })
+    const user = userEvent.setup()
+    renderPage()
+
+    const leverage = await screen.findByLabelText('Leverage')
+    expect(leverage).toHaveAttribute('placeholder', '15')
+    expect(screen.getByText('Minimum: 15×')).toBeInTheDocument()
+    expect(screen.getByText('Using recommended 4.05%')).toBeInTheDocument()
+    expect(screen.getByText('5.2% of account')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    await user.type(leverage, '20')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'At 20× your position liquidates before the stop. Use 15× or less in isolated margin.',
+    )
   })
 
   it('moves focus to the next field on Enter', async () => {

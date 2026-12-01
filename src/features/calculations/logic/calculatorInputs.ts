@@ -44,7 +44,7 @@ export function resetCalculatorInputs(): void {
 }
 
 export function applyCalculatorDefaults(
-  defaults: Pick<CalculatorInputs, 'leverage' | 'feePercent' | 'maintenanceMarginPercent'>,
+  defaults: Pick<CalculatorInputs, 'feePercent' | 'maintenanceMarginPercent'>,
 ): void {
   if (state !== EMPTY) return
   state = { ...state, ...defaults }

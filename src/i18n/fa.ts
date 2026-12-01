@@ -272,6 +272,11 @@ export const fa = {
     expectancy: 'میانگین وزنی',
     recommendedRisk: 'ریسک پیشنهادی',
     recommendedRiskHint: '1/8 کِلی',
+    requiredMarginOfAccount: '{{percent}} از سرمایه',
+    minimumLeverageHint: 'حداقل: {{leverage}}×',
+    riskFromRecommended: 'استفاده از ریسک پیشنهادی {{percent}}',
+    liquidationWarning:
+      'با اهرم {{leverage}}× پوزیشن پیش از رسیدن به حد ضرر لیکویید می‌شود. در مارجین ایزوله از {{minimum}}× یا کمتر استفاده کنید.',
     netOfFees: 'خالص پس از کارمزد',
     clear: 'پاک کردن',
     emptyTitle: 'ورودی‌ها هنوز کافی نیست',
