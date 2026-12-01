@@ -13,9 +13,10 @@ Small trading tools are scattered across paid apps, browser tabs and
 spreadsheets. ClyTrade keeps the journal, the portfolio and the calculators in
 one app and one local database.
 
-> **Status:** early development. V1 covers the offline core; the 0.5 releases add
-> optional crypto prices, alerts and auto-close, and 0.6 consolidates the
-> calculators into one live page. Expect rough edges and breaking changes before
+> **Status:** early development. V1 covers the offline core; the 0.5 releases
+> added optional crypto prices, alerts and auto-close, 0.6 consolidated the
+> calculators into one live page, and 0.7 redesigns the Journal, Portfolio,
+> Alerts and Calculations pages. Expect rough edges and breaking changes before
 > `1.0.0`.
 
 ## Download
@@ -23,8 +24,8 @@ one app and one local database.
 | Platform         | Download                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Web (PWA)        | [![Open the PWA](https://img.shields.io/badge/Open-PWA-0550ae?logo=pwa&logoColor=white)](https://benyamin-git.github.io/ClyTrade/)                                                                                                                                                                                                                                                                                       |
-| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.6.0/ClyTrade-0.6.0-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.6.0/ClyTrade-0.6.0-windows-x64-setup.exe) |
-| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.6.0/ClyTrade-0.6.0-android-universal.apk)                                                                                                                                                                                                       |
+| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.7.0/ClyTrade-0.7.0-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.7.0/ClyTrade-0.7.0-windows-x64-setup.exe) |
+| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.7.0/ClyTrade-0.7.0-android-universal.apk)                                                                                                                                                                                                       |
 
 The PWA is the reference platform: it installs from Safari on iPhone and iPad,
 and from Chrome or Edge on desktop. Windows builds are unsigned, so SmartScreen
@@ -34,6 +35,8 @@ on the [releases page](https://github.com/benyamin-git/ClyTrade/releases); each
 release lists the portable EXE, the installer and the universal APK.
 
 ## Screenshots
+
+### Desktop
 
 Captured in the desktop layout with sample data and the Dark theme, at 1440×900.
 
@@ -49,18 +52,14 @@ Captured in the desktop layout with sample data and the Dark theme, at 1440×900
 
 ![Settings — theme gallery with accents](screenshots/desktop/settings-themes.png)
 
-Regenerate them with `npm run screenshots`; run `npm run screenshots:install`
-once first to fetch the Chromium build Playwright uses. The script starts Vite on
-`127.0.0.1:5199` (`SCREENSHOTS_PORT` overrides), loads the sample data and
-captures each page into `screenshots/desktop/`.
+## What's new in v0.7.0
 
-## What's new in v0.6.0
-
-- **One live calculator.** The seven separate calculators are now one page with
-  shared inputs and instant results for size, margin, R/R, P&L, liquidation and
-  recommended risk.
-- **Fees and risk included.** Sizing charges the fee on both sides, direction is
-  inferred from the stop or target, and recommended risk uses one-eighth Kelly.
+- **Redesigned core tabs.** Journal, Portfolio, Alerts and Calculations use an
+  answer-first layout with an all-time snapshot, allocation view, compact rules
+  and live results.
+- **Every alert rule is deletable.** Journal-trade alert rows now expose a trash
+  action; confirming clears the trade's target and stop while the trade stays
+  open.
 
 Older changes are in [CHANGELOG.md](./CHANGELOG.md).
 
