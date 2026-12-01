@@ -190,11 +190,15 @@ history and are backed up. `alertEvents` is pruned to the newest 500.
 The Calculations tab is one live page (`CalculatorPage`) with an Inputs card and
 a Results card; the registry has one entry, so `SubTabBar` hides itself. Inputs
 live in an in-memory module store (`logic/calculatorInputs.ts`): they survive tab
-navigation, clear on a full reload, and Clear empties them. Leverage, fee per
-side and maintenance margin are prefilled from Preferences only until the store
-is touched. The math is pure and lives in `logic/positionCalculator.ts`; the fee
-is per side and charged on entry and exit, and recommended risk is one-eighth
-Kelly. Do not move this math into `src/calculations/**` without owner approval.
+navigation, clear on a full reload, and Clear empties them. Fee per side and
+maintenance margin are prefilled from Preferences only until the store is
+touched. Leverage stays blank and falls back to the calculated maximum leverage;
+an empty risk uses the recommended risk, shown in the account currency. The math
+is pure and lives in `logic/positionCalculator.ts`; the fee is per side and
+charged on entry and exit, recommended risk is one-eighth Kelly, and the maximum
+leverage is the highest multiple of 5 that keeps isolated liquidation 20% beyond
+the stop. A manual leverage above it triggers the liquidation warning. Do not
+move this math into `src/calculations/**` without owner approval.
 
 ## Market data and background
 
