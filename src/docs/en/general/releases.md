@@ -52,9 +52,9 @@ offers a reload when one is ready. It is served from
 version tag is pushed. Windows and Android builds are attached to
 [GitHub Releases](https://github.com/benyamin-git/ClyTrade/releases) as:
 
-- `ClyTrade-v<version>-windows-x64.exe` — portable, no installation
-- `ClyTrade-v<version>-windows-x64-setup.exe` — installer
-- `ClyTrade-v<version>-android-universal.apk` — install on Android
+- `ClyTrade-<version>-windows-x64.exe` — portable, no installation
+- `ClyTrade-<version>-windows-x64-setup.exe` — installer
+- `ClyTrade-<version>-android-universal.apk` — install on Android
 
 These are test builds. Windows builds are not code-signed, so SmartScreen warns
 about the unknown publisher the first time (choose **More info → Run anyway**).

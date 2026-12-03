@@ -6,16 +6,6 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.8.1] - 2026-12-03
-
-### Changed
-
-- New app mark: two pure-white Old Persian cuneiform signs on pure black,
-  applied to the favicon, PWA and maskable icons, splash screens, Windows and
-  iOS icons, and the Android adaptive icon with a monochrome layer.
-- Release downloads now carry the tag in their filename, such as
-  `ClyTrade-v0.8.1-windows-x64.exe`.
-
 ## [0.8.0] - 2026-12-01
 
 ### Added
@@ -386,8 +376,7 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.8.1...HEAD
-[0.8.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.8.1
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.8.0...HEAD
 [0.8.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.8.0
 [0.7.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.7.0
 [0.6.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.6.1

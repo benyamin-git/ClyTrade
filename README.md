@@ -98,7 +98,7 @@ unsigned; SmartScreen warns about the unknown publisher on first run.
 
 ### Android
 
-Download `ClyTrade-v<version>-android-universal.apk` from the
+Download `ClyTrade-<version>-android-universal.apk` from the
 [releases page](https://github.com/benyamin-git/ClyTrade/releases) and open it.
 Allow installation from your file manager or browser when Android asks. Newer
 release-key APKs install in place without losing local data.
