@@ -6,6 +6,8 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-03
+
 ### Changed
 
 - New app mark: two pure-white Old Persian cuneiform signs on pure black,
@@ -382,7 +384,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.8.1
 [0.8.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.8.0
 [0.7.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.7.0
 [0.6.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.6.1
