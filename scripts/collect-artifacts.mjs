@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const platform = process.argv[2]
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
+const tag = `v${version}`
 const outDir = join(root, 'release')
 
 if (platform !== 'windows' && platform !== 'android') {
@@ -34,7 +35,7 @@ function walk(dir) {
 if (platform === 'windows') {
   collect(
     join(root, 'src-tauri', 'target', 'release', 'ClyTrade.exe'),
-    `ClyTrade-${version}-windows-x64.exe`,
+    `ClyTrade-${tag}-windows-x64.exe`,
   )
 
   const setup = walk(join(root, 'src-tauri', 'target', 'release', 'bundle', 'nsis')).find((path) =>
@@ -44,7 +45,7 @@ if (platform === 'windows') {
     console.error('collect-artifacts: no NSIS setup executable found')
     process.exit(1)
   }
-  collect(setup, `ClyTrade-${version}-windows-x64-setup.exe`)
+  collect(setup, `ClyTrade-${tag}-windows-x64-setup.exe`)
 }
 
 if (platform === 'android') {
@@ -61,6 +62,6 @@ if (platform === 'android') {
     const universal = apk.includes('universal')
     const abi = apk.match(/app-(.+?)-release\.apk$/)?.[1]
     const suffix = universal ? 'universal' : (abi ?? 'release')
-    collect(apk, `ClyTrade-${version}-android-${suffix}.apk`)
+    collect(apk, `ClyTrade-${tag}-android-${suffix}.apk`)
   }
 }

@@ -165,7 +165,8 @@ jobs:
       - name: Build release notes
         run: |
           version="${GITHUB_REF_NAME#v}"
-          download="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          tag="${GITHUB_REF_NAME}"
+          download="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}"
           notes="$RUNNER_TEMP/clytrade-release-notes.md"
           awk -v version="$version" '
             /^## \[/ {
@@ -178,8 +179,8 @@ jobs:
             printf '## Download\n\n'
             printf '| Platform | Download |\n| --- | --- |\n'
             printf '| Web (PWA) | [![Open the PWA](https://img.shields.io/badge/Open-PWA-0550ae?logo=pwa&logoColor=white)](https://benyamin-git.github.io/ClyTrade/) |\n'
-            printf '| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](%s/ClyTrade-%s-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](%s/ClyTrade-%s-windows-x64-setup.exe) |\n' "$download" "$version" "$download" "$version"
-            printf '| Android | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](%s/ClyTrade-%s-android-universal.apk) |\n' "$download" "$version"
+            printf '| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](%s/ClyTrade-%s-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](%s/ClyTrade-%s-windows-x64-setup.exe) |\n' "$download" "$tag" "$download" "$tag"
+            printf '| Android | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](%s/ClyTrade-%s-android-universal.apk) |\n' "$download" "$tag"
             printf '\nWindows builds are unsigned; Android APKs are signed with the release key.\n\n'
             if [ -s "$RUNNER_TEMP/changelog-section.md" ]; then
               cat "$RUNNER_TEMP/changelog-section.md"
