@@ -24,7 +24,7 @@ export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 | `npm run format`                       | Prettier write                                                                                                                                                            |
 | `npm run icons`                        | Regenerate PWA icons into `public/icons/`                                                                                                                                 |
 | `npm run splash`                       | Regenerate Apple touch splash screens into `public/splash/`                                                                                                               |
-| `npm run icons:native`                 | Regenerate Tauri/Android icons from `public/icons/icon-512.png`                                                                                                           |
+| `npm run icons:native`                 | Regenerate Tauri/Android/iOS icons from `public/icons/icon-512.png`                                                                                                       |
 | `npm run accents`                      | Regenerate accent palettes into `src/theme/accents.css`                                                                                                                   |
 | `npm run a11y`                         | Local axe audit: key pages × 3 themes × desktop and mobile (serious/critical)                                                                                             |
 | `npm run screenshots`                  | Capture desktop screenshots of the key pages into `screenshots/desktop/`                                                                                                  |
@@ -63,8 +63,8 @@ large changes.
   doc). Registry titles and summaries live in the i18n dictionaries, not in the
   markdown; fenced code blocks render `dir="ltr"` so formulas stay aligned under
   RTL.
-- The app mark is `public/logo.svg` (pure white on pure black); the favicon,
-  PWA icons and splash screens all render from it.
+- The app mark is `public/logo.svg` (two pure-white Old Persian signs on pure
+  black); the favicon, PWA icons and splash screens all render from it.
 - Never hand-edit generated files (`public/icons/`, `public/splash/`,
   `src/theme/accents.css`). Regenerate them with `npm run icons` /
   `npm run splash` / `npm run accents`. Accent ids and labels live in
@@ -111,8 +111,12 @@ large changes.
   `app/proguard-rules.pro` keeps `@android.webkit.JavascriptInterface` methods
   so the bridge survives release minification;
   `scripts/patch-android-icons.mjs` sets the adaptive launcher background to
-  black and insets the foreground into the 72dp mask after `tauri icon`, and
-  `generate-icons.mjs` keeps the mark inside the maskable safe zone.
+  black and regenerates the mipmap foreground from `public/logo.svg` as white
+  signs on transparency, mapped to the 72dp visible area after `tauri icon`; the
+  adaptive icon uses that mipmap directly (no inset drawable);
+  `tauri icon --ios-color '#000000'` keeps the opaque iOS icons black, and
+  `generate-icons.mjs` renders the full 1024 tile 1:1, applying only the
+  rounded mask.
 - Releases: the version lives in `package.json`; `src-tauri/tauri.conf.json`
   reads it from there and Tauri derives the Android `versionCode`. Use
   `npm run version:set -- <version>`, add a `CHANGELOG.md` entry, then tag

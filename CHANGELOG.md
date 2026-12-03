@@ -6,6 +6,12 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- New app mark: two pure-white Old Persian cuneiform signs on pure black,
+  applied to the favicon, PWA and maskable icons, splash screens, Windows and
+  iOS icons, and the Android adaptive icon with a monochrome layer.
+
 ## [0.8.0] - 2026-12-01
 
 ### Added
