@@ -65,7 +65,7 @@ export function MultiSelectField({
                   'state-layer inline-flex shrink-0 items-center justify-center rounded-app-xs border font-medium whitespace-nowrap transition-colors',
                   'h-control px-4 text-sm',
                   active
-                    ? 'border-primary-line bg-surface-container-low text-on-surface'
+                    ? 'border-primary bg-primary text-on-primary'
                     : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant',
                 )}
               >

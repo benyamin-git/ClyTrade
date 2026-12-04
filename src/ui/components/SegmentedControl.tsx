@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn'
 export interface SegmentedControlOption<T extends string> {
   value: T
   label: string
+  tone?: 'profit' | 'loss'
 }
 
 export interface SegmentedControlProps<T extends string> {
@@ -25,6 +26,12 @@ const sizeClasses = {
 const variantClasses = {
   pill: 'rounded-app-sm border border-outline-variant bg-surface-container p-0.5',
 } as const
+
+function activeOptionClass(tone: SegmentedControlOption<string>['tone']): string {
+  if (tone === 'profit') return 'border-profit bg-profit text-on-profit'
+  if (tone === 'loss') return 'border-loss bg-loss text-on-loss'
+  return 'border-primary bg-primary text-on-primary'
+}
 
 export function SegmentedControl<T extends string>({
   value,
@@ -94,7 +101,7 @@ export function SegmentedControl<T extends string>({
                 'state-layer inline-flex shrink-0 items-center justify-center rounded-app-xs border font-medium whitespace-nowrap transition-colors',
                 sizeClasses[size],
                 active
-                  ? 'border-primary-line bg-surface-container text-on-surface'
+                  ? activeOptionClass(option.tone)
                   : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant',
               )}
             >
@@ -139,7 +146,7 @@ export function SegmentedControl<T extends string>({
               'rounded-app-xs',
               sizeClasses[size],
               active
-                ? 'border-primary-line bg-surface-container-low text-on-surface'
+                ? activeOptionClass(option.tone)
                 : 'border-transparent text-on-surface-variant',
             )}
           >

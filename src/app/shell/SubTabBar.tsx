@@ -32,7 +32,7 @@ export function SubTabBar({ tab }: { tab: TabDef }) {
               cn(
                 'flex h-8 shrink-0 items-center rounded-app-xs border px-3 text-sm font-medium whitespace-nowrap transition-colors',
                 isActive
-                  ? 'border-primary-line bg-surface-container-low text-on-surface'
+                  ? 'border-primary bg-primary text-on-primary'
                   : 'border-transparent text-on-surface-variant hover:text-on-surface',
               )
             }

@@ -396,7 +396,7 @@ export const en = {
       },
     },
     activity: {
-      filterLabel: 'Activity filter',
+      statusLabel: 'Status',
     },
     history: {
       all: 'All',

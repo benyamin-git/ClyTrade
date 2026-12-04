@@ -248,14 +248,14 @@ move this math into `src/calculations/**` without owner approval.
   active provider and last/next refresh) and opens a details sheet containing the
   full `AlertStatusStrip` and `BackgroundMonitoringCard`. The sheet is the only
   place for monthly usage and background controls.
-- Activity sits above Active rules. `AlertActivity` is the single timeline:
-  `Needs review` / `Unread` / `All` scope plus an event-kind filter. It opens on
-  `Needs review` when the loaded events contain a review event, otherwise on
-  `All`; the choice is initial and is not forced again. Review events render as
-  `AlertReviewItem` warning cards with their actions and per-event delete; other
-  events render as `AlertHistoryRow`. `Mark all read` stays in the header, and
-  `Clear history` is a subordinate text action with the confirmation sheet.
-  Active rules render below Activity as compact rows.
+- Active rules render above Activity as compact rows. Activity controls share
+  one labelled filter row (`Status` scope plus `Event type`), and `AlertActivity`
+  is the single timeline. It opens on `Needs review` when the loaded events
+  contain a review event, otherwise on `All`; the choice is initial and is not
+  forced again. Review events render as `AlertReviewItem` warning cards with their
+  actions and per-event delete; other events render as `AlertHistoryRow`.
+  `Mark all read` stays in the header, and `Clear history` is a subordinate text
+  action with the confirmation sheet.
 - `logic/status.ts` owns the provider and error labels; `logic/alertActivity.ts`
   owns review detection and activity filtering. `AlertHistory`,
   `AlertReviewList` and `logic/alertHistory.ts` are gone — do not reintroduce a
@@ -273,6 +273,10 @@ move this math into `src/calculations/**` without owner approval.
   rows, 40px desktop controls / 48px touch targets
 - Lists: trades, holdings and alert activity are feed cards; alert rules and
   settings are grouped panels
+- Departures: selected subtabs, nav items and segmented/multi-select controls
+  fill with `primary`/`on-primary` instead of a `primary-line` border; the
+  journal long/short toggle fills `profit`/`loss`; vivid profit/loss tones
+  replace the house status colors
 - Approved: 2026-10-08; v0.9 house-style pass 2026-12-04
 
 ## Conventions

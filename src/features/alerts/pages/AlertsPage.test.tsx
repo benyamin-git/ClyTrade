@@ -267,7 +267,7 @@ beforeEach(async () => {
 })
 
 describe('AlertsPage', () => {
-  it('renders the status, activity and rules regions in order', () => {
+  it('renders the status, rules and activity regions in order', () => {
     renderPage()
 
     expect(screen.getByRole('region', { name: 'Price status' })).toBe(
@@ -282,7 +282,7 @@ describe('AlertsPage', () => {
 
     const activity = screen.getByTestId('alerts-activity')
     const rules = screen.getByTestId('alerts-rules')
-    expect(activity.compareDocumentPosition(rules) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(rules.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('opens on Needs review when a review event exists', async () => {

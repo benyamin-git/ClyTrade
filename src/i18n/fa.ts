@@ -399,7 +399,7 @@ export const fa = {
       },
     },
     activity: {
-      filterLabel: 'فیلتر فعالیت',
+      statusLabel: 'وضعیت',
     },
     history: {
       all: 'همه',

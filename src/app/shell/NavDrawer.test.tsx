@@ -82,6 +82,24 @@ describe('NavDrawer', () => {
     expect(within(alerts).getByText('2')).toBeInTheDocument()
   })
 
+  it('fills the Alerts badge with the selection colour away from Alerts', async () => {
+    await createAlertEvent(eventDraft(1))
+
+    renderDrawer(true)
+
+    const alerts = await screen.findByRole('link', { name: 'Alerts, 1 unread alert' })
+    expect(within(alerts).getByText('1')).toHaveClass('bg-primary', 'text-on-primary')
+  })
+
+  it('paints the Alerts badge with the selected tab text colour on Alerts', async () => {
+    await createAlertEvent(eventDraft(1))
+
+    renderDrawer(true, () => {}, '/alerts/overview')
+
+    const alerts = await screen.findByRole('link', { name: 'Alerts, 1 unread alert' })
+    expect(within(alerts).getByText('1')).toHaveClass('bg-on-primary', 'text-primary')
+  })
+
   it('drops the Alerts badge when every event is marked read', async () => {
     await createAlertEvent(eventDraft(1))
 

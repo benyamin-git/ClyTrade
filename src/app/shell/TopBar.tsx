@@ -29,7 +29,7 @@ export function TopBar({ title, subtitle, onOpenNav }: TopBarProps) {
             <span
               data-testid="alerts-unread-dot"
               aria-label={t('alerts.unread', { count: unreadCount })}
-              className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-app-xs border border-warning/40 bg-warning/10 px-1 text-2xs font-medium tabular-nums text-warning"
+              className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-app-xs bg-primary px-1 text-2xs font-medium tabular-nums text-on-primary"
             >
               {unreadCount}
             </span>

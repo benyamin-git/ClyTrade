@@ -238,6 +238,34 @@ export function AlertsPage() {
         </section>
       ) : null}
 
+      <section aria-label={rulesLabel} data-testid="alerts-rules" className="flex flex-col gap-3">
+        <header className="flex flex-wrap items-center gap-3">
+          <h2 className="type-label min-w-0 truncate text-on-surface-variant">{rulesLabel}</h2>
+          <Button
+            size="sm"
+            icon={<Plus />}
+            className="ms-auto"
+            onClick={() => setRuleForm({ alert: null })}
+          >
+            {t('alerts.form.add')}
+          </Button>
+        </header>
+        {alerts === undefined || trades === undefined ? (
+          <LoadingState />
+        ) : (
+          <AlertRuleList
+            rules={alerts}
+            trades={trades}
+            prices={prices}
+            onEdit={(rule) => setRuleForm({ alert: rule })}
+            onDelete={setDeleting}
+            onDeleteTrade={setDeletingTradeAlert}
+            onToggle={handleToggle}
+            onEditTrade={(trade) => setTradeForm({ trade })}
+          />
+        )}
+      </section>
+
       <section
         aria-label={activityLabel}
         data-testid="alerts-activity"
@@ -281,34 +309,6 @@ export function AlertsPage() {
             onDismiss={handleDismiss}
             onRefresh={(event) => void handleRefreshReview(event)}
             onDelete={handleDeleteEvent}
-          />
-        )}
-      </section>
-
-      <section aria-label={rulesLabel} data-testid="alerts-rules" className="flex flex-col gap-3">
-        <header className="flex flex-wrap items-center gap-3">
-          <h2 className="type-label min-w-0 truncate text-on-surface-variant">{rulesLabel}</h2>
-          <Button
-            size="sm"
-            icon={<Plus />}
-            className="ms-auto"
-            onClick={() => setRuleForm({ alert: null })}
-          >
-            {t('alerts.form.add')}
-          </Button>
-        </header>
-        {alerts === undefined || trades === undefined ? (
-          <LoadingState />
-        ) : (
-          <AlertRuleList
-            rules={alerts}
-            trades={trades}
-            prices={prices}
-            onEdit={(rule) => setRuleForm({ alert: rule })}
-            onDelete={setDeleting}
-            onDeleteTrade={setDeletingTradeAlert}
-            onToggle={handleToggle}
-            onEditTrade={(trade) => setTradeForm({ trade })}
           />
         )}
       </section>

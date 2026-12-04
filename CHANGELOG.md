@@ -6,6 +6,20 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-04
+
+### Changed
+
+- Selected subtabs, navigation items, segmented controls and multi-select chips
+  now fill with the accent colour instead of only outlining it; the journal
+  Long/Short control fills with the vivid profit/loss tones.
+- Profit and loss colours are more vivid in every theme, and the Portfolio map
+  paints each cell solid with tone-matched labels instead of a faint tint.
+- The Alerts tab badge fills with the accent away from Alerts and inverts on the
+  selected tab; the top-bar unread badge uses the same accent fill.
+- Alerts lists Active rules above Activity, with one labelled filter row for the
+  Status scope and Event type.
+
 ## [0.9.0] - 2026-12-04
 
 ### Changed
@@ -397,7 +411,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.9.1
 [0.9.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.9.0
 [0.8.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.8.0
 [0.7.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.7.0

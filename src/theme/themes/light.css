@@ -40,8 +40,10 @@
   --md-sys-color-surface-container-high: #ece5e9;
   --md-sys-color-surface-container-highest: #e6e0e9;
 
-  --app-color-profit: #146c2e;
-  --app-color-loss: #b3261e;
+  --app-color-profit: #0d7532;
+  --app-color-loss: #c81e1e;
+  --app-color-on-profit: #ffffff;
+  --app-color-on-loss: #ffffff;
   --app-color-warning: #7a5900;
   --app-color-neutral: #5f5a64;
 }

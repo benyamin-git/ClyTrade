@@ -351,8 +351,8 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
             value={direction}
             onChange={setDirection}
             options={[
-              { value: 'long', label: t('direction.long') },
-              { value: 'short', label: t('direction.short') },
+              { value: 'long', label: t('direction.long'), tone: 'profit' },
+              { value: 'short', label: t('direction.short'), tone: 'loss' },
             ]}
           />
         </div>

@@ -57,15 +57,18 @@ export function AlertActivity({
 
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-end gap-2">
-        <div className="w-full sm:w-64">
+      <div className="grid shrink-0 grid-cols-1 gap-2 sm:grid-cols-[16rem_12rem]">
+        <div className="flex flex-col gap-1.5">
+          <span className="type-label text-on-surface-variant">
+            {t('alerts.activity.statusLabel')}
+          </span>
           <SegmentedControl
             value={scope}
             options={scopeOptions}
             onChange={setScope}
             size="sm"
             fullWidth
-            ariaLabel={t('alerts.activity.filterLabel')}
+            ariaLabel={t('alerts.activity.statusLabel')}
           />
         </div>
         <SelectField
@@ -73,7 +76,7 @@ export function AlertActivity({
           value={kind}
           options={kindOptions}
           onChange={setKind}
-          className="min-w-0 max-w-44 flex-1"
+          className="min-w-0"
         />
       </div>
 

@@ -11,11 +11,11 @@ It covers two things:
   auto-close is on.
 
 Hits land in the in-app inbox and, when the platform allows it, as an operating
-system notification. The tab leads with the compact status line, then one **Activity** timeline for the last 500 events, then the active rules as
-compact rows. Activity opens on **Needs review** when a review item exists, so
-anything waiting on you is the first thing you see; otherwise it opens on
-**All**. Review items sit in the same timeline as warning cards; the rest are
-compact rows. Events can be deleted one at a time with the trash button, or all
+system notification. The tab leads with the compact status line, then the active
+rules as compact rows, then one **Activity** timeline for the last 500 events.
+Activity opens on **Needs review** when a review item exists, so anything
+waiting on you is never buried; otherwise it opens on **All**. Review items sit
+in the same timeline as warning cards; the rest are compact rows. Events can be deleted one at a time with the trash button, or all
 at once with **Clear history**. Clearing removes only the in-app record; alert
 rules and journal trades are untouched.
 
@@ -38,11 +38,10 @@ rules and journal trades are untouched.
 
 Rules can be paused, resumed, edited and deleted. The edit sheet ends with a
 **Delete alert** section, so removing a rule no longer depends on finding a
-footer action. Active rules render below Activity as compact rows, two per line
-on a desktop, so the rules and the timeline can be scanned together without one
-pushing the other off screen. The compact status line names the selected
-provider and the last or next refresh, with a health dot for live, stale,
-waiting or error. Open it for the full status details, including the provider
+footer action. Active rules render above Activity as compact rows, two per line
+on a desktop, so the monitoring setup stays in view before the timeline. The
+compact status line names the selected provider and the last or next refresh,
+with a health dot for live, stale, waiting or error. Open it for the full status details, including the provider
 that actually answered, the current error and the background monitoring card.
 
 ## Automatic close
@@ -153,10 +152,10 @@ that file never leaves the device and is not exported.
 
 ## Why it works this way
 
-- **Triage comes first.** An alert inbox is only useful if the item that needs a
-  decision is the first thing on screen. Activity therefore sits above the rules,
-  and it opens on Needs review when something is waiting. Rules stay visible
-  below as compact rows, because they are reference material, not the task.
+- **Rules first, triage surfaced.** Active rules are the setup you return to
+  adjust, so they sit above the timeline. The review panel stays above both, and
+  Activity opens on Needs review when something is waiting, so a decision is
+  never buried just because the rules come first.
 - **A server would break the promise.** Push notifications normally need a
   backend that knows your positions. Fetching directly from the providers keeps
   the app account-free and lets it work offline for everything except prices.

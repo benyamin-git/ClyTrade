@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { NavLink } from 'react-router'
+import { NavLink, useLocation } from 'react-router'
 import { X } from 'lucide-react'
 import { useUnreadAlertCount } from '@/features/alerts/logic/useUnreadAlertCount'
 import { useI18n } from '@/i18n/I18nContext'
@@ -16,6 +16,7 @@ export interface NavDrawerProps {
 export function NavDrawer({ open, onClose }: NavDrawerProps) {
   const { t } = useI18n()
   const unreadCount = useUnreadAlertCount()
+  const { pathname } = useLocation()
   const navRef = useRef<HTMLElement>(null)
 
   useFocusTrap(open, navRef, onClose)
@@ -54,6 +55,7 @@ export function NavDrawer({ open, onClose }: NavDrawerProps) {
         <ul className="flex flex-col gap-1 p-3">
           {tabs.map((tab) => {
             const unread = tab.id === 'alerts' ? unreadCount : 0
+            const alertsActive = pathname === tab.path || pathname.startsWith(`${tab.path}/`)
             return (
               <li key={tab.id}>
                 <NavLink
@@ -68,7 +70,7 @@ export function NavDrawer({ open, onClose }: NavDrawerProps) {
                     cn(
                       'state-layer flex h-control-touch items-center gap-3 rounded-app-xs px-3 text-sm font-medium transition-colors',
                       isActive
-                        ? 'border border-primary-line bg-surface-container-low text-on-surface'
+                        ? 'border border-primary bg-primary text-on-primary'
                         : 'border border-transparent text-on-surface-variant hover:text-on-surface',
                     )
                   }
@@ -78,7 +80,10 @@ export function NavDrawer({ open, onClose }: NavDrawerProps) {
                   {unread > 0 ? (
                     <span
                       aria-hidden="true"
-                      className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-app-xs border border-error/40 bg-error-container px-1.5 text-2xs font-medium tabular-nums text-on-error-container"
+                      className={cn(
+                        'inline-flex min-w-5 shrink-0 items-center justify-center rounded-app-xs px-1.5 text-2xs font-medium tabular-nums',
+                        alertsActive ? 'bg-on-primary text-primary' : 'bg-primary text-on-primary',
+                      )}
                     >
                       {unread}
                     </span>

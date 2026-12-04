@@ -112,6 +112,8 @@
 
   --color-profit: var(--app-color-profit);
   --color-loss: var(--app-color-loss);
+  --color-on-profit: var(--app-color-on-profit);
+  --color-on-loss: var(--app-color-on-loss);
   --color-warning: var(--app-color-warning);
   --color-neutral: var(--app-color-neutral);
 

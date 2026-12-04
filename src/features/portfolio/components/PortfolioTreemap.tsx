@@ -29,7 +29,12 @@ function PortfolioMapCell(props: PortfolioMapNode & { currency: string }) {
   if (props.depth === 0 || (props.children && props.children.length > 0)) return <g />
 
   const showLabel = width >= 64 && height >= 40
-  const tinted = pnl !== 0
+  const labelColor =
+    pnl > 0
+      ? 'var(--app-color-on-profit)'
+      : pnl < 0
+        ? 'var(--app-color-on-loss)'
+        : 'var(--md-sys-color-on-surface)'
 
   return (
     <g>
@@ -40,22 +45,20 @@ function PortfolioMapCell(props: PortfolioMapNode & { currency: string }) {
         height={height}
         rx={3}
         fill={mapCellColor(pnl)}
-        fillOpacity={tinted ? 0.3 : 1}
         stroke="var(--md-sys-color-outline-variant)"
         strokeWidth={1}
       />
       {showLabel ? (
         <>
-          <text
-            x={x + 8}
-            y={y + 18}
-            fill="var(--md-sys-color-on-surface)"
-            fontSize={11}
-            fontWeight={600}
-          >
+          <text x={x + 8} y={y + 18} fill={labelColor} fontSize={11} fontWeight={600}>
             {symbol}
           </text>
-          <text x={x + 8} y={y + 32} fill="var(--md-sys-color-on-surface-variant)" fontSize={10}>
+          <text
+            x={x + 8}
+            y={y + 32}
+            fill={pnl === 0 ? 'var(--md-sys-color-on-surface-variant)' : labelColor}
+            fontSize={10}
+          >
             {formatCurrency(value, currency)}
           </text>
         </>
