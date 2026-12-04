@@ -62,10 +62,10 @@ export function MultiSelectField({
                 disabled={disabled}
                 onClick={() => toggle(option.value)}
                 className={cn(
-                  'state-layer inline-flex shrink-0 items-center justify-center rounded-app-full border font-medium whitespace-nowrap transition-colors',
+                  'state-layer inline-flex shrink-0 items-center justify-center rounded-app-xs border font-medium whitespace-nowrap transition-colors',
                   'h-control px-4 text-sm',
                   active
-                    ? 'border-transparent bg-secondary-container text-on-secondary-container'
+                    ? 'border-primary-line bg-surface-container-low text-on-surface'
                     : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant',
                 )}
               >

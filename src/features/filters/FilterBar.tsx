@@ -32,7 +32,7 @@ export function FilterBar({ activeCount, onOpenFilters, trailing, leading }: Fil
         {hasActive ? (
           <span
             aria-hidden="true"
-            className="inline-flex min-w-5 items-center justify-center rounded-app-full bg-primary px-1.5 text-2xs font-medium tabular-nums text-on-primary"
+            className="inline-flex min-w-5 items-center justify-center rounded-app-xs border border-primary-line bg-primary-surface px-1.5 text-2xs font-medium tabular-nums text-primary"
           >
             {activeCount}
           </span>

@@ -7,7 +7,8 @@ import { chromium } from 'playwright'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const HOST = '127.0.0.1'
 const PORT = Number(process.env.SCREENSHOTS_PORT ?? 5199)
-const BASE_URL = `http://${HOST}:${PORT}`
+const BASE_URL = process.env.SCREENSHOTS_URL ?? `http://${HOST}:${PORT}`
+const EXTERNAL_SERVER = process.env.SCREENSHOTS_URL !== undefined
 const OUT_DIR = path.join(ROOT, 'screenshots', 'desktop')
 const VIEWPORT = { width: 1440, height: 900 }
 const SETTLE_MS = 900
@@ -132,10 +133,12 @@ async function capture(page, spec) {
 
 async function main() {
   await mkdir(OUT_DIR, { recursive: true })
-  console.log(`Starting Vite on ${BASE_URL}`)
-  const server = startServer()
+  console.log(
+    EXTERNAL_SERVER ? `Using running server at ${BASE_URL}` : `Starting Vite on ${BASE_URL}`,
+  )
+  const server = EXTERNAL_SERVER ? null : startServer()
   const shutdown = () => {
-    if (server.child.exitCode === null) server.child.kill('SIGTERM')
+    if (server && server.child.exitCode === null) server.child.kill('SIGTERM')
   }
   process.on('exit', shutdown)
   process.on('SIGINT', () => {
@@ -149,7 +152,7 @@ async function main() {
 
   let browser
   try {
-    await waitForServer(server)
+    if (server) await waitForServer(server)
     browser = await chromium.launch()
     const context = await browser.newContext({
       viewport: VIEWPORT,

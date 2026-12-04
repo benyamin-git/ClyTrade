@@ -18,12 +18,12 @@ export interface SegmentedControlProps<T extends string> {
 }
 
 const sizeClasses = {
-  sm: 'h-control px-3 text-xs',
+  sm: 'h-control px-3 text-sm',
   md: 'h-control px-4 text-sm',
 } as const
 
 const variantClasses = {
-  pill: 'rounded-app-full border border-outline-variant bg-surface-container-lowest p-0.5',
+  pill: 'rounded-app-sm border border-outline-variant bg-surface-container p-0.5',
 } as const
 
 export function SegmentedControl<T extends string>({
@@ -91,10 +91,10 @@ export function SegmentedControl<T extends string>({
               onClick={() => onChange(option.value)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
-                'state-layer inline-flex shrink-0 items-center justify-center rounded-app-full border font-medium whitespace-nowrap transition-colors',
+                'state-layer inline-flex shrink-0 items-center justify-center rounded-app-xs border font-medium whitespace-nowrap transition-colors',
                 sizeClasses[size],
                 active
-                  ? 'border-transparent bg-secondary-container text-on-secondary-container'
+                  ? 'border-primary-line bg-surface-container text-on-surface'
                   : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant',
               )}
             >
@@ -134,13 +134,13 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              'state-layer font-medium whitespace-nowrap transition-colors',
+              'state-layer border font-medium whitespace-nowrap transition-colors',
               fullWidth && 'min-w-fit flex-1',
-              'rounded-app-full',
+              'rounded-app-xs',
               sizeClasses[size],
               active
-                ? 'bg-secondary-container text-on-secondary-container'
-                : 'text-on-surface-variant',
+                ? 'border-primary-line bg-surface-container-low text-on-surface'
+                : 'border-transparent text-on-surface-variant',
             )}
           >
             {option.label}

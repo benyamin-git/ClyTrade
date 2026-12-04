@@ -51,7 +51,7 @@ export function CollapsibleSection({
         />
         <span className="flex-1 truncate">{title}</span>
         {count !== undefined && count > 0 ? (
-          <span className="shrink-0 rounded-app-full bg-secondary-container px-2 py-0.5 text-xs font-medium text-on-secondary-container tabular-nums">
+          <span className="shrink-0 rounded-app-xs border border-outline-variant bg-surface-container px-1.5 py-0.5 text-2xs font-medium text-on-surface-variant tabular-nums">
             {count}
           </span>
         ) : null}

@@ -56,25 +56,28 @@ export function Sheet({ open, onClose, title, children, footer, className }: She
         tabIndex={-1}
         aria-label={t('common.closeDialog')}
         onClick={onClose}
-        className="absolute inset-0 bg-scrim/50 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-scrim/50"
       />
       <div
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          'relative flex max-h-[88dvh] w-full max-w-2xl flex-col rounded-t-app-lg border border-outline-variant/60 bg-surface-container-high pb-safe-bottom shadow-2xl sm:rounded-app-lg',
+          'relative flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-app-lg border border-outline-variant bg-surface-container-high pb-safe-bottom sm:rounded-app-lg',
           className,
         )}
       >
-        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-outline-variant/50 px-4">
-          <h2 className="truncate text-base font-semibold">{title}</h2>
+        <div className="flex h-4 shrink-0 items-center justify-center pt-2 sm:hidden">
+          <span aria-hidden="true" className="h-1 w-9 rounded-full bg-outline-variant" />
+        </div>
+        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-outline-soft px-4">
+          <h2 className="type-title truncate">{title}</h2>
           <IconButton label={t('common.close')} onClick={onClose}>
             <X />
           </IconButton>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">{children}</div>
         {footer ? (
-          <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-outline-variant/50 p-4">
+          <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-outline-soft p-4">
             {footer}
           </footer>
         ) : null}

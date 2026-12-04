@@ -1,16 +1,23 @@
 :root {
   --app-font-sans:
-    'Roboto Variable', Roboto, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', sans-serif;
-  --app-font-fa:
-    'Vazirmatn Variable', 'Roboto Variable', Roboto, system-ui, -apple-system, 'Segoe UI', Tahoma,
-    sans-serif;
-  --app-font-mono: ui-monospace, 'SFMono-Regular', 'Roboto Mono', Menlo, Consolas, monospace;
+    'JetBrains Mono Variable', 'JetBrains Mono', 'Vazirmatn Variable', ui-monospace,
+    'SFMono-Regular', Menlo, Consolas, monospace;
+  --app-font-fa: 'Vazirmatn Variable', 'Vazirmatn', 'JetBrains Mono Variable', Tahoma, sans-serif;
+  --app-font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas,
+    monospace;
 
-  --app-topbar-h: 4rem;
+  --app-topbar-h: 3rem;
   --app-subtabbar-h: 3rem;
   --app-control-h: 2.5rem;
   --app-control-h-touch: 3rem;
-  --app-row-h: 2.5rem;
+  --app-row-h: 2.25rem;
+  --app-group-row-h: 3.5rem;
+  --app-group-row-h-2: 4rem;
+  --app-gutter: 1rem;
+
+  --app-label-tracking: 0.14em;
+  --app-label-transform: uppercase;
 
   --app-safe-top: env(safe-area-inset-top, 0px);
   --app-safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -26,16 +33,23 @@
   --app-duration: 160ms;
 }
 
+@media (min-width: 40rem) {
+  :root {
+    --app-topbar-h: 4rem;
+    --app-gutter: 1.5rem;
+  }
+}
+
 @media (pointer: coarse) {
   :root {
     --app-control-h: 3rem;
-    --app-row-h: 3rem;
   }
 }
 
 :root[lang='fa'] {
   --app-font-sans: var(--app-font-fa);
-  --tracking-wide: 0;
+  --app-label-tracking: 0;
+  --app-label-transform: none;
 }
 
 :root[dir='rtl'] {
@@ -51,6 +65,9 @@
   --spacing-control: var(--app-control-h);
   --spacing-control-touch: var(--app-control-h-touch);
   --spacing-row: var(--app-row-h);
+  --spacing-group-row: var(--app-group-row-h);
+  --spacing-group-row-2: var(--app-group-row-h-2);
+  --spacing-gutter: var(--app-gutter);
   --spacing-topbar-safe: var(--app-topbar-safe-h);
   --spacing-safe-top: var(--app-safe-top);
   --spacing-safe-bottom: var(--app-safe-bottom);
@@ -59,6 +76,8 @@
   --color-on-primary: var(--md-sys-color-on-primary);
   --color-primary-container: var(--md-sys-color-primary-container);
   --color-on-primary-container: var(--md-sys-color-on-primary-container);
+  --color-primary-surface: var(--md-sys-color-primary-surface);
+  --color-primary-line: var(--md-sys-color-primary-line);
   --color-secondary: var(--md-sys-color-secondary);
   --color-on-secondary: var(--md-sys-color-on-secondary);
   --color-secondary-container: var(--md-sys-color-secondary-container);
@@ -79,6 +98,7 @@
   --color-on-surface-variant: var(--md-sys-color-on-surface-variant);
   --color-outline: var(--md-sys-color-outline);
   --color-outline-variant: var(--md-sys-color-outline-variant);
+  --color-outline-soft: var(--md-sys-color-outline-soft);
   --color-inverse-surface: var(--md-sys-color-inverse-surface);
   --color-inverse-on-surface: var(--md-sys-color-inverse-on-surface);
   --color-inverse-primary: var(--md-sys-color-inverse-primary);
@@ -97,12 +117,20 @@
 
   --text-2xs: 0.75rem;
   --text-2xs--line-height: 1rem;
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.125rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
   --text-base: 1rem;
   --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 2.375rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.375rem;
 
   --radius-app-xs: var(--app-radius-xs);
   --radius-app-sm: var(--app-radius-sm);

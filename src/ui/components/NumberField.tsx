@@ -90,7 +90,7 @@ export function NumberField({
       {({ describedBy, invalid }) => (
         <div
           className={cn(
-            'relative flex h-control items-center gap-2 rounded-app-sm border border-outline-variant bg-surface-container-lowest transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary',
+            'relative flex h-control items-center gap-2 rounded-app-xs border border-outline-variant bg-surface-container-lowest transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30',
             !unitToggle && 'px-3',
             invalid && 'border-error focus-within:border-error focus-within:ring-error',
             disabled && 'opacity-50',
@@ -116,7 +116,7 @@ export function NumberField({
             onBlur={handleBlur}
             onFocus={(event) => event.target.select()}
             className={cn(
-              'tabular w-full min-w-0 bg-transparent text-base outline-none placeholder:text-on-surface-variant',
+              'tabular w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-on-surface-variant',
               unitToggle && 'ps-3 pe-[calc(var(--spacing-control)+0.75rem)]',
             )}
           />
@@ -127,7 +127,7 @@ export function NumberField({
               aria-label={unitToggleLabel}
               title={unitToggleLabel}
               onClick={() => unitToggle.onChange(unitToggle.next.value)}
-              className="state-layer absolute inset-y-0 end-0 flex w-control items-center justify-center rounded-e-app-sm text-xs font-medium text-on-surface-variant disabled:pointer-events-none"
+              className="state-layer absolute inset-y-0 end-0 flex w-control items-center justify-center rounded-e-app-xs text-xs font-medium text-on-surface-variant disabled:pointer-events-none"
             >
               {unitToggle.current.label}
             </button>

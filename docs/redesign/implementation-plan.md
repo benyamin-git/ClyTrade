@@ -1,6 +1,8 @@
 # ClyTrade UI redesign — implementation plan
 
-**Status:** Approved and implemented for v0.7.0.
+**Status:** Approved and implemented for v0.7.0. The page structure still holds;
+v0.9 (2026-12-04) rebuilt the visual layer to the current design-skill house
+style. See the v0.9 section in `decisions.md`.
 
 **Sources of truth:** `docs/redesign/decisions.md`, the built mockups under `docs/redesign/mockups/`, and the current implementation under `src/`.
 

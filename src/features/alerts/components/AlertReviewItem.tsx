@@ -6,6 +6,7 @@ import type { Translator } from '@/i18n/translate'
 import { formatDate, formatTime } from '@/lib/dates'
 import { formatPrice } from '@/lib/format'
 import { Button } from '@/ui/components/Button'
+import { Chip } from '@/ui/components/Chip'
 import { IconButton } from '@/ui/components/IconButton'
 
 export interface AlertReviewItemProps {
@@ -49,14 +50,12 @@ export function AlertReviewItem({
   return (
     <article className="flex flex-col gap-2 rounded-app-md border border-warning/40 bg-surface-container-low p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-app-full bg-warning/15 text-warning">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-app-xs border border-warning/40 bg-warning/10 text-warning">
             <CircleAlert aria-hidden="true" className="size-4" />
           </span>
           <span>{event.symbol}</span>
-          <span className="rounded-app-full bg-warning/15 px-2 py-0.5 text-2xs font-medium text-warning">
-            {t(`alerts.kinds.${event.kind}`)}
-          </span>
+          <Chip tone="warning">{t(`alerts.kinds.${event.kind}`)}</Chip>
         </p>
         <time
           dateTime={new Date(event.at).toISOString()}

@@ -6,6 +6,27 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-04
+
+### Changed
+
+- Rebuilt the interface around the design house style: fixed neutral surfaces
+  independent of the active accent, blue feature panels, new profit/loss/warning
+  tones and a denser surface ladder across Light, Dark and OLED.
+- Replaced Roboto with JetBrains Mono for Latin text, kept Vazirmatn for
+  Persian, and introduced a shared label/micro/title/heading/display type scale.
+- Tightened density to a 48px mobile / 64px desktop top bar, 36px table rows,
+  56/64px grouped rows and 40px desktop / 48px touch controls.
+- Turned trades, holdings and alert activity into full-content feed cards;
+  active alert rules and settings now use grouped panels, and the allocation
+  legend is a compact table.
+- Added one accent feature panel per screen where a true hero exists: Journal
+  stats net PnL, Portfolio totals, Calculator R/R, Documentation "Start here"
+  and the Alerts review count. Journal overview deliberately has none.
+- Restyled buttons, inputs, segmented controls, chips, sheets, filters, forms,
+  tables, empty states, navigation and the documentation reader for the same
+  system.
+
 ## [0.8.0] - 2026-12-01
 
 ### Added
@@ -376,7 +397,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.9.0
 [0.8.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.8.0
 [0.7.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.7.0
 [0.6.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.6.1

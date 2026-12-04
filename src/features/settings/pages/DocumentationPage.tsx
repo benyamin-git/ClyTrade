@@ -3,7 +3,6 @@ import { ArrowRight, BookOpen } from 'lucide-react'
 import { getDoc, getDocGroups, type DocEntry } from '@/docs/registry'
 import { useI18n } from '@/i18n/I18nContext'
 import { Button } from '@/ui/components/Button'
-import { Card } from '@/ui/components/Card'
 import { Markdown } from '@/ui/components/Markdown'
 import { Sheet } from '@/ui/components/Sheet'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
@@ -16,14 +15,12 @@ export function DocumentationPage() {
 
   return (
     <ViewportPage className="gap-4 overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4">
         {featured ? (
-          <section className="rounded-app-md border border-primary/40 bg-primary-container/20">
+          <section className="rounded-app-md border border-primary-line bg-primary-surface">
             <div className="flex flex-col gap-3 p-4 sm:p-5">
-              <p className="text-xs font-semibold tracking-wide text-primary uppercase">
-                {t('docs.featured.title')}
-              </p>
-              <h2 className="text-lg font-semibold text-on-surface">{featured.title}</h2>
+              <p className="type-label text-primary">{t('docs.featured.title')}</p>
+              <h2 className="type-title text-on-surface">{featured.title}</h2>
               <p className="text-sm text-on-surface-variant">{t('docs.featured.promo')}</p>
               <div>
                 <Button
@@ -37,32 +34,36 @@ export function DocumentationPage() {
           </section>
         ) : null}
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
-          {groups.map((group) => (
-            <Card key={group.name} title={group.name}>
-              <ul className="flex flex-col divide-y divide-outline-variant/40">
-                {group.docs
-                  .filter((doc) => doc.slug !== 'getting-started')
-                  .map((doc) => (
+        <div className="flex flex-col gap-6">
+          {groups.map((group) => {
+            const docs = group.docs.filter((doc) => doc.slug !== 'getting-started')
+            if (docs.length === 0) return null
+            return (
+              <section key={group.name} className="flex flex-col gap-2">
+                <h2 className="type-label px-1 text-on-surface-variant">{group.name}</h2>
+                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {docs.map((doc) => (
                     <li key={doc.slug}>
                       <button
                         type="button"
                         onClick={() => setOpenDoc(doc)}
-                        className="flex w-full items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-on-surface/5"
+                        className="flex h-full w-full flex-col gap-1 rounded-app-md border border-outline-variant bg-surface-container-low p-4 text-start transition-colors hover:bg-surface-container"
                       >
-                        <BookOpen className="size-4 shrink-0 text-on-surface-variant" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">{doc.title}</span>
-                          <span className="block truncate text-2xs text-on-surface-variant">
-                            {doc.summary}
-                          </span>
+                        <span className="flex items-center gap-2">
+                          <BookOpen
+                            aria-hidden="true"
+                            className="size-4 shrink-0 text-on-surface-variant"
+                          />
+                          <span className="text-sm font-semibold text-on-surface">{doc.title}</span>
                         </span>
+                        <span className="text-sm text-on-surface-variant">{doc.summary}</span>
                       </button>
                     </li>
                   ))}
-              </ul>
-            </Card>
-          ))}
+                </ul>
+              </section>
+            )
+          })}
         </div>
 
         <Sheet

@@ -41,11 +41,11 @@ export function NavDrawer({ open, onClose }: NavDrawerProps) {
         tabIndex={-1}
         aria-label={t('shell.mainNavigation')}
         className={cn(
-          'absolute inset-y-0 start-0 flex w-72 flex-col border-s border-outline-variant/60 bg-surface-container-low pb-safe-bottom shadow-2xl transition-transform duration-200',
+          'absolute inset-y-0 start-0 flex w-72 flex-col border-s border-outline-variant bg-surface-container-low pb-safe-bottom transition-transform duration-200',
           open ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full',
         )}
       >
-        <div className="flex h-topbar-safe shrink-0 items-center justify-between border-b border-outline-variant/50 px-4 pt-safe-top">
+        <div className="flex h-topbar-safe shrink-0 items-center justify-between border-b border-outline-soft px-4 pt-safe-top">
           <span className="text-base font-semibold">ClyTrade</span>
           <IconButton label={t('shell.closeNavigation')} onClick={onClose}>
             <X />
@@ -66,10 +66,10 @@ export function NavDrawer({ open, onClose }: NavDrawerProps) {
                   }
                   className={({ isActive }) =>
                     cn(
-                      'state-layer flex h-control-touch items-center gap-3 rounded-app-full px-4 text-sm font-medium transition-colors',
+                      'state-layer flex h-control-touch items-center gap-3 rounded-app-xs px-3 text-sm font-medium transition-colors',
                       isActive
-                        ? 'bg-secondary-container text-on-secondary-container'
-                        : 'text-on-surface-variant hover:text-on-surface',
+                        ? 'border border-primary-line bg-surface-container-low text-on-surface'
+                        : 'border border-transparent text-on-surface-variant hover:text-on-surface',
                     )
                   }
                 >
@@ -78,7 +78,7 @@ export function NavDrawer({ open, onClose }: NavDrawerProps) {
                   {unread > 0 ? (
                     <span
                       aria-hidden="true"
-                      className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-app-full bg-error px-1.5 text-2xs font-medium tabular-nums text-on-error"
+                      className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-app-xs border border-error/40 bg-error-container px-1.5 text-2xs font-medium tabular-nums text-on-error-container"
                     >
                       {unread}
                     </span>

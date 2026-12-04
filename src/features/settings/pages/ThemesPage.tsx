@@ -27,9 +27,7 @@ export function ThemesPage() {
           {t('themes.footer')}
         </p>
 
-        <h2 className="text-xs font-semibold tracking-wide text-on-surface-variant uppercase">
-          {t('nav.themes')}
-        </h2>
+        <h2 className="type-label text-on-surface-variant">{t('nav.themes')}</h2>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {THEMES.map((themeId) => {
@@ -44,8 +42,8 @@ export function ThemesPage() {
                 className={cn(
                   'flex flex-col gap-3 rounded-app-md border p-3 text-start transition-colors',
                   active
-                    ? 'border-primary bg-primary-container/20'
-                    : 'border-outline-variant/60 hover:border-outline',
+                    ? 'border-primary-line bg-primary-surface'
+                    : 'border-outline-variant hover:border-outline',
                 )}
               >
                 <span
@@ -86,7 +84,7 @@ export function ThemesPage() {
                     <span className="block truncate text-sm font-medium">
                       {t(`theme.${themeId}.label`)}
                     </span>
-                    <span className="block truncate text-2xs text-on-surface-variant">
+                    <span className="block text-2xs leading-tight text-on-surface-variant">
                       {t(`theme.${themeId}.description`)}
                     </span>
                   </span>
@@ -97,7 +95,7 @@ export function ThemesPage() {
           })}
         </div>
 
-        <div className="flex flex-col gap-3 rounded-app-md border border-outline-variant/60 p-4">
+        <div className="flex flex-col gap-3 rounded-app-md border border-outline-variant bg-surface-container-low p-4">
           <div className="flex flex-col gap-0.5">
             <h2 className="text-sm font-medium">{t('themes.accent')}</h2>
             <p className="text-xs text-on-surface-variant">{t('themes.accentDescription')}</p>
@@ -117,8 +115,8 @@ export function ThemesPage() {
                   className={cn(
                     'flex flex-col items-center gap-2 rounded-app-md border p-2 transition-colors',
                     active
-                      ? 'border-primary bg-primary-container/30'
-                      : 'border-outline-variant/60 hover:border-outline',
+                      ? 'border-primary-line bg-primary-surface'
+                      : 'border-outline-variant hover:border-outline',
                   )}
                 >
                   <span

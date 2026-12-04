@@ -346,9 +346,7 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
           onChange={handleMarketChange}
         />
         <div className="flex flex-col gap-1">
-          <span className="text-2xs font-medium tracking-wide text-on-surface-variant uppercase">
-            {t('fields.direction')}
-          </span>
+          <span className="type-label text-on-surface-variant">{t('fields.direction')}</span>
           <SegmentedControl
             value={direction}
             onChange={setDirection}

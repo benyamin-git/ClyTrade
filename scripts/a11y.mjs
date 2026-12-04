@@ -7,7 +7,8 @@ import { chromium, devices } from 'playwright'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const HOST = '127.0.0.1'
 const PORT = Number(process.env.A11Y_PORT ?? 5198)
-const BASE_URL = `http://${HOST}:${PORT}`
+const BASE_URL = process.env.A11Y_URL ?? `http://${HOST}:${PORT}`
+const EXTERNAL_SERVER = process.env.A11Y_URL !== undefined
 const SETTLE_MS = 600
 const THEMES = ['light', 'dark', 'oled']
 
@@ -169,10 +170,12 @@ async function runContext(browser, spec, totals) {
 }
 
 async function main() {
-  console.log(`Starting Vite on ${BASE_URL}`)
-  const server = startServer()
+  console.log(
+    EXTERNAL_SERVER ? `Using running server at ${BASE_URL}` : `Starting Vite on ${BASE_URL}`,
+  )
+  const server = EXTERNAL_SERVER ? null : startServer()
   const shutdown = () => {
-    if (server.child.exitCode === null) server.child.kill('SIGTERM')
+    if (server && server.child.exitCode === null) server.child.kill('SIGTERM')
   }
   process.on('exit', shutdown)
   process.on('SIGINT', () => {
@@ -186,7 +189,7 @@ async function main() {
 
   let browser
   try {
-    await waitForServer(server)
+    if (server) await waitForServer(server)
     browser = await chromium.launch()
     const totals = { violations: 0 }
     for (const spec of CONTEXTS) {

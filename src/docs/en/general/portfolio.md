@@ -48,15 +48,15 @@ worth now, and how the allocation is distributed.
   Small cells are unlabeled on the map; the same data is in its screen-reader
   table.
 - The **Allocation** card repeats the value order as a bar and a legend with each
-  asset's share, value and PnL, followed by the total. The legend and the map use
-  the same colors.
+  asset's share, value and PnL, followed by the total. The bar and the legend
+  share one color per asset.
 - Assets without a current price are valued at cost, so totals stay honest instead
   of guessing. Turn on automatic pricing or enter a price in the overview to see
   unrealized PnL.
 
 ## Filtering
 
-- A **Filters** button above the table (or the charts on Stats) opens the sheet,
+- A **Filters** button above the list (or the charts on Stats) opens the sheet,
   which holds search, markets, quantity, average cost, current price, value,
   PnL, PnL %, outcome and presence (has price / notes) conditions. Changes apply
   live.
@@ -71,7 +71,7 @@ worth now, and how the allocation is distributed.
 ## Why it works this way
 
 - **Allocation is the first question.** On an overview the first thing most
-  people want is "where is my money?", not a long table. The value/PnL/cost hero
+  people want is "where is my money?", not a long list. The value/PnL/cost hero
   and the bar answer that before the holdings list, without hiding the exact
   rows underneath.
 - **The map shows two questions at once.** Size answers "how much is here?" and

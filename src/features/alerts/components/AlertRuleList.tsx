@@ -18,6 +18,7 @@ import { formatDate, formatTime } from '@/lib/dates'
 import { formatPercent, formatPrice } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { priceKeyFor, type ProviderPrice } from '@/market/types'
+import { Chip } from '@/ui/components/Chip'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 
@@ -141,10 +142,10 @@ function CurrentPrice({ price, distance }: CurrentPriceProps) {
   if (price === null) return null
   return (
     <div className="shrink-0 text-end">
-      <p className="text-2xs font-medium tracking-wide text-on-surface-variant uppercase">
-        {t('alerts.rules.current')}
+      <p className="type-label text-on-surface-variant">{t('alerts.rules.current')}</p>
+      <p className="tabular text-sm font-medium text-on-surface" dir="ltr">
+        {formatPrice(price)}
       </p>
-      <p className="tabular text-sm font-medium text-on-surface">{formatPrice(price)}</p>
       {distance === null ? null : (
         <p className="tabular text-2xs text-on-surface-variant">
           {t('alerts.rules.distance', { percent: formatPercent(distance) })}
@@ -180,25 +181,23 @@ export function AlertRuleList({
   }
 
   return (
-    <ul className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
-      {rules.map((rule) => {
-        const marketPrice = prices.get(priceKeyFor(rule))?.price ?? null
-        return (
-          <li key={rule.id}>
-            <article
-              className={cn(
-                'flex h-full flex-col gap-2 rounded-app-md border bg-surface-container-low px-3 py-2.5',
-                rule.enabled ? 'border-outline-variant/60' : 'border-outline-variant/40 opacity-75',
-              )}
+    <div className="overflow-hidden rounded-app-md border border-outline-variant bg-surface-container-low">
+      <ul className="divide-y divide-outline-soft">
+        {rules.map((rule) => {
+          const marketPrice = prices.get(priceKeyFor(rule))?.price ?? null
+          return (
+            <li
+              key={rule.id}
+              className={cn('flex flex-col gap-2 px-4 py-3', !rule.enabled && 'opacity-60')}
             >
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-3">
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-app-sm [&>svg]:size-4',
+                    'flex size-8 shrink-0 items-center justify-center rounded-app-xs border [&>svg]:size-4',
                     rule.enabled
-                      ? 'bg-primary-container text-on-primary-container'
-                      : 'bg-surface-container-high text-on-surface-variant',
+                      ? 'border-primary-line bg-primary-surface text-primary'
+                      : 'border-outline-variant bg-surface-container text-on-surface-variant',
                   )}
                 >
                   {ruleIcon(rule)}
@@ -206,20 +205,14 @@ export function AlertRuleList({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <p className="truncate text-sm font-semibold text-on-surface">{rule.symbol}</p>
-                    <span className="rounded-app-full bg-surface-container-high px-1.5 py-0.5 text-2xs font-medium text-on-surface-variant">
-                      {ruleModeLabel(rule, t)}
-                    </span>
-                    {rule.enabled ? null : (
-                      <span className="rounded-app-full bg-surface-container-highest px-1.5 py-0.5 text-2xs font-medium text-on-surface-variant">
-                        {t('alerts.rules.paused')}
-                      </span>
-                    )}
+                    <Chip>{ruleModeLabel(rule, t)}</Chip>
+                    {rule.enabled ? null : <Chip>{t('alerts.rules.paused')}</Chip>}
                   </div>
                   <p className="truncate text-2xs text-on-surface-variant">
                     {t('alerts.rules.repeat', { mode: repeatLabel(rule, t) })}
                   </p>
                 </div>
-                <div className="-me-1.5 flex shrink-0 items-center gap-0.5">
+                <div className="-me-2 flex shrink-0 items-center gap-0.5">
                   <IconButton
                     label={
                       rule.enabled
@@ -248,12 +241,10 @@ export function AlertRuleList({
                 </div>
               </div>
 
-              <div className="flex items-end justify-between gap-3">
+              <div className="flex items-end justify-between gap-3 border-t border-outline-soft pt-2 ps-11">
                 <div className="min-w-0">
-                  <p className="text-2xs font-medium tracking-wide text-on-surface-variant uppercase">
-                    {ruleCaption(rule, t)}
-                  </p>
-                  <p className="tabular truncate text-lg font-semibold text-on-surface">
+                  <p className="type-label text-on-surface-variant">{ruleCaption(rule, t)}</p>
+                  <p className="tabular truncate text-base font-semibold text-on-surface" dir="ltr">
                     {ruleValue(rule, t)}
                   </p>
                 </div>
@@ -263,7 +254,7 @@ export function AlertRuleList({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-outline-variant/40 pt-2 text-2xs text-on-surface-variant">
+              <p className="flex flex-wrap items-center gap-x-2 ps-11 text-2xs text-on-surface-variant">
                 <span>{lastFiredLabel(rule, t)}</span>
                 {rule.referencePrice === null ? null : (
                   <>
@@ -273,36 +264,32 @@ export function AlertRuleList({
                     </span>
                   </>
                 )}
-              </div>
-            </article>
-          </li>
-        )
-      })}
+              </p>
+            </li>
+          )
+        })}
 
-      {tradeRows.map((trade) => {
-        const marketPrice = prices.get(priceKeyFor(trade))?.price ?? null
-        return (
-          <li key={trade.id}>
-            <article className="flex h-full flex-col gap-2 rounded-app-md border border-outline-variant/60 bg-surface-container-low px-3 py-2.5">
-              <div className="flex items-center gap-2.5">
+        {tradeRows.map((trade) => {
+          const marketPrice = prices.get(priceKeyFor(trade))?.price ?? null
+          return (
+            <li key={trade.id} className="flex flex-col gap-2 px-4 py-3">
+              <div className="flex items-center gap-3">
                 <span
                   aria-hidden="true"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-app-sm bg-secondary-container text-on-secondary-container [&>svg]:size-4"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-app-xs border border-outline-variant bg-surface-container text-on-surface-variant [&>svg]:size-4"
                 >
                   {trade.direction === 'short' ? <TrendingDown /> : <TrendingUp />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <p className="truncate text-sm font-semibold text-on-surface">{trade.symbol}</p>
-                    <span className="rounded-app-full bg-surface-container-high px-1.5 py-0.5 text-2xs font-medium text-on-surface-variant">
-                      {t('alerts.rules.tradeBadge')}
-                    </span>
+                    <Chip>{t('alerts.rules.tradeBadge')}</Chip>
                   </div>
                   <p className="text-2xs text-on-surface-variant">
                     {trade.direction === 'short' ? t('direction.short') : t('direction.long')}
                   </p>
                 </div>
-                <div className="-me-1.5 flex shrink-0 items-center gap-0.5">
+                <div className="-me-2 flex shrink-0 items-center gap-0.5">
                   <IconButton
                     label={t('alerts.rules.tradeEditAria', { symbol: trade.symbol })}
                     size="sm"
@@ -320,8 +307,8 @@ export function AlertRuleList({
                 </div>
               </div>
 
-              <div className="flex items-end justify-between gap-3">
-                <p className="min-w-0 text-sm font-medium text-on-surface">
+              <div className="flex items-end justify-between gap-3 border-t border-outline-soft pt-2 ps-11">
+                <p className="min-w-0 text-sm font-medium text-on-surface" dir="ltr">
                   {tradeSummary(trade, t)}
                 </p>
                 <CurrentPrice
@@ -331,14 +318,14 @@ export function AlertRuleList({
               </div>
 
               {tradePriceUnavailable(trade) ? (
-                <p className="text-2xs text-on-surface-variant">
+                <p className="ps-11 text-2xs text-on-surface-variant">
                   {t('alerts.rules.priceUnavailable')}
                 </p>
               ) : null}
-            </article>
-          </li>
-        )
-      })}
-    </ul>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }

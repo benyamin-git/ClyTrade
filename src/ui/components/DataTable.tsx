@@ -38,7 +38,7 @@ export function DataTable<T>({
                 key={column.key}
                 scope="col"
                 className={cn(
-                  'border-b border-outline-variant/60 px-3 py-2.5 text-2xs font-semibold tracking-wide text-on-surface-variant uppercase',
+                  'type-label h-row border-b border-outline-variant px-3 text-on-surface-variant',
                   column.align === 'right' && 'text-end',
                   column.align === 'center' && 'text-center',
                   !column.align && 'text-start',
@@ -56,8 +56,8 @@ export function DataTable<T>({
               key={getRowKey(row)}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
               className={cn(
-                'border-b border-outline-variant/30 last:border-0',
-                onRowClick && 'cursor-pointer hover:bg-on-surface/5',
+                'border-b border-outline-soft last:border-0',
+                onRowClick && 'cursor-pointer transition-colors hover:bg-surface-container',
               )}
             >
               {columns.map((column) => (

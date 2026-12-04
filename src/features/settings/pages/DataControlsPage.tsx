@@ -227,9 +227,7 @@ export function DataControlsPage() {
 
         <section className="overflow-hidden rounded-app-md border border-error/40 bg-error-container/10">
           <header className="flex min-h-12 items-center border-b border-error/30 px-4 py-2">
-            <h2 className="text-xs font-semibold tracking-wide text-error uppercase">
-              {t('data.dangerZone')}
-            </h2>
+            <h2 className="type-label text-error">{t('data.dangerZone')}</h2>
           </header>
           <div className="flex flex-col gap-3 p-4">
             <p className="text-xs text-on-surface-variant">{t('data.reset.description')}</p>

@@ -32,20 +32,17 @@ export function Field({ label, htmlFor, hint, error, hideLabel, className, child
       <label
         id={labelId}
         htmlFor={htmlFor}
-        className={cn(
-          'font-medium tracking-wide text-on-surface-variant uppercase',
-          hideLabel ? 'sr-only' : 'text-xs',
-        )}
+        className={cn('type-label text-on-surface-variant', hideLabel && 'sr-only')}
       >
         {label}
       </label>
       {content}
       {error ? (
-        <p id={errorId} role="alert" className="text-xs text-error">
+        <p id={errorId} role="alert" className="text-2xs text-error">
           {error}
         </p>
       ) : hint ? (
-        <p id={hintId} className="text-xs text-on-surface-variant">
+        <p id={hintId} className="text-2xs text-on-surface-variant">
           {hint}
         </p>
       ) : null}

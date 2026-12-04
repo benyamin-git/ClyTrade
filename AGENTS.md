@@ -26,9 +26,10 @@ export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 | `npm run splash`                       | Regenerate Apple touch splash screens into `public/splash/`                                                                                                               |
 | `npm run icons:native`                 | Regenerate Tauri/Android icons from `public/icons/icon-512.png`                                                                                                           |
 | `npm run accents`                      | Regenerate accent palettes into `src/theme/accents.css`                                                                                                                   |
-| `npm run a11y`                         | Local axe audit: key pages × 3 themes × desktop and mobile (serious/critical)                                                                                             |
-| `npm run screenshots`                  | Capture desktop screenshots of the key pages into `screenshots/desktop/`                                                                                                  |
+| `npm run a11y`                         | Local axe audit: key pages × 3 themes × desktop and mobile (serious/critical; `A11Y_URL` reuses a running server)                                                         |
+| `npm run screenshots`                  | Capture desktop screenshots of the key pages into `screenshots/desktop/` (`SCREENSHOTS_URL` reuses a running server)                                                      |
 | `npm run screenshots:install`          | Fetch the Chromium build Playwright needs (first run only)                                                                                                                |
+| `npm run mockups`                      | Capture the v0.9 design-pass mockups into gitignored `screenshots/v0.9/`                                                                                                  |
 | `npm run tauri:build`                  | Windows desktop build (needs Windows + Rust)                                                                                                                              |
 | `npm run android:apk`                  | Android release APK (needs JDK 17, Android SDK/NDK, Rust)                                                                                                                 |
 | `./scripts/android-signing.sh --setup` | Create/verify the Android release keystore and set the four GitHub secrets                                                                                                |
@@ -73,9 +74,10 @@ large changes.
   Splash device sizes live in `src/pwa/splash-screens.json`; the generator writes
   both orientations, the Vite plugin injects the `apple-touch-startup-image`
   links, and a test fails if an image is missing.
-- `screenshots/**` is generated but committed for the README. Never hand-edit the
-  PNGs; regenerate them with `npm run screenshots` after UI changes that affect
-  the captured pages.
+- `screenshots/desktop/**` is generated but committed for the README. Never
+  hand-edit the PNGs; regenerate them with `npm run screenshots` after UI changes
+  that affect the captured pages. The `screenshots/v0.9/` mockup set is local and
+  gitignored.
 - Never hand-edit generated native files: `src-tauri/icons/**` (regenerate with
   `npm run icons:native`) and the generated parts of `src-tauri/gen/android/**`
   listed in its own `.gitignore`. `gen/android` is a committed Tauri project and
@@ -261,10 +263,17 @@ move this math into `src/calculations/**` without owner approval.
 
 ## Design
 
-- Palette: skill `design` — six accents, default blue
+- Palette: skill `design` — fixed neutrals independent of the accent, six accents,
+  default blue; `primary-surface`/`primary-line` mark the single feature panel on
+  screens with a true hero
 - Themes: Light / Dark / OLED; first run follows prefers-color-scheme; OLED opt-in
-- Type: Roboto Variable (Latin) + Vazirmatn Variable (Persian), system fallbacks
-- Approved: 2026-10-08
+- Type: JetBrains Mono Variable (Latin) + Vazirmatn Variable (Persian), system
+  fallbacks
+- Density: 48px mobile / 64px desktop top bar, 36px table rows, 56/64px grouped
+  rows, 40px desktop controls / 48px touch targets
+- Lists: trades, holdings and alert activity are feed cards; alert rules and
+  settings are grouped panels
+- Approved: 2026-10-08; v0.9 house-style pass 2026-12-04
 
 ## Conventions
 

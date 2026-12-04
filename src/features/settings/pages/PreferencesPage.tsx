@@ -98,11 +98,9 @@ function MarketDataCard() {
           hint={t('preferences.priceProviderHint')}
         />
         <div className="flex flex-col gap-1.5">
-          <p className="text-xs font-medium tracking-wide text-on-surface-variant uppercase">
-            {t('preferences.notifications')}
-          </p>
+          <p className="type-label text-on-surface-variant">{t('preferences.notifications')}</p>
           <p className="text-sm text-on-surface">{notificationStatus(permission, t)}</p>
-          <p className="text-xs text-on-surface-variant">{t('preferences.notificationsHint')}</p>
+          <p className="text-2xs text-on-surface-variant">{t('preferences.notificationsHint')}</p>
         </div>
         <div className="sm:col-span-2 lg:col-span-3">
           <MarketKeyField key={storedKey ?? 'empty'} initial={storedKey ?? ''} />

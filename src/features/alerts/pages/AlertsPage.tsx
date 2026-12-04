@@ -217,7 +217,7 @@ export function AlertsPage() {
   }
 
   return (
-    <ViewportPage className="gap-5 overflow-y-auto">
+    <ViewportPage className="mx-auto w-full max-w-[1120px] gap-6 overflow-y-auto">
       <AlertStatusLine
         status={status}
         onOpen={() => setStatusOpen(true)}
@@ -226,20 +226,25 @@ export function AlertsPage() {
         refreshing={refreshing}
       />
 
+      {reviewEvents.length > 0 ? (
+        <section className="flex flex-col items-start gap-2 rounded-app-md border border-primary-line bg-primary-surface px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+          <div>
+            <p className="type-label text-primary">{t('alerts.sections.review')}</p>
+            <p className="tabular text-2xl font-semibold text-primary">{reviewEvents.length}</p>
+          </div>
+          <p className="min-w-0 flex-1 text-sm text-on-surface-variant">
+            {t('alerts.review.heroHint')}
+          </p>
+        </section>
+      ) : null}
+
       <section
         aria-label={activityLabel}
         data-testid="alerts-activity"
         className="flex flex-col gap-3"
       >
         <header className="flex flex-wrap items-center gap-3">
-          <h2 className="min-w-0 truncate text-xs font-semibold tracking-wide text-on-surface-variant uppercase">
-            {activityLabel}
-          </h2>
-          {reviewEvents.length === 0 ? null : (
-            <span className="rounded-app-full bg-warning/15 px-2 py-0.5 text-2xs font-medium text-warning">
-              {reviewEvents.length}
-            </span>
-          )}
+          <h2 className="type-label min-w-0 truncate text-on-surface-variant">{activityLabel}</h2>
           <div className="ms-auto flex flex-wrap items-center gap-2">
             <Button
               size="sm"
@@ -282,9 +287,7 @@ export function AlertsPage() {
 
       <section aria-label={rulesLabel} data-testid="alerts-rules" className="flex flex-col gap-3">
         <header className="flex flex-wrap items-center gap-3">
-          <h2 className="min-w-0 truncate text-xs font-semibold tracking-wide text-on-surface-variant uppercase">
-            {rulesLabel}
-          </h2>
+          <h2 className="type-label min-w-0 truncate text-on-surface-variant">{rulesLabel}</h2>
           <Button
             size="sm"
             icon={<Plus />}

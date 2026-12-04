@@ -32,12 +32,10 @@ export function Stat({
 }: StatProps) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-1', className)}>
-      <span className="text-xs font-medium tracking-wide text-on-surface-variant uppercase">
-        {label}
-      </span>
+      <span className="type-label text-on-surface-variant">{label}</span>
       <span
         className={cn(
-          'tabular font-semibold',
+          'tabular font-bold',
           wrap ? 'break-words whitespace-normal' : 'truncate',
           size === 'sm' && 'text-sm',
           size === 'md' && 'text-lg',
@@ -48,7 +46,7 @@ export function Stat({
         {value}
       </span>
       {hint ? (
-        <span className={cn('text-xs text-on-surface-variant', !wrap && 'truncate')}>{hint}</span>
+        <span className={cn('text-2xs text-on-surface-variant', !wrap && 'truncate')}>{hint}</span>
       ) : null}
     </div>
   )

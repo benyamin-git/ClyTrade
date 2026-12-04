@@ -18,22 +18,24 @@ export function TopBar({ title, subtitle, onOpenNav }: TopBarProps) {
   const showUnread = unreadCount > 0 && findTab(pathname)?.id !== 'alerts'
 
   return (
-    <header className="flex h-topbar-safe shrink-0 items-center gap-3 border-b border-outline-variant/60 bg-surface px-3 pt-safe-top sm:px-4">
+    <header className="flex h-topbar-safe shrink-0 items-center gap-3 border-b border-outline-soft bg-surface px-3 pt-safe-top sm:px-6">
       <IconButton label={t('shell.openNavigation')} onClick={onOpenNav}>
         <Menu />
       </IconButton>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <h1 className="truncate text-base font-semibold">{title}</h1>
+          <h1 className="truncate text-base font-semibold sm:text-lg">{title}</h1>
           {showUnread ? (
             <span
               data-testid="alerts-unread-dot"
-              aria-hidden="true"
-              className="size-2 shrink-0 rounded-app-full bg-error"
-            />
+              aria-label={t('alerts.unread', { count: unreadCount })}
+              className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-app-xs border border-warning/40 bg-warning/10 px-1 text-2xs font-medium tabular-nums text-warning"
+            >
+              {unreadCount}
+            </span>
           ) : null}
         </div>
-        {subtitle ? <p className="truncate text-xs text-on-surface-variant">{subtitle}</p> : null}
+        {subtitle ? <p className="truncate text-2xs text-on-surface-variant">{subtitle}</p> : null}
       </div>
     </header>
   )

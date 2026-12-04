@@ -100,8 +100,8 @@ export function AlertActivity({
         <ul
           className={
             scope === 'review'
-              ? 'grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-2'
-              : 'flex min-h-0 flex-col gap-3'
+              ? 'grid min-h-0 grid-cols-1 gap-2 lg:grid-cols-2'
+              : 'flex min-h-0 flex-col gap-2'
           }
         >
           {filtered.map((event) => (

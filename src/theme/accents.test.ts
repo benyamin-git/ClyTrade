@@ -23,6 +23,12 @@ const GOLDEN_PRIMARY = {
   violet: { light: '#7638c0', dark: '#b49ce1' },
 } as const
 
+const GOLDEN_FEATURE = {
+  light: { surface: '#eff4fb', line: '#b0c6e4' },
+  dark: { surface: '#161d27', line: '#2c3e56' },
+  oled: { surface: '#0a1019', line: '#25384f' },
+} as const
+
 function paletteBlock(accentId: string, themeId: string): string {
   const start = accentsCss.indexOf(`[data-theme='${themeId}'][data-accent='${accentId}']`)
   expect(start).toBeGreaterThan(-1)
@@ -132,7 +138,8 @@ describe('generated accent palettes', () => {
         '--md-sys-color-primary',
         '--md-sys-color-secondary-container',
         '--md-sys-color-tertiary-container',
-        '--md-sys-color-surface-container-lowest',
+        '--md-sys-color-primary-surface',
+        '--md-sys-color-primary-line',
       ]) {
         expect(block).toContain(role)
       }
@@ -144,8 +151,20 @@ describe('generated accent palettes', () => {
     expect(block).toContain('--md-sys-color-primary')
     expect(block).toContain('--md-sys-color-secondary-container')
     expect(block).toContain('--md-sys-color-tertiary-container')
+    expect(block).toContain('--md-sys-color-primary-surface')
+    expect(block).toContain('--md-sys-color-primary-line')
     expect(block).not.toContain('--md-sys-color-surface-container')
     expect(block).not.toContain('--md-sys-color-background')
+  })
+
+  it.each(ACCENTS)('leaves neutrals to the theme files for %s', (id) => {
+    for (const theme of ['light', 'dark', 'oled']) {
+      const block = paletteBlock(id, theme)
+      expect(block).not.toContain('--md-sys-color-background')
+      expect(block).not.toContain('--md-sys-color-on-surface')
+      expect(block).not.toContain('--md-sys-color-outline')
+      expect(block).not.toContain('--md-sys-color-surface-container')
+    }
   })
 })
 
@@ -167,6 +186,14 @@ describe('generated accent values', () => {
     (id, expected) => {
       expect(paletteRole(id, 'light', 'primary')).toBe(expected.light)
       expect(paletteRole(id, 'dark', 'primary')).toBe(expected.dark)
+    },
+  )
+
+  it.each(Object.entries(GOLDEN_FEATURE))(
+    'generates the blue accent feature panel for %s',
+    (theme, expected) => {
+      expect(paletteRole('blue', theme, 'primary-surface')).toBe(expected.surface)
+      expect(paletteRole('blue', theme, 'primary-line')).toBe(expected.line)
     },
   )
 })

@@ -19,7 +19,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        'state-layer inline-flex shrink-0 items-center justify-center rounded-app-full text-on-surface-variant transition-colors hover:text-on-surface disabled:pointer-events-none disabled:opacity-40 [&>svg]:size-5',
+        'state-layer inline-flex shrink-0 items-center justify-center rounded-app-sm text-on-surface-variant transition-colors hover:text-on-surface disabled:pointer-events-none disabled:opacity-[0.38] [&>svg]:size-5',
         size === 'sm' ? 'size-control [&>svg]:size-4' : 'size-control',
         className,
       )}

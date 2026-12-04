@@ -6,15 +6,15 @@ type ButtonSize = 'sm' | 'md'
 
 const variantClasses: Record<ButtonVariant, string> = {
   filled: 'bg-primary text-on-primary',
-  tonal: 'bg-secondary-container text-on-secondary-container',
+  tonal: 'border border-outline-variant bg-surface-container text-on-surface',
   outlined: 'border border-outline text-on-surface',
   text: 'text-primary',
   danger: 'bg-error-container text-on-error-container',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-control gap-2 px-4 text-xs',
-  md: 'h-control gap-2 px-5 text-sm',
+  sm: 'h-control gap-2 px-3 text-sm',
+  md: 'h-control gap-2 px-4 text-sm',
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -36,7 +36,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        'state-layer inline-flex shrink-0 items-center justify-center rounded-app-full font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-40',
+        'state-layer inline-flex shrink-0 items-center justify-center rounded-app-sm font-semibold whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-[0.38]',
         variantClasses[variant],
         sizeClasses[size],
         className,

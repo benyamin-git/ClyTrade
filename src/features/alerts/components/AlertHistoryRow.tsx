@@ -3,6 +3,7 @@ import type { AlertEvent } from '@/data/models/price'
 import { useI18n } from '@/i18n/I18nContext'
 import { formatDate, formatTime } from '@/lib/dates'
 import { formatPrice } from '@/lib/format'
+import { Chip } from '@/ui/components/Chip'
 import { IconButton } from '@/ui/components/IconButton'
 
 export interface AlertHistoryRowProps {
@@ -15,33 +16,28 @@ export function AlertHistoryRow({ event, onDelete }: AlertHistoryRowProps) {
   const unread = event.status === 'unread'
 
   return (
-    <div className="flex items-start justify-between gap-3 rounded-app-md border border-outline-variant/40 bg-surface-container-low px-4 py-2.5">
-      <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-          <span className="truncate">{event.symbol}</span>
-          <span className="rounded-app-full bg-surface-container-highest px-1.5 py-0.5 text-2xs font-medium text-on-surface-variant">
-            {t(`alerts.kinds.${event.kind}`)}
-          </span>
-          {unread ? (
-            <span className="rounded-app-full bg-primary-container px-1.5 py-0.5 text-2xs font-medium text-on-primary-container">
-              {t('alerts.history.unreadBadge')}
-            </span>
-          ) : null}
+    <div className="flex items-start justify-between gap-3 rounded-app-md border border-outline-variant bg-surface-container-low px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-2">
+          <span className="truncate text-sm font-semibold text-on-surface">{event.symbol}</span>
+          <Chip>{t(`alerts.kinds.${event.kind}`)}</Chip>
+          {unread ? <Chip tone="primary">{t('alerts.history.unreadBadge')}</Chip> : null}
         </p>
-        <p className="flex flex-wrap items-center gap-x-2 text-xs text-on-surface-variant">
-          <span>{t('alerts.price', { price: formatPrice(event.price) })}</span>
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface-variant">
+          <span className="tabular" dir="ltr">
+            {t('alerts.price', { price: formatPrice(event.price) })}
+          </span>
           {event.level === null ? null : (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{t('alerts.level', { level: formatPrice(event.level) })}</span>
-            </>
+            <span className="tabular" dir="ltr">
+              {t('alerts.level', { level: formatPrice(event.level) })}
+            </span>
           )}
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 flex-col items-end gap-1">
         <time
           dateTime={new Date(event.at).toISOString()}
-          className="text-2xs text-on-surface-variant"
+          className="text-end text-2xs text-on-surface-variant"
         >
           {t('alerts.at', { date: formatDate(event.at), time: formatTime(event.at) })}
         </time>

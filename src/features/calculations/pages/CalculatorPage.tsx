@@ -5,6 +5,7 @@ import { currencySymbol } from '@/lib/currency'
 import { formatCurrency, formatNumber, formatPercent, formatPrice } from '@/lib/format'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
+import { Chip } from '@/ui/components/Chip'
 import { HelpButton } from '@/ui/components/HelpButton'
 import { NumberField } from '@/ui/components/NumberField'
 import { Stat } from '@/ui/components/Stat'
@@ -22,6 +23,7 @@ function GroupCard({ title, children }: { title: string; children: ReactNode }) 
   return (
     <Card title={title}>
       <div className="grid grid-cols-2 gap-2 p-3 [&>div]:rounded-app-sm [&>div]:bg-surface-container [&>div]:p-3">
+        {' '}
         {children}
       </div>
     </Card>
@@ -75,26 +77,24 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
   }
 
   return (
-    <ViewportPage className="gap-4 overflow-y-auto">
+    <ViewportPage className="mx-auto w-full max-w-[1120px] gap-6 overflow-y-auto">
       <header className="flex shrink-0 items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-semibold">{t('calc.title')}</h1>
-          <p className="truncate text-sm text-on-surface-variant">{t('calc.subtitle')}</p>
+          <h1 className="type-heading truncate">{t('calc.title')}</h1>
+          <p className="text-sm text-on-surface-variant">{t('calc.subtitle')}</p>
         </div>
         <HelpButton docSlug={docSlug} />
       </header>
 
       {result && hasResults && hasHero ? (
-        <Card className="shrink-0">
-          <div role="status" aria-live="polite" className="flex flex-col gap-3 p-4">
+        <section className="shrink-0 rounded-app-md border border-primary-line bg-primary-surface p-4">
+          <div role="status" aria-live="polite" className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
-              <h2 className="text-xs font-semibold tracking-wide text-on-surface-variant uppercase">
-                {t('calc.results')}
-              </h2>
+              <h2 className="type-label text-on-surface-variant">{t('calc.results')}</h2>
               {result.direction === null ? null : (
-                <span className="ms-auto rounded-app-full bg-primary-container px-2.5 py-0.5 text-2xs font-medium text-on-primary-container">
+                <Chip tone="primary" className="ms-auto">
                   {result.direction === 'long' ? t('direction.long') : t('direction.short')}
-                </span>
+                </Chip>
               )}
             </div>
             <div className="grid grid-cols-2 items-end gap-3">
@@ -123,7 +123,7 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
               ) : null}
             </div>
           </div>
-        </Card>
+        </section>
       ) : null}
 
       <Card title={t('calc.inputs')} className="shrink-0">
@@ -202,7 +202,7 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
             max={100}
           />
         </div>
-        <div className="flex items-center justify-end gap-2 border-t border-outline-variant/50 px-4 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-outline-soft px-4 py-3">
           <Button variant="text" onClick={resetCalculatorInputs}>
             {t('calc.clear')}
           </Button>

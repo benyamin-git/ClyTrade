@@ -18,7 +18,7 @@ export function EmptyState({ icon, title, description, action, className }: Empt
       )}
     >
       {icon ? <div className="text-on-surface-variant [&>svg]:size-10">{icon}</div> : null}
-      <p className="text-base font-medium text-on-surface">{title}</p>
+      <p className="text-base font-semibold text-on-surface">{title}</p>
       {description ? (
         <p className="max-w-md text-sm text-on-surface-variant">{description}</p>
       ) : null}

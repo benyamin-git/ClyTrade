@@ -441,6 +441,8 @@ export const fa = {
       emptyDescription: 'گپ‌ها، قیمت‌های قدیمی و هشدارهای متناقض اینجا نمایش داده می‌شوند.',
       gapDescription:
         'قیمت در یک به‌روزرسانی هم از تارگت و هم از استاپ عبور کرد. انتخاب کنید این معامله چگونه بسته شود.',
+      heroHint:
+        'بررسی‌های پس‌زمینه این رویدادها را باز گذاشتند تا چیزی بدون تأیید شما بسته نشود. هر مورد را در پایین بررسی کنید.',
       levels: 'تارگت {{target}} · استاپ {{stop}}',
       refresh: 'به‌روزرسانی قیمت',
       tradeChanged:
@@ -546,13 +548,17 @@ export const fa = {
     columns: {
       entry: 'ورود',
       exit: 'خروج',
+      fees: 'کارمزد',
       netPnl: 'سود و زیان خالص',
       opened: 'تاریخ ورود',
       r: 'R',
       side: 'جهت',
       size: 'سایز',
       status: 'وضعیت',
+      stop: 'حد ضرر',
+      strategy: 'استراتژی',
       symbol: 'نماد',
+      target: 'هدف',
     },
     rValue: '{{value}}R',
     tradeCount: {
@@ -615,6 +621,7 @@ export const fa = {
       emptyDescription: 'یک معامله را ببندید یا بازهٔ زمانی را گسترده‌تر کنید.',
       emptyTitle: 'معاملهٔ بسته‌ای در این بازه نیست',
       cumulativePnl: 'سود و زیان تجمعی',
+      netPnl: 'سود و زیان خالص',
       performance: 'عملکرد',
       perClosedTrade: 'به ازای هر معاملهٔ بسته',
       period: {

@@ -1,4 +1,4 @@
-import '@fontsource-variable/roboto'
+import '@fontsource-variable/jetbrains-mono'
 import '@fontsource-variable/vazirmatn'
 import '@/styles/global.css'
 import { StrictMode } from 'react'

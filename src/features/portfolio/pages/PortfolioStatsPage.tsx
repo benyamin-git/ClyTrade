@@ -109,12 +109,17 @@ export function PortfolioStatsPage() {
         </Card>
       ) : (
         <>
-          <Card className="shrink-0" data-testid="portfolio-summary">
-            <div className="grid grid-cols-2 gap-x-6 gap-y-5 p-4 sm:grid-cols-4">
+          <section
+            className="shrink-0 rounded-app-md border border-primary-line bg-primary-surface p-4"
+            data-testid="portfolio-summary"
+          >
+            <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
               <Stat
                 label={t('portfolio.stats.totalValue')}
                 value={formatCurrency(totals.value, currency)}
                 size="lg"
+                tone="primary"
+                className="col-span-2 sm:col-span-1"
               />
               <Stat
                 label={t('portfolio.stats.totalCost')}
@@ -132,20 +137,18 @@ export function PortfolioStatsPage() {
                 hint={t('portfolio.stats.assetCount', { count: totals.assets })}
               />
             </div>
-          </Card>
+          </section>
 
           <div className="grid gap-4 lg:grid-cols-12">
             <Card
               title={t('portfolio.stats.portfolioMap')}
-              actions={
-                <span className="max-w-56 text-end text-2xs leading-tight whitespace-normal text-on-surface-variant">
-                  {t('portfolio.stats.mapHint')}
-                </span>
-              }
               className="lg:col-span-7"
               data-testid="portfolio-map"
             >
               <PortfolioTreemap items={allocationEntries} currency={currency} label={mapLabel} />
+              <p className="px-4 pb-3 text-2xs text-on-surface-variant">
+                {t('portfolio.stats.mapHint')}
+              </p>
               <table className="sr-only">
                 <caption>{t('portfolio.stats.pnlByAsset')}</caption>
                 <thead>

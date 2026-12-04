@@ -16,8 +16,9 @@ one app and one local database.
 > **Status:** early development. V1 covers the offline core; the 0.5 releases
 > added optional crypto prices, alerts and auto-close, 0.6 consolidated the
 > calculators into one live page, 0.7 redesigned the Journal, Portfolio, Alerts
-> and Calculations pages, and 0.8 adds recommended-risk sizing and a
-> liquidation-safe maximum leverage. Expect rough edges and breaking changes
+> and Calculations pages, 0.8 added recommended-risk sizing and a
+> liquidation-safe maximum leverage, and 0.9 refreshes the whole interface
+> around the current house style. Expect rough edges and breaking changes
 > before `1.0.0`.
 
 ## Download
@@ -25,8 +26,8 @@ one app and one local database.
 | Platform         | Download                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Web (PWA)        | [![Open the PWA](https://img.shields.io/badge/Open-PWA-0550ae?logo=pwa&logoColor=white)](https://benyamin-git.github.io/ClyTrade/)                                                                                                                                                                                                                                                                                       |
-| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.8.0/ClyTrade-0.8.0-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.8.0/ClyTrade-0.8.0-windows-x64-setup.exe) |
-| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.8.0/ClyTrade-0.8.0-android-universal.apk)                                                                                                                                                                                                       |
+| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.9.0/ClyTrade-0.9.0-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.9.0/ClyTrade-0.9.0-windows-x64-setup.exe) |
+| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.9.0/ClyTrade-0.9.0-android-universal.apk)                                                                                                                                                                                                       |
 
 The PWA is the reference platform: it installs from Safari on iPhone and iPad,
 and from Chrome or Edge on desktop. Windows builds are unsigned, so SmartScreen
@@ -53,14 +54,14 @@ Captured in the desktop layout with sample data and the Dark theme, at 1440×900
 
 ![Settings — theme gallery with accents](screenshots/desktop/settings-themes.png)
 
-## What's new in v0.8.0
+## What's new in v0.9.0
 
-- **Sizing from the recommended risk.** Leave Risk empty and the calculator
-  applies the 1/8-Kelly recommendation to the account size, shows the dollar
-  amount in the field, and reports required margin as a share of the account.
-- **Liquidation-safe maximum leverage.** Leave Leverage empty and the calculator
-  uses the highest multiple of 5 that keeps isolated liquidation 20% beyond the
-  stop; a higher manual value triggers a liquidation warning.
+- **A full interface refresh.** Fixed neutral surfaces, blue feature panels,
+  JetBrains Mono for Latin text and Vazirmatn for Persian, a new type scale and
+  denser controls across every page and overlay.
+- **Calmer, more readable lists.** Trades, holdings and alert activity are feed
+  cards; alert rules and settings are grouped panels, with one accent panel on
+  screens that have a true hero.
 
 Older changes are in [CHANGELOG.md](./CHANGELOG.md).
 

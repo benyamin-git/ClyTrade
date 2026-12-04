@@ -33,7 +33,7 @@ export function ToggleField({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'group flex min-h-control w-full items-start gap-3 text-start focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40',
+        'group flex min-h-control w-full items-start gap-3 text-start focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-[0.38]',
         className,
       )}
     >
@@ -48,7 +48,7 @@ export function ToggleField({
       >
         <span
           className={cn(
-            'flex size-5 items-center justify-center rounded-app-full shadow-sm transition-transform duration-150 motion-reduce:transition-none',
+            'flex size-5 items-center justify-center rounded-app-full transition-transform duration-150 motion-reduce:transition-none',
             checked
               ? 'translate-x-5 bg-on-primary text-primary rtl:-translate-x-5'
               : 'translate-x-0 bg-on-surface text-surface',

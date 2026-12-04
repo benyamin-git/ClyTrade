@@ -438,6 +438,8 @@ export const en = {
       emptyDescription: 'Gaps, stale prices and conflicting alerts will show up here.',
       gapDescription:
         'The price crossed both the target and the stop in one refresh. Choose how to close this trade.',
+      heroHint:
+        'Background checks left these events open so nothing closed without you. Review each one below.',
       levels: 'Target {{target}} · Stop {{stop}}',
       refresh: 'Refresh price',
       tradeChanged:
@@ -542,13 +544,17 @@ export const en = {
     columns: {
       entry: 'Entry',
       exit: 'Exit',
+      fees: 'Fees',
       netPnl: 'Net PnL',
       opened: 'Opened',
       r: 'R',
       side: 'Side',
       size: 'Size',
       status: 'Status',
+      stop: 'Stop',
+      strategy: 'Strategy',
       symbol: 'Symbol',
+      target: 'Target',
     },
     rValue: '{{value}}R',
     tradeCount: {
@@ -611,6 +617,7 @@ export const en = {
       emptyDescription: 'Close a trade in the Journal overview or widen the time range.',
       emptyTitle: 'No closed trades in this range',
       cumulativePnl: 'Cumulative PnL',
+      netPnl: 'Net PnL',
       performance: 'Performance',
       perClosedTrade: 'Per closed trade',
       period: {

@@ -178,6 +178,21 @@ export function JournalStatsPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
+          <section
+            className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 rounded-app-md border border-primary-line bg-primary-surface p-4"
+            data-testid="journal-hero"
+          >
+            <Stat
+              label={t('journal.stats.netPnl')}
+              value={formatCurrency(stats.netPnl, currency)}
+              tone={statTone(stats.netPnl)}
+              size="lg"
+            />
+            <p className="type-label text-on-surface-variant">
+              {t(`journal.stats.period.${range}`)}
+            </p>
+          </section>
+
           <Card
             title={t('journal.stats.equityCurve')}
             actions={

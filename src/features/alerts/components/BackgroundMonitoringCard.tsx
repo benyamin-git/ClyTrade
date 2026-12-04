@@ -106,7 +106,7 @@ export function BackgroundMonitoringCard() {
           <span className="text-sm font-medium text-on-surface">
             {t('alerts.background.toggle')}
           </span>
-          <span className="rounded-app-full bg-surface-container-highest px-2 py-0.5 text-2xs font-medium text-on-surface-variant">
+          <span className="rounded-app-xs border border-outline-variant bg-surface-container px-2 py-0.5 text-2xs font-medium text-on-surface-variant">
             {enabled ? t('alerts.background.on') : t('alerts.background.off')}
           </span>
           <span role="status" className="ms-auto text-xs text-on-surface-variant">

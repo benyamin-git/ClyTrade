@@ -40,19 +40,17 @@ interface SnapshotKpiProps {
 function SnapshotKpi({ label, value, hint, tone = 'default' }: SnapshotKpiProps) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-xs font-medium tracking-wide text-on-surface-variant uppercase">
-        {label}
-      </span>
+      <span className="type-label text-on-surface-variant">{label}</span>
       <span
         className={cn(
-          'tabular text-xl font-semibold',
+          'tabular text-xl font-bold',
           tone === 'profit' && 'text-profit',
           tone === 'loss' && 'text-loss',
         )}
       >
         {value}
       </span>
-      <span className="text-xs text-on-surface-variant">{hint}</span>
+      <span className="text-2xs text-on-surface-variant">{hint}</span>
     </div>
   )
 }
@@ -110,13 +108,13 @@ export function JournalOverviewPage() {
   )
 
   return (
-    <ViewportPage className="gap-3 overflow-y-auto">
+    <ViewportPage className="mx-auto w-full max-w-[1120px] gap-6 overflow-y-auto">
       <FilterBar
         activeCount={activeCount}
         onOpenFilters={() => setSheetOpen(true)}
         trailing={
           <div className="flex items-center gap-3">
-            <span className="text-xs text-on-surface-variant">
+            <span className="text-2xs text-on-surface-variant">
               {t('journal.tradeCount', { count: filtered.length })}
             </span>
             <Button size="sm" icon={<Plus />} onClick={() => setForm({ trade: null })}>
@@ -130,7 +128,7 @@ export function JournalOverviewPage() {
         className="shrink-0"
         title={t('journal.snapshot.allTrades')}
         actions={
-          <span className="text-xs text-on-surface-variant">
+          <span className="text-2xs text-on-surface-variant">
             {t('journal.snapshot.total', { count: stats.trades })}
           </span>
         }
@@ -187,23 +185,36 @@ export function JournalOverviewPage() {
         />
       </div>
 
-      <Card
-        className={cn('shrink-0', filtered.length > 0 && VIEWPORT_CARD_MIN_HEIGHT)}
-        title={t('journal.snapshot.recentTrades')}
-        actions={
-          <span className="text-xs text-on-surface-variant">
+      <section
+        aria-label={t('journal.snapshot.recentTrades')}
+        data-testid="journal-trades"
+        className={cn(
+          'flex flex-col gap-2',
+          filtered.length > 0 && 'shrink-0',
+          filtered.length > 0 && VIEWPORT_CARD_MIN_HEIGHT,
+        )}
+      >
+        <header className="flex min-h-12 items-center gap-3 px-1">
+          <h2 className="type-label min-w-0 truncate text-on-surface-variant">
+            {t('journal.snapshot.recentTrades')}
+          </h2>
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-app-xs border border-outline-variant bg-surface-container px-1.5 text-2xs font-medium tabular-nums text-on-surface-variant">
+            {filtered.length}
+          </span>
+          <span className="ms-auto text-2xs text-on-surface-variant">
             {t('journal.snapshot.newestFirst')}
           </span>
-        }
-        data-testid="journal-trades"
-      >
-        <JournalTradeList
-          rows={filtered}
-          currency={currency}
-          onEdit={(trade) => setForm({ trade })}
-          onDelete={setDeleting}
-          empty={
-            rows.length === 0 ? (
+        </header>
+        {filtered.length > 0 ? (
+          <JournalTradeList
+            rows={filtered}
+            currency={currency}
+            onEdit={(trade) => setForm({ trade })}
+            onDelete={setDeleting}
+          />
+        ) : (
+          <div className="rounded-app-md border border-outline-variant bg-surface-container-low">
+            {rows.length === 0 ? (
               <EmptyState
                 title={t('journal.emptyTitle')}
                 description={t('journal.emptyDescription')}
@@ -223,10 +234,10 @@ export function JournalOverviewPage() {
                   </Button>
                 }
               />
-            )
-          }
-        />
-      </Card>
+            )}
+          </div>
+        )}
+      </section>
 
       {form ? <TradeFormSheet trade={form.trade} onClose={() => setForm(null)} /> : null}
 

@@ -17,11 +17,11 @@ export function SubTabBar({ tab }: { tab: TabDef }) {
   if (tab.subtabs.length < 2) return null
 
   return (
-    <div className="shrink-0 border-b border-outline-variant/60 bg-surface">
+    <div className="shrink-0 border-b border-outline-soft bg-surface">
       <nav
         ref={scrollerRef}
         aria-label={t('shell.sections', { tab: t(tab.labelKey) })}
-        className="no-scrollbar scroll-fade-x flex h-subtabbar items-stretch gap-1 overflow-x-auto px-3 sm:px-4"
+        className="no-scrollbar scroll-fade-x flex h-subtabbar items-center gap-1 overflow-x-auto px-3 sm:px-6"
       >
         {tab.subtabs.map((subtab) => (
           <NavLink
@@ -30,19 +30,14 @@ export function SubTabBar({ tab }: { tab: TabDef }) {
             data-active={pathname === subtab.path}
             className={({ isActive }) =>
               cn(
-                'relative flex items-center px-4 text-sm font-medium whitespace-nowrap transition-colors',
-                isActive ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface',
+                'flex h-8 shrink-0 items-center rounded-app-xs border px-3 text-sm font-medium whitespace-nowrap transition-colors',
+                isActive
+                  ? 'border-primary-line bg-surface-container-low text-on-surface'
+                  : 'border-transparent text-on-surface-variant hover:text-on-surface',
               )
             }
           >
-            {({ isActive }) => (
-              <>
-                {t(subtab.labelKey)}
-                {isActive ? (
-                  <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary" />
-                ) : null}
-              </>
-            )}
+            {t(subtab.labelKey)}
           </NavLink>
         ))}
       </nav>

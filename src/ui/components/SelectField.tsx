@@ -37,7 +37,7 @@ export function SelectField<T extends string>({
           aria-describedby={describedBy}
           onChange={(event) => onChange(event.target.value as T)}
           className={cn(
-            'h-control w-full rounded-app-sm border border-outline-variant bg-surface-container-lowest px-3 text-base transition-colors outline-none focus:border-primary focus:ring-1 focus:ring-primary',
+            'h-control w-full rounded-app-xs border border-outline-variant bg-surface-container-lowest px-3 text-sm transition-colors outline-none focus:border-primary focus:ring-2 focus:ring-primary/30',
             disabled && 'opacity-50',
           )}
         >

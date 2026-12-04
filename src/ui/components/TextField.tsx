@@ -53,7 +53,7 @@ export function TextField({
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
           className={cn(
-            'h-control w-full rounded-app-sm border border-outline-variant bg-surface-container-lowest px-3 text-base transition-colors outline-none placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary',
+            'h-control w-full rounded-app-xs border border-outline-variant bg-surface-container-lowest px-3 text-sm transition-colors outline-none placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/30',
             invalid && 'border-error focus:border-error focus:ring-error',
             disabled && 'opacity-50',
           )}

@@ -51,11 +51,9 @@ interface HeroStatProps {
 function HeroStat({ label, value, hint, tone, className }: HeroStatProps) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-1', className)}>
-      <span className="text-xs font-medium tracking-wide text-on-surface-variant uppercase">
-        {label}
-      </span>
-      <span className={cn('tabular truncate text-2xl font-semibold', tone)}>{value}</span>
-      {hint ? <span className="truncate text-xs text-on-surface-variant">{hint}</span> : null}
+      <span className="type-label text-on-surface-variant">{label}</span>
+      <span className={cn('tabular truncate text-xl font-bold', tone)}>{value}</span>
+      {hint ? <span className="truncate text-2xs text-on-surface-variant">{hint}</span> : null}
     </div>
   )
 }
@@ -119,7 +117,7 @@ export function PortfolioOverviewPage() {
   const barLabel = allocationBarLabel(t('portfolio.stats.allocation'), sortedAllocation)
 
   return (
-    <ViewportPage className="gap-3 overflow-y-auto">
+    <ViewportPage className="mx-auto w-full max-w-[1120px] gap-6 overflow-y-auto">
       <FilterBar
         activeCount={activeCount}
         onOpenFilters={() => setSheetOpen(true)}
@@ -130,13 +128,17 @@ export function PortfolioOverviewPage() {
         }
       />
 
-      <Card className="shrink-0" data-testid="portfolio-hero">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-b border-outline-variant/50 p-4 sm:grid-cols-3">
+      <section
+        data-testid="portfolio-hero"
+        className="shrink-0 rounded-app-md border border-primary-line bg-primary-surface p-4"
+      >
+        <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
           <HeroStat
             className="col-span-2 sm:col-span-1"
             label={t('portfolio.stats.totalValue')}
             value={formatCurrency(totals.value, preferences.currency)}
             hint={t('portfolio.stats.assetCount', { count: totals.assets })}
+            tone="text-primary"
           />
           <HeroStat
             label={t('portfolio.stats.unrealizedPnl')}
@@ -157,34 +159,55 @@ export function PortfolioOverviewPage() {
             value={formatCurrency(totals.cost, preferences.currency)}
           />
         </div>
-        {barSegments.length > 0 ? (
+      </section>
+
+      {barSegments.length > 0 ? (
+        <Card
+          title={t('portfolio.stats.allocation')}
+          className="shrink-0"
+          actions={
+            <span className="text-2xs text-on-surface-variant">{t('portfolio.largestFirst')}</span>
+          }
+        >
           <div className="p-4">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <span className="text-xs font-semibold tracking-wide text-on-surface-variant uppercase">
-                {t('portfolio.stats.allocation')}
-              </span>
-              <span className="text-xs text-on-surface-variant">{t('portfolio.largestFirst')}</span>
-            </div>
             <PortfolioAllocationBar segments={barSegments} label={barLabel} />
           </div>
-        ) : null}
-      </Card>
+        </Card>
+      ) : null}
 
-      <Card
-        title={t('portfolio.holdings')}
-        className={cn('shrink-0', displayRows.length > 0 && VIEWPORT_CARD_MIN_HEIGHT)}
+      <section
+        aria-label={t('portfolio.holdings')}
         data-testid="portfolio-holdings"
+        className={cn(
+          'flex flex-col gap-2',
+          displayRows.length > 0 && 'shrink-0',
+          displayRows.length > 0 && VIEWPORT_CARD_MIN_HEIGHT,
+        )}
       >
-        <PortfolioHoldings
-          rows={displayRows}
-          allocationById={allocationById}
-          prices={prices}
-          now={now}
-          currency={preferences.currency}
-          onEdit={(asset) => setForm({ asset })}
-          onDelete={(asset) => setDeleting(asset)}
-          empty={
-            rows.length === 0 ? (
+        <header className="flex min-h-12 items-center gap-3 px-1">
+          <h2 className="type-label min-w-0 truncate text-on-surface-variant">
+            {t('portfolio.holdings')}
+          </h2>
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-app-xs border border-outline-variant bg-surface-container px-1.5 text-2xs font-medium tabular-nums text-on-surface-variant">
+            {displayRows.length}
+          </span>
+          <span className="ms-auto text-2xs text-on-surface-variant">
+            {t('portfolio.largestFirst')}
+          </span>
+        </header>
+        {displayRows.length > 0 ? (
+          <PortfolioHoldings
+            rows={displayRows}
+            allocationById={allocationById}
+            prices={prices}
+            now={now}
+            currency={preferences.currency}
+            onEdit={(asset) => setForm({ asset })}
+            onDelete={(asset) => setDeleting(asset)}
+          />
+        ) : (
+          <div className="rounded-app-md border border-outline-variant bg-surface-container-low">
+            {rows.length === 0 ? (
               <EmptyState
                 title={t('portfolio.emptyTitle')}
                 description={t('portfolio.emptyDescription')}
@@ -204,10 +227,10 @@ export function PortfolioOverviewPage() {
                   </Button>
                 }
               />
-            )
-          }
-        />
-      </Card>
+            )}
+          </div>
+        )}
+      </section>
 
       {form ? <AssetFormSheet asset={form.asset} onClose={() => setForm(null)} /> : null}
 

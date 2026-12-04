@@ -19,3 +19,4 @@ release
 .playwright-cli/
 
 .ai-state
+screenshots/v0.9/

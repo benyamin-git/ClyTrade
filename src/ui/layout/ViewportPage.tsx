@@ -10,5 +10,5 @@ export interface ViewportPageProps {
 }
 
 export function ViewportPage({ children, className }: ViewportPageProps) {
-  return <div className={cn('flex h-full min-h-0 flex-col p-4 sm:p-6', className)}>{children}</div>
+  return <div className={cn('flex h-full min-h-0 flex-col p-gutter', className)}>{children}</div>
 }

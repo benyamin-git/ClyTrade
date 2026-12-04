@@ -1259,3 +1259,29 @@ if findability matters more than keeping the current functionality; **Option 4**
 if onboarding is the priority; **Option 5** if no new copy is the priority.
 
 **Chosen:** Option 4 — Start here
+
+## v0.9 house-style refresh (2026-12-04)
+
+The page directions above stayed. v0.9 rebuilt the visual layer around the
+current `design` skill house style, with no new product surface.
+
+- **Palette.** Fixed neutrals independent of the active accent, the six accent
+  families, `primary-surface`/`primary-line` feature roles, `outline-soft` and
+  new profit/loss/warning tones. One accent feature panel per screen only where
+  a true hero exists: Journal stats net PnL, Portfolio totals, Calculator R/R,
+  Documentation "Start here" and the Alerts review count. Journal overview has
+  none.
+- **Type.** JetBrains Mono for Latin, Vazirmatn for Persian, and a shared
+  label/micro/title/heading/display scale. Labels are uppercase with wider
+  tracking; Persian disables both.
+- **Density.** 48px mobile / 64px desktop top bar, 36px table rows, 56/64px
+  grouped rows, 40px desktop controls / 48px touch targets.
+- **Lists.** Trades, holdings and alert activity are full-content feed cards
+  with an 8px gap. Active alert rules and settings are grouped panels, and the
+  allocation legend is a compact 36px table.
+- **Overlays.** Sheets gained a drag handle; filters, trade/asset/alert forms,
+  delete confirmation and the documentation reader follow the same type,
+  density and surface rules.
+- **Verification.** 72 mockups under `screenshots/v0.9/` (10 pages × 3 themes ×
+  desktop/mobile, plus six overlays on both viewports); the folder is
+  gitignored and the approved captures are not release artifacts.

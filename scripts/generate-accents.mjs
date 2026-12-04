@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 
 const ACCENTS = [
   { id: 'blue', hue: 255, chroma: 0.21 },
@@ -62,30 +62,23 @@ const TERTIARY_TONES = {
   ],
 }
 
-const NEUTRAL_ROLES = [
-  'background',
-  'on-background',
-  'surface',
-  'on-surface',
-  'surface-variant',
-  'on-surface-variant',
-  'outline',
-  'outline-variant',
-  'inverse-surface',
-  'inverse-on-surface',
-  'surface-container-lowest',
-  'surface-container-low',
-  'surface-container',
-  'surface-container-high',
-  'surface-container-highest',
-]
+const FEATURE_TONES = {
+  light: [
+    ['primary-surface', 0.965, 0.1],
+    ['primary-line', 0.82, 0.23],
+  ],
+  dark: [
+    ['primary-surface', 0.23, 0.1],
+    ['primary-line', 0.36, 0.23],
+  ],
+  oled: [
+    ['primary-surface', 0.172, 0.1],
+    ['primary-line', 0.335, 0.23],
+  ],
+}
 
 function srgbFromLinear(c) {
   return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055
-}
-
-function linearFromSrgb(c) {
-  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
 }
 
 function oklchToLinear(L, C, H) {
@@ -125,82 +118,43 @@ function oklchToHex(L, C, H) {
   return toHex(oklchToLinear(L, c, H))
 }
 
-function hexToOklch(hex) {
-  const r = linearFromSrgb(parseInt(hex.slice(1, 3), 16) / 255)
-  const g = linearFromSrgb(parseInt(hex.slice(3, 5), 16) / 255)
-  const b = linearFromSrgb(parseInt(hex.slice(5, 7), 16) / 255)
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
-  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
-  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
-  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
-  return { L, C: Math.hypot(a, bb) }
-}
-
-function readThemeColors(url) {
-  const css = readFileSync(url, 'utf8')
-  const colors = new Map()
-  const pattern = /--md-sys-color-([a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g
-  let match
-  while ((match = pattern.exec(css)) !== null) {
-    colors.set(match[1], match[2])
-  }
-  return colors
-}
-
 function familyDeclarations(tones, hue, chroma) {
   return tones
     .map(([role, L, scale]) => `  --md-sys-color-${role}: ${oklchToHex(L, chroma * scale, hue)};`)
     .join('\n')
 }
 
-function neutralDeclarations(colors, hue) {
-  return NEUTRAL_ROLES.map((role) => {
-    const hex = colors.get(role)
-    if (!hex) throw new Error(`Theme is missing --md-sys-color-${role}`)
-    const { L, C } = hexToOklch(hex)
-    return `  --md-sys-color-${role}: ${oklchToHex(L, C, hue)};`
-  }).join('\n')
-}
-
-function palette(tones, hue, chroma) {
+function palette(tones, feature, hue, chroma) {
   return [
     familyDeclarations(tones.primary, hue, chroma),
     familyDeclarations(tones.secondary, hue, chroma * SECONDARY_RATIO),
     familyDeclarations(tones.tertiary, hue + TERTIARY_HUE_SHIFT, chroma * TERTIARY_RATIO),
+    familyDeclarations(feature, hue, chroma),
   ]
 }
 
-const lightColors = readThemeColors(new URL('../src/theme/themes/light.css', import.meta.url))
-const darkColors = readThemeColors(new URL('../src/theme/themes/dark.css', import.meta.url))
-
 const blocks = ACCENTS.map((accent) => {
-  const light = [
-    ...palette(
-      {
-        primary: PRIMARY_TONES.light,
-        secondary: SECONDARY_TONES.light,
-        tertiary: TERTIARY_TONES.light,
-      },
-      accent.hue,
-      accent.chroma,
-    ),
-    neutralDeclarations(lightColors, accent.hue),
-  ].join('\n\n')
+  const light = palette(
+    {
+      primary: PRIMARY_TONES.light,
+      secondary: SECONDARY_TONES.light,
+      tertiary: TERTIARY_TONES.light,
+    },
+    FEATURE_TONES.light,
+    accent.hue,
+    accent.chroma,
+  ).join('\n\n')
 
-  const dark = [
-    ...palette(
-      {
-        primary: PRIMARY_TONES.dark,
-        secondary: SECONDARY_TONES.dark,
-        tertiary: TERTIARY_TONES.dark,
-      },
-      accent.hue,
-      accent.chroma,
-    ),
-    neutralDeclarations(darkColors, accent.hue),
-  ].join('\n\n')
+  const dark = palette(
+    {
+      primary: PRIMARY_TONES.dark,
+      secondary: SECONDARY_TONES.dark,
+      tertiary: TERTIARY_TONES.dark,
+    },
+    FEATURE_TONES.dark,
+    accent.hue,
+    accent.chroma,
+  ).join('\n\n')
 
   const oled = palette(
     {
@@ -208,6 +162,7 @@ const blocks = ACCENTS.map((accent) => {
       secondary: SECONDARY_TONES.dark,
       tertiary: TERTIARY_TONES.dark,
     },
+    FEATURE_TONES.oled,
     accent.hue,
     accent.chroma,
   ).join('\n\n')

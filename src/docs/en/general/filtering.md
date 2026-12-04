@@ -11,7 +11,7 @@ cuts.
 
 ## The Filters button
 
-- Each page shows one compact **Filters** button above its table or charts. The
+- Each page shows one compact **Filters** button above its list or charts. The
   button is the main filter affordance on the page.
 - The Journal Overview keeps a **status** segmented control (All / Open / Closed)
   beside the list. It shares its value with the sheet's status section and narrows
@@ -37,7 +37,7 @@ cuts.
   after arriving on the page; after that your own collapse and expand choices are
   respected until you leave the page.
 - Changes apply live. There is no Apply or OK button; closing the sheet with
-  **Done** only hides it. The table and the charts update as you type and toggle.
+  **Done** only hides it. The list and the charts update as you type and toggle.
 - Journal Stats keeps its time-range control inline next to the Filters button,
   because period is the most frequent cut; it still appears in the sheet as a
   section. The Journal Overview status segmented control stays above the list and
@@ -76,7 +76,7 @@ cuts.
 ## Why it works this way
 
 - **One tidy home.** A persistent quick bar and a row of removable chips read as
-  heavy on the real screens: they compete with the table and the charts for
+  heavy on the real screens: they compete with the list and the charts for
   vertical space. Moving every condition into the sheet gives the dense trading
   views back their room, and keeps the one piece of always-visible state — the
   badge — that actually matters. The two inline controls are the exception that
@@ -105,7 +105,7 @@ cuts.
   existing ones.
 - **Filtered totals are real totals.** On the Stats pages and the Portfolio
   overview, the headline numbers and every chart are computed from the filtered
-  rows, not from the whole table. If you filter to one strategy, the PnL, win
+  rows, not from the whole list. If you filter to one strategy, the PnL, win
   rate and equity curve describe that strategy. A total that ignored the filter
   would be a different, and misleading, number. The Journal Overview snapshot is
   the exception described above: it is the unfiltered baseline.
@@ -113,7 +113,7 @@ cuts.
   list views confuse people. The badge on the button is the always-visible signal
   that the page is narrowed, and the per-section counts inside the sheet show
   exactly where.
-- **An empty result is explained.** When records exist but none match, the table
+- **An empty result is explained.** When records exist but none match, the list
   and the stats show "No trades match your filters" or "No assets match your
   filters" with a **Clear all** action, distinct from the message shown when
   there is no data at all. The two situations need different next steps.
