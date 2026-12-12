@@ -17,7 +17,7 @@ export function DocumentationPage() {
     <ViewportPage className="gap-4 overflow-y-auto">
       <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4">
         {featured ? (
-          <section className="rounded-app-md border border-primary-line bg-primary-surface">
+          <section className="glass-panel">
             <div className="flex flex-col gap-3 p-4 sm:p-5">
               <p className="type-label text-primary">{t('docs.featured.title')}</p>
               <h2 className="type-title text-on-surface">{featured.title}</h2>
@@ -47,7 +47,7 @@ export function DocumentationPage() {
                       <button
                         type="button"
                         onClick={() => setOpenDoc(doc)}
-                        className="flex h-full w-full flex-col gap-1 rounded-app-md border border-outline-variant bg-surface-container-low p-4 text-start transition-colors hover:bg-surface-container"
+                        className="glass-sub flex h-full w-full flex-col gap-1 p-4 text-start"
                       >
                         <span className="flex items-center gap-2">
                           <BookOpen

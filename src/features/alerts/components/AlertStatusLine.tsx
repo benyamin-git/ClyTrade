@@ -65,7 +65,7 @@ export function AlertStatusLine({
     <section
       aria-label={t('alerts.sections.status')}
       data-testid="alerts-status"
-      className="flex items-center gap-2 rounded-app-md border border-outline-variant/60 bg-surface-container-low px-2 py-2 sm:px-3"
+      className="glass-sub flex items-center gap-2 border-outline-variant/60 px-2 py-2 sm:px-3"
     >
       <button
         type="button"

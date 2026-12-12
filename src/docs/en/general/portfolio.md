@@ -8,8 +8,8 @@ worth now, and how the allocation is distributed.
 ## Overview
 
 - The header summarizes the filtered portfolio: total value with the asset count,
-  unrealized PnL with return, and total cost. The allocation bar underneath shows
-  the same holdings largest first.
+  unrealized PnL with return, and total cost. The allocation bar and legend at
+  the foot of the same card show the same holdings largest first.
 - **Add asset** records a symbol, quantity, average cost and optional current
   price.
 - Crypto holdings can track a live price; see **Automatic prices** below.

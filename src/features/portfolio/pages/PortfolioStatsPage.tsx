@@ -89,14 +89,14 @@ export function PortfolioStatsPage() {
     <ViewportPage className="gap-4 overflow-y-auto">
       <FilterBar activeCount={activeCount} onOpenFilters={() => setSheetOpen(true)} />
       {rows.length === 0 ? (
-        <Card className="flex-1">
+        <Card variant="glass-sub" className="flex-1">
           <EmptyState
             title={t('portfolio.stats.nothingToAnalyzeTitle')}
             description={t('portfolio.stats.nothingToAnalyzeDescription')}
           />
         </Card>
       ) : filteredRows.length === 0 ? (
-        <Card className="flex-1">
+        <Card variant="glass-sub" className="flex-1">
           <EmptyState
             title={t('filters.assetNoMatchTitle')}
             description={t('filters.assetNoMatchDescription')}
@@ -109,10 +109,7 @@ export function PortfolioStatsPage() {
         </Card>
       ) : (
         <>
-          <section
-            className="shrink-0 rounded-app-md border border-primary-line bg-primary-surface p-4"
-            data-testid="portfolio-summary"
-          >
+          <section className="glass-panel shrink-0 p-4" data-testid="portfolio-summary">
             <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
               <Stat
                 label={t('portfolio.stats.totalValue')}

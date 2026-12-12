@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus } from 'lucide-react'
 import { buildAllocation, calculatePortfolioTotals } from '@/calculations/portfolioMetrics'
@@ -14,7 +14,6 @@ import { formatCurrency, formatPercent } from '@/lib/format'
 import { usePrices } from '@/market/usePrices'
 import { priceKeyFor, type MarketRef } from '@/market/types'
 import { Button } from '@/ui/components/Button'
-import { Card } from '@/ui/components/Card'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { Sheet } from '@/ui/components/Sheet'
 import { VIEWPORT_CARD_MIN_HEIGHT, ViewportPage } from '@/ui/layout/ViewportPage'
@@ -39,24 +38,6 @@ import {
   sortAllocationByValue,
   sortRowsByValue,
 } from '../logic/portfolioDisplay'
-
-interface HeroStatProps {
-  label: string
-  value: ReactNode
-  hint?: ReactNode
-  tone?: string
-  className?: string
-}
-
-function HeroStat({ label, value, hint, tone, className }: HeroStatProps) {
-  return (
-    <div className={cn('flex min-w-0 flex-col gap-1', className)}>
-      <span className="type-label text-on-surface-variant">{label}</span>
-      <span className={cn('tabular truncate text-xl font-bold', tone)}>{value}</span>
-      {hint ? <span className="truncate text-2xs text-on-surface-variant">{hint}</span> : null}
-    </div>
-  )
-}
 
 export function PortfolioOverviewPage() {
   const { preferences } = usePreferences()
@@ -128,52 +109,81 @@ export function PortfolioOverviewPage() {
         }
       />
 
-      <section
-        data-testid="portfolio-hero"
-        className="shrink-0 rounded-app-md border border-primary-line bg-primary-surface p-4"
-      >
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-          <HeroStat
-            className="col-span-2 sm:col-span-1"
-            label={t('portfolio.stats.totalValue')}
-            value={formatCurrency(totals.value, preferences.currency)}
-            hint={t('portfolio.stats.assetCount', { count: totals.assets })}
-            tone="text-primary"
-          />
-          <HeroStat
-            label={t('portfolio.stats.unrealizedPnl')}
-            value={formatCurrency(totals.pnl, preferences.currency)}
-            tone={pnlToneClass(totals.pnl)}
-            hint={
-              totals.pnlPercent === null ? (
-                '—'
-              ) : (
-                <span className={pnlToneClass(totals.pnlPercent)}>
-                  {formatPercent(totals.pnlPercent)}
-                </span>
-              )
-            }
-          />
-          <HeroStat
-            label={t('portfolio.stats.totalCost')}
-            value={formatCurrency(totals.cost, preferences.currency)}
-          />
-        </div>
-      </section>
-
-      {barSegments.length > 0 ? (
-        <Card
-          title={t('portfolio.stats.allocation')}
-          className="shrink-0"
-          actions={
-            <span className="text-2xs text-on-surface-variant">{t('portfolio.largestFirst')}</span>
-          }
-        >
-          <div className="p-4">
-            <PortfolioAllocationBar segments={barSegments} label={barLabel} />
+      <section data-testid="portfolio-hero" className="glass-panel shrink-0 p-3 sm:p-5">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] sm:gap-x-6">
+          <div className="col-span-2 border-b border-outline-soft pb-2 sm:col-span-1 sm:border-b-0 sm:pe-6">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <span className="type-label text-on-surface-variant">
+                {t('portfolio.stats.totalValue')}
+              </span>
+              <span className="text-2xs text-on-surface-variant">
+                {t('portfolio.stats.assetCount', { count: totals.assets })}
+              </span>
+            </div>
+            <p className="tabular mt-1 truncate text-2xl font-bold tracking-[-0.02em] text-primary">
+              {formatCurrency(totals.value, preferences.currency)}
+            </p>
           </div>
-        </Card>
-      ) : null}
+
+          <div className="sm:border-s sm:border-outline-soft sm:ps-6">
+            <span className="type-label text-on-surface-variant">
+              {t('portfolio.stats.unrealizedPnl')}
+            </span>
+            <p
+              className={cn(
+                'tabular mt-1 truncate text-lg font-semibold tracking-[-0.01em]',
+                pnlToneClass(totals.pnl),
+              )}
+            >
+              {formatCurrency(totals.pnl, preferences.currency)}
+            </p>
+            <p className={cn('tabular truncate text-2xs', pnlToneClass(totals.pnlPercent))}>
+              {totals.pnlPercent === null ? '—' : formatPercent(totals.pnlPercent)}
+            </p>
+          </div>
+
+          <div className="border-s border-outline-soft ps-4 sm:ps-6">
+            <span className="type-label text-on-surface-variant">
+              {t('portfolio.stats.totalCost')}
+            </span>
+            <p className="tabular mt-1 truncate text-lg font-semibold tracking-[-0.01em]">
+              {formatCurrency(totals.cost, preferences.currency)}
+            </p>
+          </div>
+        </div>
+
+        {barSegments.length > 0 ? (
+          <div className="mt-3 border-t border-outline-soft pt-3 sm:mt-4 sm:pt-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="type-label text-on-surface-variant">
+                {t('portfolio.stats.allocation')}
+              </span>
+              <span className="text-2xs text-on-surface-variant">
+                {t('portfolio.largestFirst')}
+              </span>
+            </div>
+            <PortfolioAllocationBar segments={barSegments} label={barLabel} className="mt-1.5" />
+            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1.5">
+              {sortedAllocation.map((entry) => (
+                <span
+                  key={entry.id}
+                  className="inline-flex items-center gap-1.5 text-2xs text-on-surface-variant"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 shrink-0 rounded-app-full ring-1 ring-outline-variant"
+                    style={{ backgroundColor: portfolioColor(entry.colorIndex) }}
+                  />
+                  <span>{entry.symbol}</span>
+                  <span className="font-semibold text-on-surface">
+                    {formatPercent(entry.sharePercent, 1)}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </section>
 
       <section
         aria-label={t('portfolio.holdings')}
@@ -206,7 +216,7 @@ export function PortfolioOverviewPage() {
             onDelete={(asset) => setDeleting(asset)}
           />
         ) : (
-          <div className="rounded-app-md border border-outline-variant bg-surface-container-low">
+          <div className="glass-sub">
             {rows.length === 0 ? (
               <EmptyState
                 title={t('portfolio.emptyTitle')}

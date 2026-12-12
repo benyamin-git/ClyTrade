@@ -95,7 +95,7 @@ export function ThemesPage() {
           })}
         </div>
 
-        <div className="flex flex-col gap-3 rounded-app-md border border-outline-variant bg-surface-container-low p-4">
+        <div className="glass-sub flex flex-col gap-3 p-4">
           <div className="flex flex-col gap-0.5">
             <h2 className="text-sm font-medium">{t('themes.accent')}</h2>
             <p className="text-xs text-on-surface-variant">{t('themes.accentDescription')}</p>

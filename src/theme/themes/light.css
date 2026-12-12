@@ -46,4 +46,29 @@
   --app-color-on-loss: #ffffff;
   --app-color-warning: #7a5900;
   --app-color-neutral: #5f5a64;
+
+  --app-glass-panel: rgba(255, 255, 255, 0.6);
+  --app-glass-panel-sub: rgba(255, 255, 255, 0.48);
+  --app-glass-hover: rgba(226, 226, 226, 0.68);
+  --app-glass-sheen: rgba(255, 255, 255, 0.3);
+  --app-glass-sheen-sub: rgba(255, 255, 255, 0.3);
+  --app-glass-edge: rgba(255, 255, 255, 0.6);
+  --app-glass-lift: 0 14px 36px rgba(0, 0, 0, 0.07);
+  --app-glass-sub-lift: 0 2px 10px rgba(0, 0, 0, 0.12);
+  --app-backdrop-pool-a: rgba(28, 27, 31, 0.05);
+  --app-backdrop-pool-b: rgba(28, 27, 31, 0.026);
+  --app-backdrop-pool-size: 70% 60%;
+  --app-backdrop-pool-at: 9% 25%;
+  --app-backdrop-scrim: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(243, 240, 247, 0.1) 38%,
+    rgba(238, 235, 243, 0.12) 68%,
+    rgba(248, 245, 250, 0.05) 100%
+  );
+  --app-backdrop-vignette: radial-gradient(
+    126% 98% at 54% 26%,
+    transparent 62%,
+    rgba(28, 27, 31, 0.055) 100%
+  );
 }

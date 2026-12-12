@@ -31,6 +31,8 @@
 
   --app-ease: cubic-bezier(0.2, 0, 0, 1);
   --app-duration: 160ms;
+
+  --app-glass-blur: 9px;
 }
 
 @media (min-width: 40rem) {

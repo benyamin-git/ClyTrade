@@ -48,7 +48,7 @@ export function AlertReviewItem({
   const { t } = useI18n()
 
   return (
-    <article className="flex flex-col gap-2 rounded-app-md border border-warning/40 bg-surface-container-low p-4">
+    <article className="glass-sub flex flex-col gap-2 border-warning/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
           <span className="flex size-6 shrink-0 items-center justify-center rounded-app-xs border border-warning/40 bg-warning/10 text-warning">

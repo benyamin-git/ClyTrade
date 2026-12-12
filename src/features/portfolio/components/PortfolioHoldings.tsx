@@ -70,7 +70,7 @@ function PortfolioHoldingRow({
 
   return (
     <li className="min-w-0">
-      <article className="rounded-app-md border border-outline-variant bg-surface-container-low p-4">
+      <article className="glass-sub p-3 sm:px-4 sm:py-3">
         <div className="flex items-start gap-3">
           <button type="button" onClick={() => onEdit(asset)} className="min-w-0 flex-1 text-start">
             <div className="flex flex-wrap items-center gap-2">

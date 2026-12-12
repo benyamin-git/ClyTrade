@@ -60,6 +60,16 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Position Calculator' })).toBeInTheDocument()
   })
 
+  it('renders the app-wide glass field behind the page', async () => {
+    renderApp('/journal/overview')
+    await screen.findByText('No trades yet')
+
+    const backdrop = document.querySelector('.glass-backdrop')
+    expect(backdrop).toHaveAttribute('aria-hidden', 'true')
+    expect(backdrop?.querySelector('.glass-backdrop-pool')).not.toBeNull()
+    expect(backdrop?.querySelector('.glass-backdrop-vignette')).not.toBeNull()
+  })
+
   it('renders persian when the stored preference is persian', async () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, language: 'fa' })
     renderApp()

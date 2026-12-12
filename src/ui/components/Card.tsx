@@ -4,13 +4,24 @@ import { cn } from '@/lib/cn'
 export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   title?: ReactNode
   actions?: ReactNode
+  variant?: 'default' | 'glass' | 'glass-sub'
 }
 
-export function Card({ title, actions, className, children, ...props }: CardProps) {
+export function Card({
+  title,
+  actions,
+  variant = 'default',
+  className,
+  children,
+  ...props
+}: CardProps) {
   return (
     <section
       className={cn(
-        'flex min-h-0 flex-col overflow-hidden rounded-app-md border border-outline-variant bg-surface-container-low',
+        'flex min-h-0 flex-col overflow-hidden rounded-app-md',
+        variant === 'default' && 'border border-outline-variant bg-surface-container-low',
+        variant === 'glass' && 'glass-panel',
+        variant === 'glass-sub' && 'glass-sub',
         className,
       )}
       {...props}

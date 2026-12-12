@@ -158,7 +158,7 @@ export function JournalStatsPage() {
       />
 
       {stats.closed === 0 ? (
-        <Card className="flex-1">
+        <Card variant="glass-sub" className="flex-1">
           {filteredEmpty ? (
             <EmptyState
               title={t('filters.noMatchTitle')}
@@ -179,7 +179,7 @@ export function JournalStatsPage() {
       ) : (
         <div className="flex flex-col gap-4">
           <section
-            className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 rounded-app-md border border-primary-line bg-primary-surface p-4"
+            className="glass-panel flex flex-wrap items-end justify-between gap-x-6 gap-y-4 p-4"
             data-testid="journal-hero"
           >
             <Stat

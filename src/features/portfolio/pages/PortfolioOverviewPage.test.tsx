@@ -53,6 +53,14 @@ function renderPage() {
   )
 }
 
+function holdings() {
+  return within(screen.getByTestId('portfolio-holdings'))
+}
+
+async function ready() {
+  await screen.findByTestId('portfolio-holdings')
+}
+
 describe('PortfolioOverviewPage filters', () => {
   beforeEach(async () => {
     await clearAssets()
@@ -63,15 +71,16 @@ describe('PortfolioOverviewPage filters', () => {
     await createAsset(draft({ symbol: 'EURUSD', market: 'forex' }))
 
     renderPage()
-    expect(await screen.findByText('BTC')).toBeInTheDocument()
-    expect(screen.getByText('EURUSD')).toBeInTheDocument()
+    await ready()
+    expect(await holdings().findByText('BTC')).toBeInTheDocument()
+    expect(holdings().getByText('EURUSD')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Market/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Forex' }))
 
     expect(screen.queryByText('BTC')).not.toBeInTheDocument()
-    expect(screen.getByText('EURUSD')).toBeInTheDocument()
+    expect(holdings().getByText('EURUSD')).toBeInTheDocument()
   })
 
   it('scopes the headline totals to the selected markets', async () => {
@@ -79,7 +88,8 @@ describe('PortfolioOverviewPage filters', () => {
     await createAsset(draft({ symbol: 'EURUSD', market: 'forex', quantity: 2, currentPrice: 100 }))
 
     renderPage()
-    expect(await screen.findByText('BTC')).toBeInTheDocument()
+    await ready()
+    expect(await holdings().findByText('BTC')).toBeInTheDocument()
     const hero = screen.getByTestId('portfolio-hero')
     expect(within(hero).getAllByText('$300.00')).toHaveLength(2)
 
@@ -87,7 +97,7 @@ describe('PortfolioOverviewPage filters', () => {
     await userEvent.click(screen.getByRole('button', { name: /Market/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Forex' }))
 
-    expect(await screen.findByText('EURUSD')).toBeInTheDocument()
+    expect(await holdings().findByText('EURUSD')).toBeInTheDocument()
     expect(within(screen.getByTestId('portfolio-hero')).getAllByText('$200.00')).toHaveLength(2)
     expect(screen.queryByText('$300.00')).not.toBeInTheDocument()
   })
@@ -98,7 +108,8 @@ describe('PortfolioOverviewPage filters', () => {
     await createAsset(draft({ symbol: 'CCC', market: 'forex', quantity: 1, currentPrice: 50 }))
 
     renderPage()
-    expect(await screen.findByText('AAA')).toBeInTheDocument()
+    await ready()
+    expect(await holdings().findByText('AAA')).toBeInTheDocument()
     expect(screen.getByText('$900.00')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
@@ -106,8 +117,8 @@ describe('PortfolioOverviewPage filters', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Gains' }))
     await userEvent.click(screen.getByRole('button', { name: 'Done' }))
 
-    expect(screen.getByText('AAA')).toBeInTheDocument()
-    expect(screen.getByText('BBB')).toBeInTheDocument()
+    expect(holdings().getByText('AAA')).toBeInTheDocument()
+    expect(holdings().getByText('BBB')).toBeInTheDocument()
     expect(screen.queryByText('CCC')).not.toBeInTheDocument()
     expect(screen.getByText('$850.00')).toBeInTheDocument()
     expect(screen.queryByText('$900.00')).not.toBeInTheDocument()
@@ -115,7 +126,7 @@ describe('PortfolioOverviewPage filters', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Filters: 1 active' }))
     await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
 
-    expect(screen.getByText('CCC')).toBeInTheDocument()
+    expect(holdings().getByText('CCC')).toBeInTheDocument()
     expect(screen.getByText('$900.00')).toBeInTheDocument()
     expect(screen.queryByText('$850.00')).not.toBeInTheDocument()
   })
@@ -124,7 +135,8 @@ describe('PortfolioOverviewPage filters', () => {
     await createAsset(draft({ symbol: 'BTC', market: 'crypto' }))
 
     renderPage()
-    expect(await screen.findByText('BTC')).toBeInTheDocument()
+    await ready()
+    expect(await holdings().findByText('BTC')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Search/ }))
@@ -137,7 +149,27 @@ describe('PortfolioOverviewPage filters', () => {
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Clear all' }),
     )
 
-    expect(screen.getByText('BTC')).toBeInTheDocument()
+    expect(holdings().getByText('BTC')).toBeInTheDocument()
+  })
+})
+
+describe('PortfolioOverviewPage glass', () => {
+  beforeEach(async () => {
+    await clearAssets()
+  })
+
+  it('renders the glass surfaces over the quiet field', async () => {
+    await createAsset(draft({ symbol: 'BTC', quantity: 1, currentPrice: 100 }))
+
+    const { container } = renderPage()
+    await ready()
+    expect(await holdings().findByText('BTC')).toBeInTheDocument()
+
+    const hero = screen.getByTestId('portfolio-hero')
+    expect(hero).toHaveClass('glass-panel')
+    expect(within(hero).getByRole('img', { name: /Allocation/ })).toBeInTheDocument()
+
+    expect(container.querySelector('[data-testid="portfolio-holdings"] .glass-sub')).not.toBeNull()
   })
 })
 
@@ -166,7 +198,8 @@ describe('PortfolioOverviewPage holdings', () => {
     await createAsset(draft({ symbol: 'BROKEN', quantity: -1, averageCost: 100 }))
 
     renderPage()
-    expect(await screen.findByText('BIG')).toBeInTheDocument()
+    await ready()
+    expect(await holdings().findByText('BIG')).toBeInTheDocument()
 
     const items = within(screen.getByTestId('portfolio-holdings')).getAllByRole('listitem')
     expect(items).toHaveLength(3)
@@ -183,7 +216,8 @@ describe('PortfolioOverviewPage holdings', () => {
     await createAsset(draft({ symbol: 'SMALL', quantity: 1, averageCost: 100, currentPrice: 100 }))
 
     renderPage()
-    expect(await screen.findByText('BIG')).toBeInTheDocument()
+    await ready()
+    expect(await holdings().findByText('BIG')).toBeInTheDocument()
 
     expect(screen.getByRole('img', { name: 'Allocation: BIG 75%, SMALL 25%' })).toBeInTheDocument()
     const items = within(screen.getByTestId('portfolio-holdings')).getAllByRole('listitem')
@@ -214,7 +248,8 @@ describe('PortfolioOverviewPage holdings', () => {
     await createAsset(draft({ symbol: 'FLAT', quantity: 1, averageCost: 100, currentPrice: 100 }))
 
     renderPage()
-    expect(await screen.findByText('FLAT')).toBeInTheDocument()
+    await ready()
+    expect(await holdings().findByText('FLAT')).toBeInTheDocument()
 
     const row = within(screen.getByTestId('portfolio-holdings')).getAllByRole('listitem')[0]!
     const pnl = within(row).getByText('$0.00')
@@ -227,9 +262,10 @@ describe('PortfolioOverviewPage holdings', () => {
     await createAsset(draft({ symbol: 'BTC', quantity: 1, currentPrice: 100 }))
 
     renderPage()
-    expect(await screen.findByText('BTC')).toBeInTheDocument()
+    await ready()
+    expect(await holdings().findByText('BTC')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByText('BTC'))
+    await userEvent.click(holdings().getByText('BTC'))
     expect(await screen.findByText('Edit BTC')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
@@ -337,9 +373,10 @@ describe('PortfolioOverviewPage automatic prices', () => {
     ])
 
     renderPage()
+    await ready()
 
-    expect(await screen.findByText('BTC')).toBeInTheDocument()
-    expect(screen.getByText('ETH')).toBeInTheDocument()
+    expect(await holdings().findByText('BTC')).toBeInTheDocument()
+    expect(holdings().getByText('ETH')).toBeInTheDocument()
     expect(screen.queryByText('Stale')).not.toBeInTheDocument()
     expect(document.querySelector('time')).toBeNull()
   })

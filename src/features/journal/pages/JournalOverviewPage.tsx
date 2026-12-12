@@ -125,6 +125,7 @@ export function JournalOverviewPage() {
       />
 
       <Card
+        variant="glass"
         className="shrink-0"
         title={t('journal.snapshot.allTrades')}
         actions={
@@ -213,7 +214,7 @@ export function JournalOverviewPage() {
             onDelete={setDeleting}
           />
         ) : (
-          <div className="rounded-app-md border border-outline-variant bg-surface-container-low">
+          <div className="glass-sub">
             {rows.length === 0 ? (
               <EmptyState
                 title={t('journal.emptyTitle')}

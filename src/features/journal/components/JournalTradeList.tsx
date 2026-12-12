@@ -67,7 +67,7 @@ export function JournalTradeList({
 
         return (
           <li key={trade.id} className="min-w-0">
-            <article className="rounded-app-md border border-outline-variant bg-surface-container-low p-4">
+            <article className="glass-sub p-4">
               <div className="flex items-start gap-3">
                 <button
                   type="button"

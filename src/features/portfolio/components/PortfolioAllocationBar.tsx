@@ -28,7 +28,7 @@ export function PortfolioAllocationBar({
       aria-label={label}
       dir="ltr"
       className={cn(
-        'flex h-3 w-full overflow-hidden rounded-app-full bg-surface-container-high ring-1 ring-outline-variant/40',
+        'flex h-3 w-full overflow-hidden rounded-app-full bg-surface-container-highest ring-1 ring-outline-variant',
         className,
       )}
     >

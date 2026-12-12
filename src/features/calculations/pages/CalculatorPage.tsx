@@ -87,7 +87,7 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
       </header>
 
       {result && hasResults && hasHero ? (
-        <section className="shrink-0 rounded-app-md border border-primary-line bg-primary-surface p-4">
+        <section className="glass-panel shrink-0 p-4">
           <div role="status" aria-live="polite" className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
               <h2 className="type-label text-on-surface-variant">{t('calc.results')}</h2>
@@ -316,7 +316,7 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
           ) : null}
         </div>
       ) : (
-        <Card title={t('calc.results')} className="shrink-0">
+        <Card variant="glass-sub" title={t('calc.results')} className="shrink-0">
           <div className="flex flex-col gap-1 p-4">
             <p className="text-sm font-medium">{t('calc.emptyTitle')}</p>
             <p className="text-xs text-on-surface-variant">{t('calc.emptyDescription')}</p>

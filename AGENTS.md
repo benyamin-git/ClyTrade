@@ -273,11 +273,22 @@ move this math into `src/calculations/**` without owner approval.
   rows, 40px desktop controls / 48px touch targets
 - Lists: trades, holdings and alert activity are feed cards; alert rules and
   settings are grouped panels
+- Glass: on — app-wide quiet-field backdrop (pool, paper scrim, vignette);
+  `glass-panel` on page summary panels (journal snapshot, journal and portfolio
+  stats summaries, alerts review, calculator results, docs featured) and
+  `glass-sub` on feed cards, holdings, alert rows, rule/doc groups and the
+  themes accent panel, in Light, Dark and OLED; recipe `glass`; approved
+  2026-12-12. One blur tier (summary panels); sub-cards tint only; inputs,
+  menus, dialogs, sheets, tables, charts and forms stay opaque; solid fallback
+  without `backdrop-filter` or under `prefers-reduced-transparency`
 - Departures: selected subtabs, nav items and segmented/multi-select controls
   fill with `primary`/`on-primary` instead of a `primary-line` border; the
   journal long/short toggle fills `profit`/`loss`; vivid profit/loss tones
-  replace the house status colors
-- Approved: 2026-10-08; v0.9 house-style pass 2026-12-04
+  replace the house status colors; Ban 2 (glass surfaces) — approved app-wide,
+  including the first light-theme glass calibration and neutral glass heroes
+  instead of `primary-surface` feature panels
+- Approved: 2026-10-08; v0.9 house-style pass 2026-12-04; app-wide glass
+  2026-12-12
 
 ## Conventions
 

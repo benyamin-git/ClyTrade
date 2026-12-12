@@ -28,6 +28,18 @@
 - No account, no server, no network requirement.
 - Data is yours, stored on your device, exportable at any time.
 
+## Glass surfaces
+
+- The app sits on a quiet field backdrop — one accent pool, a paper scrim and a
+  vignette — and grouped surfaces float on it as thin tinted glass.
+- Page summaries use the single blurred tier; feeds, holdings and grouped rows
+  use a tint only. Inputs, menus, dialogs, sheets, tables, charts and forms stay
+  opaque, because reading and typing need a stable ground.
+- The look is calm by design: one blur radius, low-alpha fills and a hairline
+  edge, never stacked blurs. When `backdrop-filter` is missing or the system asks
+  for less transparency, the same surfaces fall back to solid theme colors
+  instead of becoming unreadable.
+
 ## Documented reasoning
 
 Every feature has in-app documentation explaining not only how it works, but

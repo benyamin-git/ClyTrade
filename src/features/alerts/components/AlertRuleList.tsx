@@ -181,7 +181,7 @@ export function AlertRuleList({
   }
 
   return (
-    <div className="overflow-hidden rounded-app-md border border-outline-variant bg-surface-container-low">
+    <div className="glass-sub overflow-hidden">
       <ul className="divide-y divide-outline-soft">
         {rules.map((rule) => {
           const marketPrice = prices.get(priceKeyFor(rule))?.price ?? null

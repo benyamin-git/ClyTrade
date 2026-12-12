@@ -2,6 +2,7 @@ import { Suspense, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useI18n } from '@/i18n/I18nContext'
 import { findSubTab, findTab, tabs } from '@/navigation/tabs'
+import { AppBackdrop } from './AppBackdrop'
 import { NavDrawer } from './NavDrawer'
 import { SubTabBar } from './SubTabBar'
 import { TopBar } from './TopBar'
@@ -23,10 +24,11 @@ export function AppShell() {
         />
       ) : null}
       {tab ? <SubTabBar tab={tab} /> : null}
-      <main className="min-h-0 flex-1 pb-safe-bottom">
+      <main className="relative isolate min-h-0 flex-1 pb-safe-bottom">
+        <AppBackdrop />
         <Suspense
           fallback={
-            <div className="flex h-full items-center justify-center text-sm text-on-surface-variant">
+            <div className="relative flex h-full items-center justify-center text-sm text-on-surface-variant">
               {t('common.loading')}
             </div>
           }
