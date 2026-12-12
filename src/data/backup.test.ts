@@ -306,6 +306,20 @@ describe('parseBackup', () => {
     expect(backup.data.ui).toEqual({ theme: 'light', accent: 'rose' })
   })
 
+  it('accepts a backup with a system font', () => {
+    const backup = parseBackup(
+      JSON.stringify({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          ui: { theme: 'light', accent: 'rose', font: 'system' },
+        },
+      }),
+    )
+
+    expect(backup.data.ui).toEqual({ theme: 'light', accent: 'rose', font: 'system' })
+  })
+
   it.each([
     ['theme', { theme: 'sepia', accent: 'rose' }],
     ['accent', { theme: 'light', accent: 'rainbow' }],
@@ -430,13 +444,14 @@ describe('exportBackup', () => {
     await clearAllData()
   })
 
-  it('includes the stored theme and accent', async () => {
+  it('includes the stored theme, accent and font', async () => {
     localStorage.setItem('clytrade.theme', 'light')
     localStorage.setItem('clytrade.accent', 'rose')
+    localStorage.setItem('clytrade.font', 'system')
 
     const backup = await exportBackup()
 
-    expect(backup.data.ui).toEqual({ theme: 'light', accent: 'rose' })
+    expect(backup.data.ui).toEqual({ theme: 'light', accent: 'rose', font: 'system' })
   })
 
   it('includes alert rules and history but excludes the market API key', async () => {

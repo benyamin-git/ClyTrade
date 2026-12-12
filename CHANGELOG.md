@@ -6,6 +6,22 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-12
+
+### Added
+
+- A font setting in Settings → Themes with **App font** (the default JetBrains
+  Mono for Latin and Vazirmatn for Persian) and **System font** (the platform UI
+  stack). The choice applies before the first paint and is included in backups.
+
+### Changed
+
+- The Journal and Portfolio Stats analytics cards now use the tint-tier glass
+  surface instead of opaque panels, so the backdrop shows through while their
+  data marks stay solid.
+- The quiet-field backdrop is more visible in Dark and OLED, with a slightly
+  softer vignette so glass edges read without lifting text contrast.
+
 ## [0.10.0] - 2026-12-12
 
 ### Added
@@ -431,7 +447,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.10.1
 [0.10.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.10.0
 [0.9.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.9.1
 [0.9.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.9.0

@@ -3,6 +3,8 @@
     'JetBrains Mono Variable', 'JetBrains Mono', 'Vazirmatn Variable', ui-monospace,
     'SFMono-Regular', Menlo, Consolas, monospace;
   --app-font-fa: 'Vazirmatn Variable', 'Vazirmatn', 'JetBrains Mono Variable', Tahoma, sans-serif;
+  --app-font-system: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+  --app-font-system-fa: system-ui, 'Segoe UI', Tahoma, 'Noto Sans Arabic', sans-serif;
   --app-font-mono:
     'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas,
     monospace;
@@ -46,6 +48,11 @@
   :root {
     --app-control-h: 3rem;
   }
+}
+
+:root[data-font='system'] {
+  --app-font-sans: var(--app-font-system);
+  --app-font-fa: var(--app-font-system-fa);
 }
 
 :root[lang='fa'] {

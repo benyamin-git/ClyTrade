@@ -709,6 +709,10 @@ export const en = {
     accent: 'Accent',
     accentDescription:
       'Recolors the primary, secondary and tertiary families and tints the surfaces of the active theme. Blue is the default.',
+    font: 'Font',
+    fontDescription: 'Use the bundled app font, or follow your system UI font.',
+    fontApp: 'App font',
+    fontSystem: 'System font',
     footer: 'Themes use Material Design 3 color roles, so every screen follows your choice.',
   },
   shell: {

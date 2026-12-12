@@ -16,7 +16,7 @@ ClyTrade ships in English and Persian (فارسی). The interface language sits 
   screeners and TradingView, which are left-to-right in every region. Mirroring
   the layout while keeping the curve intact avoids re-learning a familiar shape.
 - A Persian-capable font (Vazirmatn) is bundled and used automatically for
-  Persian, so the app never depends on fonts installed on the device.
+  Persian, unless **System font** is selected in Settings → Themes.
 
 ## Why these choices
 

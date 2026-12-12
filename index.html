@@ -54,6 +54,9 @@
           }
           document.documentElement.dataset.accent =
             config.accents.indexOf(accent) === -1 ? config.defaultAccent : accent
+          var font = localStorage.getItem('clytrade.font')
+          document.documentElement.dataset.font =
+            config.fonts.indexOf(font) === -1 ? config.defaultFont : font
           var language = localStorage.getItem('clytrade.language')
           if (language !== 'en' && language !== 'fa') {
             language = (navigator.language || '').toLowerCase().indexOf('fa') === 0 ? 'fa' : 'en'
@@ -63,6 +66,7 @@
         } catch (error) {
           document.documentElement.dataset.theme = 'dark'
           document.documentElement.dataset.accent = 'blue'
+          document.documentElement.dataset.font = 'app'
         }
       })()
     </script>

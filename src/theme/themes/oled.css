@@ -55,14 +55,14 @@
   --app-glass-edge: rgba(255, 255, 255, 0.07);
   --app-glass-lift: 0 14px 36px rgba(0, 0, 0, 0.22);
   --app-glass-sub-lift: 0 2px 10px rgba(0, 0, 0, 0.12);
-  --app-backdrop-pool-a: rgba(255, 255, 255, 0.055);
-  --app-backdrop-pool-b: rgba(255, 255, 255, 0.027);
+  --app-backdrop-pool-a: rgba(255, 255, 255, 0.08);
+  --app-backdrop-pool-b: rgba(255, 255, 255, 0.038);
   --app-backdrop-pool-size: 70% 60%;
   --app-backdrop-pool-at: 9% 25%;
   --app-backdrop-scrim: none;
   --app-backdrop-vignette: radial-gradient(
     105% 82% at 72% 4%,
     transparent 26%,
-    rgba(0, 0, 0, 0.86) 100%
+    rgba(0, 0, 0, 0.82) 100%
   );
 }

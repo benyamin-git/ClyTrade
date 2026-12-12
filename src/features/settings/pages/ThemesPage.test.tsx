@@ -18,8 +18,10 @@ function renderPage() {
 
 describe('ThemesPage', () => {
   beforeEach(() => {
+    localStorage.clear()
     delete document.documentElement.dataset.theme
     delete document.documentElement.dataset.accent
+    delete document.documentElement.dataset.font
   })
 
   it('renders the theme gallery and every accent', () => {
@@ -86,5 +88,24 @@ describe('ThemesPage', () => {
     })
     expect(rose).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('offers app and system fonts and applies the choice', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const app = screen.getByRole('radio', { name: 'App font' })
+    const system = screen.getByRole('radio', { name: 'System font' })
+    expect(app).toHaveAttribute('aria-checked', 'true')
+    expect(system).toHaveAttribute('aria-checked', 'false')
+
+    await user.click(system)
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.font).toBe('system')
+    })
+    expect(localStorage.getItem('clytrade.font')).toBe('system')
+    expect(system).toHaveAttribute('aria-checked', 'true')
+    expect(app).toHaveAttribute('aria-checked', 'false')
   })
 })

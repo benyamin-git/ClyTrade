@@ -25,7 +25,7 @@ function renderPage() {
   )
 }
 
-function backupWithUi(ui: { theme: string; accent: string }): File {
+function backupWithUi(ui: { theme: string; accent: string; font?: string }): File {
   return new File(
     [
       JSON.stringify({
@@ -160,12 +160,12 @@ describe('DataControlsPage', () => {
     expect(screen.queryByRole('button', { name: 'Delete everything' })).not.toBeInTheDocument()
   })
 
-  it('applies the theme and accent from a backup', async () => {
+  it('applies the theme, accent and font from a backup', async () => {
     const user = userEvent.setup()
     renderPage()
     const input = document.querySelector('input[type="file"]') as HTMLInputElement
 
-    await user.upload(input, backupWithUi({ theme: 'light', accent: 'rose' }))
+    await user.upload(input, backupWithUi({ theme: 'light', accent: 'rose', font: 'system' }))
 
     expect(
       await screen.findByText('Imported 0 trades, 0 assets and 0 alerts (Merge).'),
@@ -173,6 +173,7 @@ describe('DataControlsPage', () => {
     await waitFor(() => {
       expect(document.documentElement.dataset.theme).toBe('light')
       expect(document.documentElement.dataset.accent).toBe('rose')
+      expect(document.documentElement.dataset.font).toBe('system')
     })
   })
 

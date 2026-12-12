@@ -33,19 +33,53 @@ describe('ThemeProvider', () => {
     localStorage.clear()
     delete document.documentElement.dataset.theme
     delete document.documentElement.dataset.accent
+    delete document.documentElement.dataset.font
   })
 
   afterEach(() => {
     window.matchMedia = originalMatchMedia
   })
 
-  it('applies the default accent instead of clearing it', () => {
+  it('applies the default accent and app font instead of clearing them', () => {
     render(
       <ThemeProvider>
         <div />
       </ThemeProvider>,
     )
     expect(document.documentElement.dataset.accent).toBe('blue')
+    expect(document.documentElement.dataset.font).toBe('app')
+  })
+
+  it('applies a stored system font', () => {
+    localStorage.setItem('clytrade.font', 'system')
+    render(
+      <ThemeProvider>
+        <div />
+      </ThemeProvider>,
+    )
+    expect(document.documentElement.dataset.font).toBe('system')
+  })
+
+  it('writes the font when it is changed', () => {
+    function PickSystemFont() {
+      const { setFont } = useTheme()
+      return (
+        <button type="button" onClick={() => setFont('system')}>
+          system font
+        </button>
+      )
+    }
+
+    render(
+      <ThemeProvider>
+        <PickSystemFont />
+      </ThemeProvider>,
+    )
+    expect(document.documentElement.dataset.font).toBe('app')
+
+    fireEvent.click(screen.getByRole('button', { name: 'system font' }))
+    expect(localStorage.getItem('clytrade.font')).toBe('system')
+    expect(document.documentElement.dataset.font).toBe('system')
   })
 
   it('migrates a legacy stored accent and writes it back', () => {
@@ -75,6 +109,7 @@ describe('ThemeProvider system color scheme', () => {
     localStorage.clear()
     delete document.documentElement.dataset.theme
     delete document.documentElement.dataset.accent
+    delete document.documentElement.dataset.font
   })
 
   afterEach(() => {

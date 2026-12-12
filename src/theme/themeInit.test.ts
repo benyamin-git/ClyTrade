@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { runInThisContext } from 'node:vm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ACCENTS, DEFAULT_ACCENT } from './accents'
+import { DEFAULT_FONT, FONTS } from './fonts'
 import { DEFAULT_LIGHT_THEME, THEME_SURFACE_COLORS } from './theme'
 import { injectThemeInit, THEME_INIT_PLACEHOLDER } from './themeInit'
 
@@ -42,6 +43,7 @@ describe('theme init injection', () => {
     expect(rawHtml).toContain(THEME_INIT_PLACEHOLDER)
     expect(injectedHtml).not.toContain(THEME_INIT_PLACEHOLDER)
     expect(injectedHtml).toContain(JSON.stringify(ACCENTS))
+    expect(injectedHtml).toContain(JSON.stringify(FONTS))
     for (const surface of Object.values(THEME_SURFACE_COLORS)) {
       expect(injectedHtml).toContain(surface)
     }
@@ -53,6 +55,7 @@ describe('pre-paint script', () => {
     localStorage.clear()
     delete document.documentElement.dataset.theme
     delete document.documentElement.dataset.accent
+    delete document.documentElement.dataset.font
     document.head.innerHTML = ''
     stubMatchMedia(false)
   })
@@ -61,6 +64,7 @@ describe('pre-paint script', () => {
     localStorage.clear()
     delete document.documentElement.dataset.theme
     delete document.documentElement.dataset.accent
+    delete document.documentElement.dataset.font
     delete window.ClyTradeNative
     document.head.innerHTML = ''
     window.matchMedia = originalMatchMedia
@@ -75,6 +79,7 @@ describe('pre-paint script', () => {
 
     expect(document.documentElement.dataset.theme).toBe(DEFAULT_LIGHT_THEME)
     expect(document.documentElement.dataset.accent).toBe(DEFAULT_ACCENT)
+    expect(document.documentElement.dataset.font).toBe(DEFAULT_FONT)
     expect(themeColor.getAttribute('content')).toBe(THEME_SURFACE_COLORS[DEFAULT_LIGHT_THEME])
     expect(statusBar.getAttribute('content')).toBe('default')
   })
@@ -82,6 +87,7 @@ describe('pre-paint script', () => {
   it('applies a stored theme and preset accent before paint', () => {
     localStorage.setItem('clytrade.theme', 'black-night')
     localStorage.setItem('clytrade.accent', 'rose')
+    localStorage.setItem('clytrade.font', 'system')
     const themeColor = addMeta('theme-color', '#1c1b1f')
     const statusBar = addMeta('apple-mobile-web-app-status-bar-style', 'default')
 
@@ -89,6 +95,7 @@ describe('pre-paint script', () => {
 
     expect(document.documentElement.dataset.theme).toBe('oled')
     expect(document.documentElement.dataset.accent).toBe('rose')
+    expect(document.documentElement.dataset.font).toBe('system')
     expect(themeColor.getAttribute('content')).toBe(THEME_SURFACE_COLORS['oled'])
     expect(statusBar.getAttribute('content')).toBe('black-translucent')
   })
@@ -111,6 +118,14 @@ describe('pre-paint script', () => {
     runInThisContext(prepaintScript())
 
     expect(document.documentElement.dataset.accent).toBe(DEFAULT_ACCENT)
+  })
+
+  it('falls back to the app font for an unknown stored value', () => {
+    localStorage.setItem('clytrade.font', 'mono')
+
+    runInThisContext(prepaintScript())
+
+    expect(document.documentElement.dataset.font).toBe(DEFAULT_FONT)
   })
 
   it('falls back to the system theme for an unknown stored value', () => {

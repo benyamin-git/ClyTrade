@@ -138,6 +138,7 @@ export function PortfolioStatsPage() {
 
           <div className="grid gap-4 lg:grid-cols-12">
             <Card
+              variant="glass-sub"
               title={t('portfolio.stats.portfolioMap')}
               className="lg:col-span-7"
               data-testid="portfolio-map"
@@ -166,6 +167,7 @@ export function PortfolioStatsPage() {
             </Card>
 
             <Card
+              variant="glass-sub"
               title={t('portfolio.stats.allocation')}
               actions={
                 <span className="text-xs text-on-surface-variant">

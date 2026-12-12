@@ -1,4 +1,5 @@
 import { ACCENTS, DEFAULT_ACCENT, LEGACY_ACCENT_MIGRATIONS } from './accents.ts'
+import { DEFAULT_FONT, FONTS } from './fonts.ts'
 import {
   DEFAULT_DARK_THEME,
   DEFAULT_LIGHT_THEME,
@@ -21,6 +22,8 @@ export function injectThemeInit(html: string): string {
     lightTheme: DEFAULT_LIGHT_THEME,
     darkTheme: DEFAULT_DARK_THEME,
     surfaces: THEME_SURFACE_COLORS,
+    fonts: FONTS,
+    defaultFont: DEFAULT_FONT,
   }
   return html.replace(THEME_INIT_PLACEHOLDER, JSON.stringify(config))
 }

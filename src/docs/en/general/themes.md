@@ -35,6 +35,20 @@ Amber becomes Orange.
 The theme and accent are included in backups (`data.ui`), so restoring on
 another device keeps the same look.
 
+## Font
+
+Settings → Themes also chooses the interface font. **App font** is the default:
+JetBrains Mono for Latin and UI text and Vazirmatn for Persian, both bundled
+with the app. **System font** follows the platform UI stack and keeps the same
+scale, weights and hierarchy. Code blocks and formulas always use the bundled
+monospace font.
+
+The app font is the safer default for a trading journal: its fixed-width digits
+keep prices, quantities and PnL columns aligned. System font can feel more
+native on a phone or desktop; where the platform offers tabular figures, the
+columns stay aligned there too. The choice is stored locally and included in
+backups.
+
 ## Why it works this way
 
 - **Color roles, not hex values.** Every component uses Material Design 3 roles

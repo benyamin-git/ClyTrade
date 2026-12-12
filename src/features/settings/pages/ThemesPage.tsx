@@ -1,9 +1,11 @@
 import { Check, Info } from 'lucide-react'
 import { useI18n } from '@/i18n/I18nContext'
 import { ACCENTS } from '@/theme/accents'
+import { FONTS } from '@/theme/fonts'
 import { useTheme } from '@/theme/ThemeContext'
 import { THEMES } from '@/theme/theme'
 import { cn } from '@/lib/cn'
+import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 
 const CHART_BARS = [
@@ -17,7 +19,7 @@ const CHART_BARS = [
 
 export function ThemesPage() {
   const { t } = useI18n()
-  const { theme, setTheme, accent, setAccent } = useTheme()
+  const { theme, setTheme, accent, setAccent, font, setFont } = useTheme()
 
   return (
     <ViewportPage className="gap-4 overflow-y-auto">
@@ -139,6 +141,23 @@ export function ThemesPage() {
               )
             })}
           </div>
+        </div>
+
+        <div className="glass-sub flex flex-col gap-3 p-4">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-sm font-medium">{t('themes.font')}</h2>
+            <p className="text-xs text-on-surface-variant">{t('themes.fontDescription')}</p>
+          </div>
+          <SegmentedControl
+            value={font}
+            onChange={setFont}
+            ariaLabel={t('themes.font')}
+            fullWidth
+            options={FONTS.map((fontId) => ({
+              value: fontId,
+              label: t(fontId === 'app' ? 'themes.fontApp' : 'themes.fontSystem'),
+            }))}
+          />
         </div>
       </div>
     </ViewportPage>

@@ -194,6 +194,7 @@ export function JournalStatsPage() {
           </section>
 
           <Card
+            variant="glass-sub"
             title={t('journal.stats.equityCurve')}
             actions={
               <div className="flex items-center gap-2">
@@ -292,7 +293,7 @@ export function JournalStatsPage() {
             </footer>
           </Card>
 
-          <Card>
+          <Card variant="glass-sub">
             <div className="grid grid-cols-2 gap-x-6 gap-y-5 p-4 sm:grid-cols-5">
               <Stat
                 label={t('journal.stats.winRate')}
@@ -365,6 +366,7 @@ export function JournalStatsPage() {
           </Card>
 
           <Card
+            variant="glass-sub"
             title={t('journal.stats.pnlPerTrade')}
             actions={
               <span className="text-xs text-on-surface-variant">
