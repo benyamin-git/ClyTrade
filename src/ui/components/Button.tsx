@@ -6,7 +6,7 @@ type ButtonSize = 'sm' | 'md'
 
 const variantClasses: Record<ButtonVariant, string> = {
   filled: 'bg-primary text-on-primary',
-  tonal: 'border border-outline-variant bg-surface-container text-on-surface',
+  tonal: 'border border-outline-variant glass-tint text-on-surface',
   outlined: 'border border-outline text-on-surface',
   text: 'text-primary',
   danger: 'bg-error-container text-on-error-container',

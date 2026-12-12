@@ -198,7 +198,7 @@ export function PortfolioOverviewPage() {
           <h2 className="type-label min-w-0 truncate text-on-surface-variant">
             {t('portfolio.holdings')}
           </h2>
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-app-xs border border-outline-variant bg-surface-container px-1.5 text-2xs font-medium tabular-nums text-on-surface-variant">
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-app-xs border border-outline-variant glass-tint px-1.5 text-2xs font-medium tabular-nums text-on-surface-variant">
             {displayRows.length}
           </span>
           <span className="ms-auto text-2xs text-on-surface-variant">

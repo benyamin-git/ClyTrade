@@ -48,7 +48,14 @@
   --app-color-neutral: #a9a3ad;
 
   --app-glass-panel: rgba(18, 17, 23, 0.14);
+  --app-glass-sheet: rgba(18, 17, 23, 0.14);
   --app-glass-panel-sub: rgba(11, 10, 15, 0.1);
+  --app-glass-tint: rgba(255, 255, 255, 0.055);
+  --app-glass-tile: rgba(255, 255, 255, 0.045);
+  --app-glass-control-sheen: rgba(255, 255, 255, 0.17);
+  --app-glass-control-sheen-soft: rgba(255, 255, 255, 0.05);
+  --app-glass-control-edge: rgba(255, 255, 255, 0.24);
+  --app-glass-control-shade: rgba(0, 0, 0, 0.4);
   --app-glass-hover: rgba(45, 44, 54, 0.26);
   --app-glass-sheen: rgba(255, 255, 255, 0.03);
   --app-glass-sheen-sub: rgba(255, 255, 255, 0.025);

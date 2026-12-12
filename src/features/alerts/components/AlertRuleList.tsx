@@ -197,7 +197,7 @@ export function AlertRuleList({
                     'flex size-8 shrink-0 items-center justify-center rounded-app-xs border [&>svg]:size-4',
                     rule.enabled
                       ? 'border-primary-line bg-primary-surface text-primary'
-                      : 'border-outline-variant bg-surface-container text-on-surface-variant',
+                      : 'border-outline-variant glass-tint text-on-surface-variant',
                   )}
                 >
                   {ruleIcon(rule)}
@@ -276,7 +276,7 @@ export function AlertRuleList({
               <div className="flex items-center gap-3">
                 <span
                   aria-hidden="true"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-app-xs border border-outline-variant bg-surface-container text-on-surface-variant [&>svg]:size-4"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-app-xs border border-outline-variant glass-tint text-on-surface-variant [&>svg]:size-4"
                 >
                   {trade.direction === 'short' ? <TrendingDown /> : <TrendingUp />}
                 </span>

@@ -22,7 +22,7 @@ import type { CalculatorPageProps } from '../registry'
 function GroupCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card title={title}>
-      <div className="grid grid-cols-2 gap-2 p-3 [&>div]:rounded-app-sm [&>div]:bg-surface-container [&>div]:p-3">
+      <div className="glass-tiles grid grid-cols-2 gap-2 p-3 [&>div]:rounded-app-sm [&>div]:p-3">
         {' '}
         {children}
       </div>

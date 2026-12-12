@@ -29,7 +29,7 @@ export function TextAreaField({
           placeholder={placeholder}
           aria-describedby={describedBy}
           onChange={(event) => onChange(event.target.value)}
-          className="w-full resize-y rounded-app-xs border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm transition-colors outline-none placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/30"
+          className="w-full resize-y rounded-app-xs border border-outline-variant glass-field px-3 py-2 text-sm transition-colors outline-none placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/30"
         />
       )}
     </Field>

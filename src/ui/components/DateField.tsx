@@ -20,7 +20,7 @@ export function DateField({ label, value, onChange, hint, className }: DateField
           value={value}
           aria-describedby={describedBy}
           onChange={(event) => onChange(event.target.value)}
-          className="h-control w-full rounded-app-xs border border-outline-variant bg-surface-container-lowest px-3 text-sm transition-colors outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
+          className="h-control w-full rounded-app-xs border border-outline-variant glass-field px-3 text-sm transition-colors outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
         />
       )}
     </Field>

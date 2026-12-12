@@ -90,7 +90,7 @@ export function NumberField({
       {({ describedBy, invalid }) => (
         <div
           className={cn(
-            'relative flex h-control items-center gap-2 rounded-app-xs border border-outline-variant bg-surface-container-lowest transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30',
+            'relative flex h-control items-center gap-2 rounded-app-xs border border-outline-variant glass-field transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30',
             !unitToggle && 'px-3',
             invalid && 'border-error focus-within:border-error focus-within:ring-error',
             disabled && 'opacity-50',

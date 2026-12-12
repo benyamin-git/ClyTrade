@@ -55,7 +55,15 @@ backups.
 scrim and a vignette — sits behind the app; summary panels blur it and feed,
 holding and analytics cards are lightly tinted. In Light the pool and vignette
 give the white panels something to separate from, so the glass still reads on a
-bright screen.
+bright screen. The top bar, the section tabs and the navigation drawer are glass
+as well, all over the same field. Page cards — calculator inputs and results,
+settings sections and other grouped panels — are glass too, and so is every
+sheet and dialog, including the filter sheet and the sample-data confirmation.
+Segmented tracks and form fields use the same smoked fill, sheen and hairline
+top edge as the feed cards, so they read as part of one material. Chips, tonal
+buttons and badges keep the lighter tint and sheen. Switches, theme previews,
+code blocks and chart tooltips stay solid so state and code remain readable. The drawer's labels use the full `on-surface` colour so
+they stay legible over whatever page sits behind the scrim.
 
 Turn it off in Settings → Themes to hide the backdrop and render every glass
 surface as an opaque theme panel. The layout, colours and typography stay the

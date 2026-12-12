@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn'
 export type ChipTone = 'neutral' | 'primary' | 'profit' | 'loss' | 'warning'
 
 const toneClasses: Record<ChipTone, string> = {
-  neutral: 'border-outline-variant bg-surface-container text-on-surface-variant',
+  neutral: 'border-outline-variant glass-tint text-on-surface-variant',
   primary: 'border-primary-line bg-primary-surface text-primary',
   profit: 'border-profit/40 bg-profit/10 text-profit',
   loss: 'border-loss/40 bg-loss/10 text-loss',

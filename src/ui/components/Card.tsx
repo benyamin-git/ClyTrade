@@ -10,7 +10,7 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>
 export function Card({
   title,
   actions,
-  variant = 'default',
+  variant = 'glass',
   className,
   children,
   ...props

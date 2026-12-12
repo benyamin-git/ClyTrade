@@ -18,7 +18,7 @@ export function TopBar({ title, subtitle, onOpenNav }: TopBarProps) {
   const showUnread = unreadCount > 0 && findTab(pathname)?.id !== 'alerts'
 
   return (
-    <header className="flex h-topbar-safe shrink-0 items-center gap-3 border-b border-outline-soft bg-surface px-3 pt-safe-top sm:px-6">
+    <header className="glass-panel flex h-topbar-safe shrink-0 items-center gap-3 rounded-none border-x-0 border-t-0 border-b border-outline-soft px-3 pt-safe-top sm:px-6">
       <IconButton label={t('shell.openNavigation')} onClick={onOpenNav}>
         <Menu />
       </IconButton>

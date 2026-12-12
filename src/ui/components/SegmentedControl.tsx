@@ -24,7 +24,7 @@ const sizeClasses = {
 } as const
 
 const variantClasses = {
-  pill: 'rounded-app-sm border border-outline-variant bg-surface-container p-0.5',
+  pill: 'rounded-app-sm border border-outline-variant glass-track p-0.5',
 } as const
 
 function activeOptionClass(tone: SegmentedControlOption<string>['tone']): string {
@@ -102,7 +102,7 @@ export function SegmentedControl<T extends string>({
                 sizeClasses[size],
                 active
                   ? activeOptionClass(option.tone)
-                  : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant',
+                  : 'border-outline-variant glass-tint text-on-surface-variant',
               )}
             >
               {option.label}

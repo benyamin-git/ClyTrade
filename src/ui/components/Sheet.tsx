@@ -62,7 +62,7 @@ export function Sheet({ open, onClose, title, children, footer, className }: She
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          'relative flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-app-lg border border-outline-variant bg-surface-container-high pb-safe-bottom sm:rounded-app-lg',
+          'glass-panel glass-sheet relative flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-app-lg rounded-b-none pb-safe-bottom sm:rounded-app-lg',
           className,
         )}
       >

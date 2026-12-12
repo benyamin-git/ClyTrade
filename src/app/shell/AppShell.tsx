@@ -15,7 +15,8 @@ export function AppShell() {
   const subtab = tab ? findSubTab(tab, pathname) : undefined
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background text-on-surface">
+    <div className="relative isolate flex h-dvh flex-col overflow-hidden bg-background text-on-surface">
+      <AppBackdrop />
       {tab ? (
         <TopBar
           title={t(tab.labelKey)}
@@ -25,7 +26,6 @@ export function AppShell() {
       ) : null}
       {tab ? <SubTabBar tab={tab} /> : null}
       <main className="relative isolate min-h-0 flex-1 pb-safe-bottom">
-        <AppBackdrop />
         <Suspense
           fallback={
             <div className="relative flex h-full items-center justify-center text-sm text-on-surface-variant">

@@ -145,6 +145,40 @@
     overflow: hidden;
   }
 
+  .glass-sheet {
+    background-color: var(--app-glass-sheet);
+  }
+
+  .glass-tint {
+    background-color: var(--app-glass-tint);
+    background-image: linear-gradient(
+      160deg,
+      var(--app-glass-control-sheen),
+      var(--app-glass-control-sheen-soft) 42%,
+      rgba(255, 255, 255, 0) 72%
+    );
+    box-shadow:
+      inset 0 1px 0 var(--app-glass-control-edge),
+      inset 0 -1px 0 var(--app-glass-control-shade);
+  }
+
+  .glass-track,
+  .glass-field {
+    background-color: var(--app-glass-panel-sub);
+    background-image: linear-gradient(
+      160deg,
+      var(--app-glass-sheen-sub),
+      rgba(255, 255, 255, 0) 52%
+    );
+    box-shadow:
+      inset 0 1px 0 var(--app-glass-edge),
+      var(--app-glass-sub-lift);
+  }
+
+  .glass-tiles > div {
+    background-color: var(--app-glass-tile);
+  }
+
   .glass-sub {
     background-color: var(--app-glass-panel-sub);
     background-image: linear-gradient(
@@ -179,6 +213,23 @@
     backdrop-filter: none;
   }
 
+  :root[data-glass='off'] .glass-tint,
+  :root[data-glass='off'] .glass-track,
+  :root[data-glass='off'] .glass-tiles > div {
+    background-color: var(--md-sys-color-surface-container);
+  }
+
+  :root[data-glass='off'] .glass-field {
+    background-color: var(--md-sys-color-surface-container-lowest);
+  }
+
+  :root[data-glass='off'] .glass-tint,
+  :root[data-glass='off'] .glass-track,
+  :root[data-glass='off'] .glass-field {
+    background-image: none;
+    box-shadow: none;
+  }
+
   @media (max-width: 639px) {
     .glass-backdrop-pool {
       background: radial-gradient(
@@ -204,6 +255,22 @@
       background-image: none;
       box-shadow: none;
     }
+
+    .glass-tint,
+    .glass-track,
+    .glass-tiles > div {
+      background: var(--md-sys-color-surface-container);
+    }
+
+    .glass-field {
+      background: var(--md-sys-color-surface-container-lowest);
+    }
+
+    .glass-tint,
+    .glass-track,
+    .glass-field {
+      box-shadow: none;
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {
@@ -224,6 +291,22 @@
     a.glass-sub:hover {
       background: var(--md-sys-color-surface-container-lowest);
       background-image: none;
+    }
+
+    .glass-tint,
+    .glass-track,
+    .glass-tiles > div {
+      background: var(--md-sys-color-surface-container);
+    }
+
+    .glass-field {
+      background: var(--md-sys-color-surface-container-lowest);
+    }
+
+    .glass-tint,
+    .glass-track,
+    .glass-field {
+      box-shadow: none;
     }
   }
 }

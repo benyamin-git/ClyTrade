@@ -273,15 +273,25 @@ move this math into `src/calculations/**` without owner approval.
   rows, 40px desktop controls / 48px touch targets
 - Lists: trades, holdings and alert activity are feed cards; alert rules and
   settings are grouped panels
-- Glass: on — app-wide quiet-field backdrop (pool, paper scrim, vignette);
-  `glass-panel` on page summary panels (journal snapshot, journal and portfolio
-  stats summaries, alerts review, calculator results, docs featured) and
-  `glass-sub` on feed cards, holdings, alert rows, rule/doc groups, the themes
-  accent panel and the journal/portfolio stats analytics cards, in Light, Dark
-  and OLED; recipe `glass`; approved 2026-12-12. One blur tier (summary panels);
-  sub-cards tint only; inputs, menus, dialogs, sheets, tables and forms stay
-  opaque, while analytics cards use the tint tier and keep their data marks
-  solid; solid fallback without `backdrop-filter` or under
+- Glass: on — app-wide quiet-field backdrop (pool, paper scrim, vignette)
+  mounted behind the whole shell, so the chrome frosts it too; `glass-panel` on
+  the top bar, section tabs, page cards (the `Card` default), page summary
+  panels (journal snapshot, journal and portfolio stats summaries, alerts
+  review, calculator results, docs featured), every sheet and dialog (the
+  filter sheet, trade/asset/rule forms, confirmations, the Windows close
+  prompt) and the navigation drawer, whose labels use `on-surface` so they stay
+  legible over whatever sits behind the scrim; `glass-sub` on feed cards,
+  holdings, alert rows, rule/doc groups, the themes accent panel and the
+  journal/portfolio stats analytics cards; `glass-tint` on separated options,
+  chips, tonal buttons, count/status badges, icon tiles and the calculator
+  result tiles; `glass-track` on the pill segmented track and `glass-field` on
+  every input, in Light, Dark and OLED, both using the `glass-sub` fill, sheen,
+  hairline edge and lift so controls read as the same material as the feed
+  cards; recipe `glass`; approved 2026-12-12. One blur recipe (panels, cards,
+  chrome, sheets); every inner surface — controls, chips, rows — is fill and
+  sheen only and never a second blur, so glass never nests a second frost;
+  switches, theme preview tiles, code blocks, chart tooltips, table headers and
+  chart data marks stay solid; solid fallback without `backdrop-filter` or under
   `prefers-reduced-transparency`; can be switched off in Settings → Themes for
   the pre-glass opaque surfaces
 - Departures: selected subtabs, nav items and segmented/multi-select controls
@@ -292,7 +302,9 @@ move this math into `src/calculations/**` without owner approval.
   instead of `primary-surface` feature panels
 - Approved: 2026-10-08; v0.9 house-style pass 2026-12-04; app-wide glass
   2026-12-12; stats analytics tint and App/System font 2026-12-12; glass off
-  switch and light/OLED field calibration 2026-12-12
+  switch and light/OLED field calibration 2026-12-12; glass chrome, cards and
+  filter sheet 2026-12-12; full glass coverage (sheets, fields, tints)
+  2026-12-12
 
 ## Conventions
 

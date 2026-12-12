@@ -66,7 +66,7 @@ export function MultiSelectField({
                   'h-control px-4 text-sm',
                   active
                     ? 'border-primary bg-primary text-on-primary'
-                    : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant',
+                    : 'border-outline-variant glass-tint text-on-surface-variant',
                 )}
               >
                 {option.label}
