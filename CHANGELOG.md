@@ -6,6 +6,22 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-12
+
+### Changed
+
+- Glass now covers the whole app shell: the top bar, section tabs and
+  navigation drawer frost the same backdrop as the pages, and cards use the
+  glass surface by default.
+- Sheets and dialogs are glass, including the filter sheet, the trade, asset and
+  rule forms, confirmations and the Windows close prompt.
+- Form fields, segmented tracks, chips, tonal buttons, badges, icon tiles and
+  the calculator result tiles use translucent glass instead of opaque surfaces.
+- Segmented tracks and form fields share the feed-card material — the same
+  smoked fill, sheen and hairline edge — in Light, Dark and OLED.
+- The solid fallbacks for browsers without `backdrop-filter`, reduced
+  transparency and the **Glass effects** switch cover the new surfaces.
+
 ## [0.10.2] - 2026-12-12
 
 ### Added
@@ -463,7 +479,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.10.3...HEAD
+[0.10.3]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.10.3
 [0.10.2]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.10.2
 [0.10.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.10.1
 [0.10.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.10.0
