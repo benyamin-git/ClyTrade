@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { isIos } from '@/lib/platform'
 import { isAccentId, readStoredAccent, type AccentId } from '@/theme/accents'
 import { isFontId, readStoredFont, type FontId } from '@/theme/fonts'
+import { isGlassMode, readStoredGlass, type GlassMode } from '@/theme/glass'
 import { isThemeId, readStoredTheme, type ThemeId } from '@/theme/theme'
 import { db } from './db'
 import { assetSchema } from './models/asset'
@@ -35,6 +36,7 @@ export const backupUiSchema = z.object({
   theme: z.custom<ThemeId>(isThemeId),
   accent: z.custom<AccentId>(isAccentId),
   font: z.custom<FontId>(isFontId).optional(),
+  glass: z.custom<GlassMode>(isGlassMode).optional(),
 })
 
 export const backupSchema = backupEnvelopeSchema.extend({
@@ -72,7 +74,12 @@ export async function exportBackup(): Promise<BackupFile> {
       ),
       priceAlerts,
       alertEvents,
-      ui: { theme: readStoredTheme(), accent: readStoredAccent(), font: readStoredFont() },
+      ui: {
+        theme: readStoredTheme(),
+        accent: readStoredAccent(),
+        font: readStoredFont(),
+        glass: readStoredGlass(),
+      },
     },
   }
 }

@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { AccentId } from './accents'
 import type { FontId } from './fonts'
+import type { GlassMode } from './glass'
 import type { ThemeId } from './theme'
 
 export interface ThemeContextValue {
@@ -10,6 +11,8 @@ export interface ThemeContextValue {
   setAccent: (accent: AccentId) => void
   font: FontId
   setFont: (font: FontId) => void
+  glass: GlassMode
+  setGlass: (glass: GlassMode) => void
 }
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null)

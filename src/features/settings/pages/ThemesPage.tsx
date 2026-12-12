@@ -6,6 +6,7 @@ import { useTheme } from '@/theme/ThemeContext'
 import { THEMES } from '@/theme/theme'
 import { cn } from '@/lib/cn'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
+import { ToggleField } from '@/ui/components/ToggleField'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 
 const CHART_BARS = [
@@ -19,7 +20,7 @@ const CHART_BARS = [
 
 export function ThemesPage() {
   const { t } = useI18n()
-  const { theme, setTheme, accent, setAccent, font, setFont } = useTheme()
+  const { theme, setTheme, accent, setAccent, font, setFont, glass, setGlass } = useTheme()
 
   return (
     <ViewportPage className="gap-4 overflow-y-auto">
@@ -157,6 +158,15 @@ export function ThemesPage() {
               value: fontId,
               label: t(fontId === 'app' ? 'themes.fontApp' : 'themes.fontSystem'),
             }))}
+          />
+        </div>
+
+        <div className="glass-sub flex flex-col gap-3 p-4">
+          <ToggleField
+            label={t('themes.glass')}
+            hint={t('themes.glassDescription')}
+            checked={glass === 'on'}
+            onChange={(checked) => setGlass(checked ? 'on' : 'off')}
           />
         </div>
       </div>

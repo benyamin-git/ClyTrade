@@ -34,13 +34,14 @@ describe('ThemeProvider', () => {
     delete document.documentElement.dataset.theme
     delete document.documentElement.dataset.accent
     delete document.documentElement.dataset.font
+    delete document.documentElement.dataset.glass
   })
 
   afterEach(() => {
     window.matchMedia = originalMatchMedia
   })
 
-  it('applies the default accent and app font instead of clearing them', () => {
+  it('applies the default accent, app font and glass on instead of clearing them', () => {
     render(
       <ThemeProvider>
         <div />
@@ -48,6 +49,7 @@ describe('ThemeProvider', () => {
     )
     expect(document.documentElement.dataset.accent).toBe('blue')
     expect(document.documentElement.dataset.font).toBe('app')
+    expect(document.documentElement.dataset.glass).toBe('on')
   })
 
   it('applies a stored system font', () => {
@@ -82,6 +84,29 @@ describe('ThemeProvider', () => {
     expect(document.documentElement.dataset.font).toBe('system')
   })
 
+  it('applies a stored glass preference and writes it back', () => {
+    localStorage.setItem('clytrade.glass', 'off')
+    function TurnGlassOn() {
+      const { setGlass } = useTheme()
+      return (
+        <button type="button" onClick={() => setGlass('on')}>
+          glass on
+        </button>
+      )
+    }
+
+    render(
+      <ThemeProvider>
+        <TurnGlassOn />
+      </ThemeProvider>,
+    )
+    expect(document.documentElement.dataset.glass).toBe('off')
+
+    fireEvent.click(screen.getByRole('button', { name: 'glass on' }))
+    expect(localStorage.getItem('clytrade.glass')).toBe('on')
+    expect(document.documentElement.dataset.glass).toBe('on')
+  })
+
   it('migrates a legacy stored accent and writes it back', () => {
     localStorage.setItem('clytrade.accent', 'purple')
     render(
@@ -110,6 +135,7 @@ describe('ThemeProvider system color scheme', () => {
     delete document.documentElement.dataset.theme
     delete document.documentElement.dataset.accent
     delete document.documentElement.dataset.font
+    delete document.documentElement.dataset.glass
   })
 
   afterEach(() => {

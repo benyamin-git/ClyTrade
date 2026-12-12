@@ -713,6 +713,9 @@ export const en = {
     fontDescription: 'Use the bundled app font, or follow your system UI font.',
     fontApp: 'App font',
     fontSystem: 'System font',
+    glass: 'Glass effects',
+    glassDescription:
+      'Translucent panels over a soft backdrop. Turn off for flat, opaque surfaces.',
     footer: 'Themes use Material Design 3 color roles, so every screen follows your choice.',
   },
   shell: {

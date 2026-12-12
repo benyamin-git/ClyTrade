@@ -1,5 +1,6 @@
 import { ACCENTS, DEFAULT_ACCENT, LEGACY_ACCENT_MIGRATIONS } from './accents.ts'
 import { DEFAULT_FONT, FONTS } from './fonts.ts'
+import { DEFAULT_GLASS, GLASS_MODES } from './glass.ts'
 import {
   DEFAULT_DARK_THEME,
   DEFAULT_LIGHT_THEME,
@@ -24,6 +25,8 @@ export function injectThemeInit(html: string): string {
     surfaces: THEME_SURFACE_COLORS,
     fonts: FONTS,
     defaultFont: DEFAULT_FONT,
+    glassModes: GLASS_MODES,
+    defaultGlass: DEFAULT_GLASS,
   }
   return html.replace(THEME_INIT_PLACEHOLDER, JSON.stringify(config))
 }

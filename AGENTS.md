@@ -282,7 +282,8 @@ move this math into `src/calculations/**` without owner approval.
   sub-cards tint only; inputs, menus, dialogs, sheets, tables and forms stay
   opaque, while analytics cards use the tint tier and keep their data marks
   solid; solid fallback without `backdrop-filter` or under
-  `prefers-reduced-transparency`
+  `prefers-reduced-transparency`; can be switched off in Settings → Themes for
+  the pre-glass opaque surfaces
 - Departures: selected subtabs, nav items and segmented/multi-select controls
   fill with `primary`/`on-primary` instead of a `primary-line` border; the
   journal long/short toggle fills `profit`/`loss`; vivid profit/loss tones
@@ -290,7 +291,8 @@ move this math into `src/calculations/**` without owner approval.
   including the first light-theme glass calibration and neutral glass heroes
   instead of `primary-surface` feature panels
 - Approved: 2026-10-08; v0.9 house-style pass 2026-12-04; app-wide glass
-  2026-12-12; stats analytics tint and App/System font 2026-12-12
+  2026-12-12; stats analytics tint and App/System font 2026-12-12; glass off
+  switch and light/OLED field calibration 2026-12-12
 
 ## Conventions
 

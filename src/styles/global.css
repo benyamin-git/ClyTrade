@@ -164,6 +164,21 @@
     background-color: var(--app-glass-hover);
   }
 
+  :root[data-glass='off'] .glass-backdrop {
+    display: none;
+  }
+
+  :root[data-glass='off'] .glass-panel,
+  :root[data-glass='off'] .glass-sub,
+  :root[data-glass='off'] button.glass-sub:hover,
+  :root[data-glass='off'] a.glass-sub:hover {
+    background-color: var(--md-sys-color-surface-container-low);
+    background-image: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   @media (max-width: 639px) {
     .glass-backdrop-pool {
       background: radial-gradient(

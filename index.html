@@ -57,6 +57,9 @@
           var font = localStorage.getItem('clytrade.font')
           document.documentElement.dataset.font =
             config.fonts.indexOf(font) === -1 ? config.defaultFont : font
+          var glass = localStorage.getItem('clytrade.glass')
+          document.documentElement.dataset.glass =
+            config.glassModes.indexOf(glass) === -1 ? config.defaultGlass : glass
           var language = localStorage.getItem('clytrade.language')
           if (language !== 'en' && language !== 'fa') {
             language = (navigator.language || '').toLowerCase().indexOf('fa') === 0 ? 'fa' : 'en'
@@ -67,6 +70,7 @@
           document.documentElement.dataset.theme = 'dark'
           document.documentElement.dataset.accent = 'blue'
           document.documentElement.dataset.font = 'app'
+          document.documentElement.dataset.glass = 'on'
         }
       })()
     </script>

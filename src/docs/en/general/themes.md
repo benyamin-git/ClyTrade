@@ -32,8 +32,8 @@ Like the theme, the accent is stored locally and applied before the first
 paint. Removed accents migrate: Purple becomes Violet, Lime becomes Green and
 Amber becomes Orange.
 
-The theme and accent are included in backups (`data.ui`), so restoring on
-another device keeps the same look.
+The theme, accent, font and glass preference are included in backups (`data.ui`),
+so restoring on another device keeps the same look.
 
 ## Font
 
@@ -48,6 +48,19 @@ keep prices, quantities and PnL columns aligned. System font can feel more
 native on a phone or desktop; where the platform offers tabular figures, the
 columns stay aligned there too. The choice is stored locally and included in
 backups.
+
+## Glass
+
+**Glass effects** is on by default. A quiet field — a soft neutral pool, a paper
+scrim and a vignette — sits behind the app; summary panels blur it and feed,
+holding and analytics cards are lightly tinted. In Light the pool and vignette
+give the white panels something to separate from, so the glass still reads on a
+bright screen.
+
+Turn it off in Settings → Themes to hide the backdrop and render every glass
+surface as an opaque theme panel. The layout, colours and typography stay the
+same; only the translucency and blur go away. The choice is stored locally and
+included in backups.
 
 ## Why it works this way
 

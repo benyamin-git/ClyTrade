@@ -22,6 +22,7 @@ describe('ThemesPage', () => {
     delete document.documentElement.dataset.theme
     delete document.documentElement.dataset.accent
     delete document.documentElement.dataset.font
+    delete document.documentElement.dataset.glass
   })
 
   it('renders the theme gallery and every accent', () => {
@@ -107,5 +108,29 @@ describe('ThemesPage', () => {
     expect(localStorage.getItem('clytrade.font')).toBe('system')
     expect(system).toHaveAttribute('aria-checked', 'true')
     expect(app).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('turns glass effects off and back on', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const toggle = screen.getByRole('switch', { name: 'Glass effects' })
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+
+    await user.click(toggle)
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.glass).toBe('off')
+    })
+    expect(localStorage.getItem('clytrade.glass')).toBe('off')
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+
+    await user.click(toggle)
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.glass).toBe('on')
+    })
+    expect(localStorage.getItem('clytrade.glass')).toBe('on')
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
   })
 })

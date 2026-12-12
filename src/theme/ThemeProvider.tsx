@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { readStoredAccent, writeStoredAccent, type AccentId } from './accents'
 import { readStoredFont, writeStoredFont, type FontId } from './fonts'
+import { readStoredGlass, writeStoredGlass, type GlassMode } from './glass'
 import { ThemeContext, type ThemeContextValue } from './ThemeContext'
 import {
   DEFAULT_DARK_THEME,
@@ -24,11 +25,12 @@ function syncThemeColor(): void {
   })
 }
 
-function applyTheme(theme: ThemeId, accent: AccentId, font: FontId): void {
+function applyTheme(theme: ThemeId, accent: AccentId, font: FontId, glass: GlassMode): void {
   const root = document.documentElement
   root.dataset.theme = theme
   root.dataset.accent = accent
   root.dataset.font = font
+  root.dataset.glass = glass
   syncNativeSystemBar(theme)
   syncIosStatusBar(theme)
   syncThemeColor()
@@ -38,13 +40,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeId>(() => readStoredTheme())
   const [accent, setAccentState] = useState<AccentId>(() => readStoredAccent())
   const [font, setFontState] = useState<FontId>(() => readStoredFont())
+  const [glass, setGlassState] = useState<GlassMode>(() => readStoredGlass())
   const [followsSystem, setFollowsSystem] = useState(() => readExplicitTheme() === null)
 
   useEffect(() => {
-    applyTheme(theme, accent, font)
+    applyTheme(theme, accent, font, glass)
     writeStoredAccent(accent)
     writeStoredFont(font)
-  }, [theme, accent, font])
+    writeStoredGlass(glass)
+  }, [theme, accent, font, glass])
 
   useEffect(() => {
     if (!followsSystem) return
@@ -70,9 +74,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setFontState(next)
   }, [])
 
+  const setGlass = useCallback((next: GlassMode) => {
+    setGlassState(next)
+  }, [])
+
   const value = useMemo<ThemeContextValue>(
-    () => ({ theme, setTheme, accent, setAccent, font, setFont }),
-    [theme, setTheme, accent, setAccent, font, setFont],
+    () => ({ theme, setTheme, accent, setAccent, font, setFont, glass, setGlass }),
+    [theme, setTheme, accent, setAccent, font, setFont, glass, setGlass],
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

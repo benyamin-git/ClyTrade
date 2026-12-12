@@ -37,7 +37,7 @@ function StepHeading({ step, label }: { step: number; label: string }) {
 
 export function DataControlsPage() {
   const { t } = useI18n()
-  const { setTheme, setAccent, setFont } = useTheme()
+  const { setTheme, setAccent, setFont, setGlass } = useTheme()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<ImportMode>('merge')
   const [message, setMessage] = useState<Message>(null)
@@ -77,6 +77,7 @@ export function DataControlsPage() {
         setTheme(backup.data.ui.theme)
         setAccent(backup.data.ui.accent)
         if (backup.data.ui.font) setFont(backup.data.ui.font)
+        if (backup.data.ui.glass) setGlass(backup.data.ui.glass)
       }
       setMessage({
         tone: 'ok',
