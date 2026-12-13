@@ -6,6 +6,39 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-13
+
+### Added
+
+- JetBrains Mono and Vazirmatn are preloaded, so the app font paints with the
+  first text instead of swapping in after it.
+
+### Changed
+
+- Light, Dark and OLED neutrals are house pure greys: the surface rungs, glass
+  fills and quiet-field backdrop share one neutral ramp that no longer drifts
+  with the accent.
+- The light `primary-surface` is pinned to the house `#ecf4ff` instead of the
+  rule's clipped `#eff4fb`.
+- Persian body text uses 14/22 and 16/26 line heights, and disabled controls
+  sit at 38% opacity.
+- Settings → Themes previews the font choice with **App font** and **System
+  font** specimen cards (`Aa 123`) and the shared picker selected state.
+- Settings switches share one `ToggleField` layout: the switch trails its label
+  inline and the thumb no longer carries a check or cross glyph.
+
+### Fixed
+
+- A sheet rendered with **Glass effects** off uses the correct surface rung
+  again, matching the panels behind it.
+- Section subtab pills stay compact inside their 40px desktop and 48px touch
+  targets instead of filling the bar.
+
+### Removed
+
+- The historical `docs/redesign/` archive and the finished 2026-10-08
+  house-style plan.
+
 ## [0.10.3] - 2026-12-12
 
 ### Changed
@@ -479,7 +512,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.10.3...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.11.0
 [0.10.3]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.10.3
 [0.10.2]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.10.2
 [0.10.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.10.1

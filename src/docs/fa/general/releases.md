@@ -52,9 +52,9 @@ PWA نیازی به دانلود ندارد: در پس‌زمینه نسخهٔ �
 و Android به [GitHub Releases](https://github.com/benyamin-git/ClyTrade/releases)
 پیوست می‌شوند:
 
-- `ClyTrade-<version>-windows-x64.exe` — قابل حمل، بدون نصب
-- `ClyTrade-<version>-windows-x64-setup.exe` — نصب‌کننده
-- `ClyTrade-<version>-android-universal.apk` — نصب روی Android
+- `ClyTrade-v<version>-windows-x64.exe` — قابل حمل، بدون نصب
+- `ClyTrade-v<version>-windows-x64-setup.exe` — نصب‌کننده
+- `ClyTrade-v<version>-android-universal.apk` — نصب روی Android
 
 این‌ها بیلدهای آزمایشی‌اند. بیلدهای Windows امضای کد ندارند؛ بنابراین
 SmartScreen نخستین بار دربارهٔ ناشر ناشناس هشدار می‌دهد (گزینهٔ **اطلاعات بیشتر
