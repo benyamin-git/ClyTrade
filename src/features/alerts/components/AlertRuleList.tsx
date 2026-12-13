@@ -203,7 +203,7 @@ export function AlertRuleList({
                   {ruleIcon(rule)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-semibold text-on-surface">{rule.symbol}</p>
                     <Chip>{ruleModeLabel(rule, t)}</Chip>
                     {rule.enabled ? null : <Chip>{t('alerts.rules.paused')}</Chip>}
@@ -281,7 +281,7 @@ export function AlertRuleList({
                   {trade.direction === 'short' ? <TrendingDown /> : <TrendingUp />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-semibold text-on-surface">{trade.symbol}</p>
                     <Chip>{t('alerts.rules.tradeBadge')}</Chip>
                   </div>

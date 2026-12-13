@@ -6,8 +6,8 @@ export const DEFAULT_DARK_THEME: ThemeId = 'dark'
 export const DEFAULT_LIGHT_THEME: ThemeId = 'light'
 
 export const THEME_SURFACE_COLORS: Record<ThemeId, string> = {
-  light: '#fffbfe',
-  dark: '#141318',
+  light: '#fcfcfc',
+  dark: '#141414',
   oled: '#000000',
 }
 

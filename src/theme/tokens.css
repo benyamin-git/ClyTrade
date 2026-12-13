@@ -59,6 +59,8 @@
   --app-font-sans: var(--app-font-fa);
   --app-label-tracking: 0;
   --app-label-transform: none;
+  --text-sm--line-height: 1.375rem;
+  --text-base--line-height: 1.625rem;
 }
 
 :root[dir='rtl'] {
@@ -126,6 +128,14 @@
   --color-warning: var(--app-color-warning);
   --color-neutral: var(--app-color-neutral);
 
+  --radius-app-xs: var(--app-radius-xs);
+  --radius-app-sm: var(--app-radius-sm);
+  --radius-app-md: var(--app-radius-md);
+  --radius-app-lg: var(--app-radius-lg);
+  --radius-app-full: var(--app-radius-full);
+}
+
+@theme {
   --text-2xs: 0.75rem;
   --text-2xs--line-height: 1rem;
   --text-xs: 0.75rem;
@@ -142,10 +152,4 @@
   --text-2xl--line-height: 2.375rem;
   --text-3xl: 2rem;
   --text-3xl--line-height: 2.375rem;
-
-  --radius-app-xs: var(--app-radius-xs);
-  --radius-app-sm: var(--app-radius-sm);
-  --radius-app-md: var(--app-radius-md);
-  --radius-app-lg: var(--app-radius-lg);
-  --radius-app-full: var(--app-radius-full);
 }

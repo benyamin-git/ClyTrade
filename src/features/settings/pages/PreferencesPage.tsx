@@ -97,7 +97,7 @@ function MarketDataCard() {
           onChange={(value) => updatePreferences({ priceProvider: value })}
           hint={t('preferences.priceProviderHint')}
         />
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <p className="type-label text-on-surface-variant">{t('preferences.notifications')}</p>
           <p className="text-sm text-on-surface">{notificationStatus(permission, t)}</p>
           <p className="text-2xs text-on-surface-variant">{t('preferences.notificationsHint')}</p>

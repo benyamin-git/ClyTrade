@@ -81,7 +81,7 @@ export function NavDrawer({ open, onClose }: NavDrawerProps) {
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'inline-flex min-w-5 shrink-0 items-center justify-center rounded-app-xs px-1.5 text-2xs font-medium tabular-nums',
+                        'inline-flex min-w-5 shrink-0 items-center justify-center rounded-app-xs px-2 text-2xs font-medium tabular-nums',
                         alertsActive ? 'bg-on-primary text-primary' : 'bg-primary text-on-primary',
                       )}
                     >

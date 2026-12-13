@@ -77,6 +77,10 @@ const FEATURE_TONES = {
   ],
 }
 
+const FEATURE_OVERRIDES = {
+  light: { blue: { 'primary-surface': '#ecf4ff' } },
+}
+
 function srgbFromLinear(c) {
   return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055
 }
@@ -118,18 +122,21 @@ function oklchToHex(L, C, H) {
   return toHex(oklchToLinear(L, c, H))
 }
 
-function familyDeclarations(tones, hue, chroma) {
+function familyDeclarations(tones, hue, chroma, overrides = {}) {
   return tones
-    .map(([role, L, scale]) => `  --md-sys-color-${role}: ${oklchToHex(L, chroma * scale, hue)};`)
+    .map(([role, L, scale]) => {
+      const value = overrides[role] ?? oklchToHex(L, chroma * scale, hue)
+      return `  --md-sys-color-${role}: ${value};`
+    })
     .join('\n')
 }
 
-function palette(tones, feature, hue, chroma) {
+function palette(tones, feature, hue, chroma, featureOverrides) {
   return [
     familyDeclarations(tones.primary, hue, chroma),
     familyDeclarations(tones.secondary, hue, chroma * SECONDARY_RATIO),
     familyDeclarations(tones.tertiary, hue + TERTIARY_HUE_SHIFT, chroma * TERTIARY_RATIO),
-    familyDeclarations(feature, hue, chroma),
+    familyDeclarations(feature, hue, chroma, featureOverrides),
   ]
 }
 
@@ -143,6 +150,7 @@ const blocks = ACCENTS.map((accent) => {
     FEATURE_TONES.light,
     accent.hue,
     accent.chroma,
+    FEATURE_OVERRIDES.light[accent.id],
   ).join('\n\n')
 
   const dark = palette(

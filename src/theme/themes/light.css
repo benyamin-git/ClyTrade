@@ -5,7 +5,7 @@
   --md-sys-color-on-primary: #ffffff;
   --md-sys-color-primary-container: #d4e6fd;
   --md-sys-color-on-primary-container: #0b2039;
-  --md-sys-color-primary-surface: #eff4fb;
+  --md-sys-color-primary-surface: #ecf4ff;
   --md-sys-color-primary-line: #b0c6e4;
   --md-sys-color-secondary: #486180;
   --md-sys-color-on-secondary: #ffffff;
@@ -19,39 +19,39 @@
   --md-sys-color-on-error: #ffffff;
   --md-sys-color-error-container: #f9dedc;
   --md-sys-color-on-error-container: #410e0b;
-  --md-sys-color-background: #fffbfe;
-  --md-sys-color-on-background: #1c1b1f;
-  --md-sys-color-surface: #fffbfe;
-  --md-sys-color-on-surface: #1c1b1f;
-  --md-sys-color-surface-variant: #f2ecef;
-  --md-sys-color-on-surface-variant: #5f5a64;
-  --md-sys-color-outline: #79747e;
-  --md-sys-color-outline-variant: #cac4d0;
-  --md-sys-color-outline-soft: #ece6ea;
+  --md-sys-color-background: #fcfcfc;
+  --md-sys-color-on-background: #1c1c1c;
+  --md-sys-color-surface: #fcfcfc;
+  --md-sys-color-on-surface: #1c1c1c;
+  --md-sys-color-surface-variant: #eeeeee;
+  --md-sys-color-on-surface-variant: #5f5f5f;
+  --md-sys-color-outline: #767676;
+  --md-sys-color-outline-variant: #c7c7c7;
+  --md-sys-color-outline-soft: #e8e8e8;
   --md-sys-color-shadow: #000000;
   --md-sys-color-scrim: #000000;
-  --md-sys-color-inverse-surface: #313033;
-  --md-sys-color-inverse-on-surface: #f4eff4;
+  --md-sys-color-inverse-surface: #303030;
+  --md-sys-color-inverse-on-surface: #f4f4f4;
   --md-sys-color-inverse-primary: #a8ccfa;
   --md-sys-color-surface-tint: #35639c;
   --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #f8f4f6;
-  --md-sys-color-surface-container: #f2ecef;
-  --md-sys-color-surface-container-high: #ece5e9;
-  --md-sys-color-surface-container-highest: #e6e0e9;
+  --md-sys-color-surface-container-low: #f5f5f5;
+  --md-sys-color-surface-container: #eeeeee;
+  --md-sys-color-surface-container-high: #e7e7e7;
+  --md-sys-color-surface-container-highest: #e2e2e2;
 
   --app-color-profit: #0d7532;
   --app-color-loss: #c81e1e;
   --app-color-on-profit: #ffffff;
   --app-color-on-loss: #ffffff;
   --app-color-warning: #7a5900;
-  --app-color-neutral: #5f5a64;
+  --app-color-neutral: #5f5f5f;
 
   --app-glass-panel: rgba(255, 255, 255, 0.6);
   --app-glass-sheet: rgba(255, 255, 255, 0.8);
   --app-glass-panel-sub: rgba(255, 255, 255, 0.48);
   --app-glass-tint: rgba(255, 255, 255, 0.3);
-  --app-glass-tile: rgba(28, 27, 31, 0.045);
+  --app-glass-tile: rgba(28, 28, 28, 0.045);
   --app-glass-control-sheen: rgba(255, 255, 255, 0.5);
   --app-glass-control-sheen-soft: rgba(255, 255, 255, 0.15);
   --app-glass-control-edge: rgba(255, 255, 255, 0.85);
@@ -62,20 +62,20 @@
   --app-glass-edge: rgba(255, 255, 255, 0.6);
   --app-glass-lift: 0 14px 36px rgba(0, 0, 0, 0.07);
   --app-glass-sub-lift: 0 2px 10px rgba(0, 0, 0, 0.12);
-  --app-backdrop-pool-a: rgba(28, 27, 31, 0.11);
-  --app-backdrop-pool-b: rgba(28, 27, 31, 0.055);
+  --app-backdrop-pool-a: rgba(28, 28, 28, 0.11);
+  --app-backdrop-pool-b: rgba(28, 28, 28, 0.055);
   --app-backdrop-pool-size: 70% 60%;
   --app-backdrop-pool-at: 9% 25%;
   --app-backdrop-scrim: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0) 0%,
-    rgba(243, 240, 247, 0.04) 38%,
-    rgba(238, 235, 243, 0.06) 68%,
-    rgba(248, 245, 250, 0.01) 100%
+    rgba(243, 243, 243, 0.04) 38%,
+    rgba(238, 238, 238, 0.06) 68%,
+    rgba(248, 248, 248, 0.01) 100%
   );
   --app-backdrop-vignette: radial-gradient(
     126% 98% at 54% 26%,
     transparent 58%,
-    rgba(28, 27, 31, 0.1) 100%
+    rgba(28, 28, 28, 0.1) 100%
   );
 }

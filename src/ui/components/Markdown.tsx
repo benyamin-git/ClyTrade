@@ -9,8 +9,8 @@ export function Markdown({ children }: { children: string }) {
           h2: (props) => <h2 className="mt-3 text-base font-semibold text-on-surface" {...props} />,
           h3: (props) => <h3 className="type-label mt-3 text-on-surface-variant" {...props} />,
           p: (props) => <p className="leading-6" {...props} />,
-          ul: (props) => <ul className="flex list-disc flex-col gap-1.5 ps-5" {...props} />,
-          ol: (props) => <ol className="flex list-decimal flex-col gap-1.5 ps-5" {...props} />,
+          ul: (props) => <ul className="flex list-disc flex-col gap-2 ps-5" {...props} />,
+          ol: (props) => <ol className="flex list-decimal flex-col gap-2 ps-5" {...props} />,
           li: (props) => <li className="leading-6" {...props} />,
           strong: (props) => <strong className="font-medium text-on-surface" {...props} />,
           a: (props) => (
@@ -24,7 +24,7 @@ export function Markdown({ children }: { children: string }) {
           code: (props) => (
             <code
               dir="ltr"
-              className="rounded-app-xs border border-outline-soft bg-surface-container-high px-1.5 py-0.5 font-mono text-xs"
+              className="rounded-app-xs border border-outline-soft bg-surface-container-high px-2 py-0.5 font-mono text-xs"
               {...props}
             />
           ),

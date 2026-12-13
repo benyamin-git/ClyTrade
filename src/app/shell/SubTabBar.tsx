@@ -21,7 +21,7 @@ export function SubTabBar({ tab }: { tab: TabDef }) {
       <nav
         ref={scrollerRef}
         aria-label={t('shell.sections', { tab: t(tab.labelKey) })}
-        className="no-scrollbar scroll-fade-x flex h-subtabbar items-center gap-1 overflow-x-auto px-3 sm:px-6"
+        className="no-scrollbar scroll-fade-x flex h-subtabbar items-center gap-1 overflow-x-auto px-4 sm:px-6"
       >
         {tab.subtabs.map((subtab) => (
           <NavLink
@@ -30,7 +30,7 @@ export function SubTabBar({ tab }: { tab: TabDef }) {
             data-active={pathname === subtab.path}
             className={({ isActive }) =>
               cn(
-                'flex h-8 shrink-0 items-center rounded-app-xs border px-3 text-sm font-medium whitespace-nowrap transition-colors',
+                'flex h-control shrink-0 items-center rounded-app-xs border px-3 text-sm font-medium whitespace-nowrap transition-colors',
                 isActive
                   ? 'border-primary bg-primary text-on-primary'
                   : 'border-transparent text-on-surface-variant hover:text-on-surface',

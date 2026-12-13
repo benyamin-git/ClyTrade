@@ -44,7 +44,7 @@ interface TriStateFieldProps {
 function TriStateField({ label, value, onChange }: TriStateFieldProps) {
   const { t } = useI18n()
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <span className="type-label text-on-surface-variant">{label}</span>
       <SegmentedControl
         value={value}

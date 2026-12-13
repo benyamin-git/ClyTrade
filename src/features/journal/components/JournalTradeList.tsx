@@ -119,7 +119,7 @@ export function JournalTradeList({
                   </dl>
 
                   {trade.strategy || tags.length > 0 ? (
-                    <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-outline-soft pt-3">
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-outline-soft pt-3">
                       {trade.strategy ? <Chip>{trade.strategy}</Chip> : null}
                       {tags.map((tag) => (
                         <span key={tag} className="text-2xs text-on-surface-variant">

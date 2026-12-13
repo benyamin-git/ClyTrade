@@ -263,12 +263,15 @@ move this math into `src/calculations/**` without owner approval.
 
 ## Design
 
-- Palette: skill `design` — fixed neutrals independent of the accent, six accents,
-  default blue; `primary-surface`/`primary-line` mark selected or active controls
-  and accent chips
+- Direction: Full — Light/Dark/OLED, six accents, app or system font
+- Palette: skill `design` — house pure-grey neutrals (retinted 2026-12-13),
+  independent of the accent, six accents, default blue;
+  `primary-surface`/`primary-line` mark the accent feature panel and the picker
+  cards
 - Themes: Light / Dark / OLED; first run follows prefers-color-scheme; OLED opt-in
 - Type: JetBrains Mono Variable (Latin) + Vazirmatn Variable (Persian), with an
   App font / System font setting in Settings → Themes and system fallbacks
+- Numerals: Latin digits (fa-IR-u-nu-latn)
 - Density: 48px mobile / 64px desktop top bar, 36px table rows, 56/64px grouped
   rows, 40px desktop controls / 48px touch targets
 - Lists: trades, holdings and alert activity are feed cards; alert rules and
@@ -294,9 +297,15 @@ move this math into `src/calculations/**` without owner approval.
   chart data marks stay solid; solid fallback without `backdrop-filter` or under
   `prefers-reduced-transparency`; can be switched off in Settings → Themes for
   the pre-glass opaque surfaces
-- Departures: selected subtabs, nav items and segmented/multi-select controls
-  fill with `primary`/`on-primary` instead of a `primary-line` border; the
-  journal long/short toggle fills `profit`/`loss`; vivid profit/loss tones
+- Departures: selection cards (theme, accent and import-mode pickers) use a
+  `primary-surface` background, 1px `primary-line` border and a check icon
+  instead of a solid `primary` fill, to preserve the live theme/accent preview;
+  ordinary selected controls (tabs, nav, segmented and multi-select controls)
+  still fill `primary`/`on-primary`. Form labels keep the uppercase `type-label`
+  role (12px, 500, `.14em`) as a compact form style; Persian drops tracking and
+  uppercase through `--app-label-*`. Destructive buttons use the MD3
+  `error-container`/`on-error-container` pair rather than the house `loss` role.
+  The journal long/short toggle fills `profit`/`loss`; vivid profit/loss tones
   replace the house status colors; Ban 2 (glass surfaces) — approved app-wide,
   including the first light-theme glass calibration and neutral glass heroes
   instead of `primary-surface` feature panels
@@ -304,7 +313,8 @@ move this math into `src/calculations/**` without owner approval.
   2026-12-12; stats analytics tint and App/System font 2026-12-12; glass off
   switch and light/OLED field calibration 2026-12-12; glass chrome, cards and
   filter sheet 2026-12-12; full glass coverage (sheets, fields, tints)
-  2026-12-12
+  2026-12-12; house pure-grey retint, selection-card exception and audit fixes
+  2026-12-13
 
 ## Conventions
 
@@ -312,7 +322,7 @@ move this math into `src/calculations/**` without owner approval.
   (React props friction).
 - Tailwind v4 with MD3 color roles mapped in `src/theme/tokens.css`. Use semantic
   utilities (`bg-surface-container`, `text-on-surface-variant`) — never raw hex.
-- Density: 40px controls and 40px table rows on desktop, 48px targets under `pointer: coarse`, 64px top bar, 48px subtab bar. Sizes live as tokens in `src/theme/tokens.css` and are exposed as Tailwind spacing aliases.
+- Density: 40px controls and 36px table rows on desktop, 48px targets under `pointer: coarse`, 64px top bar, 48px subtab bar. Sizes live as tokens in `src/theme/tokens.css` and are exposed as Tailwind spacing aliases.
 - Pages scroll vertically when content needs it; long lists and tables scroll
   inside their own region so surrounding controls stay put.
 - Base styles belong inside `@layer base` in `src/styles/global.css`. Never add
@@ -357,6 +367,11 @@ move this math into `src/calculations/**` without owner approval.
   ids, dark themes, accents and surface colors from `src/theme/accents.ts` and
   `src/theme/theme.ts` — update those modules, never the inline script in
   `index.html`.
+- Fonts are self-hosted through the `@fontsource-variable` imports in
+  `src/main.tsx`. `fontPreloadPlugin` in `vite.config.ts` injects the
+  `<link rel="preload">` tags for JetBrains Mono latin, Vazirmatn arabic and
+  Vazirmatn latin: node_modules URLs in dev, the emitted hashed WOFF2 assets in
+  builds. Do not hard-code font URLs in `index.html`.
 - PWA updates are prompt-mode: `vite.config.ts` sets `registerType: 'prompt'` and
   `injectRegister: false`, and `src/app/UpdateBanner.tsx` — mounted once in
   `AppRoot` — registers the service worker and offers the reload. With

@@ -55,7 +55,7 @@ export function TextField({
           className={cn(
             'h-control w-full rounded-app-xs border border-outline-variant glass-field px-3 text-sm transition-colors outline-none placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/30',
             invalid && 'border-error focus:border-error focus:ring-error',
-            disabled && 'opacity-50',
+            disabled && 'opacity-[0.38]',
           )}
         />
       )}

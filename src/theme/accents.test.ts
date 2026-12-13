@@ -24,7 +24,7 @@ const GOLDEN_PRIMARY = {
 } as const
 
 const GOLDEN_FEATURE = {
-  light: { surface: '#eff4fb', line: '#b0c6e4' },
+  light: { surface: '#ecf4ff', line: '#b0c6e4' },
   dark: { surface: '#161d27', line: '#2c3e56' },
   oled: { surface: '#0a1019', line: '#25384f' },
 } as const

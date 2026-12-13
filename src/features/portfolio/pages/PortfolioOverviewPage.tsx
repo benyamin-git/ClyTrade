@@ -109,10 +109,10 @@ export function PortfolioOverviewPage() {
         }
       />
 
-      <section data-testid="portfolio-hero" className="glass-panel shrink-0 p-3 sm:p-5">
+      <section data-testid="portfolio-hero" className="glass-panel shrink-0 p-3 sm:p-4">
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] sm:gap-x-6">
           <div className="col-span-2 border-b border-outline-soft pb-2 sm:col-span-1 sm:border-b-0 sm:pe-6">
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="type-label text-on-surface-variant">
                 {t('portfolio.stats.totalValue')}
               </span>
@@ -167,7 +167,7 @@ export function PortfolioOverviewPage() {
               {sortedAllocation.map((entry) => (
                 <span
                   key={entry.id}
-                  className="inline-flex items-center gap-1.5 text-2xs text-on-surface-variant"
+                  className="inline-flex items-center gap-2 text-2xs text-on-surface-variant"
                 >
                   <span
                     aria-hidden="true"
@@ -198,7 +198,7 @@ export function PortfolioOverviewPage() {
           <h2 className="type-label min-w-0 truncate text-on-surface-variant">
             {t('portfolio.holdings')}
           </h2>
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-app-xs border border-outline-variant glass-tint px-1.5 text-2xs font-medium tabular-nums text-on-surface-variant">
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-app-xs border border-outline-variant glass-tint px-2 text-2xs font-medium tabular-nums text-on-surface-variant">
             {displayRows.length}
           </span>
           <span className="ms-auto text-2xs text-on-surface-variant">

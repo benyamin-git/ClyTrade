@@ -58,7 +58,7 @@ export function AlertActivity({
   return (
     <>
       <div className="grid shrink-0 grid-cols-1 gap-2 sm:grid-cols-[16rem_12rem]">
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <span className="type-label text-on-surface-variant">
             {t('alerts.activity.statusLabel')}
           </span>

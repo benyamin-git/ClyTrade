@@ -82,9 +82,9 @@ export function ImportModeCards({ value, onChange, disabled }: ImportModeCardsPr
             onClick={() => onChange(mode)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              'flex items-start gap-3 rounded-app-md border p-3 text-start transition-colors disabled:pointer-events-none disabled:opacity-50',
+              'flex min-h-control items-start gap-3 rounded-app-md border p-3 text-start transition-colors disabled:pointer-events-none disabled:opacity-[0.38]',
               active
-                ? 'border-primary bg-primary-container/20'
+                ? 'border-primary-line bg-primary-surface'
                 : 'border-outline-variant/60 hover:border-outline',
             )}
           >

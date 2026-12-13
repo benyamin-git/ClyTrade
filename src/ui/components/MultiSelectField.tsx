@@ -45,7 +45,7 @@ export function MultiSelectField({
       <div
         role="group"
         aria-label={label}
-        className={cn('flex flex-wrap gap-2', disabled && 'opacity-50')}
+        className={cn('flex flex-wrap gap-2', disabled && 'opacity-[0.38]')}
       >
         {options.length === 0 ? (
           <p aria-disabled="true" className="text-sm text-on-surface-variant">

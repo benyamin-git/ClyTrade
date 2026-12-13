@@ -28,7 +28,7 @@ export function Field({ label, htmlFor, hint, error, hideLabel, className, child
     typeof children === 'function' ? children({ describedBy, invalid, labelId }) : children
 
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('flex flex-col gap-2', className)}>
       <label
         id={labelId}
         htmlFor={htmlFor}

@@ -18,7 +18,7 @@ export function DocumentationPage() {
       <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4">
         {featured ? (
           <section className="glass-panel">
-            <div className="flex flex-col gap-3 p-4 sm:p-5">
+            <div className="flex flex-col gap-3 p-4">
               <p className="type-label text-primary">{t('docs.featured.title')}</p>
               <h2 className="type-title text-on-surface">{featured.title}</h2>
               <p className="text-sm text-on-surface-variant">{t('docs.featured.promo')}</p>

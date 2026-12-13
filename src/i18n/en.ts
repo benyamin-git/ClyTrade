@@ -708,7 +708,7 @@ export const en = {
   themes: {
     accent: 'Accent',
     accentDescription:
-      'Recolors the primary, secondary and tertiary families and tints the surfaces of the active theme. Blue is the default.',
+      'Recolors the primary, secondary and tertiary families of the active theme. Blue is the default.',
     font: 'Font',
     fontDescription: 'Use the bundled app font, or follow your system UI font.',
     fontApp: 'App font',

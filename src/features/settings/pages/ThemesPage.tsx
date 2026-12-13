@@ -53,7 +53,7 @@ export function ThemesPage() {
                   data-theme={themeId}
                   data-accent={accent}
                   aria-hidden
-                  className="flex h-32 flex-col gap-2.5 rounded-app-sm border border-outline-variant/40 bg-background p-3"
+                  className="flex h-32 flex-col gap-2 rounded-app-sm border border-outline-variant/40 bg-background p-3"
                 >
                   <span className="flex items-center gap-2">
                     <span className="size-2 rounded-full bg-primary" />
@@ -75,7 +75,7 @@ export function ThemesPage() {
                         ))}
                       </span>
                     </span>
-                    <span className="flex w-1/3 flex-col gap-1.5">
+                    <span className="flex w-1/3 flex-col gap-2">
                       <span className="h-3 rounded-app-xs bg-surface-container-high" />
                       <span className="h-3 rounded-app-xs bg-surface-container-high" />
                       <span className="mt-auto h-4 rounded-app-full bg-primary" />

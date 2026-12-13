@@ -38,7 +38,7 @@ export function SelectField<T extends string>({
           onChange={(event) => onChange(event.target.value as T)}
           className={cn(
             'h-control w-full rounded-app-xs border border-outline-variant glass-field px-3 text-sm transition-colors outline-none focus:border-primary focus:ring-2 focus:ring-primary/30',
-            disabled && 'opacity-50',
+            disabled && 'opacity-[0.38]',
           )}
         >
           {options.map((option) => (

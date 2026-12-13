@@ -72,7 +72,7 @@ export function RangeField({
         <div
           role="group"
           aria-labelledby={labelId}
-          className={cn('flex gap-2', isDisabled && 'opacity-50')}
+          className={cn('flex gap-2', isDisabled && 'opacity-[0.38]')}
         >
           <NumberField
             key={`min-${minKey}`}

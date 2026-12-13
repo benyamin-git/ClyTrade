@@ -15,6 +15,48 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 const tauriPlatform = process.env.TAURI_ENV_PLATFORM
 const isNativeBuild = Boolean(tauriPlatform)
 
+const FONT_PRELOADS = [
+  {
+    face: 'jetbrains-mono-latin-wght-normal',
+    dev: '/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
+  },
+  {
+    face: 'vazirmatn-arabic-wght-normal',
+    dev: '/node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2',
+  },
+  {
+    face: 'vazirmatn-latin-wght-normal',
+    dev: '/node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-latin-wght-normal.woff2',
+  },
+] as const
+
+function fontPreloadPlugin(base: string) {
+  return {
+    name: 'clytrade-font-preloads',
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(html: string, ctx: { bundle?: Record<string, { type: string; fileName: string }> }) {
+        const links = FONT_PRELOADS.flatMap(({ face, dev }) => {
+          if (!ctx.bundle) {
+            return [`<link rel="preload" href="${dev}" as="font" type="font/woff2" crossorigin />`]
+          }
+          const asset = Object.values(ctx.bundle).find(
+            (item) =>
+              item.type === 'asset' &&
+              item.fileName.includes(face) &&
+              item.fileName.endsWith('.woff2'),
+          )
+          if (!asset) return []
+          return [
+            `<link rel="preload" href="${base}${asset.fileName}" as="font" type="font/woff2" crossorigin />`,
+          ]
+        })
+        return html.replace('</head>', `    ${links.join('\n    ')}\n  </head>`)
+      },
+    },
+  }
+}
+
 export default defineConfig({
   base: process.env.VITE_BASE ?? '/',
   define: {
@@ -42,6 +84,7 @@ export default defineConfig({
         },
       },
     },
+    fontPreloadPlugin(process.env.VITE_BASE ?? '/'),
     VitePWA({
       disable: isNativeBuild,
       registerType: 'prompt',
@@ -55,8 +98,8 @@ export default defineConfig({
         scope: '.',
         display: 'standalone',
         orientation: 'any',
-        background_color: '#1c1b1f',
-        theme_color: '#1c1b1f',
+        background_color: '#141414',
+        theme_color: '#141414',
         categories: ['finance', 'productivity', 'utilities'],
         icons: [
           {

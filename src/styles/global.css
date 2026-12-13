@@ -219,6 +219,10 @@
     background-color: var(--md-sys-color-surface-container);
   }
 
+  :root[data-glass='off'] .glass-sheet {
+    background: var(--md-sys-color-surface-container-high);
+  }
+
   :root[data-glass='off'] .glass-field {
     background-color: var(--md-sys-color-surface-container-lowest);
   }
@@ -246,6 +250,10 @@
       background: var(--md-sys-color-surface-container-low);
       background-image: none;
       box-shadow: none;
+    }
+
+    .glass-sheet {
+      background: var(--md-sys-color-surface-container-high);
     }
 
     .glass-sub,
@@ -284,6 +292,10 @@
     .glass-panel {
       background: var(--md-sys-color-surface-container-low);
       background-image: none;
+    }
+
+    .glass-sheet {
+      background: var(--md-sys-color-surface-container-high);
     }
 
     .glass-sub,

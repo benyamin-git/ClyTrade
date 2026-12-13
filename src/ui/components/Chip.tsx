@@ -20,7 +20,7 @@ export function Chip({ tone = 'neutral', dot = false, className, children, ...pr
   return (
     <span
       className={cn(
-        'inline-flex h-6 shrink-0 items-center gap-1 rounded-app-xs border px-1.5 text-2xs font-medium whitespace-nowrap',
+        'inline-flex h-6 shrink-0 items-center gap-1 rounded-app-xs border px-2 text-2xs font-medium whitespace-nowrap',
         toneClasses[tone],
         className,
       )}
