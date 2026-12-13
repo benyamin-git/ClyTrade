@@ -71,6 +71,9 @@ large changes.
   `npm run splash` / `npm run accents`. Accent ids and labels live in
   `src/theme/accents.ts` and must stay in sync with the seed table in
   `scripts/generate-accents.mjs`; a test fails if the generated CSS drifts.
+  The light blue `primary-surface` is pinned to the house `#ecf4ff` in the
+  generator's `FEATURE_OVERRIDES` because the documented light ×.10 OKLCH rule
+  clips it to `#eff4fb`; the other five accents stay on the rule.
   Splash device sizes live in `src/pwa/splash-screens.json`; the generator writes
   both orientations, the Vite plugin injects the `apple-touch-startup-image`
   links, and a test fails if an image is missing.
