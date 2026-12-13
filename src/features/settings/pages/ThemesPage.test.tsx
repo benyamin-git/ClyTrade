@@ -95,10 +95,10 @@ describe('ThemesPage', () => {
     const user = userEvent.setup()
     renderPage()
 
-    const app = screen.getByRole('radio', { name: 'App font' })
-    const system = screen.getByRole('radio', { name: 'System font' })
-    expect(app).toHaveAttribute('aria-checked', 'true')
-    expect(system).toHaveAttribute('aria-checked', 'false')
+    const app = screen.getByRole('button', { name: 'App font' })
+    const system = screen.getByRole('button', { name: 'System font' })
+    expect(app).toHaveAttribute('aria-pressed', 'true')
+    expect(system).toHaveAttribute('aria-pressed', 'false')
 
     await user.click(system)
 
@@ -106,8 +106,8 @@ describe('ThemesPage', () => {
       expect(document.documentElement.dataset.font).toBe('system')
     })
     expect(localStorage.getItem('clytrade.font')).toBe('system')
-    expect(system).toHaveAttribute('aria-checked', 'true')
-    expect(app).toHaveAttribute('aria-checked', 'false')
+    expect(system).toHaveAttribute('aria-pressed', 'true')
+    expect(app).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('turns glass effects off and back on', async () => {

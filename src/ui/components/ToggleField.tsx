@@ -1,5 +1,4 @@
 import { useId, type ReactNode } from 'react'
-import { Check, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
 export interface ToggleFieldProps {
@@ -33,10 +32,20 @@ export function ToggleField({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'group flex min-h-control w-full items-start gap-3 text-start focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-[0.38]',
+        'group flex min-h-control w-full items-start justify-between gap-3 text-start focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-[0.38]',
         className,
       )}
     >
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span id={labelId} className="text-sm font-medium text-on-surface">
+          {label}
+        </span>
+        {hint ? (
+          <span id={hintId} className="text-xs text-on-surface-variant">
+            {hint}
+          </span>
+        ) : null}
+      </span>
       <span
         aria-hidden="true"
         className={cn(
@@ -48,28 +57,10 @@ export function ToggleField({
       >
         <span
           className={cn(
-            'flex size-5 items-center justify-center rounded-app-full transition-transform duration-150 motion-reduce:transition-none',
-            checked
-              ? 'translate-x-5 bg-on-primary text-primary rtl:-translate-x-5'
-              : 'translate-x-0 bg-on-surface text-surface',
+            'size-5 rounded-app-full transition-transform duration-150 motion-reduce:transition-none',
+            checked ? 'translate-x-5 bg-on-primary rtl:-translate-x-5' : 'bg-on-surface',
           )}
-        >
-          {checked ? (
-            <Check aria-hidden="true" className="size-3" strokeWidth={3} />
-          ) : (
-            <X aria-hidden="true" className="size-3" strokeWidth={3} />
-          )}
-        </span>
-      </span>
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span id={labelId} className="text-sm font-medium text-on-surface">
-          {label}
-        </span>
-        {hint ? (
-          <span id={hintId} className="text-xs text-on-surface-variant">
-            {hint}
-          </span>
-        ) : null}
+        />
       </span>
     </button>
   )

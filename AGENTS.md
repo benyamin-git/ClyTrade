@@ -300,7 +300,7 @@ move this math into `src/calculations/**` without owner approval.
   chart data marks stay solid; solid fallback without `backdrop-filter` or under
   `prefers-reduced-transparency`; can be switched off in Settings → Themes for
   the pre-glass opaque surfaces
-- Departures: selection cards (theme, accent and import-mode pickers) use a
+- Departures: selection cards (theme, accent, font and import-mode pickers) use a
   `primary-surface` background, 1px `primary-line` border and a check icon
   instead of a solid `primary` fill, to preserve the live theme/accent preview;
   ordinary selected controls (tabs, nav, segmented and multi-select controls)

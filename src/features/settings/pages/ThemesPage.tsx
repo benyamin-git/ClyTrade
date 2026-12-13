@@ -5,7 +5,6 @@ import { FONTS } from '@/theme/fonts'
 import { useTheme } from '@/theme/ThemeContext'
 import { THEMES } from '@/theme/theme'
 import { cn } from '@/lib/cn'
-import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { ToggleField } from '@/ui/components/ToggleField'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 
@@ -149,16 +148,45 @@ export function ThemesPage() {
             <h2 className="text-sm font-medium">{t('themes.font')}</h2>
             <p className="text-xs text-on-surface-variant">{t('themes.fontDescription')}</p>
           </div>
-          <SegmentedControl
-            value={font}
-            onChange={setFont}
-            ariaLabel={t('themes.font')}
-            fullWidth
-            options={FONTS.map((fontId) => ({
-              value: fontId,
-              label: t(fontId === 'app' ? 'themes.fontApp' : 'themes.fontSystem'),
-            }))}
-          />
+          <div className="grid grid-cols-2 gap-2">
+            {FONTS.map((fontId) => {
+              const active = font === fontId
+              return (
+                <button
+                  key={fontId}
+                  type="button"
+                  onClick={() => setFont(fontId)}
+                  aria-pressed={active}
+                  className={cn(
+                    'flex flex-col gap-2 rounded-app-md border p-3 text-start transition-colors',
+                    active
+                      ? 'border-primary-line bg-primary-surface'
+                      : 'border-outline-variant hover:border-outline',
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    dir="auto"
+                    style={{
+                      fontFamily:
+                        fontId === 'app'
+                          ? 'var(--app-font-sample-app)'
+                          : 'var(--app-font-sample-system)',
+                    }}
+                    className="flex h-12 items-center rounded-app-xs border border-outline-variant/40 bg-surface-container-lowest px-3 text-lg font-medium"
+                  >
+                    {t('themes.fontSample')}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                      {t(fontId === 'app' ? 'themes.fontApp' : 'themes.fontSystem')}
+                    </span>
+                    {active ? <Check className="size-4 shrink-0 text-primary" /> : null}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </div>
 
         <div className="glass-sub flex flex-col gap-3 p-4">

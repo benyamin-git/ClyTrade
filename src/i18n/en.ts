@@ -712,6 +712,7 @@ export const en = {
     font: 'Font',
     fontDescription: 'Use the bundled app font, or follow your system UI font.',
     fontApp: 'App font',
+    fontSample: 'Aa 123',
     fontSystem: 'System font',
     glass: 'Glass effects',
     glassDescription:
