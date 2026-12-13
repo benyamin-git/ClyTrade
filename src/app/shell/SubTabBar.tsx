@@ -23,23 +23,28 @@ export function SubTabBar({ tab }: { tab: TabDef }) {
         aria-label={t('shell.sections', { tab: t(tab.labelKey) })}
         className="no-scrollbar scroll-fade-x flex h-subtabbar items-center gap-1 overflow-x-auto px-4 sm:px-6"
       >
-        {tab.subtabs.map((subtab) => (
-          <NavLink
-            key={subtab.id}
-            to={subtab.path}
-            data-active={pathname === subtab.path}
-            className={({ isActive }) =>
-              cn(
-                'flex h-control shrink-0 items-center rounded-app-xs border px-3 text-sm font-medium whitespace-nowrap transition-colors',
-                isActive
-                  ? 'border-primary bg-primary text-on-primary'
-                  : 'border-transparent text-on-surface-variant hover:text-on-surface',
-              )
-            }
-          >
-            {t(subtab.labelKey)}
-          </NavLink>
-        ))}
+        {tab.subtabs.map((subtab) => {
+          const active = pathname === subtab.path
+          return (
+            <NavLink
+              key={subtab.id}
+              to={subtab.path}
+              data-active={active}
+              className="group flex h-control shrink-0 items-center"
+            >
+              <span
+                className={cn(
+                  'flex h-8 items-center rounded-app-xs border px-3 text-sm font-medium whitespace-nowrap transition-colors',
+                  active
+                    ? 'border-primary bg-primary text-on-primary'
+                    : 'border-transparent text-on-surface-variant group-hover:text-on-surface',
+                )}
+              >
+                {t(subtab.labelKey)}
+              </span>
+            </NavLink>
+          )
+        })}
       </nav>
     </div>
   )
