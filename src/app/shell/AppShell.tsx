@@ -13,6 +13,7 @@ export function AppShell() {
   const [navOpen, setNavOpen] = useState(false)
   const tab = findTab(pathname) ?? tabs[0]
   const subtab = tab ? findSubTab(tab, pathname) : undefined
+  const hasSubTabs = (tab?.subtabs.length ?? 0) >= 2
 
   return (
     <div className="relative isolate flex h-dvh flex-col overflow-hidden bg-background text-on-surface">
@@ -22,6 +23,7 @@ export function AppShell() {
           title={t(tab.labelKey)}
           subtitle={subtab ? t(subtab.labelKey) : undefined}
           onOpenNav={() => setNavOpen(true)}
+          chromeEnd={!hasSubTabs}
         />
       ) : null}
       {tab ? <SubTabBar tab={tab} /> : null}

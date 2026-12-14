@@ -68,6 +68,7 @@ describe('App', () => {
     expect(backdrop).toHaveAttribute('aria-hidden', 'true')
     expect(backdrop?.querySelector('.glass-backdrop-pool')).not.toBeNull()
     expect(backdrop?.querySelector('.glass-backdrop-vignette')).not.toBeNull()
+    expect(backdrop?.querySelector('.glass-backdrop-noise')).not.toBeNull()
   })
 
   it('renders persian when the stored preference is persian', async () => {

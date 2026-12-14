@@ -62,6 +62,7 @@
   --app-glass-edge: rgba(255, 255, 255, 0.07);
   --app-glass-lift: 0 14px 36px rgba(0, 0, 0, 0.22);
   --app-glass-sub-lift: 0 2px 10px rgba(0, 0, 0, 0.12);
+  --app-backdrop-noise-opacity: 0.03;
   --app-backdrop-pool-a: rgba(255, 255, 255, 0.16);
   --app-backdrop-pool-b: rgba(255, 255, 255, 0.07);
   --app-backdrop-pool-size: 70% 60%;

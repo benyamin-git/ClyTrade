@@ -17,7 +17,7 @@ export function SubTabBar({ tab }: { tab: TabDef }) {
   if (tab.subtabs.length < 2) return null
 
   return (
-    <div className="glass-panel shrink-0 rounded-none border-x-0 border-t-0 border-b border-outline-soft">
+    <div className="glass-panel glass-chrome glass-chrome-end shrink-0 rounded-none border-x-0 border-t-0">
       <nav
         ref={scrollerRef}
         aria-label={t('shell.sections', { tab: t(tab.labelKey) })}

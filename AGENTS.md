@@ -294,7 +294,13 @@ move this math into `src/calculations/**` without owner approval.
   result tiles; `glass-track` on the pill segmented track and `glass-field` on
   every input, in Light, Dark and OLED, both using the `glass-sub` fill, sheen,
   hairline edge and lift so controls read as the same material as the feed
-  cards; recipe `glass`; approved 2026-12-12. One blur recipe (panels, cards,
+  cards; the quiet field carries a static 3–4% grain (`.glass-backdrop-noise`,
+  an SVG turbulence tile) so the pool's 1-level gradient bands read smooth; the
+  top bar and section tabs are the field itself, frosted: no fill, sheen, bottom
+  hairline or lift (`glass-chrome`), and only the last bar draws the 1px divider
+  under the chrome (`glass-chrome-end`), so the material never steps at a bar
+  edge and the divider states where the chrome ends; recipe
+  `glass`; approved 2026-12-12. One blur recipe (panels, cards,
   chrome, sheets); every inner surface — controls, chips, rows — is fill and
   sheen only and never a second blur, so glass never nests a second frost;
   switches, theme preview tiles, code blocks, chart tooltips, table headers and
@@ -318,7 +324,7 @@ move this math into `src/calculations/**` without owner approval.
   switch and light/OLED field calibration 2026-12-12; glass chrome, cards and
   filter sheet 2026-12-12; full glass coverage (sheets, fields, tints)
   2026-12-12; house pure-grey retint, selection-card exception and audit fixes
-  2026-12-13
+  2026-12-13; backdrop grain and frosted chrome divider 2026-12-14
 
 ## Conventions
 

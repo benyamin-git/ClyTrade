@@ -109,7 +109,8 @@
 
   .glass-backdrop-pool,
   .glass-backdrop-scrim,
-  .glass-backdrop-vignette {
+  .glass-backdrop-vignette,
+  .glass-backdrop-noise {
     position: absolute;
     inset: 0;
   }
@@ -129,6 +130,13 @@
 
   .glass-backdrop-vignette {
     background: var(--app-backdrop-vignette);
+  }
+
+  /* Dithers the pool's 1-level bands; sits over the finished field. */
+  .glass-backdrop-noise {
+    background-image: var(--app-backdrop-noise);
+    background-size: 160px 160px;
+    opacity: var(--app-backdrop-noise-opacity);
   }
 
   .glass-panel {
@@ -196,6 +204,29 @@
   button.glass-sub:hover,
   a.glass-sub:hover {
     background-color: var(--app-glass-hover);
+  }
+
+  /* Flush chrome (top bar, section tabs) is the field itself, frosted: no fill,
+     no sheen, no lift, so the material never changes across the chrome. Only
+     the last bar draws the 1px divider that separates chrome from page. Off
+     keeps the opaque bar and its per-bar hairline. */
+  .glass-chrome {
+    border-bottom-color: var(--md-sys-color-outline-soft);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    @media not (prefers-reduced-transparency: reduce) {
+      :root[data-glass='on'] .glass-chrome {
+        background-color: transparent;
+        background-image: none;
+        box-shadow: none;
+        border-bottom-width: 0;
+      }
+
+      :root[data-glass='on'] .glass-chrome-end {
+        border-bottom-width: 1px;
+      }
+    }
   }
 
   :root[data-glass='off'] .glass-backdrop {

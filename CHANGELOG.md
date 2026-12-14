@@ -6,6 +6,17 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-14
+
+### Changed
+
+- Glass chrome is the quiet field itself, frosted: the top bar and section tabs
+  no longer paint a fill, sheen, lift or inset edge, and one 1px soft outline
+  marks where the chrome ends. The top bar no longer reads as a lighter slab
+  against the page.
+- The quiet field carries a static grain tile (4% in Light, 3% in Dark and
+  OLED), so the backdrop's wide gradient no longer shows visible 8-bit bands.
+
 ## [0.11.0] - 2026-12-13
 
 ### Added
@@ -512,7 +523,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.11.1
 [0.11.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.11.0
 [0.10.3]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.10.3
 [0.10.2]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.10.2
