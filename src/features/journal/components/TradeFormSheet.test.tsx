@@ -9,6 +9,7 @@ import { clearSettings, setPreferences } from '@/data/repositories/settings.repo
 import { clearTrades, createTrade, listTrades } from '@/data/repositories/trades.repo'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
+import { chooseOption } from '@/test/chooseOption'
 import type { SymbolCandidate } from '@/market/symbols'
 import type { ProviderPrice } from '@/market/types'
 import { TradeFormSheet } from './TradeFormSheet'
@@ -201,13 +202,13 @@ describe('TradeFormSheet market field', () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'forex' })
     renderForm(null)
 
-    expect(await screen.findByLabelText('Market')).toHaveValue('forex')
+    expect(await screen.findByLabelText('Market')).toHaveTextContent('Forex')
   })
 
   it('shows the market of an existing trade', async () => {
     renderForm(makeTrade('stocks'))
 
-    expect(await screen.findByLabelText('Market')).toHaveValue('stocks')
+    expect(await screen.findByLabelText('Market')).toHaveTextContent('Stocks')
   })
 })
 
@@ -426,7 +427,11 @@ describe('TradeFormSheet symbol mapping and entry prefill', () => {
     renderForm(null)
 
     await user.type(await screen.findByLabelText('Symbol'), 'BTC')
-    await user.selectOptions(await screen.findByLabelText('Market symbol'), 'coingecko:bitcoin')
+    await chooseOption(
+      user,
+      await screen.findByLabelText('Market symbol'),
+      'BTC — Bitcoin (CoinGecko)',
+    )
     await user.type(screen.getByLabelText('Entry price'), '100')
     await user.type(screen.getByLabelText('Size'), '1')
 
@@ -443,9 +448,13 @@ describe('TradeFormSheet symbol mapping and entry prefill', () => {
     renderForm(null)
 
     await user.type(await screen.findByLabelText('Symbol'), 'BTC')
-    await user.selectOptions(await screen.findByLabelText('Market symbol'), 'coingecko:bitcoin')
+    await chooseOption(
+      user,
+      await screen.findByLabelText('Market symbol'),
+      'BTC — Bitcoin (CoinGecko)',
+    )
 
-    expect(screen.getByLabelText('Market')).toHaveValue('crypto')
+    expect(screen.getByLabelText('Market')).toHaveTextContent('Crypto')
     await waitFor(() => expect(priceState.keys.has('binance:BTCUSDT')).toBe(true))
 
     await user.type(screen.getByLabelText('Entry price'), '100')
@@ -466,7 +475,7 @@ describe('TradeFormSheet symbol mapping and entry prefill', () => {
     renderForm(null)
 
     await user.type(await screen.findByLabelText('Symbol'), 'BTC')
-    await waitFor(() => expect(screen.getByLabelText('Market')).toHaveValue('crypto'))
+    await waitFor(() => expect(screen.getByLabelText('Market')).toHaveTextContent('Crypto'))
     await waitFor(() => expect(screen.getByLabelText('Entry price')).toHaveValue('68000'))
 
     await user.type(screen.getByLabelText('Size'), '1')
@@ -486,7 +495,7 @@ describe('TradeFormSheet symbol mapping and entry prefill', () => {
     renderForm(seeded)
 
     expect(await screen.findByLabelText('Market symbol')).toBeInTheDocument()
-    expect(screen.getByLabelText('Market')).toHaveValue('unspecified')
+    expect(screen.getByLabelText('Market')).toHaveTextContent('Unspecified')
 
     const [trade] = await saveChanges(user)
     expect(trade?.market).toBe('unspecified')
@@ -641,7 +650,7 @@ describe('TradeFormSheet symbol mapping and entry prefill', () => {
     await user.type(await screen.findByLabelText('Symbol'), 'BTC')
     await waitFor(() => expect(screen.getByLabelText('Entry price')).toHaveValue('68000'))
 
-    await user.selectOptions(screen.getByLabelText('Market'), 'forex')
+    await chooseOption(user, screen.getByLabelText('Market'), 'Forex')
 
     expect(screen.getByLabelText('Entry price')).toHaveValue('')
   })
@@ -690,10 +699,10 @@ describe('TradeFormSheet symbol mapping and entry prefill', () => {
 
     await user.type(await screen.findByLabelText('Symbol'), 'BTC')
     const picker = await screen.findByLabelText('Market symbol')
-    await user.selectOptions(picker, 'binance:BTCUSDT')
+    await chooseOption(user, picker, 'BTCUSDT — BTCUSDT (Binance)')
     await waitFor(() => expect(screen.getByLabelText('Entry price')).toHaveValue('68000'))
 
-    await user.selectOptions(picker, 'coingecko:bitcoin')
+    await chooseOption(user, picker, 'BTC — Bitcoin (CoinGecko)')
     await waitFor(() => expect(screen.getByLabelText('Entry price')).toHaveValue('67000'))
 
     await user.type(screen.getByLabelText('Size'), '1')

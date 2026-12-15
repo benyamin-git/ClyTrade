@@ -24,7 +24,7 @@ const sizeClasses = {
 } as const
 
 const variantClasses = {
-  pill: 'rounded-app-sm border border-outline-variant glass-track p-0.5',
+  pill: 'h-control rounded-app-sm px-0.5 glass-track outline outline-1 -outline-offset-1 outline-outline-variant',
 } as const
 
 function activeOptionClass(tone: SegmentedControlOption<string>['tone']): string {

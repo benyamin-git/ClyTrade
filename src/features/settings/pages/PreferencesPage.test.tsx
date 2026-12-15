@@ -13,6 +13,7 @@ import {
   setPreferences,
 } from '@/data/repositories/settings.repo'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
+import { chooseOption } from '@/test/chooseOption'
 import { PreferencesPage } from './PreferencesPage'
 
 const platform = vi.hoisted(() => ({ current: 'web' as string }))
@@ -59,12 +60,12 @@ describe('PreferencesPage', () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, language: 'fa' })
     renderPage()
 
-    await user.selectOptions(await screen.findByLabelText('زبان'), 'en')
+    await chooseOption(user, await screen.findByLabelText('زبان'), 'English')
     await waitFor(async () => {
       expect((await getPreferences()).language).toBe('en')
     })
 
-    await user.selectOptions(await screen.findByLabelText('Currency'), 'EUR')
+    await chooseOption(user, await screen.findByLabelText('Currency'), 'EUR · €')
 
     expect(await screen.findByText('Trading defaults')).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('en')
@@ -80,7 +81,7 @@ describe('PreferencesPage', () => {
     await setPreferences(DEFAULT_PREFERENCES)
     renderPage()
 
-    await user.selectOptions(await screen.findByLabelText('Default market'), 'forex')
+    await chooseOption(user, await screen.findByLabelText('Default market'), 'Forex')
 
     await waitFor(async () => {
       expect((await getPreferences()).defaultMarket).toBe('forex')
@@ -170,7 +171,7 @@ describe('PreferencesPage', () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
     renderPage()
 
-    await user.selectOptions(await screen.findByLabelText('Price provider'), 'coingecko')
+    await chooseOption(user, await screen.findByLabelText('Price provider'), 'CoinGecko')
     await waitFor(async () => {
       expect((await getPreferences()).priceProvider).toBe('coingecko')
     })
@@ -236,7 +237,7 @@ describe('PreferencesPage', () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
     renderPage()
 
-    await user.selectOptions(await screen.findByLabelText('When closing'), 'tray')
+    await chooseOption(user, await screen.findByLabelText('When closing'), 'Hide to tray')
 
     await waitFor(async () => {
       expect((await getPreferences()).windowsCloseBehavior).toBe('tray')

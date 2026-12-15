@@ -10,5 +10,15 @@ export interface ViewportPageProps {
 }
 
 export function ViewportPage({ children, className }: ViewportPageProps) {
-  return <div className={cn('flex h-full min-h-0 flex-col p-gutter', className)}>{children}</div>
+  return (
+    <div
+      data-viewport-scroll=""
+      className={cn(
+        'flex h-full min-h-0 flex-col px-gutter pb-gutter pt-[calc(var(--app-viewport-chrome-h,var(--spacing-topbar-safe))+var(--spacing-gutter))]',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  )
 }

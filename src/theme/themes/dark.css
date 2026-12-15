@@ -49,6 +49,11 @@
 
   --app-glass-panel: rgba(20, 20, 20, 0.14);
   --app-glass-sheet: rgba(20, 20, 20, 0.14);
+  --app-glass-menu: rgba(20, 20, 20, 0.68);
+  --app-glass-chrome: rgba(20, 20, 20, 0.68);
+  --app-glass-chrome-shade: rgba(0, 0, 0, 0.18);
+  --app-glass-chrome-fade: 16px;
+  --app-glass-chrome-lift: 0 10px 24px -8px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.24);
   --app-glass-panel-sub: rgba(10, 10, 10, 0.1);
   --app-glass-tint: rgba(255, 255, 255, 0.055);
   --app-glass-tile: rgba(255, 255, 255, 0.045);

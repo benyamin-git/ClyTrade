@@ -28,6 +28,7 @@ import { clearPriceCache, putPriceCache } from '@/data/repositories/prices.repo'
 import { getPreferences, setPreferences } from '@/data/repositories/settings.repo'
 import { useUnreadAlertCount } from '@/features/alerts/logic/useUnreadAlertCount'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
+import { chooseOption } from '@/test/chooseOption'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { formatTime } from '@/lib/dates'
 import type { SchedulerStatus } from '@/market/scheduler'
@@ -550,11 +551,11 @@ describe('AlertsPage', () => {
     await user.click(within(history).getByRole('radio', { name: 'All' }))
     expect(within(history).getAllByRole('listitem')).toHaveLength(3)
 
-    await user.selectOptions(within(history).getByLabelText('Event type'), 'level')
+    await chooseOption(user, within(history).getByLabelText('Event type'), 'Price level')
     expect(within(history).getAllByRole('listitem')).toHaveLength(1)
     expect(within(history).getAllByRole('listitem')[0]).toHaveTextContent('Price level')
 
-    await user.selectOptions(within(history).getByLabelText('Event type'), 'all')
+    await chooseOption(user, within(history).getByLabelText('Event type'), 'All types')
     expect(within(history).getAllByRole('listitem')).toHaveLength(3)
   })
 

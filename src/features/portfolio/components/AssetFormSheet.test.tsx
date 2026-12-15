@@ -9,6 +9,7 @@ import { clearAssets, createAsset, listAssets } from '@/data/repositories/assets
 import { clearSettings, setPreferences } from '@/data/repositories/settings.repo'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
+import { chooseOption } from '@/test/chooseOption'
 import type { SymbolCandidate } from '@/market/symbols'
 import type { ProviderPrice } from '@/market/types'
 import { AssetFormSheet } from './AssetFormSheet'
@@ -183,13 +184,13 @@ describe('AssetFormSheet market field', () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
     await renderForm(null)
 
-    expect(await screen.findByLabelText('Market')).toHaveValue('crypto')
+    expect(await screen.findByLabelText('Market')).toHaveTextContent('Crypto')
   })
 
   it('shows the market of an existing asset', async () => {
     await renderForm(makeAsset('forex'))
 
-    expect(await screen.findByLabelText('Market')).toHaveValue('forex')
+    expect(await screen.findByLabelText('Market')).toHaveTextContent('Forex')
   })
 })
 
@@ -236,9 +237,9 @@ describe('AssetFormSheet automatic prices', () => {
 
     await user.type(screen.getByLabelText('Symbol'), 'BTC')
     const picker = await screen.findByLabelText('Market symbol')
-    await user.selectOptions(picker, 'coingecko:bitcoin')
+    await chooseOption(user, picker, 'BTC — Bitcoin (CoinGecko)')
 
-    expect(screen.getByLabelText('Market')).toHaveValue('crypto')
+    expect(screen.getByLabelText('Market')).toHaveTextContent('Crypto')
     const autoPrice = await screen.findByRole('switch', { name: 'Automatic price' })
     expect(autoPrice).toHaveAttribute('aria-checked', 'true')
 
@@ -260,7 +261,7 @@ describe('AssetFormSheet automatic prices', () => {
     await renderForm(null)
 
     await user.type(screen.getByLabelText('Symbol'), 'BTC')
-    await waitFor(() => expect(screen.getByLabelText('Market')).toHaveValue('crypto'))
+    await waitFor(() => expect(screen.getByLabelText('Market')).toHaveTextContent('Crypto'))
     expect(screen.queryByLabelText('Market symbol')).not.toBeInTheDocument()
     await waitFor(() => expect(priceState.keys.has('binance:BTCUSDT')).toBe(true))
 
@@ -282,7 +283,7 @@ describe('AssetFormSheet automatic prices', () => {
     await renderForm(seeded)
 
     expect(await screen.findByLabelText('Market symbol')).toBeInTheDocument()
-    expect(screen.getByLabelText('Market')).toHaveValue('unspecified')
+    expect(screen.getByLabelText('Market')).toHaveTextContent('Unspecified')
 
     const [asset] = await saveChanges(user)
     expect(asset?.market).toBe('unspecified')
@@ -320,7 +321,7 @@ describe('AssetFormSheet automatic prices', () => {
 
     await user.type(screen.getByLabelText('Symbol'), 'BTC')
     const picker = await screen.findByLabelText('Market symbol')
-    await user.selectOptions(picker, 'coingecko:bitcoin')
+    await chooseOption(user, picker, 'BTC — Bitcoin (CoinGecko)')
     await user.type(screen.getByLabelText('Quantity'), '1')
     await user.type(screen.getByLabelText('Average cost'), '100')
 
@@ -456,7 +457,7 @@ describe('AssetFormSheet automatic prices', () => {
     await user.type(screen.getByLabelText('Symbol'), 'BTC')
     await waitFor(() => expect(screen.getByLabelText('Current price')).toHaveValue('68000'))
 
-    await user.selectOptions(screen.getByLabelText('Market'), 'forex')
+    await chooseOption(user, screen.getByLabelText('Market'), 'Forex')
 
     expect(screen.getByLabelText('Current price')).toHaveValue('')
   })
@@ -508,10 +509,10 @@ describe('AssetFormSheet automatic prices', () => {
 
     await user.type(screen.getByLabelText('Symbol'), 'BTC')
     const picker = await screen.findByLabelText('Market symbol')
-    await user.selectOptions(picker, 'binance:BTCUSDT')
+    await chooseOption(user, picker, 'BTCUSDT — BTCUSDT (Binance)')
     await waitFor(() => expect(screen.getByLabelText('Current price')).toHaveValue('68000'))
 
-    await user.selectOptions(picker, 'coingecko:bitcoin')
+    await chooseOption(user, picker, 'BTC — Bitcoin (CoinGecko)')
     await waitFor(() => expect(screen.getByLabelText('Current price')).toHaveValue('67000'))
   })
 
@@ -523,7 +524,11 @@ describe('AssetFormSheet automatic prices', () => {
 
     const symbolInput = screen.getByLabelText('Symbol')
     await user.type(symbolInput, 'BTC')
-    await user.selectOptions(await screen.findByLabelText('Market symbol'), 'coingecko:bitcoin')
+    await chooseOption(
+      user,
+      await screen.findByLabelText('Market symbol'),
+      'BTC — Bitcoin (CoinGecko)',
+    )
 
     await user.clear(symbolInput)
     await user.type(symbolInput, 'ETH')
@@ -575,7 +580,11 @@ describe('AssetFormSheet automatic prices', () => {
 
     const symbolInput = screen.getByLabelText('Symbol')
     await user.type(symbolInput, 'BTC')
-    await user.selectOptions(await screen.findByLabelText('Market symbol'), 'coingecko:bitcoin')
+    await chooseOption(
+      user,
+      await screen.findByLabelText('Market symbol'),
+      'BTC — Bitcoin (CoinGecko)',
+    )
 
     await user.clear(symbolInput)
     await user.type(symbolInput, 'ETH')

@@ -43,9 +43,9 @@ export function AlertActivity({
   const [kind, setKind] = useState<ActivityKind>('all')
   const filtered = filterActivityEvents(events, scope, kind)
   const scopeOptions: SegmentedControlOption<ActivityScope>[] = [
+    { value: 'all', label: t('alerts.history.all') },
     { value: 'review', label: t('alerts.sections.review') },
     { value: 'unread', label: t('alerts.history.unread') },
-    { value: 'all', label: t('alerts.history.all') },
   ]
   const kindOptions: SelectOption<ActivityKind>[] = [
     { value: 'all', label: t('alerts.history.allTypes') },
@@ -57,7 +57,7 @@ export function AlertActivity({
 
   return (
     <>
-      <div className="grid shrink-0 grid-cols-1 gap-2 sm:grid-cols-[16rem_12rem]">
+      <div className="grid shrink-0 grid-cols-1 gap-2 sm:grid-cols-[max-content_12rem]">
         <div className="flex flex-col gap-2">
           <span className="type-label text-on-surface-variant">
             {t('alerts.activity.statusLabel')}

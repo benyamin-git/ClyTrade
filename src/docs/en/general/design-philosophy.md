@@ -32,9 +32,10 @@
 
 - The app sits on a quiet field backdrop — one accent pool, a paper scrim and a
   vignette — and grouped surfaces float on it as thin tinted glass.
-- Page summaries use the single blurred tier; feeds, holdings and grouped rows
-  use a tint only. Inputs, menus, dialogs, sheets, tables, charts and forms stay
-  opaque, because reading and typing need a stable ground.
+- Page summaries, cards, sheets, dialogs and menus use the single blurred
+  tier; feeds, holdings, rows and controls use a tint and a hairline edge only.
+  Switches, preview tiles, code blocks, tables, charts and tooltips stay solid,
+  because reading and typing need a stable ground.
 - The look is calm by design: one blur radius, low-alpha fills and a hairline
   edge, never stacked blurs. When `backdrop-filter` is missing or the system asks
   for less transparency, the same surfaces fall back to solid theme colors

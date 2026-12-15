@@ -10,6 +10,7 @@ import {
   updateAlert,
 } from '@/data/repositories/alerts.repo'
 import { I18nProvider } from '@/i18n/I18nProvider'
+import { chooseOption } from '@/test/chooseOption'
 import type { SymbolCandidate } from '@/market/symbols'
 import { STALE_MS, type ProviderPrice } from '@/market/types'
 import { AlertRuleFormSheet } from './AlertRuleFormSheet'
@@ -232,7 +233,7 @@ describe('AlertRuleFormSheet price rules', () => {
     const { onClose } = await renderForm(null)
 
     await enterSymbol(user)
-    await user.selectOptions(screen.getByLabelText('Price mode'), label)
+    await chooseOption(user, screen.getByLabelText('Price mode'), label)
     await user.type(screen.getByLabelText('Level'), '65000')
     await createRule(user)
 
@@ -247,7 +248,7 @@ describe('AlertRuleFormSheet price rules', () => {
     const { onClose } = await renderForm(null)
 
     await enterSymbol(user)
-    await user.selectOptions(screen.getByLabelText('Price mode'), 'Range')
+    await chooseOption(user, screen.getByLabelText('Price mode'), 'Range')
     await user.type(screen.getByLabelText('Range low'), '60000')
     await user.type(screen.getByLabelText('Range high'), '70000')
     await createRule(user)
@@ -268,7 +269,11 @@ describe('AlertRuleFormSheet price rules', () => {
     const { onClose } = await renderForm(null)
 
     await user.type(screen.getByLabelText('Coin'), 'BTC')
-    await user.selectOptions(await screen.findByLabelText('Market symbol'), 'coingecko:bitcoin')
+    await chooseOption(
+      user,
+      await screen.findByLabelText('Market symbol'),
+      'BTC — Bitcoin (CoinGecko)',
+    )
     await user.type(screen.getByLabelText('Level'), '68000')
     await createRule(user)
 
@@ -293,7 +298,7 @@ describe('AlertRuleFormSheet percent rules', () => {
 
       await enterSymbol(user)
       await user.click(screen.getByRole('radio', { name: 'Percent' }))
-      await user.selectOptions(screen.getByLabelText('Direction'), label)
+      await chooseOption(user, screen.getByLabelText('Direction'), label)
       await user.type(screen.getByLabelText('Change'), '5')
       expect(screen.getByText('Reference price: 68,000')).toBeInTheDocument()
       await createRule(user)
@@ -486,7 +491,7 @@ describe('AlertRuleFormSheet validation', () => {
     const { onClose } = await renderForm(null)
 
     await enterSymbol(user)
-    await user.selectOptions(screen.getByLabelText('Price mode'), 'Range')
+    await chooseOption(user, screen.getByLabelText('Price mode'), 'Range')
     await user.type(screen.getByLabelText('Range low'), '70000')
     await user.type(screen.getByLabelText('Range high'), '60000')
     await createRule(user)
@@ -528,7 +533,7 @@ describe('AlertRuleFormSheet editing', () => {
     const { onClose } = await renderForm(seeded)
 
     expect(screen.getByLabelText('Coin')).toHaveValue('BTC')
-    expect(screen.getByLabelText('Price mode')).toHaveValue('above')
+    expect(screen.getByLabelText('Price mode')).toHaveTextContent('Above')
     expect(screen.getByLabelText('Level')).toHaveValue('50000')
     expect(screen.getByRole('radio', { name: 'Cooldown' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByLabelText('Cooldown (minutes)')).toHaveValue('30')
@@ -666,7 +671,11 @@ describe('AlertRuleFormSheet editing', () => {
     const user = userEvent.setup()
     const { onClose } = await renderForm(seeded)
 
-    await user.selectOptions(await screen.findByLabelText('Market symbol'), 'coingecko:bitcoin')
+    await chooseOption(
+      user,
+      await screen.findByLabelText('Market symbol'),
+      'BTC — Bitcoin (CoinGecko)',
+    )
     await waitFor(() => expect(priceState.keys.has('coingecko:bitcoin')).toBe(true))
     await saveChanges(user)
 

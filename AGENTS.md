@@ -296,15 +296,24 @@ move this math into `src/calculations/**` without owner approval.
   hairline edge and lift so controls read as the same material as the feed
   cards; the quiet field carries a static 3–4% grain (`.glass-backdrop-noise`,
   an SVG turbulence tile) so the pool's 1-level gradient bands read smooth; the
-  top bar and section tabs are the field itself, frosted: no fill, sheen, bottom
-  hairline or lift (`glass-chrome`), and only the last bar draws the 1px divider
-  under the chrome (`glass-chrome-end`), so the material never steps at a bar
-  edge and the divider states where the chrome ends; recipe
-  `glass`; approved 2026-12-12. One blur recipe (panels, cards,
+  top bar and section tabs float over the scrolling page as frosted glass
+  (`glass-chrome`, `--app-glass-chrome` matching `--app-glass-menu`: .64 Light,
+  .68 Dark/OLED, plus blur, sheen, edge and lift), with page content offset by
+  the chrome height and viewport scrollbar tracks inset below the chrome; the
+  last bar (`glass-chrome-end`) fades its bottom edge
+  through `--app-glass-chrome-shade` / `--app-glass-chrome-fade` and casts
+  `--app-glass-chrome-lift` (OLED fades a little deeper so the lighter fill
+  meets the black page smoothly without a heavy band), while solid fallbacks
+  restore the 1px divider; content
+  blurs past underneath while titles and tabs stay readable; recipe `glass`;
+  approved 2026-12-12. One blur recipe (panels, cards,
   chrome, sheets); every inner surface — controls, chips, rows — is fill and
   sheen only and never a second blur, so glass never nests a second frost;
   switches, theme preview tiles, code blocks, chart tooltips, table headers and
-  chart data marks stay solid; solid fallback without `backdrop-filter` or under
+  chart data marks stay solid; form selects are a custom portal-rendered
+  combobox (`SelectField`, using `glass-panel glass-menu`) rather than native
+  `<select>`, so tests pick options with `chooseOption` from
+  `src/test/chooseOption.ts`; solid fallback without `backdrop-filter` or under
   `prefers-reduced-transparency`; can be switched off in Settings → Themes for
   the pre-glass opaque surfaces
 - Departures: selection cards (theme, accent, font and import-mode pickers) use a
@@ -324,7 +333,9 @@ move this math into `src/calculations/**` without owner approval.
   switch and light/OLED field calibration 2026-12-12; glass chrome, cards and
   filter sheet 2026-12-12; full glass coverage (sheets, fields, tints)
   2026-12-12; house pure-grey retint, selection-card exception and audit fixes
-  2026-12-13; backdrop grain and frosted chrome divider 2026-12-14
+  2026-12-13; backdrop grain and frosted chrome divider 2026-12-14; glass
+  top bars float over content, lighter light-theme glass fills, custom glass
+  select popover, soft chrome bottom fade and lift 2026-12-15
 
 ## Conventions
 
