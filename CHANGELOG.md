@@ -6,6 +6,21 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-15
+
+### Changed
+
+- Glass chrome floats over the scrolling page: the top bar and section tabs
+  share one frosted material, separated only by a thin divider, and the chrome
+  stack casts one shared lift while page content blurs beneath it. OLED chrome
+  uses a black fill so it blends into true black.
+- The quiet-field backdrop adopts Quill's centered cool pool and circular
+  vignette; Light uses a stronger blue pool and the old paper scrim is gone.
+- Form selects open a custom portal-rendered glass combobox instead of the
+  native dropdown, with arrow, Home/End, Enter and Escape keyboard support.
+- Alerts activity puts **All** first in the status filter and sizes the filter
+  row to its content; segmented pill tracks keep the standard control height.
+
 ## [0.11.1] - 2026-12-14
 
 ### Changed
@@ -523,7 +538,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.12.0
 [0.11.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.11.1
 [0.11.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.11.0
 [0.10.3]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.10.3
