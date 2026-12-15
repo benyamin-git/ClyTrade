@@ -25,7 +25,7 @@ export function AppShell() {
     <div className="relative isolate flex h-dvh flex-col overflow-hidden bg-background text-on-surface">
       <AppBackdrop />
       {tab ? (
-        <div className="absolute inset-x-0 top-0 z-30">
+        <div className="glass-chrome-stack absolute inset-x-0 top-0 z-30">
           <TopBar
             title={t(tab.labelKey)}
             subtitle={subtab ? t(subtab.labelKey) : undefined}

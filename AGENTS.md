@@ -280,8 +280,9 @@ move this math into `src/calculations/**` without owner approval.
   rows, 40px desktop controls / 48px touch targets
 - Lists: trades, holdings and alert activity are feed cards; alert rules and
   settings are grouped panels
-- Glass: on — app-wide quiet-field backdrop (pool, paper scrim, vignette)
-  mounted behind the whole shell, so the chrome frosts it too; `glass-panel` on
+- Glass: on — app-wide Quill quiet-field backdrop (one centered cool pool,
+  vignette) mounted behind the whole shell, so the chrome frosts it too;
+  `glass-panel` on
   the top bar, section tabs, page cards (the `Card` default), page summary
   panels (journal snapshot, journal and portfolio stats summaries, alerts
   review, calculator results, docs featured), every sheet and dialog (the
@@ -296,16 +297,15 @@ move this math into `src/calculations/**` without owner approval.
   hairline edge and lift so controls read as the same material as the feed
   cards; the quiet field carries a static 3–4% grain (`.glass-backdrop-noise`,
   an SVG turbulence tile) so the pool's 1-level gradient bands read smooth; the
-  top bar and section tabs float over the scrolling page as frosted glass
-  (`glass-chrome`, `--app-glass-chrome` matching `--app-glass-menu`: .64 Light,
-  .68 Dark/OLED, plus blur, sheen, edge and lift), with page content offset by
-  the chrome height and viewport scrollbar tracks inset below the chrome; the
-  last bar (`glass-chrome-end`) fades its bottom edge
-  through `--app-glass-chrome-shade` / `--app-glass-chrome-fade` and casts
-  `--app-glass-chrome-lift` (OLED fades a little deeper so the lighter fill
-  meets the black page smoothly without a heavy band), while solid fallbacks
-  restore the 1px divider; content
-  blurs past underneath while titles and tabs stay readable; recipe `glass`;
+  top bar and section tabs float over the scrolling page as one frosted glass
+  material (`glass-chrome`, `--app-glass-chrome`: .64 white Light, .68 `#141414`
+  Dark, .68 black OLED, plus blur and sheen), with page content offset by the
+  chrome height and viewport scrollbar tracks inset below the chrome; stacked
+  bars are separated only by a 1px `outline-soft` border under the top bar and
+  the chrome stack (`.glass-chrome-stack`) casts one `--app-glass-chrome-lift`
+  onto the page, while solid fallbacks restore the 1px divider under the last
+  bar; content blurs past underneath while titles and tabs stay readable;
+  recipe `glass`;
   approved 2026-12-12. One blur recipe (panels, cards,
   chrome, sheets); every inner surface — controls, chips, rows — is fill and
   sheen only and never a second blur, so glass never nests a second frost;
@@ -335,7 +335,9 @@ move this math into `src/calculations/**` without owner approval.
   2026-12-12; house pure-grey retint, selection-card exception and audit fixes
   2026-12-13; backdrop grain and frosted chrome divider 2026-12-14; glass
   top bars float over content, lighter light-theme glass fills, custom glass
-  select popover, soft chrome bottom fade and lift 2026-12-15
+  select popover, soft chrome bottom fade and lift 2026-12-15; Quill centered
+  cool-pool backdrop 2026-12-15; black OLED chrome 2026-12-15; uniform stacked
+  chrome 2026-12-15
 
 ## Conventions
 

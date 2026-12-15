@@ -51,8 +51,6 @@
   --app-glass-sheet: rgba(20, 20, 20, 0.14);
   --app-glass-menu: rgba(20, 20, 20, 0.68);
   --app-glass-chrome: rgba(20, 20, 20, 0.68);
-  --app-glass-chrome-shade: rgba(0, 0, 0, 0.18);
-  --app-glass-chrome-fade: 16px;
   --app-glass-chrome-lift: 0 10px 24px -8px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.24);
   --app-glass-panel-sub: rgba(10, 10, 10, 0.1);
   --app-glass-tint: rgba(255, 255, 255, 0.055);
@@ -68,14 +66,11 @@
   --app-glass-lift: 0 14px 36px rgba(0, 0, 0, 0.22);
   --app-glass-sub-lift: 0 2px 10px rgba(0, 0, 0, 0.12);
   --app-backdrop-noise-opacity: 0.03;
-  --app-backdrop-pool-a: rgba(255, 255, 255, 0.075);
-  --app-backdrop-pool-b: rgba(255, 255, 255, 0.037);
-  --app-backdrop-pool-size: 70% 60%;
-  --app-backdrop-pool-at: 9% 25%;
-  --app-backdrop-scrim: none;
+  --app-backdrop-pool-a: rgba(125, 174, 236, 0.141);
+  --app-backdrop-pool-b: rgba(125, 174, 236, 0.05);
   --app-backdrop-vignette: radial-gradient(
-    120% 95% at 72% 4%,
-    transparent 40%,
-    rgba(7, 7, 7, 0.5) 100%
+    circle 75vmax at 50% 46%,
+    transparent 55%,
+    rgba(0, 0, 0, 0.45) 100%
   );
 }

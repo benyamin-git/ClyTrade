@@ -30,8 +30,9 @@
 
 ## Glass surfaces
 
-- The app sits on a quiet field backdrop — one accent pool, a paper scrim and a
-  vignette — and grouped surfaces float on it as thin tinted glass.
+- The app sits on a quiet field backdrop — one centered cool pool, a vignette
+  and a fine static grain — and grouped surfaces float on it as thin tinted
+  glass.
 - Page summaries, cards, sheets, dialogs and menus use the single blurred
   tier; feeds, holdings, rows and controls use a tint and a hairline edge only.
   Switches, preview tiles, code blocks, tables, charts and tooltips stay solid,

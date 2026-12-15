@@ -143,7 +143,6 @@
   }
 
   .glass-backdrop-pool,
-  .glass-backdrop-scrim,
   .glass-backdrop-vignette,
   .glass-backdrop-noise {
     position: absolute;
@@ -152,15 +151,11 @@
 
   .glass-backdrop-pool {
     background: radial-gradient(
-      var(--app-backdrop-pool-size) at var(--app-backdrop-pool-at),
+      circle 62dvh at 50% 46%,
       var(--app-backdrop-pool-a) 0%,
-      var(--app-backdrop-pool-b) 40%,
-      transparent 72%
+      var(--app-backdrop-pool-b) 52%,
+      transparent 78%
     );
-  }
-
-  .glass-backdrop-scrim {
-    background: var(--app-backdrop-scrim);
   }
 
   .glass-backdrop-vignette {
@@ -245,8 +240,8 @@
     background-color: var(--app-glass-hover);
   }
 
-  /* Chrome floats over the page content as the same glass panel as the drawer;
-     the last bar fades its bottom edge and casts a soft lift onto the page. */
+  /* Chrome bars share one material; stacked bars differ only by their divider
+     and the whole stack casts one lift onto the page. */
   .glass-chrome {
     background-color: var(--app-glass-chrome);
     border-bottom-color: var(--md-sys-color-outline-soft);
@@ -254,19 +249,15 @@
 
   :root[data-glass='on'] .glass-chrome {
     border-bottom-width: 0;
+    box-shadow: none;
   }
 
-  :where(:root[data-glass='on']) .glass-chrome-end {
-    background-image:
-      linear-gradient(
-        to top,
-        var(--app-glass-chrome-shade),
-        transparent var(--app-glass-chrome-fade)
-      ),
-      linear-gradient(160deg, var(--app-glass-sheen), rgba(255, 255, 255, 0) 46%);
-    box-shadow:
-      inset 0 1px 0 var(--app-glass-edge),
-      var(--app-glass-chrome-lift);
+  :root[data-glass='on'] .glass-chrome:not(.glass-chrome-end) {
+    border-bottom-width: 1px;
+  }
+
+  :root[data-glass='on'] .glass-chrome-stack {
+    box-shadow: var(--app-glass-chrome-lift);
   }
 
   :root[data-glass='off'] .glass-backdrop {
@@ -309,17 +300,6 @@
     box-shadow: none;
   }
 
-  @media (max-width: 639px) {
-    .glass-backdrop-pool {
-      background: radial-gradient(
-        96% 42% at 4% 17%,
-        var(--app-backdrop-pool-a) 0%,
-        var(--app-backdrop-pool-b) 40%,
-        transparent 72%
-      );
-    }
-  }
-
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass-panel {
       background: var(--md-sys-color-surface-container-low);
@@ -329,6 +309,10 @@
 
     :root[data-glass='on'] .glass-chrome-end {
       border-bottom-width: 1px;
+    }
+
+    :root[data-glass='on'] .glass-chrome-stack {
+      box-shadow: none;
     }
 
     .glass-sheet {
@@ -379,6 +363,10 @@
 
     :root[data-glass='on'] .glass-chrome-end {
       border-bottom-width: 1px;
+    }
+
+    :root[data-glass='on'] .glass-chrome-stack {
+      box-shadow: none;
     }
 
     .glass-sheet {
