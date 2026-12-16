@@ -2,6 +2,7 @@ import { act } from '@testing-library/react'
 import { vi } from 'vitest'
 import { db } from '@/data/db'
 import { resetCalculatorInputs } from '@/features/calculations/logic/calculatorInputs'
+import { dismissSampleUndoNotice } from '@/features/onboarding/sampleNotice'
 import { resetDateFormatterCache } from '@/lib/dates'
 import { resetFormatCaches } from '@/lib/format'
 import { resetIntlContext } from '@/lib/intl'
@@ -26,6 +27,7 @@ export async function resetTestState(): Promise<void> {
   resetDateFormatterCache()
   resetFormatCaches()
   resetCalculatorInputs()
+  dismissSampleUndoNotice()
   localStorage.clear()
   delete window.ClyTradeNative
   const root = document.documentElement

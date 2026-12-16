@@ -8,6 +8,7 @@ import { consumeNativePendingRoute } from '@/lib/native'
 import { requestPersistentStorage } from '@/lib/storage'
 import { APP_PLATFORM } from '@/lib/version'
 import { SettingsI18nBridge } from './SettingsI18nBridge'
+import { SampleUndoBanner } from './SampleUndoBanner'
 import { router } from './router'
 import { UpdateBanner } from './UpdateBanner'
 import { WindowsClosePrompt } from './shell/WindowsClosePrompt'
@@ -92,6 +93,7 @@ export function AppRoot() {
       <AutoPriceSync />
       <SymbolMappingSync />
       <RouterProvider router={router} />
+      <SampleUndoBanner />
       <UpdateBanner />
       <WindowsClosePrompt />
     </SettingsI18nBridge>

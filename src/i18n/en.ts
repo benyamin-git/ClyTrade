@@ -93,9 +93,22 @@ export const en = {
       'file-too-large': 'This backup file is too large to import.',
     },
     dangerZone: 'Danger zone',
+    lastBackup: {
+      never: 'Never exported',
+      last: 'Last backup: {{date}}',
+      reminder:
+        'Your last backup was over 14 days ago. Export a fresh backup to keep your data safe.',
+      neverReminder: 'You have not exported a backup yet. Export one to keep your data safe.',
+    },
+    replaceConfirm: {
+      title: 'Replace all data?',
+      body: 'This replaces your trades, assets, preferences and settings, appearance, alert rules and alert history with the backup. Export your current data first if you need it. This cannot be undone.',
+      confirm: 'Replace everything',
+    },
     export: {
       title: 'Export',
-      description: 'Download a single JSON file with all trades, assets and settings.',
+      description:
+        'Download a single JSON file with trades, assets, preferences, alert rules, alert history and appearance settings.',
       button: 'Export backup',
       downloaded: 'Backup downloaded.',
       shared: 'Backup shared.',
@@ -104,12 +117,20 @@ export const en = {
     import: {
       title: 'Import',
       description:
-        'Restore a ClyTrade backup. Merge keeps existing records and overwrites matching ids; replace clears the database first.',
+        'Restore a ClyTrade backup. Merge keeps local preferences and appearance and merges records by id; replace asks for confirmation before replacing records, preferences and appearance.',
       merge: 'Merge',
       replace: 'Replace',
       modeAria: 'Import mode',
       chooseFile: 'Choose file',
       imported: 'Imported {{trades}} trades, {{assets}} assets and {{alerts}} alerts ({{mode}}).',
+      summaryPrefix: 'Imported ({{mode}}): ',
+      summary: {
+        trades: { one: '{{count}} trade', other: '{{count}} trades' },
+        assets: { one: '{{count}} asset', other: '{{count}} assets' },
+        settings: { one: '{{count}} setting', other: '{{count}} settings' },
+        alerts: { one: '{{count}} alert rule', other: '{{count}} alert rules' },
+        history: { one: '{{count}} alert event', other: '{{count}} alert events' },
+      },
       failed: 'Import failed.',
     },
     pageNote: 'All data is stored on this device. Export a backup before resetting.',
@@ -117,8 +138,8 @@ export const en = {
       title: 'Restore',
       stepMode: 'Choose how to restore',
       stepFile: 'Choose a backup file',
-      mergeDescription: 'Keep existing records and overwrite matching ids.',
-      replaceDescription: 'Clear the database first, then import.',
+      mergeDescription: 'Keep local preferences and appearance and merge records by id.',
+      replaceDescription: 'Replace records, preferences and appearance after confirmation.',
     },
     install: {
       title: 'Install',
@@ -131,10 +152,10 @@ export const en = {
     reset: {
       title: 'Reset',
       description:
-        'Delete all trades, assets, settings, alert rules and alert history on this device. Export first — there is no undo.',
+        'Delete all trades, assets, preferences, appearance settings, alert rules, alert history, caches and sample data on this device. Export first — there is no undo.',
       button: 'Reset all data',
       confirm:
-        'This deletes all trades, assets, settings, alert rules and alert history stored by ClyTrade on this device. The action cannot be undone.',
+        'This clears trades, assets, preferences and settings, appearance (theme, accent, font and glass), the language override, alert rules and alert history, caches, sample data and background state, then returns to setup. Export first — this cannot be undone.',
       deleteEverything: 'Delete everything',
       cleared: 'All data cleared.',
       failed: 'Could not clear all data.',
@@ -142,13 +163,18 @@ export const en = {
     sample: {
       title: 'Sample data',
       description:
-        'Add a set of example trades and assets to explore the journal, stats and portfolio. Your own records are kept; loading again refreshes the samples. Reset removes them.',
+        'Add example trades and assets to explore the journal, stats and portfolio. Your own records are kept; loading again refreshes only the samples. Remove sample data deletes only sample records.',
       button: 'Load sample data',
       loadTitle: 'Load sample data',
       confirm:
-        'This adds example trades and assets to the journal and portfolio. Records you created yourself are not touched, and the samples can be removed with Reset all data.',
+        'This adds example trades and assets to the journal and portfolio. Records you created yourself are not touched, and sample records can be removed at any time.',
       loadSamples: 'Load samples',
       loaded: 'Sample data loaded.',
+      removed: 'Sample data removed.',
+      remove: 'Remove sample data',
+      undo: 'Undo',
+      undoNotice: 'Sample data loaded. Remove samples without touching your own records?',
+      dismiss: 'Dismiss sample data notice',
       failed: 'Could not load sample data.',
     },
   },

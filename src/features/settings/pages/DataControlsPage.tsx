@@ -1,25 +1,34 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { Download, FlaskConical, Info, MonitorDown, RotateCcw, Upload } from 'lucide-react'
 import {
   BackupError,
-  clearAllData,
   downloadBackup,
   exportBackup,
   importBackup,
-  parseBackup,
+  readBackupFile,
+  type BackupFile,
   type ImportMode,
+  type ImportSummary,
 } from '@/data/backup'
-import { loadSampleData } from '@/data/sampleData'
+import { factoryReset } from '@/data/factoryReset'
+import { getLastExportAt, markExported } from '@/data/repositories/settings.repo'
+import { hasSampleData, loadSampleData, removeSampleData } from '@/data/sampleData'
+import { clearStoredLanguage } from '@/i18n/locales'
+import { resetOnboarding } from '@/features/onboarding/state'
 import { ImportModeCards } from '@/features/settings/components/ImportModeCards'
 import { useInstallPrompt } from '@/features/settings/logic/useInstallPrompt'
 import { useI18n } from '@/i18n/I18nContext'
+import { formatDate, formatTime } from '@/lib/dates'
 import { useTheme } from '@/theme/ThemeContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { Sheet } from '@/ui/components/Sheet'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 
-type Message = { tone: 'ok' | 'error'; text: string } | null
+type Message = { tone: 'ok' | 'error'; text: string; undo?: boolean } | null
+
+const BACKUP_REMINDER_MS = 14 * 24 * 60 * 60 * 1000
 
 function StepHeading({ step, label }: { step: number; label: string }) {
   return (
@@ -37,14 +46,48 @@ function StepHeading({ step, label }: { step: number; label: string }) {
 
 export function DataControlsPage() {
   const { t } = useI18n()
-  const { setTheme, setAccent, setFont, setGlass } = useTheme()
+  const { restoreAppearance, resetAppearance } = useTheme()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<ImportMode>('merge')
   const [message, setMessage] = useState<Message>(null)
   const [busy, setBusy] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
   const [confirmSample, setConfirmSample] = useState(false)
+  const [pendingReplace, setPendingReplace] = useState<BackupFile | null>(null)
+  const [lastExportAt, setLastExportAt] = useState<number | null>(null)
+  const [backupStale, setBackupStale] = useState(true)
+  const hasSamples = useLiveQuery(() => hasSampleData(), []) ?? false
   const { canInstall, installed, isIos, promptInstall } = useInstallPrompt()
+
+  useEffect(() => {
+    let active = true
+    void getLastExportAt()
+      .then((value) => {
+        if (!active) return
+        setLastExportAt(value)
+        setBackupStale(value === null || Date.now() - value >= BACKUP_REMINDER_MS)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [])
+
+  function errorText(error: unknown, fallback: string): string {
+    return error instanceof BackupError ? t(`data.errors.${error.code}`) : fallback
+  }
+
+  function summaryText(summary: ImportSummary, importMode: ImportMode): string {
+    const parts = [
+      t('data.import.summary.trades', { count: summary.trades }),
+      t('data.import.summary.assets', { count: summary.assets }),
+      t('data.import.summary.settings', { count: summary.settings }),
+      t('data.import.summary.alerts', { count: summary.priceAlerts }),
+      t('data.import.summary.history', { count: summary.alertEvents }),
+    ]
+    const prefix = t('data.import.summaryPrefix', { mode: t(`data.import.${importMode}`) })
+    return `${prefix}${parts.join(', ')}`
+  }
 
   async function handleExport() {
     setBusy(true)
@@ -53,12 +96,16 @@ export function DataControlsPage() {
       const result = await downloadBackup(backup)
       if (result === 'cancelled') {
         setMessage(null)
-      } else {
-        setMessage({
-          tone: 'ok',
-          text: result === 'shared' ? t('data.export.shared') : t('data.export.downloaded'),
-        })
+        return
       }
+      const now = Date.now()
+      await markExported(now)
+      setLastExportAt(now)
+      setBackupStale(false)
+      setMessage({
+        tone: 'ok',
+        text: result === 'shared' ? t('data.export.shared') : t('data.export.downloaded'),
+      })
     } catch {
       setMessage({ tone: 'error', text: t('data.export.failed') })
     } finally {
@@ -66,37 +113,56 @@ export function DataControlsPage() {
     }
   }
 
+  async function applyImport(backup: BackupFile, importMode: ImportMode) {
+    const summary = await importBackup(backup, importMode)
+    if (importMode === 'replace' && backup.data.ui) {
+      restoreAppearance(backup.data.ui)
+    }
+    setMessage({ tone: 'ok', text: summaryText(summary, importMode) })
+  }
+
   async function handleFile(file: File) {
     setBusy(true)
     setMessage(null)
     try {
-      const text = await file.text()
-      const backup = parseBackup(text)
-      await importBackup(backup, mode)
-      if (backup.data.ui) {
-        setTheme(backup.data.ui.theme)
-        setAccent(backup.data.ui.accent)
-        if (backup.data.ui.font) setFont(backup.data.ui.font)
-        if (backup.data.ui.glass) setGlass(backup.data.ui.glass)
+      const backup = await readBackupFile(file)
+      if (mode === 'replace') {
+        setPendingReplace(backup)
+        return
       }
-      setMessage({
-        tone: 'ok',
-        text: t('data.import.imported', {
-          alerts: backup.data.priceAlerts.length,
-          assets: backup.data.assets.length,
-          mode: t(`data.import.${mode}`),
-          trades: backup.data.trades.length,
-        }),
-      })
+      await applyImport(backup, 'merge')
     } catch (error) {
-      setMessage({
-        tone: 'error',
-        text:
-          error instanceof BackupError ? t(`data.errors.${error.code}`) : t('data.import.failed'),
-      })
+      setMessage({ tone: 'error', text: errorText(error, t('data.import.failed')) })
     } finally {
       setBusy(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  async function handleConfirmReplace() {
+    const backup = pendingReplace
+    if (!backup || busy) return
+    setBusy(true)
+    setMessage(null)
+    try {
+      await applyImport(backup, 'replace')
+      setPendingReplace(null)
+    } catch (error) {
+      setMessage({ tone: 'error', text: errorText(error, t('data.import.failed')) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleRemoveSample() {
+    setBusy(true)
+    try {
+      await removeSampleData()
+      setMessage({ tone: 'ok', text: t('data.sample.removed') })
+    } catch {
+      setMessage({ tone: 'error', text: t('data.sample.failed') })
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -105,7 +171,7 @@ export function DataControlsPage() {
     try {
       await loadSampleData(t)
       setConfirmSample(false)
-      setMessage({ tone: 'ok', text: t('data.sample.loaded') })
+      setMessage({ tone: 'ok', text: t('data.sample.loaded'), undo: true })
     } catch {
       setMessage({ tone: 'error', text: t('data.sample.failed') })
     } finally {
@@ -117,15 +183,35 @@ export function DataControlsPage() {
     if (busy) return
     setBusy(true)
     try {
-      await clearAllData()
+      await factoryReset({
+        resetAppearance,
+        resetLanguage: clearStoredLanguage,
+        resetOnboarding,
+        resetNativeBackground: async () => undefined,
+      })
+      setLastExportAt(null)
+      setBackupStale(true)
+      setConfirmReset(false)
       setMessage({ tone: 'ok', text: t('data.reset.cleared') })
     } catch {
       setMessage({ tone: 'error', text: t('data.reset.failed') })
     } finally {
       setBusy(false)
-      setConfirmReset(false)
     }
   }
+
+  const backupLabel =
+    lastExportAt === null
+      ? t('data.lastBackup.never')
+      : t('data.lastBackup.last', {
+          date: `${formatDate(lastExportAt)} ${formatTime(lastExportAt)}`,
+        })
+  const backupReminder =
+    lastExportAt === null
+      ? t('data.lastBackup.neverReminder')
+      : backupStale
+        ? t('data.lastBackup.reminder')
+        : null
 
   return (
     <ViewportPage className="gap-4 overflow-y-auto">
@@ -197,7 +283,7 @@ export function DataControlsPage() {
         <Card title={t('data.export.title')}>
           <div className="flex flex-col gap-3 p-4">
             <p className="text-xs text-on-surface-variant">{t('data.export.description')}</p>
-            <div>
+            <div className="flex flex-wrap items-center gap-3">
               <Button
                 size="sm"
                 icon={<Download />}
@@ -206,14 +292,22 @@ export function DataControlsPage() {
               >
                 {t('data.export.button')}
               </Button>
+              <p data-testid="last-backup" className="text-xs text-on-surface-variant">
+                {backupLabel}
+              </p>
             </div>
+            {backupReminder ? (
+              <p role="note" className="text-xs text-on-surface-variant">
+                {backupReminder}
+              </p>
+            ) : null}
           </div>
         </Card>
 
         <Card title={t('data.sample.title')}>
           <div className="flex flex-col gap-3 p-4">
             <p className="text-xs text-on-surface-variant">{t('data.sample.description')}</p>
-            <div>
+            <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
                 variant="tonal"
@@ -223,6 +317,16 @@ export function DataControlsPage() {
               >
                 {t('data.sample.button')}
               </Button>
+              {hasSamples ? (
+                <Button
+                  size="sm"
+                  variant="tonal"
+                  onClick={() => void handleRemoveSample()}
+                  disabled={busy}
+                >
+                  {t('data.sample.remove')}
+                </Button>
+              ) : null}
             </div>
           </div>
         </Card>
@@ -248,12 +352,26 @@ export function DataControlsPage() {
         </section>
 
         {message ? (
-          <p
-            role="status"
-            className={message.tone === 'ok' ? 'text-xs text-profit' : 'text-xs text-error'}
+          <div
+            role={message.tone === 'error' ? 'alert' : 'status'}
+            className={
+              message.tone === 'ok'
+                ? 'flex flex-wrap items-center gap-2 text-xs text-profit'
+                : 'text-xs text-error'
+            }
           >
-            {message.text}
-          </p>
+            <span>{message.text}</span>
+            {message.undo ? (
+              <Button
+                size="sm"
+                variant="text"
+                onClick={() => void handleRemoveSample()}
+                disabled={busy}
+              >
+                {t('data.sample.undo')}
+              </Button>
+            ) : null}
+          </div>
         ) : null}
 
         <Sheet
@@ -272,6 +390,26 @@ export function DataControlsPage() {
           }
         >
           <p className="text-sm">{t('data.sample.confirm')}</p>
+        </Sheet>
+
+        <Sheet
+          open={pendingReplace !== null}
+          onClose={() => {
+            if (!busy) setPendingReplace(null)
+          }}
+          title={t('data.replaceConfirm.title')}
+          footer={
+            <>
+              <Button variant="text" onClick={() => setPendingReplace(null)} disabled={busy}>
+                {t('common.cancel')}
+              </Button>
+              <Button variant="danger" onClick={() => void handleConfirmReplace()} disabled={busy}>
+                {t('data.replaceConfirm.confirm')}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm">{t('data.replaceConfirm.body')}</p>
         </Sheet>
 
         <Sheet
