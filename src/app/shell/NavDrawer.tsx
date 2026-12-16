@@ -24,7 +24,7 @@ export function NavDrawer({ open, onClose }: NavDrawerProps) {
 
   return createPortal(
     <div
-      role="dialog"
+      role={open ? 'dialog' : undefined}
       aria-modal={open ? true : undefined}
       aria-label={t('shell.mainNavigation')}
       data-testid="nav-drawer-root"

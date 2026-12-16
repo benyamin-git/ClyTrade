@@ -52,7 +52,8 @@
     "test:android": "node scripts/test-android.mjs",
     "audit:prod": "npm audit --audit-level=high --omit=dev",
     "test:tz": "TZ=Asia/Tehran vitest run && TZ=America/New_York vitest run",
-    "test:fixtures": "node scripts/sync-evaluator-fixture.mjs --check"
+    "test:fixtures": "node scripts/sync-evaluator-fixture.mjs --check",
+    "a11y:ci": "node scripts/a11y.mjs --ci"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.0",

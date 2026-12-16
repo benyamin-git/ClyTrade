@@ -47,6 +47,7 @@ export function Markdown({ children }: { children: string }) {
           pre: ({ children }) => (
             <div
               dir="ltr"
+              tabIndex={0}
               className="overflow-x-auto rounded-app-sm border border-outline-soft bg-surface-container-high"
             >
               <pre dir="ltr" className="p-3 font-mono text-xs leading-5">
@@ -57,7 +58,7 @@ export function Markdown({ children }: { children: string }) {
           table: ({ children, ...props }) => {
             const ltr = !/[\u0590-\u08FF]/.test(textFromChildren(children))
             return (
-              <div className="overflow-x-auto">
+              <div tabIndex={0} className="overflow-x-auto">
                 <table
                   dir={ltr ? 'ltr' : undefined}
                   className="w-full border-collapse text-sm"
