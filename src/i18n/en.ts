@@ -90,6 +90,7 @@ export const en = {
       'invalid-backup': 'This file is not a valid ClyTrade backup.',
       'future-version': 'This backup was created by a newer version of ClyTrade.',
       'duplicate-id': 'This backup contains duplicate record ids and cannot be imported.',
+      'file-too-large': 'This backup file is too large to import.',
     },
     dangerZone: 'Danger zone',
     export: {

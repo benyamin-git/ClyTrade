@@ -42,6 +42,10 @@ export function readExplicitTheme(): ThemeId | null {
   }
 }
 
+export function isFollowingSystemTheme(): boolean {
+  return readExplicitTheme() === null
+}
+
 export function readStoredTheme(): ThemeId {
   const stored = readExplicitTheme()
   if (stored) return stored

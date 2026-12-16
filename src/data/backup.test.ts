@@ -4,11 +4,13 @@ import {
   BACKUP_SCHEMA_VERSION,
   BackupError,
   backupFilename,
+  MAX_BACKUP_BYTES,
   clearAllData,
   downloadBackup,
   exportBackup,
   importBackup,
   parseBackup,
+  readBackupFile,
   type BackupFile,
 } from './backup'
 import type { Asset } from './models/asset'
@@ -16,20 +18,30 @@ import type { AlertEvent, AlertEventDraft, PriceAlert, PriceAlertDraft } from '.
 import { MARKET_API_KEY } from './models/settings'
 import { listAssets } from './repositories/assets.repo'
 import {
+  claimAlertDedupeRow,
   createAlert,
   createAlertEvent,
+  listAlertDedupe,
   listAlertEvents,
   listAlerts,
 } from './repositories/alerts.repo'
 import { setSetting } from './repositories/settings.repo'
 import { listTrades } from './repositories/trades.repo'
+import { db } from './db'
 import type { Trade } from './models/trade'
 
 const validBackup: BackupFile = {
   app: BACKUP_APP_ID,
   schemaVersion: BACKUP_SCHEMA_VERSION,
   exportedAt: '2026-01-01T00:00:00.000Z',
-  data: { trades: [], assets: [], settings: [], priceAlerts: [], alertEvents: [] },
+  data: {
+    trades: [],
+    assets: [],
+    settings: [],
+    priceAlerts: [],
+    alertEvents: [],
+    alertDedupe: [],
+  },
 }
 
 function codeOf(text: string): string {
@@ -47,7 +59,7 @@ describe('parseBackup', () => {
   })
 
   it('accepts v1 and v2 backups with empty alert collections', () => {
-    expect(BACKUP_SCHEMA_VERSION).toBe(3)
+    expect(BACKUP_SCHEMA_VERSION).toBe(4)
 
     const v2 = parseBackup(JSON.stringify({ ...validBackup, schemaVersion: 2 }))
     expect(v2.schemaVersion).toBe(2)
@@ -477,6 +489,7 @@ describe('exportBackup', () => {
       accent: 'rose',
       font: 'system',
       glass: 'off',
+      followsSystem: false,
     })
   })
 
@@ -512,6 +525,7 @@ describe('importBackup', () => {
           settings: [],
           priceAlerts: [],
           alertEvents: [],
+          alertDedupe: [],
         },
       },
       'replace',
@@ -528,6 +542,7 @@ describe('importBackup', () => {
         settings: [],
         priceAlerts: [],
         alertEvents: [],
+        alertDedupe: [],
       },
     }
 
@@ -669,9 +684,13 @@ describe('downloadBackup', () => {
       vi.fn(() => true),
     )
 
+    vi.useFakeTimers()
     await expect(downloadBackup(validBackup)).resolves.toBe('downloaded')
     expect(click).toHaveBeenCalledOnce()
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
     expect(URL.revokeObjectURL).toHaveBeenCalledOnce()
+    vi.useRealTimers()
   })
 
   it('downloads directly outside iOS', async () => {
@@ -686,5 +705,232 @@ describe('downloadBackup', () => {
     await expect(downloadBackup(validBackup)).resolves.toBe('downloaded')
     expect(share).not.toHaveBeenCalled()
     expect(click).toHaveBeenCalledOnce()
+  })
+})
+
+describe('backup v4 validation and safety', () => {
+  beforeEach(async () => {
+    await clearAllData()
+  })
+
+  afterEach(async () => {
+    await clearAllData()
+  })
+
+  it('rejects oversized text before parsing and rejects oversized files before reading text', async () => {
+    const huge = 'x'.repeat(MAX_BACKUP_BYTES + 1)
+    expect(() => parseBackup(huge)).toThrow(BackupError)
+    try {
+      parseBackup(huge)
+    } catch (error) {
+      expect(error).toMatchObject({ code: 'file-too-large' })
+    }
+    const text = vi.fn(async () => JSON.stringify(validBackup))
+    const file = { size: MAX_BACKUP_BYTES + 1, text } as unknown as File
+    await expect(readBackupFile(file)).rejects.toMatchObject({ code: 'file-too-large' })
+    expect(text).not.toHaveBeenCalled()
+
+    const okFile = { size: 20, text } as unknown as File
+    await expect(readBackupFile(okFile)).resolves.toMatchObject({ app: BACKUP_APP_ID })
+    expect(text).toHaveBeenCalledOnce()
+  })
+
+  it('normalises legacy sample ids from v3 and preserves v4 sample flags', () => {
+    const sampleTrade = makeTrade('sample-trade-99')
+    const regularTrade = makeTrade('regular-trade')
+    const v3 = parseBackup(
+      JSON.stringify({
+        ...validBackup,
+        schemaVersion: 3,
+        data: {
+          ...validBackup.data,
+          trades: [sampleTrade, regularTrade],
+          assets: [makeAsset('sample-asset-99')],
+        },
+      }),
+    )
+    expect(v3.data.trades.find((trade) => trade.id === 'sample-trade-99')?.isSample).toBe(true)
+    expect(v3.data.trades.find((trade) => trade.id === 'regular-trade')?.isSample).toBe(false)
+    expect(v3.data.assets[0]?.isSample).toBe(true)
+
+    const v4 = parseBackup(
+      JSON.stringify({
+        ...validBackup,
+        schemaVersion: 4,
+        data: {
+          ...validBackup.data,
+          trades: [{ ...regularTrade, isSample: true }],
+        },
+      }),
+    )
+    expect(v4.data.trades[0]?.isSample).toBe(true)
+  })
+
+  it('strips all local-only settings on parse and export', async () => {
+    await setSetting(MARKET_API_KEY, 'secret')
+    await setSetting('marketUsage', { month: '2026-10', coingeckoRequests: 2 })
+    await setSetting('lastExportAt', 1234)
+    await setSetting('dataGeneration', 5)
+    const backup = await exportBackup()
+    expect(backup.data.settings.map((row) => row.key)).not.toEqual(
+      expect.arrayContaining(['marketApiKey', 'marketUsage', 'lastExportAt', 'dataGeneration']),
+    )
+    const parsed = parseBackup(
+      JSON.stringify({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          settings: [
+            { key: 'marketApiKey', value: 'secret', updatedAt: 1 },
+            { key: 'marketUsage', value: {}, updatedAt: 1 },
+            { key: 'lastExportAt', value: 1, updatedAt: 1 },
+            { key: 'dataGeneration', value: 5, updatedAt: 1 },
+            { key: 'preferences', value: {}, updatedAt: 1 },
+          ],
+        },
+      }),
+    )
+    expect(parsed.data.settings.map((row) => row.key)).toEqual(['preferences'])
+  })
+
+  it('round-trips alert dedupe rows and includes ui followsSystem', async () => {
+    await setSetting('preferences', { hello: 'world' })
+    await claimAlertDedupeRow({
+      key: 'trade:1:target:long:long|120|90',
+      kind: 'target',
+      ownerId: 'trade-1',
+      createdAt: 1,
+      updatedAt: 2,
+      configKey: 'long|120|90',
+    })
+    localStorage.removeItem('clytrade.theme')
+    const exported = await exportBackup()
+    expect(exported.schemaVersion).toBe(4)
+    expect(exported.data.alertDedupe).toHaveLength(1)
+    expect(exported.data.ui?.followsSystem).toBe(true)
+
+    const parsed = parseBackup(JSON.stringify(exported))
+    await clearAllData()
+    await importBackup(parsed, 'replace')
+    expect(await listAlertDedupe()).toHaveLength(1)
+  })
+
+  it('merges records and dedupe by key while keeping local preferences, appearance and local settings', async () => {
+    await setSetting('preferences', { currency: 'EUR' })
+    await setSetting(MARKET_API_KEY, 'local-secret')
+    await setSetting('lastExportAt', 111)
+    await setSetting('dataGeneration', 4)
+    await claimAlertDedupeRow({
+      key: 'existing',
+      kind: 'target',
+      ownerId: 'trade-existing',
+      createdAt: 1,
+      updatedAt: 1,
+      configKey: 'a',
+    })
+    const backup: BackupFile = {
+      ...validBackup,
+      data: {
+        ...validBackup.data,
+        trades: [makeTrade('imported-trade')],
+        assets: [makeAsset('imported-asset')],
+        settings: [
+          { key: 'preferences', value: { currency: 'USD' }, updatedAt: 1 },
+          { key: 'other', value: 1, updatedAt: 1 },
+        ],
+        alertDedupe: [
+          {
+            key: 'existing',
+            kind: 'target',
+            ownerId: 'trade-existing',
+            createdAt: 1,
+            updatedAt: 9,
+            configKey: 'b',
+          },
+          {
+            key: 'new-key',
+            kind: 'level',
+            ownerId: null,
+            createdAt: 1,
+            updatedAt: 1,
+            configKey: null,
+          },
+        ],
+      },
+    }
+    const summary = await importBackup(backup, 'merge')
+    expect(summary).toMatchObject({ trades: 1, assets: 1, alertDedupe: 2, settings: 1 })
+    expect((await listTrades()).map((trade) => trade.id)).toContain('imported-trade')
+    expect((await listAssets()).map((asset) => asset.id)).toContain('imported-asset')
+    expect((await listAlertDedupe()).map((row) => row.key).sort()).toEqual(['existing', 'new-key'])
+    expect((await listAlertDedupe()).find((row) => row.key === 'existing')?.updatedAt).toBe(9)
+    const stored = await db.settings.toArray()
+    expect(stored.find((row) => row.key === 'preferences')?.value).toEqual({ currency: 'EUR' })
+    expect(stored.find((row) => row.key === MARKET_API_KEY)?.value).toBe('local-secret')
+    expect(stored.find((row) => row.key === 'lastExportAt')?.value).toBe(111)
+    expect(stored.find((row) => row.key === 'dataGeneration')?.value).toBe(4)
+    expect(stored.find((row) => row.key === 'other')?.value).toBe(1)
+  })
+
+  it('replaces records and settings while preserving local-only keys and bumping generation', async () => {
+    await setSetting('preferences', { currency: 'EUR' })
+    await setSetting(MARKET_API_KEY, 'local-secret')
+    await setSetting('lastExportAt', 111)
+    await setSetting('dataGeneration', 5)
+    const backup: BackupFile = {
+      ...validBackup,
+      data: {
+        ...validBackup.data,
+        trades: [makeTrade('replace-trade')],
+        assets: [makeAsset('replace-asset')],
+        settings: [{ key: 'preferences', value: { currency: 'JPY' }, updatedAt: 1 }],
+        alertDedupe: [
+          {
+            key: 'replace-key',
+            kind: 'target',
+            ownerId: null,
+            createdAt: 1,
+            updatedAt: 1,
+            configKey: null,
+          },
+        ],
+      },
+    }
+    await importBackup(backup, 'replace')
+    expect((await listTrades()).map((trade) => trade.id)).toEqual(['replace-trade'])
+    expect((await listAssets()).map((asset) => asset.id)).toEqual(['replace-asset'])
+    expect((await listAlertDedupe()).map((row) => row.key)).toEqual(['replace-key'])
+    const stored = await db.settings.toArray()
+    expect(stored.find((row) => row.key === 'preferences')?.value).toEqual({ currency: 'JPY' })
+    expect(stored.find((row) => row.key === MARKET_API_KEY)?.value).toBe('local-secret')
+    expect(stored.find((row) => row.key === 'lastExportAt')?.value).toBe(111)
+    expect(stored.find((row) => row.key === 'dataGeneration')?.value).toBe(6)
+  })
+
+  it('rolls back merge writes when a later table fails', async () => {
+    await setSetting('preferences', { currency: 'EUR' })
+    const backup: BackupFile = {
+      ...validBackup,
+      data: {
+        ...validBackup.data,
+        trades: [makeTrade('rollback-trade')],
+        assets: [makeAsset('rollback-asset')],
+      },
+    }
+    const spy = vi.spyOn(db.assets, 'bulkPut').mockRejectedValueOnce(new Error('boom'))
+    await expect(importBackup(backup, 'merge')).rejects.toThrow('boom')
+    spy.mockRestore()
+    expect(await listTrades()).toEqual([])
+    expect(await listAssets()).toEqual([])
+    expect((await db.settings.get('preferences'))?.value).toEqual({ currency: 'EUR' })
+  })
+})
+
+describe('local backup timestamp helpers', () => {
+  it('reads null before export and stores the successful export time', async () => {
+    const { getLastExportAt, markExported } = await import('./repositories/settings.repo')
+    expect(await getLastExportAt()).toBeNull()
+    await markExported(123456)
+    expect(await getLastExportAt()).toBe(123456)
   })
 })

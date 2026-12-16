@@ -4,6 +4,14 @@ import type { FontId } from './fonts'
 import type { GlassMode } from './glass'
 import type { ThemeId } from './theme'
 
+export interface AppearanceInput {
+  theme: ThemeId
+  accent: AccentId
+  font?: FontId
+  glass?: GlassMode
+  followsSystem?: boolean
+}
+
 export interface ThemeContextValue {
   theme: ThemeId
   setTheme: (theme: ThemeId) => void
@@ -13,6 +21,8 @@ export interface ThemeContextValue {
   setFont: (font: FontId) => void
   glass: GlassMode
   setGlass: (glass: GlassMode) => void
+  restoreAppearance: (appearance: AppearanceInput) => void
+  resetAppearance: () => void
 }
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null)

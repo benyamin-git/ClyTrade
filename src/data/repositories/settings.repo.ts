@@ -2,6 +2,7 @@ import { db } from '../db'
 import { settingRowSchema } from '../models/backup-schemas'
 import {
   DEFAULT_PREFERENCES,
+  LAST_EXPORT_KEY,
   MARKET_API_KEY,
   MARKET_USAGE_KEY,
   PREFERENCES_KEY,
@@ -94,4 +95,13 @@ export async function mergeSettings(rows: SettingRow[]): Promise<void> {
 
 export async function clearSettings(): Promise<void> {
   await db.settings.clear()
+}
+
+export async function getLastExportAt(): Promise<number | null> {
+  const value = await getSetting<unknown>(LAST_EXPORT_KEY)
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
+}
+
+export async function markExported(now = Date.now()): Promise<void> {
+  await setSetting(LAST_EXPORT_KEY, now)
 }
