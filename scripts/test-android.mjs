@@ -19,7 +19,13 @@ if (!existsSync(settings) || !existsSync(buildFile)) {
     'cargo',
     ['check', '--manifest-path', 'src-tauri/Cargo.toml', '--target', 'aarch64-linux-android'],
     root,
-    { ...process.env, TAURI_ANDROID_PROJECT_PATH: androidDir },
+    {
+      ...process.env,
+      TAURI_ANDROID_PROJECT_PATH: androidDir,
+      TAURI_ANDROID_PACKAGE_UNESCAPED: 'com.clytrade.app',
+      WRY_ANDROID_PACKAGE: 'com.clytrade.app',
+      WRY_ANDROID_LIBRARY: 'clytrade_lib',
+    },
   )
 }
 

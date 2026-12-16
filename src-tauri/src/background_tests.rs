@@ -99,7 +99,7 @@ fn parses_the_task_eighteen_snapshot_contract() {
 #[test]
 fn parses_a_minimal_snapshot_with_safe_defaults() {
   let snapshot: Snapshot = serde_json::from_str("{}").expect("empty object parses");
-  assert_eq!(snapshot.version, 1);
+  assert_eq!(snapshot.version, 2);
   assert_eq!(snapshot.locale, "en");
   assert_eq!(snapshot.provider, "auto");
   assert_eq!(snapshot.windows_close_behavior, "unset");
