@@ -123,6 +123,28 @@ describe('CI and release workflows', () => {
     expect(release).toMatch(/release:[\s\S]*?timeout-minutes: \d+/)
   })
 
+  it('downloads only the native release artifacts into the release job', () => {
+    expect(release).toMatch(
+      /- name: Download Windows artifacts\n\s+uses: actions\/download-artifact@[0-9a-f]{40} # v[^\n]+\n\s+with:\n\s+name: clytrade-windows\n\s+path: release/,
+    )
+    expect(release).toMatch(
+      /- name: Download Android artifacts\n\s+uses: actions\/download-artifact@[0-9a-f]{40} # v[^\n]+\n\s+with:\n\s+name: clytrade-android\n\s+path: release/,
+    )
+    expect((release.match(/uses: actions\/download-artifact@/g) ?? []).length).toBe(2)
+  })
+
+  it('builds Pages without configure-pages and serializes deploy in a pages group', () => {
+    expect(release).not.toContain('actions/configure-pages@')
+    expect(release).toContain('actions/upload-pages-artifact@')
+    expect(release).toMatch(
+      /pages-deploy:[\s\S]*?concurrency:\s*\n\s+group: pages\s*\n\s+cancel-in-progress: false/,
+    )
+  })
+
+  it('validates every manifest version during preflight', () => {
+    expect(release).toMatch(/preflight:[\s\S]*?run: node scripts\/bump-version\.mjs --check/)
+  })
+
   it('adds dependency automation and a security reporting policy', () => {
     for (const ecosystem of ['npm', 'github-actions', 'cargo', 'gradle']) {
       expect(dependabot).toContain(`package-ecosystem: ${ecosystem}`)

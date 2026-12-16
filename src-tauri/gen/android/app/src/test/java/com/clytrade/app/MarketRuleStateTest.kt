@@ -1,6 +1,7 @@
 package com.clytrade.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -163,6 +164,51 @@ class MarketRuleStateTest {
         invalid.writeText("not json")
         MarketRuleStateStore.seed(invalid, snapshot(), cache, "[]")
         assertTrue(cache.states.isEmpty())
+    }
+
+    @Test
+    fun seed_reports_queue_state_changed_from_disk_for_repair() {
+        val file = File(temporaryFolder.root, MarketRuleStateStore.STATE_FILE)
+        val snapshot = snapshot()
+        val disk = RuleStateCache()
+        disk.states["r1"] =
+            CachedRuleState(
+                updatedAt = 1,
+                lastPrice = 90.0,
+                armed = true,
+                lastFiredAt = null,
+                referencePrice = null,
+                enabled = true,
+            )
+        assertTrue(MarketRuleStateStore.write(file, snapshot, disk, 1_000))
+
+        val queued =
+            QueueEvent(
+                kind = "level",
+                ruleId = "r1",
+                level = 100.0,
+                at = 2_000,
+                ruleState =
+                    RuleState(
+                        armed = false,
+                        lastPrice = 105.0,
+                        lastFiredAt = 2_000,
+                        referencePrice = null,
+                        enabled = true,
+                        ruleUpdatedAt = 1L,
+                    ),
+            )
+        val queueJson = "[${queued.toJson()}]"
+        val cache = RuleStateCache()
+        assertTrue(MarketRuleStateStore.seed(file, snapshot, cache, queueJson))
+        assertEquals(105.0, cache.states["r1"]!!.lastPrice)
+        assertEquals(false, cache.states["r1"]!!.armed)
+        assertTrue(MarketRuleStateStore.write(file, snapshot, cache, 2_000))
+
+        val reloaded = RuleStateCache()
+        assertFalse(MarketRuleStateStore.seed(file, snapshot, reloaded, queueJson))
+        assertEquals(105.0, reloaded.states["r1"]!!.lastPrice)
+        assertEquals(2_000L, reloaded.states["r1"]!!.lastFiredAt)
     }
 
     @Test

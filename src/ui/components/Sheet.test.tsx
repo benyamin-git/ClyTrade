@@ -134,6 +134,27 @@ describe('Sheet', () => {
     root.remove()
   })
 
+  it('focuses the dialog only after it is no longer inert', () => {
+    const originalFocus = HTMLElement.prototype.focus
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.closest('[inert]')) return
+      originalFocus.call(this)
+    })
+    try {
+      render(
+        <Sheet open onClose={() => {}} title="Trade details">
+          <button type="button">Inside action</button>
+        </Sheet>,
+        { wrapper: I18nProvider },
+      )
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
   it('calls onClose when the backdrop is clicked', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()

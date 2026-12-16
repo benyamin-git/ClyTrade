@@ -1,8 +1,9 @@
 import { Check } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
 import { Button } from '@/ui/components/Button'
+import { useFocusTrap } from '@/ui/components/useFocusTrap'
 
 export interface OnboardingLayoutProps {
   step: number
@@ -33,9 +34,12 @@ export function OnboardingLayout({
 }: OnboardingLayoutProps) {
   const { t } = useI18n()
   const total = steps.length
+  const containerRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(overlay, containerRef, busy || !overlay ? undefined : onSkip)
 
   return (
     <div
+      ref={containerRef}
       data-testid="onboarding-flow"
       data-step={step}
       role={overlay ? 'dialog' : undefined}
@@ -62,6 +66,7 @@ export function OnboardingLayout({
             variant="text"
             className="ms-auto"
             onClick={onSkip}
+            disabled={busy}
             data-testid="onboarding-skip"
           >
             {t('onboarding.skip')}
@@ -124,7 +129,7 @@ export function OnboardingLayout({
           </div>
         </div>
 
-        <main className="flex min-h-0 flex-1 flex-col gap-4">{children}</main>
+        <section className="flex min-h-0 flex-1 flex-col gap-4">{children}</section>
 
         <footer className="sticky bottom-0 z-10 flex flex-col gap-2 border-t border-outline-soft bg-background/95 py-3 backdrop-blur-sm">
           {notice}

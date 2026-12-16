@@ -17,9 +17,7 @@ object MarketRuleStateStore {
         snapshot: Snapshot,
         cache: RuleStateCache,
         existingQueue: String,
-    ) {
-        seed(path(context), snapshot, cache, existingQueue)
-    }
+    ): Boolean = seed(path(context), snapshot, cache, existingQueue)
 
     fun reset(context: Context) {
         path(context).delete()
@@ -45,9 +43,11 @@ object MarketRuleStateStore {
         snapshot: Snapshot,
         cache: RuleStateCache,
         existingQueue: String,
-    ) {
+    ): Boolean {
         val savedAt = read(file, snapshot, cache)
+        val loaded = cache.states.toMap()
         seedRuleCacheFromQueue(cache, snapshot, existingQueue, savedAt)
+        return cache.states != loaded
     }
 
     fun read(

@@ -57,6 +57,11 @@ const priceState = vi.hoisted(() => ({
   refresh: vi.fn(async (): Promise<void> => undefined),
 }))
 
+vi.mock('@/features/alerts/logic/useBackgroundSync', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/alerts/logic/useBackgroundSync')>()
+  return { ...actual, flushBackgroundSnapshot: vi.fn(async () => true) }
+})
+
 vi.mock('@/market/usePrices', () => ({
   usePrices: (refs: readonly MarketRef[], reason: string) => {
     priceState.refs = [...refs]

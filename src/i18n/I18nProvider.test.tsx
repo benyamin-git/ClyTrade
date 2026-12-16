@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { getIntlContext } from '@/lib/intl'
 import { I18nProvider } from './I18nProvider'
@@ -108,6 +108,41 @@ describe('I18nProvider fresh language detection', () => {
     )
     expect(getByText('fa|rtl|ژورنال')).toBeInTheDocument()
     expect(document.documentElement.dir).toBe('rtl')
+  })
+
+  it('applies a locale change optimistically and rolls back on write failure', async () => {
+    let rejectChange: (reason: unknown) => void = () => undefined
+    const onPreferenceChange = vi.fn(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          rejectChange = reject
+        }),
+    )
+    function Switcher() {
+      const { locale, setLocale } = useI18n()
+      return (
+        <>
+          <span>{locale}</span>
+          <button type="button" onClick={() => void setLocale('fa').catch(() => undefined)}>
+            Switch
+          </button>
+        </>
+      )
+    }
+    render(
+      <I18nProvider preference="en" onPreferenceChange={onPreferenceChange}>
+        <Switcher />
+      </I18nProvider>,
+    )
+    await act(async () => {
+      screen.getByRole('button', { name: 'Switch' }).click()
+    })
+    expect(screen.getByText('fa')).toBeInTheDocument()
+    await act(async () => {
+      rejectChange(new Error('write failed'))
+      await Promise.resolve()
+    })
+    expect(screen.getByText('en')).toBeInTheDocument()
   })
 
   it('clears the stored language mirror explicitly', () => {

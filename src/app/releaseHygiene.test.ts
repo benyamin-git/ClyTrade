@@ -46,5 +46,7 @@ describe('release hygiene', () => {
     expect(vite).toContain("globIgnores: ['splash/**']")
     expect(vite).toContain('includeManifestIcons: false')
     expect(vite).not.toContain('includeAssets:')
+    expect(vite).toContain("importScripts: ['notification-click.js']")
+    expect(read('public/notification-click.js')).toContain("addEventListener('notificationclick'")
   })
 })

@@ -15,24 +15,51 @@ describe('web CSP', () => {
     for (const hash of hashes) expect(csp).toContain(hash)
     expect(csp).toContain("connect-src 'self' https://api.binance.com https://api.coingecko.com")
     expect(csp).toContain("object-src 'none'")
-    expect(csp).toContain("frame-ancestors 'none'")
+    expect(csp).not.toContain('frame-ancestors')
     expect(csp).not.toContain('ipc:')
   })
 
-  it('adds the Vite HMR websocket only in dev and injects a meta tag once', () => {
+  it('adds the Vite HMR websocket in dev for localhost and LAN hosts', () => {
     const html = injectThemeInit(raw)
-    expect(buildWebCsp(html, { dev: true })).toContain('ws://localhost:*')
+    const devCsp = buildWebCsp(html, { dev: true })
+    for (const source of [
+      'ws://localhost:*',
+      'ws://127.0.0.1:*',
+      'wss://localhost:*',
+      'ws:',
+      'wss:',
+    ]) {
+      expect(devCsp).toContain(source)
+    }
+    expect(buildWebCsp(html)).not.toContain('ws:')
+  })
+
+  it('injects the CSP meta once, immediately after <head> before scripts and tags', () => {
+    const html = injectThemeInit(raw).replace(
+      '    <title>',
+      '    <script type="module" crossorigin src="/assets/index-test.js"></script>\n    <title>',
+    )
     const injected = injectWebCsp(html)
-    expect(injected).toContain('http-equiv="Content-Security-Policy"')
+    expect(injected).toMatch(
+      /<head>\n {4}<meta http-equiv="Content-Security-Policy" content="[^"]+" \/>/,
+    )
+    const cspIndex = injected.indexOf('http-equiv="Content-Security-Policy"')
+    expect(cspIndex).toBeGreaterThan(injected.indexOf('<head>'))
+    expect(cspIndex).toBeLessThan(injected.indexOf('<script'))
+    expect(cspIndex).toBeLessThan(injected.indexOf('src="/assets/index-test.js"'))
+    const content =
+      injected.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)" \/>/)?.[1] ?? ''
+    for (const hash of inlineScriptHashes(html)) expect(content).toContain(hash)
     expect(injectWebCsp(injected)).toBe(injected)
   })
 
-  it('keeps Tauri CSP IPC origins in tauri.conf.json', () => {
+  it('keeps Tauri CSP frame-ancestors and IPC origins in tauri.conf.json', () => {
     const config = JSON.parse(
       readFileSync(resolve(process.cwd(), 'src-tauri/tauri.conf.json'), 'utf8'),
     ) as { app: { security: { csp: string } } }
     expect(config.app.security.csp).toContain('ipc:')
     expect(config.app.security.csp).toContain('http://ipc.localhost')
+    expect(config.app.security.csp).toContain("frame-ancestors 'none'")
     expect(config.app.security.csp).toContain('https://api.binance.com')
     expect(config.app.security.csp).toContain("object-src 'none'")
   })

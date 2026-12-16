@@ -11,6 +11,7 @@ import {
   ROUTES,
   THEMES,
   WCAG_TAGS,
+  filterA11yValues,
   partitionViolations,
 } from './a11y-config.mjs'
 
@@ -21,11 +22,6 @@ const BASE_URL = process.env.A11Y_URL ?? `http://${HOST}:${PORT}`
 const EXTERNAL_SERVER = process.env.A11Y_URL !== undefined
 const SETTLE_MS = 200
 const ONBOARDING_KEY = 'clytrade.onboarding.v1'
-
-function filter(value, allowed) {
-  if (!value) return allowed
-  return allowed.filter((entry) => entry === value)
-}
 
 function startServer() {
   const viteBin = path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
@@ -371,6 +367,23 @@ async function verifyOnboardingA11y(browser) {
 }
 
 async function main() {
+  const deviceNames = filterA11yValues(
+    'A11Y_DEVICE',
+    process.env.A11Y_DEVICE,
+    DEVICES.map((device) => device.name),
+  )
+  const devices = DEVICES.filter((device) => deviceNames.includes(device.name))
+  const locales = filterA11yValues('A11Y_LOCALE', process.env.A11Y_LOCALE, LOCALES)
+  const themes = filterA11yValues('A11Y_THEME', process.env.A11Y_THEME, THEMES)
+  const glassModes = filterA11yValues('A11Y_GLASS', process.env.A11Y_GLASS, GLASS_MODES)
+  if (
+    devices.length === 0 ||
+    locales.length === 0 ||
+    themes.length === 0 ||
+    glassModes.length === 0
+  ) {
+    throw new Error('No accessibility audit combinations selected')
+  }
   console.log(
     EXTERNAL_SERVER ? `Using running server at ${BASE_URL}` : `Starting Vite on ${BASE_URL}`,
   )
@@ -395,12 +408,6 @@ async function main() {
     await verifyForcedColors(browser)
     await verifyOnboardingA11y(browser)
 
-    const devices = DEVICES.filter(
-      (device) => filter(process.env.A11Y_DEVICE, [device.name]).length,
-    )
-    const locales = filter(process.env.A11Y_LOCALE, LOCALES)
-    const themes = filter(process.env.A11Y_THEME, THEMES)
-    const glassModes = filter(process.env.A11Y_GLASS, GLASS_MODES)
     const totals = { audits: 0, violations: 0, excluded: 0 }
     const failures = []
 
@@ -463,6 +470,9 @@ async function main() {
       }
     }
 
+    if (totals.audits === 0) {
+      throw new Error('No accessibility audits were run')
+    }
     if (failures.length > 0) {
       console.error(failures.join('\n'))
     }

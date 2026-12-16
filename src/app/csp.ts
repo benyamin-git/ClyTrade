@@ -21,7 +21,7 @@ export function buildWebCsp(html: string, options: WebCspOptions = {}): string {
   const hashes = inlineScriptHashes(html)
   const connect = [...CONNECT_SOURCES]
   if (options.dev) {
-    connect.push('ws://localhost:*', 'ws://127.0.0.1:*', 'wss://localhost:*')
+    connect.push('ws://localhost:*', 'ws://127.0.0.1:*', 'wss://localhost:*', 'ws:', 'wss:')
   }
   return [
     "default-src 'self'",
@@ -34,15 +34,12 @@ export function buildWebCsp(html: string, options: WebCspOptions = {}): string {
     "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    "frame-ancestors 'none'",
   ].join('; ')
 }
 
 export function injectWebCsp(html: string, options: WebCspOptions = {}): string {
   if (/http-equiv=["']Content-Security-Policy["']/i.test(html)) return html
   const csp = buildWebCsp(html, options)
-  return html.replace(
-    '</head>',
-    `    <meta http-equiv="Content-Security-Policy" content="${csp.replace(/"/g, '&quot;')}" />\n  </head>`,
-  )
+  const meta = `    <meta http-equiv="Content-Security-Policy" content="${csp.replace(/"/g, '&quot;')}" />`
+  return html.replace(/<head(?:\s[^>]*)?>/i, (head) => `${head}\n${meta}`)
 }

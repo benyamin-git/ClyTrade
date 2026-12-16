@@ -48,7 +48,21 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
     [inputs, preferences.accountSize, preferences.riskPercent],
   )
   const hasResults =
-    result !== null && Object.values(result).some((value) => typeof value === 'number')
+    result !== null &&
+    [
+      result.rr,
+      result.requiredMargin,
+      result.notional,
+      result.unitSize,
+      result.stopDistance,
+      result.targetDistance,
+      result.liquidationDistance,
+      result.liquidationPrice,
+      result.pnl,
+      result.breakEvenWinRatePercent,
+      result.expectancyR,
+      result.recommendedRiskPercent,
+    ].some((value) => value !== null)
   const hasHero = result !== null && (result.rr !== null || result.requiredMargin !== null)
   const currency = preferences.currency
   const symbol = currencySymbol(currency)

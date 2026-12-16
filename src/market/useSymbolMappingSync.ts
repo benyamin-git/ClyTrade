@@ -46,6 +46,7 @@ export function useSymbolMappingSync(): void {
   const retryTick = useSymbolMappingRetryTick()
   const attempted = useRef(new Set<string>())
   const running = useRef(false)
+  const rerunRef = useRef(false)
   const failuresRef = useRef(failures)
 
   useEffect(() => {
@@ -65,7 +66,10 @@ export function useSymbolMappingSync(): void {
   }, [])
 
   useEffect(() => {
-    if (running.current) return
+    if (running.current) {
+      rerunRef.current = true
+      return
+    }
 
     const pending: PendingMapping[] = []
     for (const asset of assets ?? []) {
@@ -90,21 +94,23 @@ export function useSymbolMappingSync(): void {
     if (pending.length === 0) return
 
     running.current = true
+    rerunRef.current = false
     const timers: number[] = []
     let cancelled = false
     void (async () => {
       const generation = await getDataGeneration()
       try {
         for (const item of pending) {
+          if (cancelled) break
+          const symbolKey = item.symbol.trim().toUpperCase()
           const existingFailure = failuresRef.current.find(
-            (failure) => failure.symbol === item.symbol.trim().toUpperCase(),
+            (failure) => failure.symbol === symbolKey,
           )
           if (existingFailure && Date.now() < existingFailure.nextRetryAt) {
             const delay = existingFailure.nextRetryAt - Date.now()
             timers.push(window.setTimeout(() => retrySymbolMapping(), delay))
             continue
           }
-          const symbolKey = item.symbol.trim().toUpperCase()
           let raw: unknown
           let failedError: string | null = null
           try {
@@ -112,47 +118,57 @@ export function useSymbolMappingSync(): void {
           } catch {
             failedError = 'network'
           }
+          if (cancelled) break
           const { candidates, error } =
             raw === undefined ? { candidates: [], error: failedError } : unpack(raw)
-          if (error !== null) {
-            const attempts = existingFailure?.attempts ?? 0
-            const delay = Math.min(300_000, 30_000 * 2 ** Math.min(attempts, 4))
-            reportSymbolMappingFailure(symbolKey, error, Date.now() + delay)
-            timers.push(window.setTimeout(() => retrySymbolMapping(), delay))
-            continue
-          }
           const preferred = pickAutoCandidate(candidates, item.symbol)
-          if (
-            preferred === null ||
-            (preferred.binanceSymbol === null && preferred.coingeckoId === null)
-          ) {
+          const usable =
+            preferred !== null &&
+            (preferred.binanceSymbol !== null || preferred.coingeckoId !== null)
+          if (!usable) {
+            if (error !== null) {
+              const attempts = existingFailure?.attempts ?? 0
+              const delay = Math.min(300_000, 30_000 * 2 ** Math.min(attempts, 4))
+              reportSymbolMappingFailure(symbolKey, error, Date.now() + delay)
+              timers.push(window.setTimeout(() => retrySymbolMapping(), delay))
+              continue
+            }
             attempted.current.add(item.key)
             clearSymbolMappingFailure(symbolKey)
             continue
           }
-          if (cancelled || !(await isDataGenerationCurrent(generation))) continue
+          if (!(await isDataGenerationCurrent(generation))) break
+          if (cancelled) break
           const patch =
             preferred.provider === 'binance'
               ? { binanceSymbol: preferred.binanceSymbol, coingeckoId: null }
               : { binanceSymbol: null, coingeckoId: preferred.coingeckoId }
-          if (item.kind === 'asset') {
-            await updateAsset(item.id, patch, {
-              generation,
-              expectedMarket: 'crypto',
-              expectedAutoPrice: true,
-            }).catch(() => undefined)
-          } else {
-            await updateTrade(item.id, patch, {
-              generation,
-              expectedMarket: 'crypto',
-              expectedStatus: 'open',
-            }).catch(() => undefined)
+          try {
+            if (item.kind === 'asset') {
+              await updateAsset(item.id, patch, {
+                generation,
+                expectedMarket: 'crypto',
+                expectedAutoPrice: true,
+              })
+            } else {
+              await updateTrade(item.id, patch, {
+                generation,
+                expectedMarket: 'crypto',
+                expectedStatus: 'open',
+              })
+            }
+          } catch {
+            continue
           }
           attempted.current.add(item.key)
           clearSymbolMappingFailure(symbolKey)
         }
       } finally {
         running.current = false
+        if (rerunRef.current) {
+          rerunRef.current = false
+          retrySymbolMapping()
+        }
       }
     })().catch(() => undefined)
 

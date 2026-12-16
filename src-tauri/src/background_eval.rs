@@ -929,6 +929,7 @@ pub fn seed_rule_cache_from_queue(
   cache: &mut RuleStateCache,
   snapshot: &Snapshot,
   existing_json: &str,
+  saved_at_by_rule: &HashMap<String, i64>,
 ) {
   for event in parse_queue_events(existing_json) {
     let Some(rule_id) = event.rule_id.as_deref() else {
@@ -944,6 +945,12 @@ pub fn seed_rule_cache_from_queue(
       continue;
     }
     if state.rule_updated_at != Some(rule.updated_at) {
+      continue;
+    }
+    if saved_at_by_rule
+      .get(rule_id)
+      .is_some_and(|saved_at| event.at <= *saved_at)
+    {
       continue;
     }
     if let Some(existing) = cache.states.get(rule_id) {
@@ -1421,6 +1428,30 @@ pub fn trade_notification_key(trade: &Trade, kind: &str, level: Option<f64>) -> 
   )
 }
 
+pub fn seed_trade_keys_from_queue(
+  seen_trade_keys: &mut HashSet<String>,
+  snapshot: &Snapshot,
+  existing_json: &str,
+) {
+  let trades_by_id: HashMap<&str, &Trade> = snapshot
+    .trades
+    .iter()
+    .map(|trade| (trade.id.as_str(), trade))
+    .collect();
+  for event in parse_queue_events(existing_json) {
+    if event.rule_id.is_some() {
+      continue;
+    }
+    let Some(trade_id) = event.trade_id.as_deref() else {
+      continue;
+    };
+    let Some(trade) = trades_by_id.get(trade_id) else {
+      continue;
+    };
+    seen_trade_keys.insert(trade_notification_key(trade, &event.kind, event.level));
+  }
+}
+
 pub fn run_snapshot(
   snapshot: &Snapshot,
   prices: &HashMap<String, Price>,
@@ -1447,6 +1478,7 @@ pub fn run_snapshot_with_state(
   cache: &mut RuleStateCache,
   seen_trade_keys: &mut HashSet<String>,
 ) -> SnapshotRun {
+  seed_trade_keys_from_queue(seen_trade_keys, snapshot, existing_queue);
   let rules = overlay_rules(snapshot, cache);
   let result = evaluate_prices(&EvaluationInput {
     now,

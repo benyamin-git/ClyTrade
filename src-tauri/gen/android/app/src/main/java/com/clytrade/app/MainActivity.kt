@@ -73,9 +73,8 @@ class MainActivity : TauriActivity() {
         fun readBackgroundStatus(): String = MarketQuota.statusJson(applicationContext)
 
         @JavascriptInterface
-        fun showAlertNotification(payloadJson: String) {
+        fun showAlertNotification(payloadJson: String): Boolean =
           MarketNotifications.showAlert(applicationContext, payloadJson)
-        }
 
         @JavascriptInterface
         fun consumePendingRoute(): String = takePendingRoute()

@@ -7,16 +7,20 @@ import {
   getAlert,
   getAlertEvent,
   importAlertEvent,
+  listAlertDedupe,
   listAlertEvents,
 } from '@/data/repositories/alerts.repo'
+import { clearPriceCache, putPriceCache } from '@/data/repositories/prices.repo'
 import {
   AUTO_CLOSED_TAG,
   createTrade,
   getTrade,
   replaceAllTrades,
 } from '@/data/repositories/trades.repo'
+import { setDataGeneration } from '@/data/coordinator'
 import type { BackgroundEvent } from './background'
 import { importBackgroundEvents, QUEUED_EVENT_MAX_AGE_MS } from './backgroundImport'
+import { runAlertEvaluation } from './engine'
 
 const NOW = 1_700_000_000_000
 const NOTE = 'Auto-closed BTC at 120 (Target hit).'
@@ -115,11 +119,13 @@ function noteMock() {
 
 beforeEach(async () => {
   await clearAlertEvents()
+  await clearPriceCache()
   await replaceAllTrades([])
 })
 
 afterEach(async () => {
   await clearAlertEvents()
+  await clearPriceCache()
   await replaceAllTrades([])
 })
 
@@ -456,6 +462,78 @@ describe('importBackgroundEvents', () => {
       reviews: 0,
     })
     expect((await listAlertEvents()).filter((row) => row.kind === 'conflict')).toHaveLength(1)
+  })
+
+  it('records dedupe claims for imported trade events so cleared history is not recreated', async () => {
+    const trade = await createTrade(tradeDraft({ autoClose: false, targetPrice: 120 }))
+    await putPriceCache([
+      {
+        key: 'binance:BTCUSDT',
+        symbol: 'BTC',
+        provider: 'binance',
+        price: 130,
+        fetchedAt: NOW,
+        sourceTimestamp: null,
+      },
+    ])
+    const queued = event({ tradeId: trade.id })
+    await importBackgroundEvents([queued], NOW, noteMock())
+    expect((await listAlertDedupe()).length).toBeGreaterThan(0)
+
+    await clearAlertEvents()
+    const summary = await runAlertEvaluation({ now: NOW, note: noteMock() })
+    expect(summary).toEqual({ events: 0, closes: 0, reviews: 0 })
+    expect(await listAlertEvents()).toEqual([])
+  })
+
+  it('imports a native trade stale review as stale instead of a conflict', async () => {
+    const trade = await createTrade(tradeDraft())
+    const queued = event({
+      id: 'native-trade-stale',
+      kind: 'stale',
+      tradeId: trade.id,
+      level: null,
+      price: 130,
+      targetPrice: 120,
+      stopPrice: 90,
+      at: NOW - 1_000,
+    })
+
+    const summary = await importBackgroundEvents([queued], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 1, closed: 0, reviews: 0 })
+    expect(await getAlertEvent(queued.id)).toMatchObject({
+      kind: 'stale',
+      tradeId: trade.id,
+      direction: 'long',
+    })
+    expect(await getAlertEvent(`conflict:${queued.id}`)).toBeUndefined()
+  })
+
+  it('bounds oversized native event ids and skips invalid events without aborting the batch', async () => {
+    const trade = await createTrade(tradeDraft())
+    const longId = `native-${'x'.repeat(200)}`
+    const invalid = event({ id: 'too-long-symbol', tradeId: trade.id, symbol: 'S'.repeat(80) })
+    const valid = event({ id: longId, tradeId: trade.id })
+
+    const summary = await importBackgroundEvents([invalid, valid], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 1, closed: 1, reviews: 0 })
+    const imported = (await listAlertEvents()).filter((row) => row.kind === 'target')
+    expect(imported).toHaveLength(1)
+    expect(imported[0]?.id.length).toBeLessThanOrEqual(128)
+  })
+
+  it('skips imports when the data generation changed', async () => {
+    await setDataGeneration(5)
+    const trade = await createTrade(tradeDraft())
+    const queued = event({ tradeId: trade.id })
+
+    const summary = await importBackgroundEvents([queued], NOW, noteMock(), 4)
+
+    expect(summary).toEqual({ imported: 0, closed: 0, reviews: 0 })
+    expect(await getAlertEvent(queued.id)).toBeUndefined()
+    expect(await getTrade(trade.id)).toMatchObject({ status: 'open' })
   })
 
   it('counts imported events, applied closes and conflict reviews separately', async () => {

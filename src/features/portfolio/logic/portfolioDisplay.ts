@@ -157,6 +157,7 @@ export function buildEffectivePriceMap(
         : (quote?.fetchedAt ?? null)
     const stale =
       autoPriced &&
+      asset.isSample !== true &&
       (persisted !== null || quote !== undefined) &&
       (updatedAt === null || now - updatedAt >= STALE_MS)
     result.set(asset.id, {

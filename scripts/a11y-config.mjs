@@ -73,6 +73,38 @@ function nodeTextMatches(node, pattern) {
   return pattern.test(haystack)
 }
 
+function openingTag(html) {
+  if (typeof html !== 'string' || !html.startsWith('<')) return ''
+  let quote = ''
+  for (let index = 0; index < html.length; index += 1) {
+    const char = html[index]
+    if (quote) {
+      if (char === quote) quote = ''
+    } else if (char === '"' || char === "'") {
+      quote = char
+    } else if (char === '>') {
+      return html.slice(0, index + 1)
+    }
+  }
+  return ''
+}
+
+function ownClasses(node) {
+  const match = openingTag(node.html ?? '').match(
+    /\sclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i,
+  )
+  const value = match?.[1] ?? match?.[2] ?? match?.[3] ?? ''
+  return value.split(/\s+/).filter(Boolean)
+}
+
+export function filterA11yValues(name, value, allowed) {
+  if (!value) return [...allowed]
+  if (!allowed.includes(value)) {
+    throw new Error(`Unknown ${name} value "${value}". Allowed: ${allowed.join(', ')}`)
+  }
+  return [value]
+}
+
 export function isMetaViewportAllowlisted(violation) {
   if (violation.id !== 'meta-viewport') return false
   const nodes = violation.nodes ?? []
@@ -87,10 +119,12 @@ export function isMetaViewportAllowlisted(violation) {
 export function isGlassLightContrastAllowlisted(violation) {
   if (violation.id !== 'color-contrast') return false
   const nodes = violation.nodes ?? []
-  const classPattern = new RegExp(
-    `(?:^|[\\s"'])(?:[^\\s"']+)?(?:${GLASS_LIGHT_CONTRAST_CLASSES.join('|')})(?:[\\s"']|$)`,
+  return (
+    nodes.length > 0 &&
+    nodes.every((node) =>
+      ownClasses(node).some((token) => GLASS_LIGHT_CONTRAST_CLASSES.includes(token)),
+    )
   )
-  return nodes.length > 0 && nodes.every((node) => nodeTextMatches(node, classPattern))
 }
 
 export function exclusionReason(violation, { glass, theme }) {

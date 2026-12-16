@@ -217,6 +217,7 @@ export function PreferencesSettingsCards({
             }}
           />
           <NumberField
+            allowEmpty={false}
             label={t('fields.leverage')}
             unit="×"
             value={preferences.leverage}
@@ -228,6 +229,7 @@ export function PreferencesSettingsCards({
             min={PREFERENCE_LIMITS.leverage.min}
           />
           <NumberField
+            allowEmpty={false}
             label={t('fields.feePerSide')}
             unit="%"
             value={preferences.feePercent}
@@ -239,6 +241,7 @@ export function PreferencesSettingsCards({
             min={PREFERENCE_LIMITS.feePercent.min}
           />
           <NumberField
+            allowEmpty={false}
             label={t('fields.maintenanceMargin')}
             unit="%"
             value={preferences.maintenanceMarginPercent}
@@ -313,7 +316,10 @@ export function PreferencesSettingsCards({
             label={t('preferences.language')}
             value={locale}
             options={LOCALES.map((item) => ({ value: item.id, label: item.label }))}
-            onChange={setLocale}
+            onChange={(value) => {
+              setSaveError(null)
+              void setLocale(value).catch(() => setSaveError(t('preferences.saveFailed')))
+            }}
             hint={t('preferences.languageHint')}
           />
           {showWindowsCloseBehavior ? (

@@ -136,6 +136,7 @@ export default defineConfig(({ command }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: ['splash/**'],
+        importScripts: ['notification-click.js'],
       },
       devOptions: {
         enabled: false,

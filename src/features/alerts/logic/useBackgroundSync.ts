@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { getDataGeneration } from '@/data/coordinator'
 import { getMarketUsage } from '@/data/repositories/settings.repo'
@@ -28,17 +28,31 @@ const KINDS = ['target', 'stop', 'level', 'percent', 'gap', 'stale', 'conflict']
 let nativeImportInFlight: Promise<void> | null = null
 let latestPublish: ((overrides?: Partial<Preferences>) => Promise<boolean>) | null = null
 let lastSyncError: string | null = null
+const syncErrorListeners = new Set<() => void>()
+
+function updateSyncError(next: string | null): void {
+  if (lastSyncError === next) return
+  lastSyncError = next
+  for (const listener of syncErrorListeners) listener()
+}
 
 export function waitForNativeImport(): Promise<void> {
   return nativeImportInFlight ?? Promise.resolve()
 }
 
 export function flushBackgroundSnapshot(overrides?: Partial<Preferences>): Promise<boolean> {
-  return latestPublish ? latestPublish(overrides) : Promise.resolve(true)
+  return latestPublish ? latestPublish(overrides) : Promise.resolve(false)
 }
 
 export function getBackgroundSyncError(): string | null {
   return lastSyncError
+}
+
+export function subscribeBackgroundSyncError(listener: () => void): () => void {
+  syncErrorListeners.add(listener)
+  return () => {
+    syncErrorListeners.delete(listener)
+  }
 }
 
 export function useBackgroundSync(): void {
@@ -61,7 +75,6 @@ export function useBackgroundSync(): void {
   const generationRef = useRef(generation)
   const timerRef = useRef<number | null>(null)
   const previousGenerationRef = useRef<number | undefined>(undefined)
-  const [syncError, setSyncError] = useState<string | null>(null)
 
   useEffect(() => {
     tRef.current = t
@@ -92,6 +105,7 @@ export function useBackgroundSync(): void {
     }
     const run = (async () => {
       try {
+        const generation = await getDataGeneration()
         const raw = await readNativeEvents()
         if (!raw.trim()) return
         const entries = JSON.parse(raw) as unknown
@@ -106,14 +120,12 @@ export function useBackgroundSync(): void {
           : []
         const events = parseBackgroundEvents(raw)
         if (events.length > 0) {
-          await importBackgroundEvents(events, Date.now(), note)
+          await importBackgroundEvents(events, Date.now(), note, generation)
         }
         if (ids.length > 0) await ackNativeEvents(ids)
-        lastSyncError = null
-        setSyncError(null)
+        updateSyncError(null)
       } catch {
-        lastSyncError = 'import-failed'
-        setSyncError('import-failed')
+        updateSyncError('import-failed')
       }
     })()
     nativeImportInFlight = run
@@ -157,14 +169,13 @@ export function useBackgroundSync(): void {
           trades: data.trades,
           rules: data.rules,
         })
+        if ((await getDataGeneration()) !== generationValue) return false
         const written = await writeNativeSnapshot(JSON.stringify(snapshot))
         if (!written) throw new Error('snapshot-write-failed')
-        lastSyncError = null
-        setSyncError(null)
+        updateSyncError(null)
         return true
       } catch {
-        lastSyncError = 'snapshot-failed'
-        setSyncError('snapshot-failed')
+        updateSyncError('snapshot-failed')
         return false
       }
     },
@@ -211,16 +222,17 @@ export function useBackgroundSync(): void {
     let active = true
     void (async () => {
       if (prefsRef.current.backgroundMonitoring) {
-        await publishNow()
+        const published = await publishNow()
+        if (!published) {
+          if (active) updateSyncError('snapshot-failed')
+          return
+        }
       }
       if (active) {
         void Promise.resolve(
           setNativeBackgroundMonitoring(prefsRef.current.backgroundMonitoring),
         ).then((ok) => {
-          if (ok === false) {
-            lastSyncError = 'schedule-failed'
-            setSyncError('schedule-failed')
-          }
+          if (ok === false) updateSyncError('schedule-failed')
         })
       }
     })()
@@ -265,7 +277,4 @@ export function useBackgroundSync(): void {
       }
     }
   }, [native, ready, stored, preferences, locale, t, publishNow])
-
-  void note
-  void syncError
 }

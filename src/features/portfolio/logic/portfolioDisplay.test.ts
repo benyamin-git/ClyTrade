@@ -161,7 +161,8 @@ describe('effective price map', () => {
     }
     const fresh = { ...stale, id: 'b', priceUpdatedAt: NOW - 60_000 }
     const sample = { ...stale, id: 'c', isSample: true, priceUpdatedAt: NOW }
-    const map = buildEffectivePriceMap([stale, fresh, sample], new Map(), NOW)
+    const oldSample = { ...sample, id: 'd', priceUpdatedAt: NOW - 20 * 60_000 }
+    const map = buildEffectivePriceMap([stale, fresh, sample, oldSample], new Map(), NOW)
     expect(map.get('a')).toMatchObject({
       price: 110,
       source: 'persisted',
@@ -170,5 +171,6 @@ describe('effective price map', () => {
     })
     expect(map.get('b')?.stale).toBe(false)
     expect(map.get('c')?.stale).toBe(false)
+    expect(map.get('d')?.stale).toBe(false)
   })
 })

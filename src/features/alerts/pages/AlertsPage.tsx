@@ -62,9 +62,11 @@ function eventPriceKeys(
     const rule = rules.find((entry) => entry.id === event.ruleId)
     if (rule) keys.add(priceKeyFor(rule))
   }
-  const symbol = event.symbol.trim().toUpperCase()
-  for (const ref of refs) {
-    if (ref.symbol.trim().toUpperCase() === symbol) keys.add(ref.key)
+  if (keys.size === 0) {
+    const symbol = event.symbol.trim().toUpperCase()
+    for (const ref of refs) {
+      if (ref.symbol.trim().toUpperCase() === symbol) keys.add(ref.key)
+    }
   }
   return [...keys]
 }
@@ -188,13 +190,15 @@ export function AlertsPage() {
       }
       await new Promise((resolve) => setTimeout(resolve, 0))
       const latest = statusRef.current
-      if (latest.nextAllowedAt !== null && latest.nextAllowedAt > Date.now()) {
+      if (latest.error === 'manual-cooldown') {
+        setReviewNotice({ tone: 'alert', text: t('alerts.status.errors.manualCooldown') })
+      } else if (latest.error !== null) {
+        setReviewNotice({ tone: 'alert', text: t('alerts.review.refreshFailed') })
+      } else if (latest.nextAllowedAt !== null && latest.nextAllowedAt > Date.now()) {
         setReviewNotice({
           tone: 'status',
           text: t('alerts.review.cooldown', { time: formatTime(latest.nextAllowedAt) }),
         })
-      } else if (latest.error === 'manual-cooldown') {
-        setReviewNotice({ tone: 'alert', text: t('alerts.status.errors.manualCooldown') })
       } else {
         setReviewNotice({ tone: 'alert', text: t('alerts.review.stillStale') })
       }

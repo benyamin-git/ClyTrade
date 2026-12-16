@@ -65,12 +65,15 @@ class MarketWorker(
         MarketTradeStateStore.resetIfStale(tradeFile, snapshot)
         val cache = RuleStateCache()
         val tradeKeys = MarketTradeStateStore.read(tradeFile, snapshot)
+        val loadedTradeKeys = tradeKeys.toSet()
         var run: SnapshotRun? = null
         var queueWriteFailed = false
+        var ruleStateChanged = false
 
         MarketQueue.withLock {
             val existing = MarketQueue.read(applicationContext)
-            MarketRuleStateStore.seed(applicationContext, snapshot, cache, existing)
+            ruleStateChanged =
+                MarketRuleStateStore.seed(applicationContext, snapshot, cache, existing)
             val result = runSnapshot(snapshot, outcome.prices, existing, now, cache, tradeKeys)
             if (result.queued.isNotEmpty() &&
                 !MarketQueue.writeUnlocked(applicationContext, result.queueJson)
@@ -91,15 +94,16 @@ class MarketWorker(
             if (!MarketNotifications.show(applicationContext, snapshot, result.queued)) {
                 Log.i(TAG, "background notification not shown")
             }
-            if (result.queued.any { it.tradeId != null }) {
-                if (!MarketTradeStateStore.write(tradeFile, snapshot, tradeKeys, now)) {
-                    Log.w(TAG, "failed to write background trade state")
-                    return Result.retry()
-                }
+        }
+
+        if (tradeKeys != loadedTradeKeys) {
+            if (!MarketTradeStateStore.write(tradeFile, snapshot, tradeKeys, now)) {
+                Log.w(TAG, "failed to write background trade state")
+                return Result.retry()
             }
         }
 
-        if (result.ruleUpdates.isNotEmpty()) {
+        if (result.ruleUpdates.isNotEmpty() || ruleStateChanged) {
             if (!MarketRuleStateStore.write(ruleFile, snapshot, cache, now)) {
                 Log.w(TAG, "failed to write background rule state")
                 return Result.retry()

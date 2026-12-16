@@ -16,6 +16,7 @@ import { getLastExportAt, markExported } from '@/data/repositories/settings.repo
 import { hasSampleData, loadSampleData, removeSampleData } from '@/data/sampleData'
 import { clearStoredLanguage } from '@/i18n/locales'
 import { resetOnboarding } from '@/features/onboarding/state'
+import { resetNativeBackgroundState, setNativeBackgroundMonitoring } from '@/lib/native'
 import { ImportModeCards } from '@/features/settings/components/ImportModeCards'
 import { useInstallPrompt } from '@/features/settings/logic/useInstallPrompt'
 import { useI18n } from '@/i18n/I18nContext'
@@ -54,6 +55,7 @@ export function DataControlsPage() {
   const [confirmReset, setConfirmReset] = useState(false)
   const [confirmSample, setConfirmSample] = useState(false)
   const [pendingReplace, setPendingReplace] = useState<BackupFile | null>(null)
+  const [sheetError, setSheetError] = useState<string | null>(null)
   const [lastExportAt, setLastExportAt] = useState<number | null>(null)
   const [backupStale, setBackupStale] = useState(true)
   const hasSamples = useLiveQuery(() => hasSampleData(), []) ?? false
@@ -127,6 +129,7 @@ export function DataControlsPage() {
     try {
       const backup = await readBackupFile(file)
       if (mode === 'replace') {
+        setSheetError(null)
         setPendingReplace(backup)
         return
       }
@@ -143,12 +146,14 @@ export function DataControlsPage() {
     const backup = pendingReplace
     if (!backup || busy) return
     setBusy(true)
+    setSheetError(null)
     setMessage(null)
     try {
       await applyImport(backup, 'replace')
+      setSheetError(null)
       setPendingReplace(null)
     } catch (error) {
-      setMessage({ tone: 'error', text: errorText(error, t('data.import.failed')) })
+      setSheetError(errorText(error, t('data.import.failed')))
     } finally {
       setBusy(false)
     }
@@ -160,7 +165,7 @@ export function DataControlsPage() {
       await removeSampleData()
       setMessage({ tone: 'ok', text: t('data.sample.removed') })
     } catch {
-      setMessage({ tone: 'error', text: t('data.sample.failed') })
+      setMessage({ tone: 'error', text: t('data.sample.removeFailed') })
     } finally {
       setBusy(false)
     }
@@ -168,12 +173,13 @@ export function DataControlsPage() {
 
   async function handleLoadSample() {
     setBusy(true)
+    setSheetError(null)
     try {
       await loadSampleData(t)
       setConfirmSample(false)
       setMessage({ tone: 'ok', text: t('data.sample.loaded'), undo: true })
     } catch {
-      setMessage({ tone: 'error', text: t('data.sample.failed') })
+      setSheetError(t('data.sample.failed'))
     } finally {
       setBusy(false)
     }
@@ -182,19 +188,23 @@ export function DataControlsPage() {
   async function handleReset() {
     if (busy) return
     setBusy(true)
+    setSheetError(null)
     try {
       await factoryReset({
         resetAppearance,
         resetLanguage: clearStoredLanguage,
         resetOnboarding,
-        resetNativeBackground: async () => undefined,
+        resetNativeBackground: async () => {
+          await setNativeBackgroundMonitoring(false)
+          await resetNativeBackgroundState()
+        },
       })
       setLastExportAt(null)
       setBackupStale(true)
       setConfirmReset(false)
       setMessage({ tone: 'ok', text: t('data.reset.cleared') })
     } catch {
-      setMessage({ tone: 'error', text: t('data.reset.failed') })
+      setSheetError(t('data.reset.failed'))
     } finally {
       setBusy(false)
     }
@@ -312,7 +322,10 @@ export function DataControlsPage() {
                 size="sm"
                 variant="tonal"
                 icon={<FlaskConical />}
-                onClick={() => setConfirmSample(true)}
+                onClick={() => {
+                  setSheetError(null)
+                  setConfirmSample(true)
+                }}
                 disabled={busy}
               >
                 {t('data.sample.button')}
@@ -342,7 +355,10 @@ export function DataControlsPage() {
                 size="sm"
                 variant="danger"
                 icon={<RotateCcw />}
-                onClick={() => setConfirmReset(true)}
+                onClick={() => {
+                  setSheetError(null)
+                  setConfirmReset(true)
+                }}
                 disabled={busy}
               >
                 {t('data.reset.button')}
@@ -387,11 +403,13 @@ export function DataControlsPage() {
 
         <Sheet
           open={confirmSample}
-          onClose={() => setConfirmSample(false)}
+          onClose={() => {
+            if (!busy) setConfirmSample(false)
+          }}
           title={t('data.sample.loadTitle')}
           footer={
             <>
-              <Button variant="text" onClick={() => setConfirmSample(false)}>
+              <Button variant="text" onClick={() => setConfirmSample(false)} disabled={busy}>
                 {t('common.cancel')}
               </Button>
               <Button onClick={() => void handleLoadSample()} disabled={busy}>
@@ -400,18 +418,35 @@ export function DataControlsPage() {
             </>
           }
         >
-          <p className="text-sm">{t('data.sample.confirm')}</p>
+          <div className="flex flex-col gap-3">
+            <p className="text-sm">{t('data.sample.confirm')}</p>
+            {sheetError ? (
+              <p role="alert" className="text-sm text-error">
+                {sheetError}
+              </p>
+            ) : null}
+          </div>
         </Sheet>
 
         <Sheet
           open={pendingReplace !== null}
           onClose={() => {
-            if (!busy) setPendingReplace(null)
+            if (!busy) {
+              setSheetError(null)
+              setPendingReplace(null)
+            }
           }}
           title={t('data.replaceConfirm.title')}
           footer={
             <>
-              <Button variant="text" onClick={() => setPendingReplace(null)} disabled={busy}>
+              <Button
+                variant="text"
+                onClick={() => {
+                  setSheetError(null)
+                  setPendingReplace(null)
+                }}
+                disabled={busy}
+              >
                 {t('common.cancel')}
               </Button>
               <Button variant="danger" onClick={() => void handleConfirmReplace()} disabled={busy}>
@@ -420,16 +455,25 @@ export function DataControlsPage() {
             </>
           }
         >
-          <p className="text-sm">{t('data.replaceConfirm.body')}</p>
+          <div className="flex flex-col gap-3">
+            <p className="text-sm">{t('data.replaceConfirm.body')}</p>
+            {sheetError ? (
+              <p role="alert" className="text-sm text-error">
+                {sheetError}
+              </p>
+            ) : null}
+          </div>
         </Sheet>
 
         <Sheet
           open={confirmReset}
-          onClose={() => setConfirmReset(false)}
+          onClose={() => {
+            if (!busy) setConfirmReset(false)
+          }}
           title={t('data.reset.title')}
           footer={
             <>
-              <Button variant="text" onClick={() => setConfirmReset(false)}>
+              <Button variant="text" onClick={() => setConfirmReset(false)} disabled={busy}>
                 {t('common.cancel')}
               </Button>
               <Button variant="danger" onClick={() => void handleReset()} disabled={busy}>
@@ -438,7 +482,14 @@ export function DataControlsPage() {
             </>
           }
         >
-          <p className="text-sm">{t('data.reset.confirm')}</p>
+          <div className="flex flex-col gap-3">
+            <p className="text-sm">{t('data.reset.confirm')}</p>
+            {sheetError ? (
+              <p role="alert" className="text-sm text-error">
+                {sheetError}
+              </p>
+            ) : null}
+          </div>
         </Sheet>
       </div>
     </ViewportPage>

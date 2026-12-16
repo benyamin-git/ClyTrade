@@ -353,6 +353,19 @@ describe('AssetFormSheet automatic prices', () => {
     expect(asset).toMatchObject({ autoPrice: true, binanceSymbol: 'BTCUSDT', coingeckoId: null })
   })
 
+  it('shows usable cached candidates even when a provider refresh reports an error', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
+    const candidates = [binanceCandidate()] as SymbolCandidate[] & { error?: string }
+    Object.defineProperty(candidates, 'error', { value: 'network' })
+    symbolState.bySymbol.set('BTC', candidates)
+    const user = userEvent.setup()
+    renderForm(null)
+
+    await user.type(await screen.findByLabelText('Symbol'), 'BTC')
+
+    expect(await screen.findByLabelText('Market symbol')).toBeInTheDocument()
+  })
+
   it('shows the price unavailable hint when no symbol matches and still saves', async () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
     symbolState.bySymbol.set('BTC', [])

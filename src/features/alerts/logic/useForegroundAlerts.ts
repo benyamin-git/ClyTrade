@@ -171,6 +171,7 @@ export function useForegroundAlerts(): void {
         if (!(await isDataGenerationCurrent(generation))) return
         const before = new Set((await listAlertEvents()).map((event) => event.id))
         await runAlertEvaluation({
+          generation,
           note: (input) => buildAutoCloseNote(tRef.current, input),
         })
         if (!(await isDataGenerationCurrent(generation))) return

@@ -22,6 +22,39 @@ function isPositiveFinite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0
 }
 
+function clampText(value: unknown, max: number): string {
+  return typeof value === 'string' ? value.slice(0, max) : ''
+}
+
+function clampNullableText(value: unknown, max: number): string | null {
+  return typeof value === 'string' ? value.slice(0, max) : null
+}
+
+function finiteOr(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
+}
+
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+function normalizeLegacyTags(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const raw of value) {
+    if (typeof raw !== 'string') continue
+    const tag = raw.trim().slice(0, 64)
+    if (!tag) continue
+    const key = tag.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    result.push(tag)
+    if (result.length === 100) break
+  }
+  return result
+}
+
 export class ClyTradeDatabase extends Dexie {
   trades!: EntityTable<Trade, 'id'>
   assets!: EntityTable<Asset, 'id'>
@@ -138,6 +171,19 @@ export class ClyTradeDatabase extends Dexie {
         const now = Date.now()
         const trades = (await tx.table('trades').toArray()) as Trade[]
         for (const row of trades) {
+          row.symbol = clampText(row.symbol, 64) || 'UNKNOWN'
+          row.strategy = clampNullableText(row.strategy, 2000)
+          row.notes = clampNullableText(row.notes, 10000)
+          row.tags = normalizeLegacyTags(row.tags)
+          row.binanceSymbol = clampNullableText(row.binanceSymbol, 128)
+          row.coingeckoId = clampNullableText(row.coingeckoId, 128)
+          row.createdAt = finiteOr(row.createdAt, now)
+          row.updatedAt = finiteOr(row.updatedAt, now)
+          row.openedAt = finiteOr(row.openedAt, now)
+          if (!isPositiveFinite(row.entryPrice)) row.entryPrice = 1
+          if (!isPositiveFinite(row.size)) row.size = 1
+          if (!Number.isFinite(row.leverage) || row.leverage < 1) row.leverage = 1
+          if (!Number.isFinite(row.fees) || row.fees < 0) row.fees = 0
           row.isSample =
             typeof row.id === 'string' && row.id.startsWith('sample-trade-')
               ? true
@@ -188,6 +234,14 @@ export class ClyTradeDatabase extends Dexie {
             deletedAssetIds.push(row.id)
             continue
           }
+          row.symbol = clampText(row.symbol, 64) || 'UNKNOWN'
+          row.name = clampNullableText(row.name, 200)
+          row.notes = clampNullableText(row.notes, 10000)
+          row.binanceSymbol = clampNullableText(row.binanceSymbol, 128)
+          row.coingeckoId = clampNullableText(row.coingeckoId, 128)
+          row.createdAt = finiteOr(row.createdAt, now)
+          row.updatedAt = finiteOr(row.updatedAt, now)
+          row.priceUpdatedAt = finiteOrNull(row.priceUpdatedAt)
           row.isSample =
             typeof row.id === 'string' && row.id.startsWith('sample-asset-')
               ? true
@@ -219,13 +273,19 @@ export class ClyTradeDatabase extends Dexie {
         const keptAlerts: PriceAlert[] = []
         const deletedAlertIds: string[] = []
         for (const row of alerts) {
+          row.symbol = clampText(row.symbol, 64) || 'UNKNOWN'
+          row.binanceSymbol = clampNullableText(row.binanceSymbol, 128)
+          row.coingeckoId = clampNullableText(row.coingeckoId, 128)
+          row.createdAt = finiteOr(row.createdAt, now)
+          row.updatedAt = finiteOr(row.updatedAt, now)
+          row.lastFiredAt = finiteOrNull(row.lastFiredAt)
           const cooldown = Number.isFinite(row.cooldownMinutes)
             ? Math.round(row.cooldownMinutes)
             : 60
           row.cooldownMinutes = Math.min(1440, Math.max(15, cooldown))
           row.referencePrice = isPositiveFinite(row.referencePrice) ? row.referencePrice : null
           row.lastPrice = isPositiveFinite(row.lastPrice) ? row.lastPrice : null
-          if (typeof row.note !== 'string' && row.note !== null) row.note = null
+          row.note = clampNullableText(row.note, 2000)
           if (typeof row.armed !== 'boolean') row.armed = true
           if (typeof row.enabled !== 'boolean') row.enabled = true
           if (!['once', 'cross-back', 'cooldown'].includes(row.repeat)) row.repeat = 'once'
@@ -295,6 +355,43 @@ export class ClyTradeDatabase extends Dexie {
         }
         if (deletedAlertIds.length > 0) await tx.table('priceAlerts').bulkDelete(deletedAlertIds)
         if (keptAlerts.length > 0) await tx.table('priceAlerts').bulkPut(keptAlerts)
+
+        const events = (await tx.table('alertEvents').toArray()) as AlertEvent[]
+        const keptEvents: AlertEvent[] = []
+        const deletedEventIds: string[] = []
+        for (const row of events) {
+          if (typeof row.id !== 'string' || row.id.length === 0 || row.id.length > 128) {
+            deletedEventIds.push(row.id)
+            continue
+          }
+          if (!isPositiveFinite(row.price)) {
+            deletedEventIds.push(row.id)
+            continue
+          }
+          row.tradeId = clampNullableText(row.tradeId, 128)
+          row.ruleId = clampNullableText(row.ruleId, 128)
+          row.symbol = clampText(row.symbol, 64)
+          row.at = finiteOr(row.at, now)
+          row.createdAt = finiteOr(row.createdAt, now)
+          row.readAt = finiteOrNull(row.readAt)
+          if (row.note !== undefined) row.note = clampNullableText(row.note, 2000)
+          if (row.dedupeKey !== undefined) row.dedupeKey = clampNullableText(row.dedupeKey, 512)
+          if (row.configKey !== undefined) row.configKey = clampNullableText(row.configKey, 512)
+          if (row.ruleUpdatedAt !== undefined) row.ruleUpdatedAt = finiteOrNull(row.ruleUpdatedAt)
+          if (
+            row.direction !== undefined &&
+            row.direction !== 'long' &&
+            row.direction !== 'short'
+          ) {
+            delete row.direction
+          }
+          if (row.level !== null && !isPositiveFinite(row.level)) row.level = null
+          if (row.targetPrice !== null && !isPositiveFinite(row.targetPrice)) row.targetPrice = null
+          if (row.stopPrice !== null && !isPositiveFinite(row.stopPrice)) row.stopPrice = null
+          keptEvents.push(row)
+        }
+        if (deletedEventIds.length > 0) await tx.table('alertEvents').bulkDelete(deletedEventIds)
+        if (keptEvents.length > 0) await tx.table('alertEvents').bulkPut(keptEvents)
       })
   }
 }

@@ -12,15 +12,12 @@ function walk(dir) {
   })
 }
 
-export function collectArtifacts({
-  projectRoot = root,
-  platform,
-  tag,
-  outDir = join(projectRoot, 'release'),
-}) {
+export function collectArtifacts({ projectRoot = root, platform, tag, outDir } = {}) {
   if (platform !== 'windows' && platform !== 'android') {
     throw new Error('Usage: node scripts/collect-artifacts.mjs <windows|android>')
   }
+  const explicitOutDir = outDir !== undefined
+  const destinationDir = outDir ?? join(projectRoot, 'release')
   const pkg = JSON.parse(readFileSync(join(projectRoot, 'package.json'), 'utf8'))
   const version = pkg.version
   const expectedTag = `v${version}`
@@ -33,12 +30,13 @@ export function collectArtifacts({
       `expected tag ${expectedTag} to match package.json version, got ${effectiveTag}`,
     )
   }
-  mkdirSync(outDir, { recursive: true })
+  mkdirSync(destinationDir, { recursive: true })
 
   function collect(from, name) {
     if (!existsSync(from)) throw new Error(`missing ${from}`)
-    copyFileSync(from, join(outDir, name))
-    return `release/${name}`
+    const destination = join(destinationDir, name)
+    copyFileSync(from, destination)
+    return explicitOutDir ? destination : `release/${name}`
   }
 
   if (platform === 'windows') {

@@ -108,7 +108,7 @@ function TradeSymbolMapping({
   onSelect,
 }: TradeSymbolMappingProps) {
   const { t } = useI18n()
-  const { candidates, loading, error } = useSymbolCandidates(symbol, providers)
+  const { candidates, loading } = useSymbolCandidates(symbol, providers)
   const preferred = pickPreferredCandidate(candidates)
   const hasMapping = binanceSymbol !== null || coingeckoId !== null
   const touchedRef = useRef(false)
@@ -121,14 +121,13 @@ function TradeSymbolMapping({
   }, [autoSelect, preferred, hasMapping, onSelect])
 
   if (loading) return null
-  if (!hasMapping && (error !== null || candidates.length === 0)) {
+  if (!hasMapping && candidates.length === 0) {
     return (
       <p role="status" className="text-xs text-on-surface-variant">
         {t('journal.priceUnavailable')}
       </p>
     )
   }
-
   if (candidates.length === 0) return null
 
   return (
@@ -330,7 +329,14 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
       closedAt === ''
         ? null
         : trade
-          ? mergeDateInputWithTime(closedAt, trade.closedAt)
+          ? trade.closedAt !== null
+            ? mergeDateInputWithTime(closedAt, trade.closedAt)
+            : (() => {
+                const date = fromDateInputValue(closedAt)
+                if (!date) return null
+                date.setHours(23, 59, 59, 999)
+                return date.getTime()
+              })()
           : (fromDateInputValue(closedAt)?.getTime() ?? null)
     if (closedAt !== '' && closedTimestamp === null) {
       nextFieldErrors.closedAt = t('journal.validation.closedInvalid')

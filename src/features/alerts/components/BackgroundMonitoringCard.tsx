@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, useSyncExternalStore } from 'react'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
 import type { Translator } from '@/i18n/translate'
@@ -6,7 +6,11 @@ import { cn } from '@/lib/cn'
 import { isBackgroundPlatform, setNativeBackgroundMonitoring } from '@/lib/native'
 import { APP_PLATFORM } from '@/lib/version'
 import { Card } from '@/ui/components/Card'
-import { flushBackgroundSnapshot } from '../logic/useBackgroundSync'
+import {
+  flushBackgroundSnapshot,
+  getBackgroundSyncError,
+  subscribeBackgroundSyncError,
+} from '../logic/useBackgroundSync'
 import { useNotificationPermission } from '../logic/useNotificationPermission'
 
 function cadenceLabel(t: Translator): string {
@@ -26,6 +30,11 @@ export function BackgroundMonitoringCard() {
   const { permission, request, openSettings } = useNotificationPermission()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const syncError = useSyncExternalStore(
+    subscribeBackgroundSyncError,
+    getBackgroundSyncError,
+    () => null,
+  )
   const descriptionId = useId()
   const available = isBackgroundPlatform()
   const enabled = available && preferences.backgroundMonitoring
@@ -105,9 +114,9 @@ export function BackgroundMonitoringCard() {
         <p id={descriptionId} className="text-xs text-on-surface-variant">
           {available ? `${t('alerts.background.extraNative')} ${cadenceLabel(t)}` : unavailable}
         </p>
-        {error ? (
+        {(error ?? (syncError !== null ? t('alerts.background.saveFailed') : null)) ? (
           <p role="alert" className="text-xs text-error">
-            {error}
+            {error ?? t('alerts.background.saveFailed')}
           </p>
         ) : null}
       </div>

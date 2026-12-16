@@ -137,6 +137,17 @@ describe('NumberField', () => {
     await user.type(screen.getByLabelText('Risk'), '1.50')
     expect(screen.getByLabelText('Risk')).toHaveValue('1.50')
   })
+  it('restores the value when allowEmpty is false', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<NumberField label="Leverage" value={10} onChange={onChange} allowEmpty={false} />, {
+      wrapper: I18nProvider,
+    })
+    const input = screen.getByLabelText('Leverage')
+    await user.clear(input)
+    await user.tab()
+    expect(input).toHaveValue('10')
+  })
 })
 
 describe('NumberField nullable clearing', () => {

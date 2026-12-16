@@ -103,19 +103,37 @@ class MarketNotificationsTest {
 
     @Test
     fun channel_spec_pins_the_channel_contract() {
-        val spec = MarketNotifications.channelSpec(template(), "ClyTrade")
+        val spec = MarketNotifications.channelSpec("ClyTrade")
 
         assertEquals("clytrade_alerts", spec.id)
-        assertEquals("ClyTrade alerts", spec.name)
+        assertEquals("ClyTrade", spec.name)
         assertEquals(NotificationManager.IMPORTANCE_DEFAULT, spec.importance)
-        assertEquals("Background hit", spec.description)
+        assertEquals("ClyTrade alerts", spec.description)
     }
 
     @Test
-    fun channel_spec_falls_back_to_the_app_name() {
-        val spec = MarketNotifications.channelSpec(template(title = ""), "ClyTrade")
+    fun foreground_payload_uses_the_stable_channel_spec() {
+        val channel = MarketNotifications.channelSpec("ClyTrade")
+        val payload =
+            MarketNotifications.alertPayloadSpec(
+                """{"title":"Custom title","body":"Body","route":"/alerts/overview"}""",
+                "ClyTrade",
+            )!!
 
-        assertEquals("ClyTrade", spec.name)
+        assertEquals(channel.id, payload.channelId)
+        assertEquals("Custom title", payload.title)
+    }
+
+    @Test
+    fun foreground_payload_falls_back_to_the_app_name_when_title_is_blank() {
+        val payload =
+            MarketNotifications.alertPayloadSpec(
+                """{"title":"   ","body":"Body","route":"/alerts/overview"}""",
+                "ClyTrade",
+            )!!
+
+        assertEquals("ClyTrade", payload.title)
+        assertEquals(MarketNotifications.CHANNEL_ID, payload.channelId)
     }
 
     @Test

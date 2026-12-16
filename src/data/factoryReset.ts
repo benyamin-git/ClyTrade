@@ -36,6 +36,6 @@ export async function factoryReset(env: FactoryResetEnvironment): Promise<void> 
   )
   env.resetAppearance()
   env.resetLanguage()
-  env.resetOnboarding()
   await env.resetNativeBackground()
+  env.resetOnboarding()
 }

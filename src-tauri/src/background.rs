@@ -211,7 +211,11 @@ fn coingecko_quota_allows(
   web.saturating_add(native).saturating_add(planned) <= limit
 }
 
-fn read_rule_state(path: &Path, snapshot: &Snapshot) -> HashMap<String, CachedRuleState> {
+fn read_rule_state(
+  path: &Path,
+  snapshot: &Snapshot,
+  cache: &mut RuleStateCache,
+) -> HashMap<String, i64> {
   let Ok(raw) = std::fs::read_to_string(path) else {
     return HashMap::new();
   };
@@ -221,7 +225,7 @@ fn read_rule_state(path: &Path, snapshot: &Snapshot) -> HashMap<String, CachedRu
   if file.generation != snapshot.generation {
     return HashMap::new();
   }
-  let mut states = HashMap::new();
+  let mut applied = HashMap::new();
   for rule in &snapshot.rules {
     let Some(stored) = file.rules.get(&rule.id) else {
       continue;
@@ -229,7 +233,7 @@ fn read_rule_state(path: &Path, snapshot: &Snapshot) -> HashMap<String, CachedRu
     if stored.updated_at != rule.updated_at {
       continue;
     }
-    states.insert(
+    cache.states.insert(
       rule.id.clone(),
       CachedRuleState {
         updated_at: stored.updated_at,
@@ -240,8 +244,23 @@ fn read_rule_state(path: &Path, snapshot: &Snapshot) -> HashMap<String, CachedRu
         enabled: stored.enabled,
       },
     );
+    applied.insert(rule.id.clone(), file.saved_at);
   }
-  states
+  applied
+}
+
+fn load_rule_state(
+  path: &Path,
+  snapshot: &Snapshot,
+  cache: &mut RuleStateCache,
+  existing_queue: &str,
+) -> bool {
+  let mut loaded = RuleStateCache::default();
+  let saved_at_by_rule = read_rule_state(path, snapshot, &mut loaded);
+  cache.states = loaded.states;
+  let loaded_states = cache.states.clone();
+  seed_rule_cache_from_queue(cache, snapshot, existing_queue, &saved_at_by_rule);
+  cache.states != loaded_states
 }
 
 fn write_rule_state(
@@ -662,10 +681,7 @@ pub async fn poll_once(
     next_cache.generation = snapshot.generation;
     reset_state_if_generation_changed(&rule_file, &trade_file, &snapshot);
   }
-  if next_cache.states.is_empty() {
-    next_cache.states = read_rule_state(&rule_file, &snapshot);
-  }
-  seed_rule_cache_from_queue(&mut next_cache, &snapshot, &existing);
+  let rule_state_changed = load_rule_state(&rule_file, &snapshot, &mut next_cache, &existing);
   let mut trade_keys = read_trade_keys(&trade_file, &snapshot);
   let previous_keys = trade_keys.clone();
   let run = run_snapshot_with_state(
@@ -679,14 +695,14 @@ pub async fn poll_once(
 
   if !run.queued.is_empty() {
     write_atomic(&events_file, run.queue_json.as_bytes())?;
-    if trade_keys != previous_keys {
-      write_trade_keys(&trade_file, &snapshot, &trade_keys, now_ms())?;
-    }
-    if let Some(payload) = &run.notification {
-      notify(app, payload);
-    }
   }
-  if !run.rule_updates.is_empty() {
+  if trade_keys != previous_keys {
+    write_trade_keys(&trade_file, &snapshot, &trade_keys, now_ms())?;
+  }
+  if let Some(payload) = &run.notification {
+    notify(app, payload);
+  }
+  if !run.rule_updates.is_empty() || rule_state_changed {
     write_rule_state(&rule_file, &snapshot, &next_cache, now_ms())?;
   }
   *cache = next_cache;

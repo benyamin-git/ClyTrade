@@ -19,6 +19,12 @@ import { ThemeProvider } from '@/theme/ThemeProvider'
 import { DataControlsPage } from './DataControlsPage'
 
 const { downloadBackupMock } = vi.hoisted(() => ({ downloadBackupMock: vi.fn() }))
+const nativeMocks = vi.hoisted(() => ({
+  resetNativeBackgroundState: vi.fn(async () => undefined),
+  setNativeBackgroundMonitoring: vi.fn(async () => true),
+}))
+
+vi.mock('@/lib/native', () => nativeMocks)
 
 vi.mock('@/data/backup', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/data/backup')>()
@@ -84,6 +90,8 @@ describe('DataControlsPage', () => {
   beforeEach(async () => {
     downloadBackupMock.mockReset()
     downloadBackupMock.mockResolvedValue('downloaded')
+    nativeMocks.resetNativeBackgroundState.mockClear()
+    nativeMocks.setNativeBackgroundMonitoring.mockClear()
     await clearSettings()
   })
 
@@ -340,6 +348,8 @@ describe('DataControlsPage', () => {
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull()
     expect(localStorage.getItem(ONBOARDING_DONE_KEY)).toBeNull()
     expect(localStorage.getItem('clytrade.theme')).toBeNull()
+    expect(nativeMocks.setNativeBackgroundMonitoring).toHaveBeenCalledWith(false)
+    expect(nativeMocks.resetNativeBackgroundState).toHaveBeenCalledOnce()
     expect(document.documentElement.dataset.accent).toBe('blue')
     expect(document.documentElement.dataset.font).toBe('app')
     expect(document.documentElement.dataset.glass).toBe('on')

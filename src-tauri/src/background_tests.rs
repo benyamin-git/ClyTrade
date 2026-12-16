@@ -1,12 +1,14 @@
 use super::{
-  ack_event_file, coingecko_quota_allows, increment_usage_file, month_key, read_rule_state,
-  read_trade_keys, read_usage_file, reset_background_files, reset_state_if_generation_changed,
-  write_rule_state, write_trade_keys, ALERTS_ROUTE, COINGECKO_MONTHLY_LIMIT, EVENTS_FILE,
-  RULE_STATE_FILE, SNAPSHOT_FILE, TRADE_STATE_FILE, USAGE_FILE,
+  ack_event_file, coingecko_quota_allows, increment_usage_file, load_rule_state, month_key,
+  read_rule_state, read_trade_keys, read_usage_file, reset_background_files,
+  reset_state_if_generation_changed, write_rule_state, write_trade_keys, ALERTS_ROUTE,
+  COINGECKO_MONTHLY_LIMIT, EVENTS_FILE, RULE_STATE_FILE, SNAPSHOT_FILE, TRADE_STATE_FILE,
+  USAGE_FILE,
 };
 use crate::background_eval::{
-  run_snapshot, seed_rule_cache_from_queue, webview_active, CachedRuleState, Price, QueueEvent,
-  Rule, RuleState, RuleStateCache, Snapshot, Trade,
+  run_snapshot, run_snapshot_with_state, seed_rule_cache_from_queue, seed_trade_keys_from_queue,
+  webview_active, CachedRuleState, Price, QueueEvent, Rule, RuleState, RuleStateCache, Snapshot,
+  Trade,
 };
 use crate::background_files::{clear_events_file, read_events_file, write_atomic};
 use std::collections::{HashMap, HashSet};
@@ -390,7 +392,7 @@ fn queued_rule_state_seeds_the_cache_after_a_restart() {
   };
   let queue = serde_json::to_string(&[queued_rule_event("r1", 2_000, state)]).unwrap();
   let mut cache = RuleStateCache::default();
-  seed_rule_cache_from_queue(&mut cache, &snapshot, &queue);
+  seed_rule_cache_from_queue(&mut cache, &snapshot, &queue, &HashMap::new());
   assert!(!cache.is_empty());
 
   let mut prices = HashMap::new();
@@ -438,8 +440,262 @@ fn queued_rule_state_is_ignored_when_the_rule_changed_after_the_event() {
   };
   let queue = serde_json::to_string(&[queued_rule_event("r1", 2_000, state)]).unwrap();
   let mut cache = RuleStateCache::default();
-  seed_rule_cache_from_queue(&mut cache, &snapshot, &queue);
+  seed_rule_cache_from_queue(&mut cache, &snapshot, &queue, &HashMap::new());
   assert!(cache.is_empty());
+}
+
+#[test]
+fn persisted_rule_state_wins_over_an_older_queued_event() {
+  let directory = temp_dir();
+  std::fs::create_dir_all(&directory).unwrap();
+  let path = directory.join(RULE_STATE_FILE);
+  let snapshot = Snapshot {
+    stale_ms: 900_000,
+    rules: vec![Rule {
+      id: "r1".to_string(),
+      symbol: "BTC".to_string(),
+      kind: "price".to_string(),
+      price_mode: Some("above".to_string()),
+      level: Some(100.0),
+      repeat: "cross-back".to_string(),
+      cooldown_minutes: 60,
+      last_price: Some(90.0),
+      armed: true,
+      enabled: true,
+      binance_symbol: Some("BTCUSDT".to_string()),
+      updated_at: 1,
+      ..Rule::default()
+    }],
+    ..Snapshot::default()
+  };
+  let mut saved = RuleStateCache::default();
+  saved.states.insert(
+    "r1".to_string(),
+    CachedRuleState {
+      updated_at: 1,
+      last_price: Some(95.0),
+      armed: true,
+      last_fired_at: Some(2_000),
+      reference_price: Some(92.0),
+      enabled: true,
+    },
+  );
+  write_rule_state(&path, &snapshot, &saved, 3_000).unwrap();
+
+  let older = queued_rule_event(
+    "r1",
+    2_000,
+    RuleState {
+      armed: false,
+      last_price: Some(105.0),
+      last_fired_at: Some(2_000),
+      reference_price: Some(110.0),
+      enabled: false,
+      rule_updated_at: Some(1),
+    },
+  );
+  let at_saved_at = queued_rule_event(
+    "r1",
+    3_000,
+    RuleState {
+      armed: false,
+      last_price: Some(106.0),
+      last_fired_at: Some(3_000),
+      reference_price: Some(111.0),
+      enabled: false,
+      rule_updated_at: Some(1),
+    },
+  );
+  let queue = serde_json::to_string(&[older, at_saved_at]).unwrap();
+
+  let mut cache = RuleStateCache::default();
+  let changed = load_rule_state(&path, &snapshot, &mut cache, &queue);
+  assert!(!changed);
+  let state = cache.states.get("r1").unwrap();
+  assert!(state.armed);
+  assert_eq!(state.last_price, Some(95.0));
+  assert_eq!(state.last_fired_at, Some(2_000));
+  assert_eq!(state.reference_price, Some(92.0));
+  assert!(state.enabled);
+
+  let newer = queued_rule_event(
+    "r1",
+    3_001,
+    RuleState {
+      armed: false,
+      last_price: Some(105.0),
+      last_fired_at: Some(3_001),
+      reference_price: Some(110.0),
+      enabled: false,
+      rule_updated_at: Some(1),
+    },
+  );
+  let mut next = RuleStateCache::default();
+  let changed = load_rule_state(
+    &path,
+    &snapshot,
+    &mut next,
+    &serde_json::to_string(&[newer]).unwrap(),
+  );
+  assert!(changed);
+  let next_state = next.states.get("r1").unwrap();
+  assert!(!next_state.armed);
+  assert!(!next_state.enabled);
+  assert_eq!(next_state.last_price, Some(105.0));
+  assert_eq!(next_state.last_fired_at, Some(3_001));
+  assert_eq!(next_state.reference_price, Some(110.0));
+  let _ = std::fs::remove_dir_all(directory);
+}
+
+#[test]
+fn queued_rule_state_repairs_a_missing_state_write() {
+  let directory = temp_dir();
+  std::fs::create_dir_all(&directory).unwrap();
+  let path = directory.join(RULE_STATE_FILE);
+  let snapshot = Snapshot {
+    stale_ms: 900_000,
+    rules: vec![Rule {
+      id: "r1".to_string(),
+      symbol: "BTC".to_string(),
+      kind: "price".to_string(),
+      price_mode: Some("above".to_string()),
+      level: Some(100.0),
+      repeat: "once".to_string(),
+      cooldown_minutes: 60,
+      last_price: Some(90.0),
+      armed: true,
+      enabled: true,
+      binance_symbol: Some("BTCUSDT".to_string()),
+      updated_at: 1,
+      ..Rule::default()
+    }],
+    ..Snapshot::default()
+  };
+  let mut disk = RuleStateCache::default();
+  disk.states.insert(
+    "r1".to_string(),
+    CachedRuleState {
+      updated_at: 1,
+      last_price: Some(90.0),
+      armed: true,
+      last_fired_at: None,
+      reference_price: None,
+      enabled: true,
+    },
+  );
+  write_rule_state(&path, &snapshot, &disk, 1_000).unwrap();
+
+  let queued = queued_rule_event(
+    "r1",
+    2_000,
+    RuleState {
+      armed: true,
+      last_price: Some(105.0),
+      last_fired_at: Some(2_000),
+      reference_price: None,
+      enabled: false,
+      rule_updated_at: Some(1),
+    },
+  );
+  let queue = serde_json::to_string(&[queued]).unwrap();
+  let mut cache = RuleStateCache::default();
+  assert!(load_rule_state(&path, &snapshot, &mut cache, &queue));
+  let state = cache.states.get("r1").unwrap();
+  assert_eq!(state.last_price, Some(105.0));
+  assert_eq!(state.last_fired_at, Some(2_000));
+  assert!(!state.enabled);
+
+  write_rule_state(&path, &snapshot, &cache, 2_000).unwrap();
+  let mut reloaded = RuleStateCache::default();
+  let saved_at = read_rule_state(&path, &snapshot, &mut reloaded);
+  assert_eq!(saved_at.get("r1"), Some(&2_000));
+  assert_eq!(reloaded.states.get("r1").unwrap().last_fired_at, Some(2_000));
+  assert!(!reloaded.states.get("r1").unwrap().enabled);
+
+  let mut retry = RuleStateCache::default();
+  assert!(!load_rule_state(&path, &snapshot, &mut retry, &queue));
+  let _ = std::fs::remove_dir_all(directory);
+}
+
+#[test]
+fn queued_trade_events_seed_durable_trade_keys() {
+  let snapshot = Snapshot {
+    stale_ms: 900_000,
+    trades: vec![Trade {
+      id: "t1".to_string(),
+      symbol: "BTC".to_string(),
+      direction: "long".to_string(),
+      status: "open".to_string(),
+      target_price: Some(100.0),
+      stop_price: Some(90.0),
+      binance_symbol: Some("BTCUSDT".to_string()),
+      config_key: "long|100|90".to_string(),
+      ..Trade::default()
+    }],
+    ..Snapshot::default()
+  };
+  let queue = serde_json::to_string(&[QueueEvent {
+    id: "bg:1000:target:trade:t1:100".to_string(),
+    kind: "target".to_string(),
+    trade_id: Some("t1".to_string()),
+    level: Some(100.0),
+    at: 1_000,
+    ..QueueEvent::default()
+  }])
+  .unwrap();
+  let mut keys = HashSet::new();
+  seed_trade_keys_from_queue(&mut keys, &snapshot, &queue);
+  assert!(keys.contains("t1|long|100|90|target|100"));
+}
+
+#[test]
+fn run_snapshot_seeds_durable_trade_keys_from_the_existing_queue() {
+  let snapshot = Snapshot {
+    stale_ms: 900_000,
+    trades: vec![Trade {
+      id: "t1".to_string(),
+      symbol: "BTC".to_string(),
+      direction: "long".to_string(),
+      status: "open".to_string(),
+      target_price: Some(100.0),
+      stop_price: Some(90.0),
+      binance_symbol: Some("BTCUSDT".to_string()),
+      config_key: "long|100|90".to_string(),
+      ..Trade::default()
+    }],
+    ..Snapshot::default()
+  };
+  let queue = serde_json::to_string(&[QueueEvent {
+    id: "bg:1000:target:trade:t1:100".to_string(),
+    kind: "target".to_string(),
+    trade_id: Some("t1".to_string()),
+    level: Some(100.0),
+    at: 1_000,
+    ..QueueEvent::default()
+  }])
+  .unwrap();
+  let mut prices = HashMap::new();
+  prices.insert(
+    "binance:BTCUSDT".to_string(),
+    Price {
+      key: "binance:BTCUSDT".to_string(),
+      provider: "binance".to_string(),
+      price: 105.0,
+      fetched_at: 1_000,
+      ..Price::default()
+    },
+  );
+  let mut seen = HashSet::new();
+  let run = run_snapshot_with_state(
+    &snapshot,
+    &prices,
+    &queue,
+    2_000,
+    &mut RuleStateCache::default(),
+    &mut seen,
+  );
+  assert!(run.queued.is_empty());
+  assert!(seen.contains("t1|long|100|90|target|100"));
 }
 
 #[test]
@@ -581,13 +837,17 @@ fn rule_state_file_is_generation_tagged_and_round_trips() {
     },
   );
   write_rule_state(&path, &snapshot, &cache, 3_000).unwrap();
-  let loaded = read_rule_state(&path, &snapshot);
-  assert_eq!(loaded.get("r1").unwrap().last_price, Some(101.5));
-  assert_eq!(loaded.get("r1").unwrap().last_fired_at, Some(2_000));
+  let mut loaded = RuleStateCache::default();
+  let saved_at = read_rule_state(&path, &snapshot, &mut loaded);
+  assert_eq!(saved_at.get("r1"), Some(&3_000));
+  assert_eq!(loaded.states.get("r1").unwrap().last_price, Some(101.5));
+  assert_eq!(loaded.states.get("r1").unwrap().last_fired_at, Some(2_000));
 
   let mut next_generation = snapshot.clone();
   next_generation.generation = 3;
-  assert!(read_rule_state(&path, &next_generation).is_empty());
+  let mut next_loaded = RuleStateCache::default();
+  assert!(read_rule_state(&path, &next_generation, &mut next_loaded).is_empty());
+  assert!(next_loaded.is_empty());
 
   let trade_path = directory.join(TRADE_STATE_FILE);
   std::fs::write(&trade_path, "{}").unwrap();

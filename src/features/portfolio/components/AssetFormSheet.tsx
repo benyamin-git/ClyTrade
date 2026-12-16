@@ -69,7 +69,7 @@ function AssetSymbolMapping({
   onSelect,
 }: AssetSymbolMappingProps) {
   const { t } = useI18n()
-  const { candidates, loading, error } = useSymbolCandidates(symbol, providers)
+  const { candidates, loading } = useSymbolCandidates(symbol, providers)
   const preferred = pickPreferredCandidate(candidates)
   const hasMapping = binanceSymbol !== null || coingeckoId !== null
   const touchedRef = useRef(false)
@@ -82,14 +82,13 @@ function AssetSymbolMapping({
   }, [autoSelect, preferred, hasMapping, onSelect])
 
   if (loading) return null
-  if (!hasMapping && (error !== null || candidates.length === 0)) {
+  if (!hasMapping && candidates.length === 0) {
     return (
       <p role="status" className="text-xs text-on-surface-variant">
         {t('portfolio.priceUnavailable')}
       </p>
     )
   }
-
   if (candidates.length === 0) return null
 
   return (

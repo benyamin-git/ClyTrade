@@ -99,11 +99,11 @@ const backgroundRuleStateSchema = z.object({
 })
 
 export const backgroundEventSchema = z.object({
-  id: z.string().min(1),
+  id: z.string().min(1).max(512),
   kind: alertEventKindSchema,
-  tradeId: z.string().nullable(),
-  ruleId: z.string().nullable(),
-  symbol: z.string().min(1),
+  tradeId: z.string().max(128).nullable(),
+  ruleId: z.string().max(128).nullable(),
+  symbol: z.string().min(1).max(64),
   price: backgroundPrice,
   level: backgroundPrice.nullable(),
   targetPrice: backgroundPrice.nullable(),
@@ -112,7 +112,7 @@ export const backgroundEventSchema = z.object({
   at: z.number(),
   provider: priceProviderSchema,
   ruleState: backgroundRuleStateSchema.optional(),
-  note: z.string().nullable().optional(),
+  note: z.string().max(2000).nullable().optional(),
 })
 
 export type BackgroundEvent = z.infer<typeof backgroundEventSchema>

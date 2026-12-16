@@ -32,7 +32,7 @@ export function SampleUndoBanner() {
       className="glass-panel fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-xl items-center gap-2 p-3 text-sm shadow-lg"
     >
       <span className="min-w-0 flex-1">
-        {failed ? t('data.sample.failed') : t('data.sample.undoNotice')}
+        {failed ? t('data.sample.removeFailed') : t('data.sample.undoNotice')}
       </span>
       <Button size="sm" variant="tonal" onClick={() => void handleUndo()} disabled={busy}>
         {t('data.sample.undo')}

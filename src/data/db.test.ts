@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import Dexie from 'dexie'
+import { alertEventSchema } from './models/price'
+import { priceAlertSchema } from './models/price'
+import { tradeSchema } from './models/trade'
+import { assetSchema } from './models/asset'
 import { db } from './db'
 
 const DB_NAME = 'clytrade'
@@ -492,7 +496,87 @@ describe('v4 data migration', () => {
         createdAt: 1,
         updatedAt: 1,
       },
+      {
+        id: 'long-note-alert',
+        kind: 'price',
+        symbol: 'S'.repeat(80),
+        binanceSymbol: 'B'.repeat(160),
+        coingeckoId: 'C'.repeat(160),
+        priceMode: 'above',
+        level: 70000,
+        rangeLow: null,
+        rangeHigh: null,
+        percent: null,
+        percentDirection: null,
+        repeat: 'once',
+        cooldownMinutes: 60,
+        referencePrice: null,
+        lastPrice: null,
+        armed: true,
+        enabled: true,
+        note: 'N'.repeat(2500),
+        lastFiredAt: 'bad',
+        createdAt: 1,
+        updatedAt: 1,
+      },
     ])
+    await legacy.table('trades').add({
+      id: 'oversized-trade',
+      symbol: 'T'.repeat(80),
+      market: 'crypto',
+      direction: 'long',
+      status: 'open',
+      entryPrice: 100,
+      exitPrice: null,
+      size: 1,
+      leverage: 1,
+      stopPrice: 90,
+      targetPrice: 120,
+      fees: 0,
+      openedAt: 1,
+      closedAt: null,
+      strategy: 'S'.repeat(2500),
+      notes: 'N'.repeat(12000),
+      tags: [...Array.from({ length: 120 }, (_, index) => `TAG${index}`.padEnd(70, 'x')), 'tag0'],
+      autoClose: false,
+      binanceSymbol: 'B'.repeat(160),
+      coingeckoId: 'C'.repeat(160),
+      createdAt: 1,
+      updatedAt: 2,
+    })
+    await legacy.table('assets').add({
+      id: 'oversized-asset',
+      symbol: 'A'.repeat(80),
+      market: 'crypto',
+      name: 'N'.repeat(250),
+      quantity: 1,
+      averageCost: 1,
+      currentPrice: 10,
+      notes: 'X'.repeat(12000),
+      autoPrice: false,
+      binanceSymbol: 'B'.repeat(160),
+      coingeckoId: 'C'.repeat(160),
+      createdAt: 1,
+      updatedAt: 2,
+    })
+    await legacy.table('alertEvents').add({
+      id: 'long-event',
+      kind: 'target',
+      tradeId: 'T'.repeat(150),
+      ruleId: 'R'.repeat(150),
+      symbol: 'E'.repeat(80),
+      price: 100,
+      level: 100,
+      targetPrice: 100,
+      stopPrice: null,
+      at: 1,
+      provider: 'binance',
+      status: 'unread',
+      resolution: null,
+      readAt: null,
+      createdAt: 1,
+      note: 'N'.repeat(2500),
+    })
     legacy.close()
   }
 
@@ -540,5 +624,29 @@ describe('v4 data migration', () => {
     expect(await db.priceAlerts.get('bad-price')).toBeUndefined()
     expect(await db.priceAlerts.get('valid-alert')).toMatchObject({ note: 'keep', enabled: true })
     expect(db.tables.map((table) => table.name)).toContain('alertDedupe')
+
+    const oversizedTrade = await db.trades.get('oversized-trade')
+    expect(() => tradeSchema.parse(oversizedTrade)).not.toThrow()
+    expect(oversizedTrade?.symbol).toHaveLength(64)
+    expect(oversizedTrade?.notes).toHaveLength(10000)
+    expect(oversizedTrade?.tags.length).toBeLessThanOrEqual(100)
+    expect(oversizedTrade?.tags.every((tag) => tag.length <= 64)).toBe(true)
+    expect(oversizedTrade?.tags[1]?.toLowerCase()).not.toBe(oversizedTrade?.tags[0]?.toLowerCase())
+
+    const oversizedAsset = await db.assets.get('oversized-asset')
+    expect(() => assetSchema.parse(oversizedAsset)).not.toThrow()
+    expect(oversizedAsset?.symbol).toHaveLength(64)
+    expect(oversizedAsset?.name).toHaveLength(200)
+
+    const longNoteAlert = await db.priceAlerts.get('long-note-alert')
+    expect(() => priceAlertSchema.parse(longNoteAlert)).not.toThrow()
+    expect(longNoteAlert?.symbol).toHaveLength(64)
+    expect(longNoteAlert?.note).toHaveLength(2000)
+    expect(longNoteAlert?.lastFiredAt).toBeNull()
+
+    const longEvent = await db.alertEvents.get('long-event')
+    expect(() => alertEventSchema.parse(longEvent)).not.toThrow()
+    expect(longEvent?.symbol).toHaveLength(64)
+    expect(longEvent?.note).toHaveLength(2000)
   })
 })

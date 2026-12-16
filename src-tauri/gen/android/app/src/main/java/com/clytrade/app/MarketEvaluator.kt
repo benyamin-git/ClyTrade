@@ -689,6 +689,20 @@ fun tradeNotificationKey(trade: Trade, kind: String, level: Double?): String {
     return "${trade.id}|${tradeConfigKey(trade)}|$kind|$formattedLevel"
 }
 
+fun seedTradeKeysFromQueue(
+    seenTradeKeys: MutableSet<String>,
+    snapshot: Snapshot,
+    existingJson: String,
+) {
+    val tradesById = snapshot.trades.associateBy { it.id }
+    for (event in MarketQueue.parseEvents(existingJson)) {
+        if (event.ruleId != null) continue
+        val tradeId = event.tradeId ?: continue
+        val trade = tradesById[tradeId] ?: continue
+        seenTradeKeys.add(tradeNotificationKey(trade, event.kind, event.level))
+    }
+}
+
 fun runSnapshot(
     snapshot: Snapshot,
     prices: Map<String, Price>,
@@ -697,6 +711,7 @@ fun runSnapshot(
     cache: RuleStateCache,
     seenTradeKeys: MutableSet<String> = mutableSetOf(),
 ): SnapshotRun {
+    seedTradeKeysFromQueue(seenTradeKeys, snapshot, existingQueue)
     val rules = overlayRules(snapshot, cache)
     val result =
         evaluatePrices(

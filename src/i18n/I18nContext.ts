@@ -6,7 +6,7 @@ export interface I18nContextValue {
   locale: Locale
   dir: TextDirection
   t: Translator
-  setLocale: (locale: Locale) => void
+  setLocale: (locale: Locale) => Promise<void>
 }
 
 export const I18nContext = createContext<I18nContextValue | null>(null)

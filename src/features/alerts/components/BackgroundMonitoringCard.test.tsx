@@ -35,6 +35,8 @@ vi.mock('@/lib/native', () => ({
 
 vi.mock('../logic/useBackgroundSync', () => ({
   flushBackgroundSnapshot: native.flush,
+  getBackgroundSyncError: () => null,
+  subscribeBackgroundSyncError: () => () => undefined,
 }))
 
 const plugin = vi.hoisted(() => ({

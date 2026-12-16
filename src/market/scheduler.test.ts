@@ -772,6 +772,55 @@ describe('scheduler reliability additions', () => {
     })
   })
 
+  it('includes native CoinGecko usage in the monthly limit and rereads same-month usage', async () => {
+    const first = ref('coingecko:ethereum', 'ETH', null, 'ethereum')
+    const second = ref('coingecko:bitcoin', 'BTC', null, 'bitcoin')
+    let usage = {
+      month: monthKey(NOW),
+      coingeckoRequests: 0,
+      nativeCoingeckoRequests: COINGECKO_MONTHLY_LIMIT,
+    }
+    const readUsage = vi.fn(async () => usage)
+    const recordUsage = vi.fn(async (count: number) => {
+      usage = { ...usage, coingeckoRequests: usage.coingeckoRequests + count }
+      return usage
+    })
+    const fetchPrices = vi.fn(async (refs: MarketRef[]) => refs.map((item) => price(item)))
+    const cache = memoryCache()
+    const scheduler = createPriceScheduler(
+      schedulerOptions({
+        providerChoice: 'coingecko',
+        coingeckoKey: 'demo-key',
+        providers: [provider('coingecko', fetchPrices)],
+        readCache: cache.readCache,
+        writeCache: cache.writeCache,
+        readUsage,
+        recordUsage,
+        budgets: {
+          coingecko: { maxRequestsPerMinute: 30, maxWeightPerMinute: 30, minSpacingMs: 0 },
+        },
+      }),
+    )
+
+    const blocked = await scheduler.request([first], 'portfolio')
+    expect(blocked).toEqual([])
+    expect(fetchPrices).not.toHaveBeenCalled()
+    expect(scheduler.getStatus().error).toBe('budget')
+
+    usage = { month: monthKey(NOW), coingeckoRequests: 0, nativeCoingeckoRequests: 0 }
+    await scheduler.request([first], 'portfolio')
+    expect(fetchPrices).toHaveBeenCalledOnce()
+    usage = {
+      month: monthKey(NOW),
+      coingeckoRequests: 1,
+      nativeCoingeckoRequests: COINGECKO_MONTHLY_LIMIT - 1,
+    }
+    const secondBlocked = await scheduler.request([second], 'portfolio')
+    expect(secondBlocked).toEqual([])
+    expect(fetchPrices).toHaveBeenCalledOnce()
+    expect(scheduler.getStatus().error).toBe('budget')
+  })
+
   it('uses the actual large request weight when reporting the next allowed time', async () => {
     const batch = Array.from({ length: 21 }, (_, index) =>
       ref(`binance:S${index}`, `S${index}`, `S${index}`),

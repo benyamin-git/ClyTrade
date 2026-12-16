@@ -125,6 +125,25 @@ describe('CalculatorPage', () => {
     expect(await screen.findByText('Short')).toBeInTheDocument()
   })
 
+  it('shows the empty state when only a risk fallback is derivable', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, accountSize: 1000, riskPercent: 1 })
+    setInputs({
+      risk: null,
+      entryPrice: 100,
+      targetPrice: null,
+      stopPrice: null,
+      feePercent: 0.1,
+      leverage: null,
+      maintenanceMarginPercent: 0.5,
+      winRatePercent: null,
+    })
+    renderPage()
+
+    await waitFor(() => expect(screen.getByLabelText('Risk')).toHaveAttribute('placeholder', '10'))
+    expect(screen.getByText('Not enough inputs yet')).toBeInTheDocument()
+    expect(screen.queryByText('Position')).not.toBeInTheDocument()
+  })
+
   it('shows the empty state when nothing can be calculated', async () => {
     setInputs({ ...fullInputs, entryPrice: null })
     renderPage()

@@ -155,14 +155,26 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
   async function syncUsage(current: number): Promise<MarketUsage | null> {
     if (!options.coingeckoKey) return null
     const month = monthKey(current)
-    if (usage !== null && usage.month === month) return usage
     const loaded = await readUsage(current).catch(() => null)
-    if (loaded !== null && loaded.month === month) {
-      usage = { ...loaded, nativeCoingeckoRequests: loaded.nativeCoingeckoRequests ?? 0 }
-    } else {
-      usage = { month, coingeckoRequests: 0, nativeCoingeckoRequests: 0 }
+    const next =
+      loaded !== null && loaded.month === month
+        ? {
+            month,
+            coingeckoRequests: loaded.coingeckoRequests,
+            nativeCoingeckoRequests: loaded.nativeCoingeckoRequests ?? 0,
+          }
+        : usage !== null && usage.month === month
+          ? usage
+          : { month, coingeckoRequests: 0, nativeCoingeckoRequests: 0 }
+    if (
+      usage === null ||
+      usage.month !== next.month ||
+      usage.coingeckoRequests !== next.coingeckoRequests ||
+      usage.nativeCoingeckoRequests !== next.nativeCoingeckoRequests
+    ) {
+      usage = next
+      emit({ monthlyUsage: monthlyUsageStatus() })
     }
-    emit({ monthlyUsage: monthlyUsageStatus() })
     return usage
   }
 
@@ -179,7 +191,8 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
       const currentUsage = await syncUsage(current)
       if (
         currentUsage !== null &&
-        currentUsage.coingeckoRequests + weight > COINGECKO_MONTHLY_LIMIT
+        currentUsage.coingeckoRequests + currentUsage.nativeCoingeckoRequests + weight >
+          COINGECKO_MONTHLY_LIMIT
       ) {
         return 'monthly'
       }

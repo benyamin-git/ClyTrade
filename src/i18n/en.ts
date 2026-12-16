@@ -179,6 +179,7 @@ export const en = {
       undoNotice: 'Sample data loaded. Remove samples without touching your own records?',
       dismiss: 'Dismiss sample data notice',
       failed: 'Could not load sample data.',
+      removeFailed: 'Could not remove sample data. Try again.',
     },
   },
   sampleData: {

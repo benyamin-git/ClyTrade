@@ -122,4 +122,16 @@ describe('collect-artifacts', () => {
       collectArtifacts({ projectRoot: root, platform: 'android', tag: 'v9.9.9' }),
     ).toThrow('expected tag v1.2.3')
   })
+
+  it('returns the destination path when collecting into a custom outDir', () => {
+    const root = fixture()
+    const output = join(root, 'src-tauri', 'gen', 'android', 'app', 'build', 'outputs', 'apk')
+    write(join(output, 'universal', 'release', 'app-universal-release.apk'))
+    const outDir = join(root, 'collected')
+
+    const names = collectArtifacts({ projectRoot: root, platform: 'android', outDir })
+
+    expect(names).toEqual([join(outDir, 'ClyTrade-v1.2.3-android-universal.apk')])
+    expect(readdirSync(outDir)).toEqual(['ClyTrade-v1.2.3-android-universal.apk'])
+  })
 })

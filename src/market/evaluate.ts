@@ -1,5 +1,12 @@
 import type { AlertEventDraft, PriceAlert } from '@/data/models/price'
 import type { Trade } from '@/data/models/trade'
+import {
+  ruleConfigKey,
+  ruleDedupeKey,
+  ruleEventLevel,
+  tradeConfigKey,
+  tradeDedupeKey,
+} from './dedupe'
 import { priceKeyFor, type ProviderPrice } from './types'
 
 export interface EvaluationInput {
@@ -82,14 +89,6 @@ function makeEvent(fields: EventFields): AlertEventDraft {
   }
 }
 
-function tradeConfigKey(trade: Trade): string {
-  return `${trade.direction}|${trade.targetPrice ?? ''}|${trade.stopPrice ?? ''}`
-}
-
-function ruleConfigKey(rule: PriceAlert): string {
-  return `${rule.kind}|${rule.priceMode ?? ''}|${rule.level ?? ''}|${rule.rangeLow ?? ''}|${rule.rangeHigh ?? ''}|${rule.percent ?? ''}|${rule.percentDirection ?? ''}|${rule.updatedAt}`
-}
-
 function crossedTarget(trade: Trade, price: number): number | null {
   if (trade.targetPrice === null) return null
   const hit = trade.direction === 'long' ? price >= trade.targetPrice : price <= trade.targetPrice
@@ -111,8 +110,7 @@ function tradeEvent(
 ): AlertEventDraft {
   const configKey = tradeConfigKey(trade)
   const eventLevel = kind === 'stale' ? null : level
-  let dedupeKey = `trade:${trade.id}:${kind}:${eventLevel ?? ''}:${trade.direction}:${configKey}`
-  if (kind === 'stale') dedupeKey = `${dedupeKey}:${price.price}`
+  const dedupeKey = tradeDedupeKey(trade, kind, level, price.price)
   return makeEvent({
     kind,
     tradeId: trade.id,
@@ -270,12 +268,6 @@ function cooldownElapsed(rule: PriceAlert, now: number): boolean {
   return now - rule.lastFiredAt >= rule.cooldownMinutes * 60_000
 }
 
-function ruleEventLevel(rule: PriceAlert): number | null {
-  if (rule.kind !== 'price') return null
-  if (rule.priceMode === 'range') return null
-  return rule.level
-}
-
 function ruleEvent(
   kind: 'level' | 'percent' | 'stale',
   rule: PriceAlert,
@@ -296,7 +288,7 @@ function ruleEvent(
     at,
     provider: price.provider,
     note: rule.note,
-    dedupeKey: `rule:${rule.id}:${kind}:${level ?? ''}:${configKey}|${rule.lastFiredAt ?? ''}|${rule.armed}`,
+    dedupeKey: ruleDedupeKey(rule, kind, level),
     configKey,
     ruleUpdatedAt: rule.updatedAt,
   })

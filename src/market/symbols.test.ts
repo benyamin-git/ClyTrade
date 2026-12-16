@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MarketSymbol } from '@/data/models/price'
+import { COINGECKO_MONTHLY_LIMIT, MARKET_USAGE_KEY, monthKey } from '@/data/models/settings'
+import { clearSettings, setSetting } from '@/data/repositories/settings.repo'
+import { defaultSymbolRefreshAccounting, resetSymbolRefreshAccounting } from './symbolAccounting'
 import {
   clearMarketSymbols,
   listMarketSymbols,
@@ -443,6 +446,21 @@ describe('symbol refresh reliability', () => {
     })
     expect(result.candidates.map((row) => row.priceId)).toEqual(['BTCUSDT'])
     expect(result.error).toBe('network')
+  })
+
+  it('counts native CoinGecko usage when the default accounting enforces the monthly limit', async () => {
+    await clearSettings()
+    await setSetting(MARKET_USAGE_KEY, {
+      month: monthKey(NOW),
+      coingeckoRequests: 0,
+      nativeCoingeckoRequests: COINGECKO_MONTHLY_LIMIT,
+    })
+    resetSymbolRefreshAccounting()
+    const coingecko = provider('coingecko', [])
+    const result = await refreshSymbolLists([coingecko], NOW, defaultSymbolRefreshAccounting)
+    expect(coingecko.fetchSymbols).not.toHaveBeenCalled()
+    expect(result.errors.coingecko).toBe('rate-limit')
+    await clearSettings()
   })
 
   it('enforces accounting before refreshing a symbol list', async () => {

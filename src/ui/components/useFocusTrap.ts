@@ -38,28 +38,42 @@ export function useFocusTrap(
     onEscapeRef.current = onEscape
   })
 
+  const focusedOpenRef = useRef(false)
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null)
+
+  useLayoutEffect(() => {
+    if (!active) return
+    const activeElement = document.activeElement
+    previouslyFocusedRef.current =
+      activeElement instanceof HTMLElement && activeElement !== document.body ? activeElement : null
+  }, [active])
+
+  useEffect(() => {
+    if (!active) {
+      focusedOpenRef.current = false
+      return
+    }
+    return () => {
+      focusedOpenRef.current = false
+      const previouslyFocused = previouslyFocusedRef.current
+      previouslyFocusedRef.current = null
+      if (previouslyFocused?.isConnected) previouslyFocused.focus()
+    }
+  }, [active])
+
   useLayoutEffect(() => {
     if (!active) return
     return registerModalLayer(layerId)
   }, [active, layerId])
 
   useEffect(() => {
-    if (!active) return
+    if (!active || !isTop || focusedOpenRef.current) return
+    focusedOpenRef.current = true
     const panel = panelRef.current
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement && document.activeElement !== document.body
-        ? document.activeElement
-        : null
-
-    if (panel) {
-      const focusable = getFocusableElements(panel)
-      ;(focusable[0] ?? panel).focus()
-    }
-
-    return () => {
-      if (previouslyFocused?.isConnected) previouslyFocused.focus()
-    }
-  }, [active, panelRef])
+    if (!panel) return
+    const focusable = getFocusableElements(panel)
+    ;(focusable[0] ?? panel).focus()
+  }, [active, isTop, panelRef])
 
   useEffect(() => {
     if (!active || !isTop) return

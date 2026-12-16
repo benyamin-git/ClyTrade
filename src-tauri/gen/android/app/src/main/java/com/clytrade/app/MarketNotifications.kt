@@ -56,21 +56,14 @@ object MarketNotifications {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
     fun showAlert(context: Context, payloadJson: String): Boolean {
+        if (!canPost(context)) return false
         val appName = context.getString(R.string.app_name)
         val spec = alertPayloadSpec(payloadJson, appName) ?: return false
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
         return attemptNotification(
             onError = { error -> Log.w(TAG, "foreground notification failed", error) },
         ) {
-            ensureChannel(
-                manager,
-                ChannelSpec(
-                    id = CHANNEL_ID,
-                    name = spec.title,
-                    importance = NotificationManager.IMPORTANCE_DEFAULT,
-                    description = spec.body,
-                ),
-            )
+            ensureChannel(manager, channelSpec(appName))
             val notification =
                 NotificationCompat.Builder(context, CHANNEL_ID)
                     .setSmallIcon(spec.smallIcon)
@@ -95,7 +88,7 @@ object MarketNotifications {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
         val template = snapshot.notification
         val appName = context.getString(R.string.app_name)
-        val channel = channelSpec(template, appName)
+        val channel = channelSpec(appName)
         val spec = notificationSpec(template, events, appName)
         return attemptNotification(
             onError = { error -> Log.w(TAG, "background notification failed", error) },
@@ -126,15 +119,12 @@ object MarketNotifications {
         }
     }
 
-    internal fun channelSpec(
-        template: NotificationTemplate,
-        appName: String,
-    ): ChannelSpec =
+    internal fun channelSpec(appName: String): ChannelSpec =
         ChannelSpec(
             id = CHANNEL_ID,
-            name = templateTitle(template, appName),
+            name = appName,
             importance = NotificationManager.IMPORTANCE_DEFAULT,
-            description = template.body,
+            description = "$appName alerts",
         )
 
     internal fun alertIntentSpec(): AlertIntentSpec =

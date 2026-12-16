@@ -16,6 +16,7 @@ export interface NumberFieldProps {
   value: number | null
   onChange: (value: number | null) => void
   onCommit?: (value: number | null) => void
+  allowEmpty?: boolean
   unit?: string
   unitOptions?: readonly NumberUnitOption[]
   unitValue?: string
@@ -38,6 +39,7 @@ export function NumberField({
   value,
   onChange,
   onCommit,
+  allowEmpty = true,
   unit,
   unitOptions,
   unitValue,
@@ -80,6 +82,11 @@ export function NumberField({
     const parsed = parseNumberInput(raw)
     if (parsed === null) {
       if (raw.trim() === '') {
+        if (!allowEmpty && value !== null) {
+          setRaw(toRaw(value))
+          onCommit?.(value)
+          return
+        }
         setRaw('')
         if (value !== null) onChange(null)
         onCommit?.(null)

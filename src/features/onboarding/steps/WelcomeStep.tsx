@@ -21,7 +21,7 @@ export function WelcomeStep() {
         <SegmentedControl
           value={locale}
           options={LOCALES.map((item) => ({ value: item.id, label: item.label }))}
-          onChange={setLocale}
+          onChange={(next) => void setLocale(next).catch(() => undefined)}
           ariaLabel={t('onboarding.welcome.language')}
           fullWidth
         />

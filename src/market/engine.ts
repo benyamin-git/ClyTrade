@@ -1,5 +1,6 @@
 import type { AlertEventDraft } from '@/data/models/price'
 import { alertDedupeRowSchema, type AlertDedupeRow } from '@/data/models/alertDedupe'
+import { getDataGeneration } from '@/data/coordinator'
 import { db } from '@/data/db'
 import {
   createAlertEvent,
@@ -15,6 +16,7 @@ import { STALE_MS, type ProviderPrice } from './types'
 
 export interface EngineOptions {
   now?: number
+  generation?: number
   note: (input: {
     symbol: string
     level: number
@@ -86,6 +88,9 @@ async function evaluateAndPersist(options: EngineOptions): Promise<EvaluationSum
     'rw',
     [db.trades, db.priceAlerts, db.alertEvents, db.alertDedupe, db.settings, db.priceCache],
     async () => {
+      if (options.generation !== undefined && (await getDataGeneration()) !== options.generation) {
+        return { events: 0, closes: 0, reviews: 0 }
+      }
       const [trades, rules, cache, history, claims] = await Promise.all([
         listTrades(),
         listAlerts(),
@@ -124,23 +129,29 @@ async function evaluateAndPersist(options: EngineOptions): Promise<EvaluationSum
       let events = 0
       let reviews = 0
 
+      function addClaim(draft: AlertEventDraft, key: string): void {
+        if (claimed.has(key)) return
+        claimed.add(key)
+        claimRows.push(
+          alertDedupeRowSchema.parse({
+            key,
+            kind: draft.kind,
+            ownerId: draft.tradeId ?? draft.ruleId ?? null,
+            createdAt: now,
+            updatedAt: now,
+            configKey: draft.configKey ?? null,
+          }),
+        )
+      }
+
       async function record(draft: AlertEventDraft, type: 'event' | 'review'): Promise<boolean> {
-        if (shouldSuppressHistory(draft, unresolved, dismissedReviews)) return false
         const key = dedupeKey(draft)
-        if (key !== null && claimed.has(key)) return false
-        if (key !== null) {
-          claimed.add(key)
-          claimRows.push(
-            alertDedupeRowSchema.parse({
-              key,
-              kind: draft.kind,
-              ownerId: draft.tradeId ?? draft.ruleId ?? null,
-              createdAt: now,
-              updatedAt: now,
-              configKey: draft.configKey ?? null,
-            }),
-          )
+        if (shouldSuppressHistory(draft, unresolved, dismissedReviews)) {
+          if (key !== null) addClaim(draft, key)
+          return false
         }
+        if (key !== null && claimed.has(key)) return false
+        if (key !== null) addClaim(draft, key)
         await createAlertEvent(draft)
         addKey(unresolved, draft)
         if (type === 'event') events += 1

@@ -592,6 +592,19 @@ describe('TradeFormSheet symbol mapping and entry prefill', () => {
     expect(trade).toMatchObject({ binanceSymbol: 'BTCUSDT', coingeckoId: null })
   })
 
+  it('shows usable cached candidates even when a provider refresh reports an error', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
+    const candidates = [binanceCandidate()] as SymbolCandidate[] & { error?: string }
+    Object.defineProperty(candidates, 'error', { value: 'network' })
+    symbolState.bySymbol.set('BTC', candidates)
+    const user = userEvent.setup()
+    renderForm(null)
+
+    await user.type(await screen.findByLabelText('Symbol'), 'BTC')
+
+    expect(await screen.findByLabelText('Market symbol')).toBeInTheDocument()
+  })
+
   it('shows the price unavailable hint when no symbol matches and still saves', async () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
     symbolState.bySymbol.set('BTC', [])
@@ -910,6 +923,20 @@ describe('TradeFormSheet timestamps, tags and geometry', () => {
       opened.getSeconds(),
       opened.getMilliseconds(),
     ]).toEqual([14, 30, 45, 123])
+  })
+
+  it('closes an open trade with a same-day dated timestamp later than its opened time', async () => {
+    const day = new Date(2026, 5, 15, 14, 30, 45, 123)
+    const seeded = await seedTrade({ openedAt: day.getTime(), binanceSymbol: 'BTCUSDT' })
+    const user = userEvent.setup()
+    renderForm(seeded)
+    await user.type(await screen.findByLabelText('Exit price'), '110')
+    fireEvent.change(screen.getByLabelText('Closed'), {
+      target: { value: '2026-06-15' },
+    })
+    const [saved] = await saveChanges(user)
+    expect(saved?.status).toBe('closed')
+    expect(saved?.closedAt).toBeGreaterThan(day.getTime())
   })
 
   it('accepts a same-day new trade', async () => {

@@ -37,7 +37,7 @@ export const defaultSymbolRefreshAccounting: SymbolRefreshAccounting = {
       const usage = await getMarketUsage(now)
       if (
         usage.month === monthKey(now) &&
-        usage.coingeckoRequests + requests > COINGECKO_MONTHLY_LIMIT
+        usage.coingeckoRequests + usage.nativeCoingeckoRequests + requests > COINGECKO_MONTHLY_LIMIT
       ) {
         return false
       }
