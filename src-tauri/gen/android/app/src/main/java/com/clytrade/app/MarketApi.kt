@@ -12,6 +12,7 @@ import java.util.concurrent.TimeUnit
 data class FetchOutcome(
     val prices: Map<String, Price>,
     val transientFailure: Boolean,
+    val coingeckoRequests: Int = 0,
 )
 
 class MarketApi(
@@ -21,11 +22,13 @@ class MarketApi(
         snapshot: Snapshot,
         refs: List<MarketRef>,
         now: Long,
+        allowCoinGecko: Boolean = true,
     ): FetchOutcome {
         val choice = snapshot.provider
         val prices = linkedMapOf<String, Price>()
         val covered = mutableSetOf<String>()
         var transientFailure = false
+        var coingeckoRequests = 0
 
         if (choice != "coingecko") {
             val candidates = providerCandidates(refs, "binance")
@@ -44,10 +47,11 @@ class MarketApi(
             }
         }
 
-        if (choice != "binance") {
+        if (choice != "binance" && allowCoinGecko) {
             val scoped = if (choice == "auto") uncoveredRefs(refs, covered) else refs
             val candidates = providerCandidates(scoped, "coingecko")
             if (candidates.isNotEmpty()) {
+                coingeckoRequests = 1
                 when (val result = fetchCoinGecko(candidates, snapshot.coingeckoKey, now)) {
                     is FetchResult.Success -> {
                         result.prices.forEach { price -> prices[price.key] = price }
@@ -59,7 +63,7 @@ class MarketApi(
             }
         }
 
-        return FetchOutcome(prices, transientFailure)
+        return FetchOutcome(prices, transientFailure, coingeckoRequests)
     }
 
     private fun fetchBinance(refs: List<MarketRef>, now: Long): FetchResult {
@@ -149,10 +153,12 @@ fun parseBinancePrices(
     refs: List<MarketRef>,
     now: Long,
 ): List<Price> {
-    val bySymbol = linkedMapOf<String, MarketRef>()
+    val bySymbol = linkedMapOf<String, MutableList<MarketRef>>()
     for (reference in refs) {
         val symbol = reference.binanceSymbol
-        if (!symbol.isNullOrEmpty()) bySymbol[symbol] = reference
+        if (!symbol.isNullOrEmpty()) {
+            bySymbol.getOrPut(symbol) { mutableListOf() }.add(reference)
+        }
     }
     if (bySymbol.isEmpty()) return emptyList()
 
@@ -167,7 +173,7 @@ fun parseBinancePrices(
     for (index in 0 until rows.length()) {
         val row = rows.opt(index) as? JSONObject ?: continue
         val symbol = row.opt("symbol") as? String ?: continue
-        val reference = bySymbol[symbol] ?: continue
+        val references = bySymbol[symbol] ?: continue
         val price =
             when (val raw = row.opt("price")) {
                 is Number -> raw.toDouble()
@@ -175,16 +181,18 @@ fun parseBinancePrices(
                 else -> null
             } ?: continue
         if (!price.isFinite() || price <= 0.0) continue
-        prices.add(
-            Price(
-                key = reference.key,
-                symbol = reference.symbol,
-                provider = "binance",
-                price = price,
-                fetchedAt = now,
-                sourceTimestamp = null,
-            ),
-        )
+        for (reference in references) {
+            prices.add(
+                Price(
+                    key = reference.key,
+                    symbol = reference.symbol,
+                    provider = "binance",
+                    price = price,
+                    fetchedAt = now,
+                    sourceTimestamp = null,
+                ),
+            )
+        }
     }
     return prices
 }
@@ -195,12 +203,12 @@ fun parseCoinGeckoPrices(
     now: Long,
 ): List<Price> {
     val order = mutableListOf<String>()
-    val byId = linkedMapOf<String, MarketRef>()
+    val byId = linkedMapOf<String, MutableList<MarketRef>>()
     for (reference in refs) {
         val id = reference.coingeckoId
         if (!id.isNullOrEmpty()) {
             if (!byId.containsKey(id)) order.add(id)
-            byId[id] = reference
+            byId.getOrPut(id) { mutableListOf() }.add(reference)
         }
     }
     if (byId.isEmpty()) return emptyList()
@@ -214,20 +222,22 @@ fun parseCoinGeckoPrices(
 
     val prices = mutableListOf<Price>()
     for (id in order) {
-        val reference = byId[id] ?: continue
+        val references = byId[id] ?: continue
         val row = root.optJSONObject(id) ?: continue
         val price = (row.opt("usd") as? Number)?.toDouble() ?: continue
         if (!price.isFinite() || price <= 0.0) continue
-        prices.add(
-            Price(
-                key = reference.key,
-                symbol = reference.symbol,
-                provider = "coingecko",
-                price = price,
-                fetchedAt = now,
-                sourceTimestamp = null,
-            ),
-        )
+        for (reference in references) {
+            prices.add(
+                Price(
+                    key = reference.key,
+                    symbol = reference.symbol,
+                    provider = "coingecko",
+                    price = price,
+                    fetchedAt = now,
+                    sourceTimestamp = null,
+                ),
+            )
+        }
     }
     return prices
 }

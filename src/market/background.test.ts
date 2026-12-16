@@ -5,7 +5,6 @@ import type { Trade } from '@/data/models/trade'
 import { STALE_MS } from './types'
 import {
   buildBackgroundSnapshot,
-  clearBackgroundEvents,
   readBackgroundEvents,
   writeBackgroundSnapshot,
   type BackgroundEvent,
@@ -33,7 +32,6 @@ interface FakeBridge {
   setDarkTheme: Mock<(dark: boolean) => void>
   writeBackgroundSnapshot: Mock<(json: string) => void>
   readBackgroundEvents: Mock<() => string>
-  clearBackgroundEvents: Mock<() => void>
 }
 
 function installBridge(overrides: Partial<FakeBridge> = {}): FakeBridge {
@@ -41,7 +39,6 @@ function installBridge(overrides: Partial<FakeBridge> = {}): FakeBridge {
     setDarkTheme: vi.fn<(dark: boolean) => void>(),
     writeBackgroundSnapshot: vi.fn<(json: string) => void>(),
     readBackgroundEvents: vi.fn<() => string>(() => '[]'),
-    clearBackgroundEvents: vi.fn<() => void>(),
     ...overrides,
   }
   window.ClyTradeNative = bridge
@@ -208,6 +205,7 @@ describe('buildBackgroundSnapshot', () => {
           coingeckoId: null,
           updatedAt: NOW - 500,
           priceKey: 'binance:ETHUSDT',
+          note: null,
         },
       ],
     })
@@ -240,6 +238,15 @@ describe('buildBackgroundSnapshot', () => {
 
     expect(snapshot.rules.map((entry) => entry.id)).toEqual(['coingecko'])
     expect(snapshot.rules[0]?.priceKey).toBe('coingecko:ethereum')
+  })
+
+  it('snapshots rule notes into the background rule contract', () => {
+    const snapshot = buildBackgroundSnapshot({
+      ...snapshotInput(),
+      rules: [rule({ note: 'Watch the breakout' })],
+    })
+
+    expect(snapshot.rules[0]?.note).toBe('Watch the breakout')
   })
 
   it('publishes the optional localized more template', () => {
@@ -350,30 +357,6 @@ describe('readBackgroundEvents', () => {
 
   it('returns an empty list on the web', async () => {
     expect(await readBackgroundEvents()).toEqual([])
-    expect(tauri.invoke).not.toHaveBeenCalled()
-  })
-})
-
-describe('clearBackgroundEvents', () => {
-  it('calls the Windows command', async () => {
-    platform.current = 'windows'
-
-    await clearBackgroundEvents()
-
-    expect(tauri.invoke).toHaveBeenCalledWith('clear_background_events')
-  })
-
-  it('calls the Android bridge', async () => {
-    platform.current = 'android'
-    const bridge = installBridge()
-
-    await clearBackgroundEvents()
-
-    expect(bridge.clearBackgroundEvents).toHaveBeenCalledOnce()
-  })
-
-  it('does not throw on the web', async () => {
-    await expect(clearBackgroundEvents()).resolves.toBeUndefined()
     expect(tauri.invoke).not.toHaveBeenCalled()
   })
 })

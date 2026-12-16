@@ -34,9 +34,23 @@ fn resolve_windows_close(app: tauri::AppHandle, behavior: String) -> Result<(), 
   }
 }
 
+#[cfg(desktop)]
+fn focus_main(app: &tauri::AppHandle) {
+  if let Some(window) = app.get_webview_window("main") {
+    let _ = window.show();
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+  }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
+  let builder = tauri::Builder::default();
+  #[cfg(desktop)]
+  let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+    focus_main(app);
+  }));
+  builder
     .plugin(tauri_plugin_notification::init())
     .setup(|app| {
       #[cfg(target_os = "windows")]
@@ -59,7 +73,6 @@ pub fn run() {
       resolve_windows_close,
       background::write_background_snapshot,
       background::read_background_events,
-      background::clear_background_events,
       background::ack_background_events,
       background::reset_background_state,
       background::read_background_status

@@ -21,6 +21,25 @@ object MarketRuleStateStore {
         seed(path(context), snapshot, cache, existingQueue)
     }
 
+    fun reset(context: Context) {
+        path(context).delete()
+    }
+
+    fun reset(file: File) {
+        if (file.exists()) file.delete()
+    }
+
+    fun resetIfStale(file: File, snapshot: Snapshot) {
+        if (!file.exists()) return
+        val generation =
+            try {
+                JSONObject(file.readText()).longValue("generation", 1L)
+            } catch (_: Exception) {
+                1L
+            }
+        if (generation != snapshot.generation) file.delete()
+    }
+
     fun seed(
         file: File,
         snapshot: Snapshot,
@@ -49,6 +68,13 @@ object MarketRuleStateStore {
             } catch (_: JSONException) {
                 return emptyMap()
             }
+        val generation =
+            try {
+                root.longValue("generation", 1L)
+            } catch (_: JSONException) {
+                1L
+            }
+        if (generation != snapshot.generation) return emptyMap()
         val savedAt =
             try {
                 root.longValue("savedAt", 0L)
@@ -129,6 +155,7 @@ object MarketRuleStateStore {
         val root =
             JSONObject().apply {
                 put("version", VERSION)
+                put("generation", snapshot.generation)
                 put("savedAt", savedAt)
                 put("rules", rules)
             }

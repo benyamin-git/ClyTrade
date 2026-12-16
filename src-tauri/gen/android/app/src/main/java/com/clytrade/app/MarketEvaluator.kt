@@ -25,6 +25,7 @@ data class Event(
     val status: String = "unread",
     val resolution: String? = null,
     val readAt: Long? = null,
+    val note: String? = null,
 ) {
     fun toJson(): JSONObject =
         JSONObject().apply {
@@ -41,6 +42,7 @@ data class Event(
             put("status", status)
             put("resolution", resolution ?: JSONObject.NULL)
             put("readAt", readAt ?: JSONObject.NULL)
+            if (note != null) put("note", note)
         }
 }
 
@@ -385,7 +387,7 @@ private fun ruleEvent(
         stopPrice = null,
         at = at,
         provider = price.provider,
-    )
+    ).copy(note = rule.note)
 
 fun evaluatePrices(input: EvaluationInput): EvaluationResult {
     val events = mutableListOf<Event>()
@@ -664,6 +666,7 @@ private fun queueEvent(
         provider = event.provider,
         direction = eventDirection(event, trades),
         ruleState = ruleState,
+        note = event.note,
     )
 }
 
@@ -676,12 +679,23 @@ data class SnapshotRun(
     val ruleUpdates: List<RuleUpdate>,
 )
 
+private fun tradeConfigKey(trade: Trade): String {
+    if (trade.configKey.isNotBlank()) return trade.configKey
+    return "${trade.direction}|${trade.targetPrice ?: ""}|${trade.stopPrice ?: ""}"
+}
+
+fun tradeNotificationKey(trade: Trade, kind: String, level: Double?): String {
+    val formattedLevel = level?.let(::formatPrice) ?: "none"
+    return "${trade.id}|${tradeConfigKey(trade)}|$kind|$formattedLevel"
+}
+
 fun runSnapshot(
     snapshot: Snapshot,
     prices: Map<String, Price>,
     existingQueue: String,
     now: Long,
     cache: RuleStateCache,
+    seenTradeKeys: MutableSet<String> = mutableSetOf(),
 ): SnapshotRun {
     val rules = overlayRules(snapshot, cache)
     val result =
@@ -695,12 +709,24 @@ fun runSnapshot(
             ),
         )
     applyRuleUpdates(cache, rules, result.ruleUpdates)
+    val tradesById = snapshot.trades.associateBy { it.id }
 
     val candidates =
-        (result.events + result.reviews).map { event ->
-            queueEvent(event, snapshot.trades, rules, result.ruleUpdates)
-        }
+        (result.events + result.reviews)
+            .map { event -> queueEvent(event, snapshot.trades, rules, result.ruleUpdates) }
+            .filter { candidate ->
+                if (candidate.ruleId != null) return@filter true
+                val tradeId = candidate.tradeId ?: return@filter true
+                val trade = tradesById[tradeId] ?: return@filter true
+                tradeNotificationKey(trade, candidate.kind, candidate.level) !in seenTradeKeys
+            }
     val appended = MarketQueue.appendEvents(existingQueue, candidates, rules)
+    for (event in appended.retained) {
+        if (event.ruleId != null) continue
+        val tradeId = event.tradeId ?: continue
+        val trade = tradesById[tradeId] ?: continue
+        seenTradeKeys.add(tradeNotificationKey(trade, event.kind, event.level))
+    }
 
     return SnapshotRun(
         prices = prices.size,

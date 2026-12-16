@@ -1,9 +1,15 @@
+use super::{
+  ack_event_file, coingecko_quota_allows, increment_usage_file, month_key, read_rule_state,
+  read_trade_keys, read_usage_file, reset_background_files, reset_state_if_generation_changed,
+  write_rule_state, write_trade_keys, ALERTS_ROUTE, COINGECKO_MONTHLY_LIMIT, EVENTS_FILE,
+  RULE_STATE_FILE, SNAPSHOT_FILE, TRADE_STATE_FILE, USAGE_FILE,
+};
 use crate::background_eval::{
-  run_snapshot, seed_rule_cache_from_queue, webview_active, Price, QueueEvent, Rule, RuleState,
-  RuleStateCache, Snapshot, Trade,
+  run_snapshot, seed_rule_cache_from_queue, webview_active, CachedRuleState, Price, QueueEvent,
+  Rule, RuleState, RuleStateCache, Snapshot, Trade,
 };
 use crate::background_files::{clear_events_file, read_events_file, write_atomic};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -473,4 +479,171 @@ fn stale_rule_events_do_not_carry_rule_state() {
   assert_eq!(run.queued.len(), 1);
   assert_eq!(run.queued[0].kind, "stale");
   assert!(run.queued[0].rule_state.is_none());
+}
+
+#[test]
+fn usage_state_persists_and_rolls_over_by_utc_month() {
+  let directory = temp_dir();
+  std::fs::create_dir_all(&directory).unwrap();
+  let path = directory.join(USAGE_FILE);
+  let january = 1_735_689_600_000_i64;
+  let february = 1_738_368_000_000_i64;
+  assert_eq!(month_key(january), "2025-01");
+  assert_eq!(month_key(february), "2025-02");
+
+  let first = increment_usage_file(&path, january, 3).unwrap();
+  assert_eq!(first.native_coingecko_requests, 3);
+  assert_eq!(read_usage_file(&path, january).native_coingecko_requests, 3);
+
+  let rollover = increment_usage_file(&path, february, 1).unwrap();
+  assert_eq!(rollover.month, "2025-02");
+  assert_eq!(rollover.native_coingecko_requests, 1);
+  assert_eq!(read_usage_file(&path, january).native_coingecko_requests, 0);
+  let _ = std::fs::remove_dir_all(directory);
+}
+
+#[test]
+fn quota_checks_keyed_combined_usage_and_month_mismatch() {
+  let mut snapshot = Snapshot {
+    quota: crate::background_eval::Quota {
+      month: "2025-01".to_string(),
+      web_coingecko_requests: 999,
+      limit: COINGECKO_MONTHLY_LIMIT,
+    },
+    ..Snapshot::default()
+  };
+  let usage = super::UsageState {
+    month: "2025-01".to_string(),
+    native_coingecko_requests: 9_000,
+  };
+  assert!(coingecko_quota_allows(
+    &snapshot,
+    &usage,
+    1_735_689_600_000,
+    true,
+    1
+  ));
+  snapshot.quota.web_coingecko_requests = 1_000;
+  assert!(!coingecko_quota_allows(
+    &snapshot,
+    &usage,
+    1_735_689_600_000,
+    true,
+    1
+  ));
+  assert!(coingecko_quota_allows(
+    &snapshot,
+    &usage,
+    1_735_689_600_000,
+    false,
+    1
+  ));
+
+  snapshot.quota.month = "2024-12".to_string();
+  snapshot.quota.web_coingecko_requests = 9_999;
+  let fresh_native = super::UsageState {
+    month: "2025-01".to_string(),
+    native_coingecko_requests: 0,
+  };
+  assert!(coingecko_quota_allows(
+    &snapshot,
+    &fresh_native,
+    1_735_689_600_000,
+    true,
+    1
+  ));
+}
+
+#[test]
+fn rule_state_file_is_generation_tagged_and_round_trips() {
+  let directory = temp_dir();
+  std::fs::create_dir_all(&directory).unwrap();
+  let path = directory.join(RULE_STATE_FILE);
+  let snapshot = Snapshot {
+    generation: 2,
+    rules: vec![Rule {
+      id: "r1".to_string(),
+      updated_at: 5,
+      ..Rule::default()
+    }],
+    ..Snapshot::default()
+  };
+  let mut cache = RuleStateCache::default();
+  cache.states.insert(
+    "r1".to_string(),
+    CachedRuleState {
+      updated_at: 5,
+      last_price: Some(101.5),
+      armed: false,
+      last_fired_at: Some(2_000),
+      reference_price: None,
+      enabled: true,
+    },
+  );
+  write_rule_state(&path, &snapshot, &cache, 3_000).unwrap();
+  let loaded = read_rule_state(&path, &snapshot);
+  assert_eq!(loaded.get("r1").unwrap().last_price, Some(101.5));
+  assert_eq!(loaded.get("r1").unwrap().last_fired_at, Some(2_000));
+
+  let mut next_generation = snapshot.clone();
+  next_generation.generation = 3;
+  assert!(read_rule_state(&path, &next_generation).is_empty());
+
+  let trade_path = directory.join(TRADE_STATE_FILE);
+  std::fs::write(&trade_path, "{}").unwrap();
+  reset_state_if_generation_changed(&path, &trade_path, &next_generation);
+  assert!(!path.exists());
+  assert!(!trade_path.exists());
+  let _ = std::fs::remove_dir_all(directory);
+}
+
+#[test]
+fn trade_state_file_tracks_generation_and_keys() {
+  let directory = temp_dir();
+  std::fs::create_dir_all(&directory).unwrap();
+  let path = directory.join(TRADE_STATE_FILE);
+  let snapshot = Snapshot {
+    generation: 4,
+    ..Snapshot::default()
+  };
+  let mut keys = HashSet::new();
+  keys.insert("t1|long|100|90|target|100".to_string());
+  write_trade_keys(&path, &snapshot, &keys, 10).unwrap();
+  assert_eq!(read_trade_keys(&path, &snapshot), keys);
+
+  let mut other = snapshot.clone();
+  other.generation = 5;
+  assert!(read_trade_keys(&path, &other).is_empty());
+  let _ = std::fs::remove_dir_all(directory);
+}
+
+#[test]
+fn reset_clears_queue_state_and_usage_but_ack_preserves_new_ids() {
+  let directory = temp_dir();
+  std::fs::create_dir_all(&directory).unwrap();
+  for name in [
+    SNAPSHOT_FILE,
+    EVENTS_FILE,
+    RULE_STATE_FILE,
+    TRADE_STATE_FILE,
+    USAGE_FILE,
+  ] {
+    std::fs::write(directory.join(name), "[]").unwrap();
+  }
+  let events = directory.join(EVENTS_FILE);
+  std::fs::write(&events, r#"[{"id":"e1"},{"id":"e2"}]"#).unwrap();
+  ack_event_file(&events, &["e1".to_string()]).unwrap();
+  assert_eq!(std::fs::read_to_string(&events).unwrap(), r#"[{"id":"e2"}]"#);
+  assert_eq!(ALERTS_ROUTE, "/alerts/overview");
+  reset_background_files(&directory).unwrap();
+  for name in [
+    SNAPSHOT_FILE,
+    EVENTS_FILE,
+    RULE_STATE_FILE,
+    TRADE_STATE_FILE,
+    USAGE_FILE,
+  ] {
+    assert!(!directory.join(name).exists(), "{name} should be removed");
+  }
+  let _ = std::fs::remove_dir_all(directory);
 }

@@ -130,6 +130,29 @@ class MarketRuleStateTest {
     }
 
     @Test
+    fun state_file_is_ignored_when_generation_changes() {
+        val file = File(temporaryFolder.root, MarketRuleStateStore.STATE_FILE)
+        val snapshot = snapshot()
+        val cache = RuleStateCache()
+        cache.states["r1"] =
+            CachedRuleState(
+                updatedAt = 1,
+                lastPrice = 105.0,
+                armed = false,
+                lastFiredAt = 2_000,
+                referencePrice = null,
+                enabled = false,
+            )
+        assertTrue(MarketRuleStateStore.write(file, snapshot, cache, 2_500))
+        val next = snapshot.copy(generation = 2)
+        val loaded = RuleStateCache()
+        MarketRuleStateStore.seed(file, next, loaded, "[]")
+        assertTrue(loaded.states.isEmpty())
+        MarketRuleStateStore.resetIfStale(file, next)
+        assertTrue(!file.exists())
+    }
+
+    @Test
     fun state_file_ignores_missing_and_invalid_files() {
         val missing = File(temporaryFolder.root, "missing.json")
         val cache = RuleStateCache()

@@ -56,31 +56,23 @@ class MainActivity : TauriActivity() {
         fun readBackgroundEvents(): String = MarketQueue.read(applicationContext)
 
         @JavascriptInterface
-        fun clearBackgroundEvents() {
-          MarketQueue.clear(applicationContext)
-        }
-
-        @JavascriptInterface
         fun ackBackgroundEvents(idsJson: String) {
           MarketQueue.ack(applicationContext, idsJson)
         }
 
         @JavascriptInterface
         fun resetBackgroundState() {
-          MarketQueue.clear(applicationContext)
-          MarketRuleState.path(applicationContext).delete()
-          MarketQueue.path(applicationContext).delete()
+          MarketQueue.withLock {
+            MarketQueue.clear(applicationContext)
+            MarketRuleStateStore.reset(applicationContext)
+            MarketTradeStateStore.reset(applicationContext)
+            MarketQuota.reset(applicationContext)
+            MarketSnapshotStore.path(applicationContext).delete()
+          }
         }
 
         @JavascriptInterface
-        fun readBackgroundStatus(): String {
-          val month = java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(java.util.Date())
-          return org.json.JSONObject()
-            .put("month", month)
-            .put("coingeckoRequests", 0)
-            .put("limit", 10000)
-            .toString()
-        }
+        fun readBackgroundStatus(): String = MarketQuota.statusJson(applicationContext)
 
         @JavascriptInterface
         fun showAlertNotification(payloadJson: String) {
@@ -109,6 +101,23 @@ class MainActivity : TauriActivity() {
       },
       "ClyTradeNative"
     )
+    webView.post {
+      val existing = webView.webViewClient
+      if (existing !is GuardedWebViewClient) {
+        webView.webViewClient =
+          GuardedWebViewClient(
+            delegate = existing,
+            debug = BuildConfig.DEBUG,
+            openExternal = { url ->
+              try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+              } catch (_: Exception) {
+              }
+            },
+            onTrustedOrigin = {},
+          )
+      }
+    }
   }
 
   override fun onResume() {

@@ -15,7 +15,17 @@ pub struct NotificationTemplate {
   #[serde(default)]
   pub title: String,
   #[serde(default)]
+  pub fallback_title: String,
+  #[serde(default)]
   pub body: String,
+  #[serde(default)]
+  pub item: String,
+  #[serde(default)]
+  pub item_note: String,
+  #[serde(default)]
+  pub more: String,
+  #[serde(default)]
+  pub kinds: HashMap<String, String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -125,6 +135,8 @@ pub struct Trade {
   pub updated_at: i64,
   #[serde(default)]
   pub price_key: String,
+  #[serde(default)]
+  pub config_key: String,
 }
 
 fn default_direction() -> String {
@@ -174,6 +186,8 @@ pub struct Rule {
   pub updated_at: i64,
   #[serde(default)]
   pub price_key: String,
+  #[serde(default)]
+  pub note: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -222,6 +236,8 @@ pub struct Event {
   pub resolution: Option<String>,
   #[serde(default)]
   pub read_at: Option<i64>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub note: Option<String>,
 }
 
 fn default_event_status() -> String {
@@ -257,6 +273,8 @@ pub struct QueueEvent {
   pub direction: String,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub rule_state: Option<RuleState>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub note: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -521,6 +539,7 @@ fn make_event(
     status: "unread".to_string(),
     resolution: None,
     read_at: None,
+    note: None,
   }
 }
 
@@ -714,7 +733,7 @@ fn rule_event_level(rule: &Rule) -> Option<f64> {
 }
 
 fn rule_event(kind: &str, rule: &Rule, price: &Price, at: i64) -> Event {
-  make_event(
+  let mut event = make_event(
     kind,
     None,
     Some(rule.id.clone()),
@@ -729,7 +748,9 @@ fn rule_event(kind: &str, rule: &Rule, price: &Price, at: i64) -> Event {
     None,
     at,
     &price.provider,
-  )
+  );
+  event.note = rule.note.clone();
+  event
 }
 
 pub fn evaluate_prices(input: &EvaluationInput) -> EvaluationResult {
@@ -866,13 +887,13 @@ pub fn evaluate_prices(input: &EvaluationInput) -> EvaluationResult {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-struct CachedRuleState {
-  updated_at: i64,
-  last_price: Option<f64>,
-  armed: bool,
-  last_fired_at: Option<i64>,
-  reference_price: Option<f64>,
-  enabled: bool,
+pub struct CachedRuleState {
+  pub updated_at: i64,
+  pub last_price: Option<f64>,
+  pub armed: bool,
+  pub last_fired_at: Option<i64>,
+  pub reference_price: Option<f64>,
+  pub enabled: bool,
 }
 
 impl CachedRuleState {
@@ -890,7 +911,8 @@ impl CachedRuleState {
 
 #[derive(Debug, Clone, Default)]
 pub struct RuleStateCache {
-  states: HashMap<String, CachedRuleState>,
+  pub states: HashMap<String, CachedRuleState>,
+  pub generation: i64,
 }
 
 impl RuleStateCache {
@@ -1081,10 +1103,62 @@ pub fn append_background_events(
 pub struct NotificationPayload {
   pub title: String,
   pub body: String,
+  pub route: String,
 }
 
 fn format_price(value: f64) -> String {
   format!("{value}")
+}
+
+fn notification_title(template: &NotificationTemplate) -> String {
+  let title = template.title.trim();
+  if !title.is_empty() {
+    return title.to_string();
+  }
+  let fallback = template.fallback_title.trim();
+  if !fallback.is_empty() {
+    return fallback.to_string();
+  }
+  "ClyTrade".to_string()
+}
+
+fn notification_item(template: &NotificationTemplate, event: &QueueEvent) -> String {
+  let pattern = if template.item.trim().is_empty() {
+    "{{symbol}} · {{level}}"
+  } else {
+    template.item.as_str()
+  };
+  let kind = template
+    .kinds
+    .get(&event.kind)
+    .map(|value| value.trim())
+    .filter(|value| !value.is_empty())
+    .unwrap_or(event.kind.as_str());
+  let item = pattern
+    .replace("{{symbol}}", &event.symbol)
+    .replace("{{kind}}", kind)
+    .replace(
+      "{{level}}",
+      &format_price(event.level.unwrap_or(event.price)),
+    );
+  let note = event
+    .note
+    .as_deref()
+    .map(str::trim)
+    .filter(|value| !value.is_empty());
+  match note {
+    Some(note) => {
+      let note_pattern = if template.item_note.trim().is_empty() {
+        "{{item}} · {{note}}"
+      } else {
+        template.item_note.as_str()
+      };
+      note_pattern
+        .replace("{{item}}", &item)
+        .replace("{{note}}", note)
+    }
+    None => item,
+  }
 }
 
 pub fn grouped_notification(
@@ -1098,18 +1172,17 @@ pub fn grouped_notification(
   let mut items: Vec<String> = events
     .iter()
     .take(MAX_NOTIFICATION_ITEMS)
-    .map(|event| {
-      format!(
-        "{} · {}",
-        event.symbol,
-        format_price(event.level.unwrap_or(event.price))
-      )
-    })
+    .map(|event| notification_item(&snapshot.notification, event))
     .collect();
 
   let remaining = events.len().saturating_sub(MAX_NOTIFICATION_ITEMS);
   if remaining > 0 {
-    items.push(format!("+{remaining} more"));
+    let more_pattern = if snapshot.notification.more.trim().is_empty() {
+      "+{{count}} more"
+    } else {
+      snapshot.notification.more.as_str()
+    };
+    items.push(more_pattern.replace("{{count}}", &remaining.to_string()));
   }
 
   let items = items.join("\n");
@@ -1120,20 +1193,21 @@ pub fn grouped_notification(
   };
 
   Some(NotificationPayload {
-    title: snapshot.notification.title.clone(),
+    title: notification_title(&snapshot.notification),
     body,
+    route: "/alerts/overview".to_string(),
   })
 }
 
 pub fn parse_binance_prices(payload: &str, refs: &[MarketRef], now: i64) -> Vec<Price> {
-  let mut by_symbol: HashMap<&str, &MarketRef> = HashMap::new();
+  let mut by_symbol: HashMap<&str, Vec<&MarketRef>> = HashMap::new();
   for reference in refs {
     if let Some(symbol) = reference
       .binance_symbol
       .as_deref()
       .filter(|value| !value.is_empty())
     {
-      by_symbol.insert(symbol, reference);
+      by_symbol.entry(symbol).or_default().push(reference);
     }
   }
   if by_symbol.is_empty() {
@@ -1149,7 +1223,7 @@ pub fn parse_binance_prices(payload: &str, refs: &[MarketRef], now: i64) -> Vec<
     let Some(symbol) = row.get("symbol").and_then(serde_json::Value::as_str) else {
       continue;
     };
-    let Some(reference) = by_symbol.get(symbol) else {
+    let Some(references) = by_symbol.get(symbol) else {
       continue;
     };
     let price = row
@@ -1163,21 +1237,23 @@ pub fn parse_binance_prices(payload: &str, refs: &[MarketRef], now: i64) -> Vec<
     let Some(price) = price else {
       continue;
     };
-    prices.push(Price {
-      key: reference.key.clone(),
-      symbol: reference.symbol.clone(),
-      provider: "binance".to_string(),
-      price,
-      fetched_at: now,
-      source_timestamp: None,
-    });
+    for reference in references {
+      prices.push(Price {
+        key: reference.key.clone(),
+        symbol: reference.symbol.clone(),
+        provider: "binance".to_string(),
+        price,
+        fetched_at: now,
+        source_timestamp: None,
+      });
+    }
   }
   prices
 }
 
 pub fn parse_coingecko_prices(payload: &str, refs: &[MarketRef], now: i64) -> Vec<Price> {
   let mut order: Vec<&str> = Vec::new();
-  let mut by_id: HashMap<&str, &MarketRef> = HashMap::new();
+  let mut by_id: HashMap<&str, Vec<&MarketRef>> = HashMap::new();
   for reference in refs {
     if let Some(id) = reference
       .coingecko_id
@@ -1187,7 +1263,7 @@ pub fn parse_coingecko_prices(payload: &str, refs: &[MarketRef], now: i64) -> Ve
       if !by_id.contains_key(id) {
         order.push(id);
       }
-      by_id.insert(id, reference);
+      by_id.entry(id).or_default().push(reference);
     }
   }
   if by_id.is_empty() {
@@ -1200,7 +1276,7 @@ pub fn parse_coingecko_prices(payload: &str, refs: &[MarketRef], now: i64) -> Ve
 
   let mut prices = Vec::new();
   for id in order {
-    let Some(reference) = by_id.get(id) else {
+    let Some(references) = by_id.get(id) else {
       continue;
     };
     let Some(row) = payload.get(id).and_then(serde_json::Value::as_object) else {
@@ -1213,14 +1289,16 @@ pub fn parse_coingecko_prices(payload: &str, refs: &[MarketRef], now: i64) -> Ve
     else {
       continue;
     };
-    prices.push(Price {
-      key: reference.key.clone(),
-      symbol: reference.symbol.clone(),
-      provider: "coingecko".to_string(),
-      price,
-      fetched_at: now,
-      source_timestamp: None,
-    });
+    for reference in references {
+      prices.push(Price {
+        key: reference.key.clone(),
+        symbol: reference.symbol.clone(),
+        provider: "coingecko".to_string(),
+        price,
+        fetched_at: now,
+        source_timestamp: None,
+      });
+    }
   }
   prices
 }
@@ -1306,6 +1384,7 @@ fn queue_event(
     provider: event.provider.clone(),
     direction: event_direction(event, trades),
     rule_state,
+    note: event.note.clone(),
   }
 }
 
@@ -1320,12 +1399,53 @@ pub struct SnapshotRun {
   pub rule_updates: Vec<RuleUpdate>,
 }
 
+fn trade_config_key(trade: &Trade) -> String {
+  if !trade.config_key.trim().is_empty() {
+    return trade.config_key.clone();
+  }
+  let target = trade.target_price.map(format_price).unwrap_or_default();
+  let stop = trade.stop_price.map(format_price).unwrap_or_default();
+  format!("{}|{}|{}", trade.direction, target, stop)
+}
+
+pub fn trade_notification_key(trade: &Trade, kind: &str, level: Option<f64>) -> String {
+  let level = level
+    .map(format_price)
+    .unwrap_or_else(|| "none".to_string());
+  format!(
+    "{}|{}|{}|{}",
+    trade.id,
+    trade_config_key(trade),
+    kind,
+    level
+  )
+}
+
 pub fn run_snapshot(
   snapshot: &Snapshot,
   prices: &HashMap<String, Price>,
   existing_queue: &str,
   now: i64,
   cache: &mut RuleStateCache,
+) -> SnapshotRun {
+  let mut seen_trade_keys = HashSet::new();
+  run_snapshot_with_state(
+    snapshot,
+    prices,
+    existing_queue,
+    now,
+    cache,
+    &mut seen_trade_keys,
+  )
+}
+
+pub fn run_snapshot_with_state(
+  snapshot: &Snapshot,
+  prices: &HashMap<String, Price>,
+  existing_queue: &str,
+  now: i64,
+  cache: &mut RuleStateCache,
+  seen_trade_keys: &mut HashSet<String>,
 ) -> SnapshotRun {
   let rules = overlay_rules(snapshot, cache);
   let result = evaluate_prices(&EvaluationInput {
@@ -1337,13 +1457,44 @@ pub fn run_snapshot(
   });
   apply_rule_updates(cache, &rules, &result.rule_updates);
 
+  let trades_by_id: HashMap<&str, &Trade> = snapshot
+    .trades
+    .iter()
+    .map(|trade| (trade.id.as_str(), trade))
+    .collect();
   let candidates: Vec<QueueEvent> = result
     .events
     .iter()
     .chain(result.reviews.iter())
     .map(|event| queue_event(event, &snapshot.trades, &rules, &result.rule_updates))
+    .filter(|candidate| {
+      if candidate.rule_id.is_some() {
+        return true;
+      }
+      let Some(trade_id) = candidate.trade_id.as_deref() else {
+        return true;
+      };
+      let Some(trade) = trades_by_id.get(trade_id) else {
+        return true;
+      };
+      !seen_trade_keys.contains(&trade_notification_key(
+        trade,
+        &candidate.kind,
+        candidate.level,
+      ))
+    })
     .collect();
   let (queue_json, queued) = append_background_events(existing_queue, &candidates, &rules);
+  for event in &queued {
+    if event.rule_id.is_some() {
+      continue;
+    }
+    if let Some(trade_id) = event.trade_id.as_deref() {
+      if let Some(trade) = trades_by_id.get(trade_id) {
+        seen_trade_keys.insert(trade_notification_key(trade, &event.kind, event.level));
+      }
+    }
+  }
   let notification = grouped_notification(snapshot, &queued);
 
   SnapshotRun {
@@ -1691,6 +1842,7 @@ mod tests {
       notification: NotificationTemplate {
         title: "ClyTrade alerts".to_string(),
         body: "Background hit".to_string(),
+        ..NotificationTemplate::default()
       },
       ..Snapshot::default()
     };
@@ -1764,6 +1916,7 @@ mod tests {
       notification: NotificationTemplate {
         title: "ClyTrade alerts".to_string(),
         body: "Background hit".to_string(),
+        ..NotificationTemplate::default()
       },
       rules: vec![Rule {
         id: "r1".to_string(),
@@ -1841,5 +1994,189 @@ mod tests {
     snapshot.rules[0].updated_at = 2;
     let second = run_snapshot(&snapshot, &prices, "[]", 3_000, &mut cache);
     assert_eq!(second.queued.len(), 1);
+  }
+
+  #[test]
+  fn notification_uses_the_v2_localized_template_and_note() {
+    let snapshot = Snapshot {
+      notification: NotificationTemplate {
+        title: "ClyTrade alerts".to_string(),
+        fallback_title: "Fallback".to_string(),
+        body: "Background hit".to_string(),
+        item: "{{symbol}} · {{kind}} · {{level}}".to_string(),
+        item_note: "{{item}} · {{note}}".to_string(),
+        more: "+{{count}} more".to_string(),
+        kinds: HashMap::from([("target".to_string(), "Target hit".to_string())]),
+      },
+      ..Snapshot::default()
+    };
+    let events: Vec<QueueEvent> = (0..7)
+      .map(|index| QueueEvent {
+        symbol: format!("S{index}"),
+        kind: "target".to_string(),
+        price: 10.0 + index as f64,
+        level: Some(100.0 + index as f64),
+        note: if index == 0 {
+          Some("Watch the breakout".to_string())
+        } else {
+          None
+        },
+        ..QueueEvent::default()
+      })
+      .collect();
+    let payload = grouped_notification(&snapshot, &events).unwrap();
+    assert_eq!(payload.title, "ClyTrade alerts");
+    assert_eq!(payload.route, "/alerts/overview");
+    assert_eq!(
+      payload.body,
+      "Background hit\nS0 · Target hit · 100 · Watch the breakout\nS1 · Target hit · 101\nS2 · Target hit · 102\nS3 · Target hit · 103\nS4 · Target hit · 104\n+2 more"
+    );
+  }
+
+  #[test]
+  fn notification_title_falls_back_when_blank() {
+    let snapshot = Snapshot {
+      notification: NotificationTemplate {
+        title: "   ".to_string(),
+        fallback_title: "Fallback title".to_string(),
+        ..NotificationTemplate::default()
+      },
+      ..Snapshot::default()
+    };
+    let event = QueueEvent {
+      symbol: "BTC".to_string(),
+      level: Some(100.0),
+      ..QueueEvent::default()
+    };
+    assert_eq!(
+      grouped_notification(&snapshot, &[event]).unwrap().title,
+      "Fallback title"
+    );
+  }
+
+  #[test]
+  fn provider_parsers_fan_out_duplicate_ids_to_every_ref_key() {
+    let binance_refs = vec![
+      MarketRef {
+        key: "binance:BTCUSDT".to_string(),
+        symbol: "BTC".to_string(),
+        binance_symbol: Some("BTCUSDT".to_string()),
+        coingecko_id: Some("bitcoin".to_string()),
+      },
+      MarketRef {
+        key: "binance:ALT".to_string(),
+        symbol: "ALT".to_string(),
+        binance_symbol: Some("BTCUSDT".to_string()),
+        coingecko_id: None,
+      },
+    ];
+    let binance = parse_binance_prices(
+      r#"[{"symbol":"BTCUSDT","price":"101.5"}]"#,
+      &binance_refs,
+      5,
+    );
+    assert_eq!(binance.len(), 2);
+    assert_eq!(binance[0].key, "binance:BTCUSDT");
+    assert_eq!(binance[1].key, "binance:ALT");
+
+    let coingecko_refs = vec![
+      MarketRef {
+        key: "coingecko:bitcoin".to_string(),
+        symbol: "BTC".to_string(),
+        binance_symbol: Some("BTCUSDT".to_string()),
+        coingecko_id: Some("bitcoin".to_string()),
+      },
+      MarketRef {
+        key: "coingecko:btc-alt".to_string(),
+        symbol: "WBTC".to_string(),
+        binance_symbol: None,
+        coingecko_id: Some("bitcoin".to_string()),
+      },
+    ];
+    let coingecko = parse_coingecko_prices(
+      r#"{"bitcoin":{"usd":100.25}}"#,
+      &coingecko_refs,
+      7,
+    );
+    assert_eq!(coingecko.len(), 2);
+    assert_eq!(coingecko[0].key, "coingecko:bitcoin");
+    assert_eq!(coingecko[1].key, "coingecko:btc-alt");
+  }
+
+  #[test]
+  fn queued_rule_events_snapshot_the_rule_note() {
+    let snapshot = Snapshot {
+      stale_ms: 900_000,
+      rules: vec![Rule {
+        id: "r1".to_string(),
+        symbol: "BTC".to_string(),
+        kind: "price".to_string(),
+        price_mode: Some("above".to_string()),
+        level: Some(100.0),
+        repeat: "once".to_string(),
+        cooldown_minutes: 60,
+        armed: true,
+        enabled: true,
+        binance_symbol: Some("BTCUSDT".to_string()),
+        updated_at: 1,
+        note: Some("Watch breakout".to_string()),
+        ..Rule::default()
+      }],
+      ..Snapshot::default()
+    };
+    let mut prices = HashMap::new();
+    prices.insert(
+      "binance:BTCUSDT".to_string(),
+      Price {
+        key: "binance:BTCUSDT".to_string(),
+        provider: "binance".to_string(),
+        price: 105.0,
+        fetched_at: 1_000,
+        ..Price::default()
+      },
+    );
+    let mut cache = RuleStateCache::default();
+    let run = run_snapshot(&snapshot, &prices, "[]", 2_000, &mut cache);
+    assert_eq!(run.queued[0].note.as_deref(), Some("Watch breakout"));
+  }
+
+  #[test]
+  fn durable_trade_keys_suppress_duplicates_after_queue_clear() {
+    let snapshot = Snapshot {
+      stale_ms: 900_000,
+      trades: vec![Trade {
+        id: "t1".to_string(),
+        symbol: "BTC".to_string(),
+        direction: "long".to_string(),
+        status: "open".to_string(),
+        target_price: Some(100.0),
+        stop_price: Some(90.0),
+        auto_close: true,
+        binance_symbol: Some("BTCUSDT".to_string()),
+        updated_at: 1,
+        price_key: "binance:BTCUSDT".to_string(),
+        config_key: "long|100|90".to_string(),
+        ..Trade::default()
+      }],
+      ..Snapshot::default()
+    };
+    let mut prices = HashMap::new();
+    prices.insert(
+      "binance:BTCUSDT".to_string(),
+      Price {
+        key: "binance:BTCUSDT".to_string(),
+        provider: "binance".to_string(),
+        price: 105.0,
+        fetched_at: 1_000,
+        ..Price::default()
+      },
+    );
+    let mut cache = RuleStateCache::default();
+    let mut seen = HashSet::new();
+    let first = run_snapshot_with_state(&snapshot, &prices, "[]", 2_000, &mut cache, &mut seen);
+    assert_eq!(first.queued.len(), 1);
+    assert!(seen.contains("t1|long|100|90|target|100"));
+    let second = run_snapshot_with_state(&snapshot, &prices, "[]", 3_000, &mut cache, &mut seen);
+    assert!(second.queued.is_empty());
   }
 }

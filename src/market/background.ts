@@ -15,7 +15,7 @@ import {
   type Preferences,
 } from '@/data/models/settings'
 import type { Trade } from '@/data/models/trade'
-import { clearNativeEvents, readNativeEvents, writeNativeSnapshot } from '@/lib/native'
+import { readNativeEvents, writeNativeSnapshot } from '@/lib/native'
 import { priceKeyFor, STALE_MS } from './types'
 
 export interface BackgroundTrade {
@@ -52,6 +52,7 @@ export interface BackgroundRule {
   coingeckoId: string | null
   updatedAt: number
   priceKey: string
+  note: string | null
 }
 
 export interface BackgroundNotificationTemplate {
@@ -174,6 +175,7 @@ export function buildBackgroundSnapshot(input: BackgroundSnapshotInput): Backgro
       coingeckoId: rule.coingeckoId,
       updatedAt: rule.updatedAt,
       priceKey: priceKeyFor(rule),
+      note: rule.note,
     }))
 
   const monitoring = input.preferences.backgroundMonitoring
@@ -221,8 +223,4 @@ export function parseBackgroundEvents(raw: string): BackgroundEvent[] {
 
 export async function readBackgroundEvents(): Promise<BackgroundEvent[]> {
   return parseBackgroundEvents(await readNativeEvents())
-}
-
-export async function clearBackgroundEvents(): Promise<void> {
-  await clearNativeEvents()
 }

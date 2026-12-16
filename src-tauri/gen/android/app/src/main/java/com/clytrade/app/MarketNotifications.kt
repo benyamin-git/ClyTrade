@@ -5,12 +5,13 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import org.json.JSONObject
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import org.json.JSONException
+import org.json.JSONObject
 import java.math.BigDecimal
 
 internal data class ChannelSpec(
@@ -41,6 +42,7 @@ internal data class NotificationSpec(
 
 object MarketNotifications {
     const val CHANNEL_ID = "clytrade_alerts"
+    const val GROUP_KEY = "clytrade_alerts"
     const val NOTIFICATION_ID = 1
     const val EXTRA_OPEN_ALERTS = "open_alerts"
     const val ALERTS_ROUTE = "/alerts/overview"
@@ -54,28 +56,33 @@ object MarketNotifications {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
     fun showAlert(context: Context, payloadJson: String): Boolean {
-        val json =
-            try {
-                JSONObject(payloadJson)
-            } catch (_: Exception) {
-                return false
-            }
-        val title = json.optString("title").ifBlank { context.getString(R.string.app_name) }
-        val body = json.optString("body")
+        val appName = context.getString(R.string.app_name)
+        val spec = alertPayloadSpec(payloadJson, appName) ?: return false
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
         return attemptNotification(
             onError = { error -> Log.w(TAG, "foreground notification failed", error) },
         ) {
+            ensureChannel(
+                manager,
+                ChannelSpec(
+                    id = CHANNEL_ID,
+                    name = spec.title,
+                    importance = NotificationManager.IMPORTANCE_DEFAULT,
+                    description = spec.body,
+                ),
+            )
             val notification =
                 NotificationCompat.Builder(context, CHANNEL_ID)
-                    .setSmallIcon(SMALL_ICON)
-                    .setContentTitle(title)
-                    .setContentText(body.lineSequence().firstOrNull().orEmpty())
-                    .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                    .setContentIntent(alertsIntent(context, AlertIntentSpec(ALERTS_ROUTE, true, true)))
+                    .setSmallIcon(spec.smallIcon)
+                    .setContentTitle(spec.title)
+                    .setContentText(spec.body.lineSequence().firstOrNull().orEmpty())
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(spec.body))
+                    .setContentIntent(alertsIntent(context, spec.intent))
                     .setAutoCancel(true)
+                    .setNumber(spec.number)
+                    .setGroup(GROUP_KEY)
                     .build()
-            manager.notify(1001, notification)
+            manager.notify(spec.id, notification)
         }
     }
 
@@ -93,13 +100,7 @@ object MarketNotifications {
         return attemptNotification(
             onError = { error -> Log.w(TAG, "background notification failed", error) },
         ) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                manager.createNotificationChannel(
-                    NotificationChannel(channel.id, channel.name, channel.importance).apply {
-                        description = channel.description
-                    },
-                )
-            }
+            ensureChannel(manager, channel)
             val notification =
                 NotificationCompat.Builder(context, spec.channelId)
                     .setSmallIcon(spec.smallIcon)
@@ -109,8 +110,19 @@ object MarketNotifications {
                     .setContentIntent(alertsIntent(context, spec.intent))
                     .setAutoCancel(spec.autoCancel)
                     .setNumber(spec.number)
+                    .setGroup(GROUP_KEY)
                     .build()
             manager.notify(spec.id, notification)
+        }
+    }
+
+    private fun ensureChannel(manager: NotificationManager, channel: ChannelSpec) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(channel.id, channel.name, channel.importance).apply {
+                    description = channel.description
+                },
+            )
         }
     }
 
@@ -120,7 +132,7 @@ object MarketNotifications {
     ): ChannelSpec =
         ChannelSpec(
             id = CHANNEL_ID,
-            name = template.title.ifBlank { appName },
+            name = templateTitle(template, appName),
             importance = NotificationManager.IMPORTANCE_DEFAULT,
             description = template.body,
         )
@@ -134,6 +146,29 @@ object MarketNotifications {
             pendingFlags = PENDING_INTENT_FLAGS,
         )
 
+    internal fun alertPayloadSpec(payloadJson: String, appName: String): NotificationSpec? {
+        val json =
+            try {
+                JSONObject(payloadJson)
+            } catch (_: JSONException) {
+                return null
+            }
+        val route = json.optString("route")
+        if (route.isNotEmpty() && route != ALERTS_ROUTE) return null
+        val title = json.optString("title").trim().ifBlank { appName }
+        val body = json.optString("body")
+        return NotificationSpec(
+            id = NOTIFICATION_ID,
+            channelId = CHANNEL_ID,
+            smallIcon = SMALL_ICON,
+            title = title,
+            body = body,
+            number = 1,
+            autoCancel = true,
+            intent = alertIntentSpec(),
+        )
+    }
+
     internal fun notificationSpec(
         template: NotificationTemplate,
         events: List<QueueEvent>,
@@ -143,12 +178,20 @@ object MarketNotifications {
             id = NOTIFICATION_ID,
             channelId = CHANNEL_ID,
             smallIcon = SMALL_ICON,
-            title = template.title.ifBlank { appName },
+            title = templateTitle(template, appName),
             body = buildBody(template, events),
             number = events.size,
             autoCancel = true,
             intent = alertIntentSpec(),
         )
+
+    internal fun templateTitle(template: NotificationTemplate, appName: String): String {
+        val title = template.title.trim()
+        if (title.isNotEmpty()) return title
+        val fallback = template.fallbackTitle.trim()
+        if (fallback.isNotEmpty()) return fallback
+        return appName
+    }
 
     internal fun attemptNotification(
         onError: (Exception) -> Unit,
@@ -170,12 +213,29 @@ object MarketNotifications {
         val items =
             events
                 .take(MAX_ITEMS)
-                .map { event -> "${event.symbol} · ${formatPrice(event.level ?: event.price)}" }
+                .map { event -> itemLine(template, event) }
                 .toMutableList()
         val remaining = events.size - MAX_ITEMS
         if (remaining > 0) items.add(moreLine(template, remaining))
         val lines = items.joinToString("\n")
         return if (template.body.isBlank()) lines else "${template.body}\n$lines"
+    }
+
+    internal fun itemLine(template: NotificationTemplate, event: QueueEvent): String {
+        val pattern = template.item.trim().ifEmpty { "{{symbol}} · {{level}}" }
+        val kind =
+            template.kinds[event.kind]?.trim()?.takeIf { it.isNotEmpty() }
+                ?: event.kind
+        val level = formatPrice(event.level ?: event.price)
+        val item =
+            pattern
+                .replace("{{symbol}}", event.symbol)
+                .replace("{{kind}}", kind)
+                .replace("{{level}}", level)
+        val note = event.note?.trim().orEmpty()
+        if (note.isEmpty()) return item
+        val notePattern = template.itemNote.trim().ifEmpty { "{{item}} · {{note}}" }
+        return notePattern.replace("{{item}}", item).replace("{{note}}", note)
     }
 
     internal fun moreLine(

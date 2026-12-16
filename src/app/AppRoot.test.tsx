@@ -20,6 +20,7 @@ vi.mock('@/lib/version', async (importOriginal) => {
 interface NotificationAction {
   title?: string
   extra?: Record<string, unknown>
+  notification?: { extra?: Record<string, unknown> }
 }
 
 const notificationPlugin = vi.hoisted(() => ({
@@ -155,6 +156,34 @@ describe('AppRoot', () => {
     })
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/alerts/overview'))
+  })
+
+  it('opens Alerts when a nested notification payload carries the route', async () => {
+    platform.current = 'windows'
+    render(<AppRoot />)
+
+    await waitFor(() => expect(notificationPlugin.onAction).toHaveBeenCalledOnce())
+    const handler = notificationPlugin.onAction.mock.calls[0]?.[0]
+    if (!handler) throw new Error('missing action handler')
+    await act(async () => {
+      handler({ notification: { extra: { route: '/alerts/overview' } } })
+    })
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/alerts/overview'))
+  })
+
+  it('ignores notification routes outside the allowlist', async () => {
+    platform.current = 'android'
+    render(<AppRoot />)
+
+    await waitFor(() => expect(notificationPlugin.onAction).toHaveBeenCalledOnce())
+    const handler = notificationPlugin.onAction.mock.calls[0]?.[0]
+    if (!handler) throw new Error('missing action handler')
+    await act(async () => {
+      handler({ extra: { route: '/settings' } })
+    })
+
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('opens Alerts when the native shell has a pending route', async () => {

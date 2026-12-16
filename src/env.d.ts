@@ -10,7 +10,6 @@ interface ClyTradeNativeBridge {
   writeBackgroundSnapshot?: (json: string) => boolean | void
   readBackgroundEvents?: () => string
   ackBackgroundEvents?: (idsJson: string) => void
-  clearBackgroundEvents?: () => void
   resetBackgroundState?: () => void
   readBackgroundStatus?: () => string
   showAlertNotification?: (payloadJson: string) => boolean | void

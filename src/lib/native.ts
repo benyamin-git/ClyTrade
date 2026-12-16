@@ -116,13 +116,3 @@ export function consumeNativePendingRoute(): string | null {
   const route = window.ClyTradeNative?.consumePendingRoute?.()
   return typeof route === 'string' && route.length > 0 ? route : null
 }
-
-export async function clearNativeEvents(): Promise<void> {
-  if (APP_PLATFORM === 'windows') {
-    await invoke('clear_background_events')
-    return
-  }
-  if (isAndroid()) {
-    window.ClyTradeNative?.clearBackgroundEvents?.()
-  }
-}
