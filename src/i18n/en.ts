@@ -300,8 +300,11 @@ export const en = {
     requiredMarginOfAccount: '{{percent}} of account',
     maximumLeverageHint: 'Maximum: {{leverage}}×',
     riskFromRecommended: 'Using recommended {{percent}}',
+    riskFromPreference: 'Using account risk {{percent}}',
+    feeUnknownHint: 'Enter a fee to see R/R, position size, margin and P&L.',
     liquidationWarning:
       'At {{leverage}}× your position liquidates before the stop. Use {{maximum}}× or less in isolated margin.',
+    liquidationWarningNoMaximum: 'At {{leverage}}× your position liquidates before the stop.',
     netOfFees: 'net of fees',
     clear: 'Clear',
     emptyTitle: 'Not enough inputs yet',

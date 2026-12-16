@@ -3,6 +3,7 @@ export type Direction = 'long' | 'short'
 export interface PositionCalculatorInput {
   risk: number | null
   accountSize: number | null
+  riskPercent?: number | null
   entryPrice: number | null
   targetPrice: number | null
   stopPrice: number | null
@@ -18,6 +19,8 @@ export interface PositionCalculatorResult {
   requiredMarginPercent: number | null
   maximumLeverage: number | null
   recommendedRiskAmount: number | null
+  riskAmount: number | null
+  riskSource: 'input' | 'preference' | 'kelly' | null
   rr: number | null
   pnl: number | null
   notional: number | null
@@ -56,18 +59,21 @@ function inferDirection(
   return null
 }
 
-// Liquidation moves closer as leverage rises, so this is the highest safe leverage,
-// rounded down to a multiple of 5 (1x when no multiple of 5 fits).
 function maximumSafeLeverage(stopPercent: number, maintenancePercent: number): number | null {
   const maxSafe = 100 / (stopPercent * (1 + LIQUIDATION_ROOM) + maintenancePercent)
   if (!Number.isFinite(maxSafe) || maxSafe < 1) return null
   return Math.max(1, Math.floor(maxSafe / 5 + 1e-9) * 5)
 }
 
+function finite(value: number | null): number | null {
+  return value !== null && Number.isFinite(value) ? value : null
+}
+
 export function calculatePosition(input: PositionCalculatorInput): PositionCalculatorResult | null {
   const {
     risk,
     accountSize,
+    riskPercent = null,
     entryPrice,
     targetPrice,
     stopPrice,
@@ -81,6 +87,7 @@ export function calculatePosition(input: PositionCalculatorInput): PositionCalcu
   if (![targetPrice, stopPrice].every(isPositive)) return null
   if (risk !== null && (!Number.isFinite(risk) || risk < 0)) return null
   if (accountSize !== null && (!Number.isFinite(accountSize) || accountSize < 0)) return null
+  if (riskPercent !== null && (!Number.isFinite(riskPercent) || riskPercent < 0)) return null
   if (feePercent !== null && (!Number.isFinite(feePercent) || feePercent < 0)) return null
   if (leverage !== null && (!Number.isFinite(leverage) || leverage < 1)) return null
   if (
@@ -97,48 +104,68 @@ export function calculatePosition(input: PositionCalculatorInput): PositionCalcu
   }
 
   const direction = inferDirection(entryPrice, stopPrice, targetPrice)
-  const feePerSide = (feePercent ?? 0) / 100
-  const stopDistance = stopPrice === null ? null : Math.abs(entryPrice - stopPrice)
-  const stopDistancePercent = stopDistance === null ? null : (stopDistance / entryPrice) * 100
-  const targetDistance = targetPrice === null ? null : Math.abs(targetPrice - entryPrice)
-
+  const accountAvailable = accountSize !== null && accountSize > 0
+  const feeKnown = feePercent !== null
+  const feePerSide = feeKnown ? feePercent / 100 : null
   const stopSide =
     stopPrice !== null && direction !== null
       ? direction === 'long'
         ? entryPrice - stopPrice
         : stopPrice - entryPrice
       : null
-  const lossPerUnit =
-    stopSide !== null && stopSide > 0 && stopPrice !== null
-      ? stopSide + (entryPrice + stopPrice) * feePerSide
-      : null
-
   const targetSide =
     targetPrice !== null && direction !== null
       ? direction === 'long'
         ? targetPrice - entryPrice
         : entryPrice - targetPrice
       : null
+
+  const stopDistance = stopSide !== null && stopSide > 0 ? stopSide : null
+  const stopDistancePercent = stopDistance !== null ? (stopDistance / entryPrice) * 100 : null
+  const targetDistance = targetSide !== null && targetSide > 0 ? targetSide : null
+  const targetDistancePercent = targetDistance !== null ? (targetDistance / entryPrice) * 100 : null
+
+  const lossPerUnit =
+    feeKnown && feePerSide !== null && stopSide !== null && stopSide > 0 && stopPrice !== null
+      ? stopSide + (entryPrice + stopPrice) * feePerSide
+      : null
   const netRewardPerUnit =
-    targetSide !== null && targetSide > 0 && targetPrice !== null
+    feeKnown && feePerSide !== null && targetSide !== null && targetSide > 0 && targetPrice !== null
       ? targetSide - (entryPrice + targetPrice) * feePerSide
       : null
   const rr =
-    netRewardPerUnit !== null && lossPerUnit !== null ? netRewardPerUnit / lossPerUnit : null
+    netRewardPerUnit !== null && lossPerUnit !== null && lossPerUnit > 0
+      ? netRewardPerUnit / lossPerUnit
+      : null
 
   let recommendedRiskPercent: number | null = null
-  if (rr !== null && rr > 0 && winRatePercent !== null) {
+  if (feeKnown && rr !== null && rr > 0 && winRatePercent !== null) {
     const kellyFraction = winRatePercent / 100 - (1 - winRatePercent / 100) / rr
     recommendedRiskPercent = Math.max(0, kellyFraction) * KELLY_FRACTION * 100
   }
 
   const recommendedRiskAmount =
-    recommendedRiskPercent !== null && accountSize !== null && accountSize > 0
+    recommendedRiskPercent !== null && accountAvailable && accountSize !== null
       ? (accountSize * recommendedRiskPercent) / 100
       : null
-  const riskAmount = risk !== null ? risk : recommendedRiskAmount
+
+  let riskAmount: number | null = null
+  let riskSource: PositionCalculatorResult['riskSource'] = null
+  if (risk !== null) {
+    riskAmount = risk
+    riskSource = 'input'
+  } else if (accountAvailable && accountSize !== null && riskPercent !== null && riskPercent > 0) {
+    riskAmount = (accountSize * riskPercent) / 100
+    riskSource = 'preference'
+  } else if (accountAvailable && accountSize !== null && recommendedRiskPercent !== null) {
+    riskAmount = (accountSize * recommendedRiskPercent) / 100
+    riskSource = 'kelly'
+  }
+
   const unitSize =
-    riskAmount !== null && riskAmount > 0 && lossPerUnit !== null ? riskAmount / lossPerUnit : null
+    feeKnown && riskAmount !== null && riskAmount > 0 && lossPerUnit !== null && lossPerUnit > 0
+      ? riskAmount / lossPerUnit
+      : null
   const notional = unitSize === null ? null : unitSize * entryPrice
   const maximumLeverage =
     stopDistancePercent !== null && stopDistancePercent > 0 && maintenanceMarginPercent !== null
@@ -146,13 +173,16 @@ export function calculatePosition(input: PositionCalculatorInput): PositionCalcu
       : null
   const effectiveLeverage = leverage ?? maximumLeverage
   const requiredMargin =
-    notional !== null && effectiveLeverage !== null ? notional / effectiveLeverage : null
+    feeKnown && notional !== null && effectiveLeverage !== null
+      ? notional / effectiveLeverage
+      : null
   const requiredMarginPercent =
-    requiredMargin !== null && accountSize !== null && accountSize > 0
+    requiredMargin !== null && accountAvailable && accountSize !== null
       ? (requiredMargin / accountSize) * 100
       : null
 
-  const pnl = netRewardPerUnit !== null && unitSize !== null ? netRewardPerUnit * unitSize : null
+  const pnl =
+    feeKnown && netRewardPerUnit !== null && unitSize !== null ? netRewardPerUnit * unitSize : null
 
   const liquidationDistancePercent =
     effectiveLeverage !== null && maintenanceMarginPercent !== null
@@ -176,32 +206,38 @@ export function calculatePosition(input: PositionCalculatorInput): PositionCalcu
     stopDistancePercent > 0 &&
     liquidationDistancePercent <= stopDistancePercent
 
-  const breakEvenWinRatePercent = rr !== null && 1 + rr > 0 ? (1 / (1 + rr)) * 100 : null
+  const breakEvenWinRatePercent =
+    feeKnown && rr !== null && 1 + rr > 0 ? (1 / (1 + rr)) * 100 : null
   const expectancyR =
-    rr !== null && winRatePercent !== null
+    feeKnown && rr !== null && winRatePercent !== null
       ? (winRatePercent / 100) * rr - (1 - winRatePercent / 100)
       : null
 
   return {
     direction,
-    requiredMargin,
-    requiredMarginPercent,
-    maximumLeverage,
-    recommendedRiskAmount,
-    rr,
-    pnl,
-    notional,
-    unitSize,
-    stopDistance,
-    stopDistancePercent,
-    targetDistance,
-    targetDistancePercent: targetDistance === null ? null : (targetDistance / entryPrice) * 100,
-    liquidationDistance,
-    liquidationDistancePercent: validLiquidationDistance,
-    liquidationPrice: liquidationPrice !== null && liquidationPrice >= 0 ? liquidationPrice : null,
+    requiredMargin: finite(requiredMargin),
+    requiredMarginPercent: finite(requiredMarginPercent),
+    maximumLeverage: finite(maximumLeverage),
+    recommendedRiskAmount: finite(recommendedRiskAmount),
+    riskAmount: finite(riskAmount),
+    riskSource,
+    rr: finite(rr),
+    pnl: finite(pnl),
+    notional: finite(notional),
+    unitSize: finite(unitSize),
+    stopDistance: finite(stopDistance),
+    stopDistancePercent: finite(stopDistancePercent),
+    targetDistance: finite(targetDistance),
+    targetDistancePercent: finite(targetDistancePercent),
+    liquidationDistance: finite(liquidationDistance),
+    liquidationDistancePercent: finite(validLiquidationDistance),
+    liquidationPrice:
+      liquidationPrice !== null && Number.isFinite(liquidationPrice) && liquidationPrice >= 0
+        ? liquidationPrice
+        : null,
     liquidationBeforeStop,
-    breakEvenWinRatePercent,
-    expectancyR,
-    recommendedRiskPercent,
+    breakEvenWinRatePercent: finite(breakEvenWinRatePercent),
+    expectancyR: finite(expectancyR),
+    recommendedRiskPercent: finite(recommendedRiskPercent),
   }
 }

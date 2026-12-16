@@ -39,8 +39,13 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
   const { t } = useI18n()
   const inputs = useCalculatorInputs()
   const result = useMemo(
-    () => calculatePosition({ ...inputs, accountSize: preferences.accountSize }),
-    [inputs, preferences.accountSize],
+    () =>
+      calculatePosition({
+        ...inputs,
+        accountSize: preferences.accountSize,
+        riskPercent: preferences.riskPercent,
+      }),
+    [inputs, preferences.accountSize, preferences.riskPercent],
   )
   const hasResults =
     result !== null && Object.values(result).some((value) => typeof value === 'number')
@@ -49,10 +54,7 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
   const symbol = currencySymbol(currency)
   const maximumLeverage = result?.maximumLeverage ?? null
   const liquidationWarning =
-    result !== null &&
-    maximumLeverage !== null &&
-    inputs.leverage !== null &&
-    result.liquidationBeforeStop
+    result !== null && inputs.leverage !== null && result.liquidationBeforeStop
 
   useEffect(() => {
     if (!ready) return
@@ -134,15 +136,23 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
             value={inputs.risk}
             onChange={(value) => setCalculatorInput('risk', value)}
             placeholder={
-              result?.recommendedRiskAmount != null
-                ? formatNumber(result.recommendedRiskAmount, { maximumFractionDigits: 2 })
+              inputs.risk === null &&
+              result?.riskAmount != null &&
+              (result.riskSource === 'preference' || result.riskSource === 'kelly')
+                ? formatNumber(result.riskAmount, { maximumFractionDigits: 2 })
                 : undefined
             }
             hint={
-              inputs.risk === null && result?.recommendedRiskPercent != null
-                ? t('calc.riskFromRecommended', {
-                    percent: formatPercent(result.recommendedRiskPercent),
-                  })
+              inputs.risk === null
+                ? result?.riskSource === 'preference' && preferences.riskPercent !== null
+                  ? t('calc.riskFromPreference', {
+                      percent: formatPercent(preferences.riskPercent),
+                    })
+                  : result?.riskSource === 'kelly' && result.recommendedRiskPercent != null
+                    ? t('calc.riskFromRecommended', {
+                        percent: formatPercent(result.recommendedRiskPercent),
+                      })
+                    : undefined
                 : undefined
             }
             min={0}
@@ -170,6 +180,7 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
             unit="%"
             value={inputs.feePercent}
             onChange={(value) => setCalculatorInput('feePercent', value)}
+            hint={inputs.feePercent === null ? t('calc.feeUnknownHint') : undefined}
             min={0}
           />
           <NumberField
@@ -203,7 +214,15 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
           />
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-outline-soft px-4 py-3">
-          <Button variant="text" onClick={resetCalculatorInputs}>
+          <Button
+            variant="text"
+            onClick={() =>
+              resetCalculatorInputs({
+                feePercent: preferences.feePercent,
+                maintenanceMarginPercent: preferences.maintenanceMarginPercent,
+              })
+            }
+          >
             {t('calc.clear')}
           </Button>
         </div>
@@ -214,10 +233,14 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
           role="alert"
           className="shrink-0 rounded-app-md border border-error/40 bg-error-container/10 p-3 text-sm text-error"
         >
-          {t('calc.liquidationWarning', {
-            leverage: formatNumber(inputs.leverage ?? 0, { maximumFractionDigits: 2 }),
-            maximum: formatNumber(maximumLeverage ?? 0),
-          })}
+          {maximumLeverage !== null
+            ? t('calc.liquidationWarning', {
+                leverage: formatNumber(inputs.leverage ?? 0, { maximumFractionDigits: 2 }),
+                maximum: formatNumber(maximumLeverage),
+              })
+            : t('calc.liquidationWarningNoMaximum', {
+                leverage: formatNumber(inputs.leverage ?? 0, { maximumFractionDigits: 2 }),
+              })}
         </div>
       ) : null}
 

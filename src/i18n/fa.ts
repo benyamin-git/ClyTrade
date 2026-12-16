@@ -303,8 +303,12 @@ export const fa = {
     requiredMarginOfAccount: '{{percent}} از سرمایه',
     maximumLeverageHint: 'حداکثر: {{leverage}}×',
     riskFromRecommended: 'استفاده از ریسک پیشنهادی {{percent}}',
+    riskFromPreference: 'استفاده از ریسک حساب {{percent}}',
+    feeUnknownHint: 'برای دیدن R/R، اندازهٔ پوزیشن، مارجین و سود و زیان کارمزد را وارد کنید.',
     liquidationWarning:
       'با اهرم {{leverage}}× پوزیشن پیش از رسیدن به حد ضرر لیکویید می‌شود. در مارجین ایزوله از {{maximum}}× یا کمتر استفاده کنید.',
+    liquidationWarningNoMaximum:
+      'با اهرم {{leverage}}× پوزیشن پیش از رسیدن به حد ضرر لیکویید می‌شود.',
     netOfFees: 'خالص پس از کارمزد',
     clear: 'پاک کردن',
     emptyTitle: 'ورودی‌ها هنوز کافی نیست',
