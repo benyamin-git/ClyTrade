@@ -7,6 +7,7 @@ import { clearTrades, createTrade, listTrades } from '@/data/repositories/trades
 import { clearSettings } from '@/data/repositories/settings.repo'
 import type { SymbolCandidate } from './symbols'
 import { useSymbolMappingSync } from './useSymbolMappingSync'
+import { useSymbolMappingStatus } from './symbolMappingStatus'
 
 const symbols = vi.hoisted(() => ({
   resolveSymbol: vi.fn<() => Promise<SymbolCandidate[]>>(),
@@ -89,7 +90,7 @@ describe('useSymbolMappingSync', () => {
     await waitFor(async () => {
       const [stored] = await listAssets()
       expect(stored?.binanceSymbol).toBe('BTCUSDT')
-      expect(stored?.coingeckoId).toBe('bitcoin')
+      expect(stored?.coingeckoId).toBeNull()
     })
     expect(symbols.resolveSymbol).toHaveBeenCalledOnce()
     expect((await listAssets())[0]?.id).toBe(asset.id)
@@ -137,6 +138,27 @@ describe('useSymbolMappingSync', () => {
     })
 
     expect(symbols.resolveSymbol).toHaveBeenCalledOnce()
+    expect((await listAssets())[0]?.binanceSymbol).toBeNull()
+  })
+})
+
+describe('useSymbolMappingSync retry status', () => {
+  beforeEach(async () => {
+    await clearAssets()
+    await clearTrades()
+    await clearSettings()
+    symbols.resolveSymbol.mockReset()
+  })
+
+  it('reports transient failures without marking them attempted', async () => {
+    await createAsset(assetDraft())
+    symbols.resolveSymbol.mockRejectedValueOnce(new Error('network down'))
+    const { result } = renderHook(() => {
+      useSymbolMappingSync()
+      return useSymbolMappingStatus()
+    })
+    await waitFor(() => expect(result.current.failures).toHaveLength(1))
+    expect(result.current.failures[0]).toMatchObject({ symbol: 'BTC', error: 'network' })
     expect((await listAssets())[0]?.binanceSymbol).toBeNull()
   })
 })

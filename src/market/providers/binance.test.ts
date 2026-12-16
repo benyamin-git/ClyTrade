@@ -186,3 +186,20 @@ describe('binance.fetchSymbols', () => {
     })
   })
 })
+
+describe('binance.fetchPrices fan-out', () => {
+  it('returns a price for every ref sharing the same binance symbol', async () => {
+    const fetchImpl = vi.fn<FetchLike>(
+      async () =>
+        new Response(JSON.stringify([{ symbol: 'BTCUSDT', price: '68000' }]), { status: 200 }),
+    )
+    const provider = createBinanceProvider({ fetchImpl, now: () => 123 })
+    const refs = [
+      { key: 'binance:BTCUSDT', symbol: 'BTC', binanceSymbol: 'BTCUSDT', coingeckoId: null },
+      { key: 'asset:btc', symbol: 'WBTC', binanceSymbol: 'BTCUSDT', coingeckoId: null },
+    ]
+    const prices = await provider.fetchPrices(refs)
+    expect(prices.map((price) => price.key).sort()).toEqual(['asset:btc', 'binance:BTCUSDT'])
+    expect(prices.every((price) => price.price === 68000)).toBe(true)
+  })
+})

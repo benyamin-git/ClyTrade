@@ -28,7 +28,7 @@ export interface ProviderSymbol {
 export interface MarketProvider {
   id: PriceProviderId
   fetchPrices(refs: MarketRef[], signal?: AbortSignal): Promise<ProviderPrice[]>
-  fetchSymbols(): Promise<ProviderSymbol[]>
+  fetchSymbols(signal?: AbortSignal): Promise<ProviderSymbol[]>
 }
 
 export type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>

@@ -7,6 +7,7 @@ import { resetDateFormatterCache } from '@/lib/dates'
 import { resetFormatCaches } from '@/lib/format'
 import { resetIntlContext } from '@/lib/intl'
 import { resetSymbolRefreshAccounting } from '@/market/symbolAccounting'
+import { resetSymbolMappingStatus } from '@/market/symbolMappingStatus'
 
 function defaultMatchMedia(query: string): MediaQueryList {
   return {
@@ -30,6 +31,7 @@ export async function resetTestState(): Promise<void> {
   resetCalculatorInputs()
   dismissSampleUndoNotice()
   resetSymbolRefreshAccounting()
+  resetSymbolMappingStatus()
   localStorage.clear()
   delete window.ClyTradeNative
   const root = document.documentElement

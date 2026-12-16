@@ -41,11 +41,12 @@ export function createBinanceProvider(options: BinanceOptions = {}): MarketProvi
     id: PROVIDER,
 
     async fetchPrices(refs: MarketRef[], signal?: AbortSignal): Promise<ProviderPrice[]> {
-      const byBinanceSymbol = new Map<string, MarketRef>()
+      const byBinanceSymbol = new Map<string, MarketRef[]>()
       for (const ref of refs) {
-        if (ref.binanceSymbol) {
-          byBinanceSymbol.set(ref.binanceSymbol, ref)
-        }
+        if (!ref.binanceSymbol) continue
+        const list = byBinanceSymbol.get(ref.binanceSymbol)
+        if (list) list.push(ref)
+        else byBinanceSymbol.set(ref.binanceSymbol, [ref])
       }
       if (byBinanceSymbol.size === 0) return []
 
@@ -63,8 +64,8 @@ export function createBinanceProvider(options: BinanceOptions = {}): MarketProvi
         if (item === null || typeof item !== 'object') continue
         const row = item as { symbol?: unknown; price?: unknown }
         if (typeof row.symbol !== 'string') continue
-        const ref = byBinanceSymbol.get(row.symbol)
-        if (!ref) continue
+        const refsForSymbol = byBinanceSymbol.get(row.symbol)
+        if (!refsForSymbol) continue
         const price =
           typeof row.price === 'number'
             ? row.price
@@ -72,20 +73,22 @@ export function createBinanceProvider(options: BinanceOptions = {}): MarketProvi
               ? Number(row.price)
               : Number.NaN
         if (!Number.isFinite(price) || price <= 0) continue
-        prices.push({
-          key: ref.key,
-          symbol: ref.symbol,
-          provider: PROVIDER,
-          price,
-          fetchedAt,
-          sourceTimestamp: null,
-        })
+        for (const ref of refsForSymbol) {
+          prices.push({
+            key: ref.key,
+            symbol: ref.symbol,
+            provider: PROVIDER,
+            price,
+            fetchedAt,
+            sourceTimestamp: null,
+          })
+        }
       }
       return prices
     },
 
-    async fetchSymbols(): Promise<ProviderSymbol[]> {
-      const response = await request(`${BASE_URL}/api/v3/exchangeInfo`)
+    async fetchSymbols(signal?: AbortSignal): Promise<ProviderSymbol[]> {
+      const response = await request(`${BASE_URL}/api/v3/exchangeInfo`, signal)
       const payload = await readJson(response)
       if (payload === null || typeof payload !== 'object') {
         throw new ProviderError('invalid', PROVIDER, 'expected exchange info')
