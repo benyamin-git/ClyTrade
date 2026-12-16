@@ -949,9 +949,100 @@ export const en = {
     riskPercentInvalid: 'Risk per trade must be greater than 0 and at most 100.',
     saveFailed: 'Could not save preferences. Try again.',
     saveKey: 'Save key',
+    runSetup: 'Run setup again',
+    setupDescription: 'Review appearance, preferences and starting data again.',
+    setupTitle: 'Setup',
     showKey: 'Show key',
     windowsCloseBehavior: 'When closing',
     windowsCloseBehaviorHint: 'Applies while background monitoring is on.',
+  },
+  onboarding: {
+    title: 'Set up ClyTrade',
+    brand: 'ClyTrade',
+    skip: 'Skip setup',
+    back: 'Back',
+    continue: 'Continue',
+    finish: 'Finish setup',
+    stepProgress: 'Step {{current}} of {{total}}',
+    stepperLabel: 'Setup steps',
+    steps: {
+      welcome: 'Welcome',
+      appearance: 'Appearance',
+      preferences: 'Preferences',
+      data: 'Data',
+      calculations: 'Calculations',
+    },
+    welcome: {
+      title: 'Welcome to ClyTrade',
+      intro:
+        'A fast, local-first trading journal, portfolio tracker and calculator set that works offline.',
+      language: 'Language',
+      localFirst:
+        'Your data stays on this device. No account, no server — export a backup whenever you want.',
+    },
+    preferences: {
+      invalid: 'Fix the highlighted preferences before continuing.',
+    },
+    data: {
+      title: 'Choose your starting data',
+      description:
+        'Pick how to begin. You can change or remove this later in Settings → Data Controls.',
+      choiceLabel: 'Starting data',
+      freshTitle: 'Start fresh',
+      freshDescription: 'Begin with an empty journal and portfolio.',
+      keepTitle: 'Keep current data',
+      keepDescription: 'Keep the records already on this device.',
+      sampleTitle: 'Load sample data',
+      sampleDescription:
+        'Add example trades and assets to explore the app. Your own records stay untouched.',
+      importTitle: 'Import a backup',
+      importDescription:
+        'Restore trades, assets, alerts, settings and appearance from a ClyTrade backup file.',
+      freshDetail: 'Start with an empty journal and portfolio. Nothing is deleted.',
+      keepDetail: 'Your current records stay exactly as they are.',
+      sampleDetail:
+        'Sample data adds example records that you can remove at any time without touching your own records.',
+      importDetail: 'Choose a ClyTrade backup file (JSON, up to 5 MB).',
+      chooseFile: 'Choose backup file',
+      fileChosen: 'Selected: {{name}}',
+      noFile: 'Choose a backup file to continue.',
+      freshImportNote:
+        'The database is empty, so this backup replaces it and restores its settings and appearance.',
+      importModeLabel: 'Import mode',
+      merge: 'Merge',
+      replace: 'Replace',
+      mergeDescription:
+        'Merge keeps your local preferences and appearance and merges backup records by id.',
+      replaceDescription:
+        'Replace overwrites trades, assets, alerts, history, settings and appearance after confirmation.',
+      replaceConfirmTitle: 'Replace current data?',
+      replaceConfirmBody:
+        'This replaces your trades ({{trades}}), assets ({{assets}}), alert rules ({{alerts}}), alert history ({{events}}), settings and appearance with the backup. This cannot be undone.',
+      replaceConfirmAction: 'Replace data',
+      importFailed: 'Could not import this backup. Check the file and try again.',
+      sampleFailed: 'Could not load sample data. Try again.',
+    },
+    calculations: {
+      title: 'How the calculator works',
+      description: 'Four rules keep every calculation consistent before you enter a trade.',
+      concepts: {
+        priceLevelsTitle: 'Price levels',
+        priceLevelsBody: 'Entry, stop and target define the risk and reward of the trade.',
+        riskPriorityTitle: 'Risk priority',
+        riskPriorityBody:
+          'Risk uses your input first, then Preferences risk per trade, then one-eighth Kelly.',
+        feesTitle: 'Per-side fees',
+        feesBody:
+          'Fees are charged on entry and exit; enabling fees in risk includes them in the R denominator.',
+        leverageTitle: 'Leverage and liquidation',
+        leverageBody: 'Maximum leverage keeps isolated liquidation 20% beyond the stop.',
+      },
+      exampleTitle: 'Worked example',
+      exampleRisk: 'Account $1,000 · risk 1% = $10 risk',
+      exampleSize: 'Entry $100 · stop $95 → $5 per unit → 2 units',
+      exampleRr: 'Target $110 → reward $10 per unit → 2R',
+      exampleFees: 'Fee per side 0.1% is charged on entry and exit',
+    },
   },
   update: {
     available: 'New version available.',

@@ -4,6 +4,9 @@ import { useBackgroundSync } from '@/features/alerts/logic/useBackgroundSync'
 import { useForegroundAlerts } from '@/features/alerts/logic/useForegroundAlerts'
 import { useAutoPriceSync } from '@/features/portfolio/logic/useAutoPriceSync'
 import { useSymbolMappingSync } from '@/market/useSymbolMappingSync'
+import { DEFAULT_CALCULATOR_PATH } from '@/features/calculations/registry'
+import { OnboardingGate } from '@/features/onboarding/OnboardingGate'
+import { OnboardingProvider } from '@/features/onboarding/OnboardingContext'
 import { consumeNativePendingRoute } from '@/lib/native'
 import { requestPersistentStorage } from '@/lib/storage'
 import { APP_PLATFORM } from '@/lib/version'
@@ -105,14 +108,22 @@ export function AppRoot() {
 
   return (
     <SettingsI18nBridge>
-      <BackgroundSync />
-      <ForegroundAlerts />
-      <AutoPriceSync />
-      <SymbolMappingSync />
-      <RouterProvider router={router} />
-      <SampleUndoBanner />
-      <UpdateBanner />
-      <WindowsClosePrompt />
+      <OnboardingProvider
+        onFirstRunComplete={() => {
+          void router.navigate(DEFAULT_CALCULATOR_PATH, { replace: true })
+        }}
+      >
+        <OnboardingGate>
+          <BackgroundSync />
+          <ForegroundAlerts />
+          <AutoPriceSync />
+          <SymbolMappingSync />
+          <RouterProvider router={router} />
+          <SampleUndoBanner />
+          <UpdateBanner />
+          <WindowsClosePrompt />
+        </OnboardingGate>
+      </OnboardingProvider>
     </SettingsI18nBridge>
   )
 }

@@ -1,5 +1,7 @@
-import { act, render, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ThemeProvider } from '@/theme/ThemeProvider'
 import { AppRoot } from './AppRoot'
 import { router } from './router'
 
@@ -113,6 +115,7 @@ const navigate = vi.spyOn(router, 'navigate')
 
 beforeEach(() => {
   platform.current = 'web'
+  localStorage.setItem('clytrade.onboarding.v1', '1')
   calls.background = 0
   calls.foreground = 0
   calls.autoPrice = 0
@@ -168,6 +171,25 @@ describe('AppRoot', () => {
     await waitFor(() => expect(calls.background).toBe(1))
     expect(native.consumeNativePendingRoute).toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('shows first-run onboarding and navigates to Calculations after skip', async () => {
+    localStorage.removeItem('clytrade.onboarding.v1')
+    const user = userEvent.setup()
+    render(
+      <ThemeProvider>
+        <AppRoot />
+      </ThemeProvider>,
+    )
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Welcome to ClyTrade' }),
+    ).toBeInTheDocument()
+    expect(calls.background).toBe(0)
+    await user.click(screen.getByRole('button', { name: 'Skip setup' }))
+
+    await waitFor(() => expect(calls.background).toBe(1))
+    expect(navigate).toHaveBeenCalledWith('/calculations/overview', { replace: true })
   })
 
   it('consumes a route that arrives while the app is already visible', async () => {

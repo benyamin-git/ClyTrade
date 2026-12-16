@@ -308,6 +308,68 @@ async function verifyForcedColors(browser) {
   }
 }
 
+async function verifyOnboardingA11y(browser) {
+  const cases = [
+    { name: 'desktop en light', device: DEVICES[0], locale: 'en', theme: 'light' },
+    { name: 'mobile fa dark', device: DEVICES[1], locale: 'fa', theme: 'dark' },
+  ]
+  for (const entry of cases) {
+    const context = await browser.newContext({
+      ...entry.device.options,
+      locale: entry.locale === 'fa' ? 'fa-IR' : 'en-US',
+    })
+    try {
+      await context.addInitScript(
+        ({ theme }) => {
+          try {
+            localStorage.setItem('clytrade.theme', theme)
+            localStorage.setItem('clytrade.glass', 'on')
+          } catch {
+            // storage unavailable
+          }
+        },
+        { theme: entry.theme },
+      )
+      const page = await context.newPage()
+      await page.goto(BASE_URL, { waitUntil: 'load' })
+      await page.locator('[data-testid="onboarding-flow"]').waitFor({ timeout: 15_000 })
+      for (let step = 0; step < 5; step += 1) {
+        await page.waitForFunction(
+          (expected) =>
+            globalThis.document
+              .querySelector('[data-testid="onboarding-flow"]')
+              ?.getAttribute('data-step') === String(expected),
+          step,
+        )
+        await page.waitForTimeout(SETTLE_MS)
+        const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+        const candidates = results.violations.filter((violation) =>
+          FAILING_IMPACTS.includes(violation.impact),
+        )
+        const { failing } = partitionViolations(candidates, {
+          glass: 'on',
+          theme: entry.theme,
+        })
+        if (failing.length > 0) {
+          const details = failing.flatMap((violation) => [
+            `${violation.impact} ${violation.id}`,
+            ...violation.nodes.map((node) => `  ${node.target.join(' ')}`),
+          ])
+          throw new Error(
+            `Onboarding a11y violations (${entry.name}) step ${step + 1}:\n${details.join('\n')}`,
+          )
+        }
+        if (step < 4) {
+          await page.locator('[data-testid="onboarding-next"]').click()
+        }
+      }
+      console.log(`Onboarding a11y check (${entry.name}): 5 steps passed`)
+    } finally {
+      await context.close()
+    }
+  }
+}
+
 async function main() {
   console.log(
     EXTERNAL_SERVER ? `Using running server at ${BASE_URL}` : `Starting Vite on ${BASE_URL}`,
@@ -331,6 +393,7 @@ async function main() {
     if (server) await waitForServer(server)
     browser = await chromium.launch()
     await verifyForcedColors(browser)
+    await verifyOnboardingA11y(browser)
 
     const devices = DEVICES.filter(
       (device) => filter(process.env.A11Y_DEVICE, [device.name]).length,
