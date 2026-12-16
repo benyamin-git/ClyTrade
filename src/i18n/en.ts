@@ -356,6 +356,9 @@ export const en = {
     autoCloseNote:
       'Auto-closed {{symbol}} at {{level}} ({{reason}}) with market price {{price}} on {{time}}.',
     background: {
+      extraNative:
+        'Background monitoring adds checks while ClyTrade is closed. Foreground notifications and Alerts activity cover alerts while the app is open.',
+      saveFailed: 'Could not update background monitoring. Try again.',
       cadenceAndroid: 'Android checks your alerts about every 15 minutes in the background.',
       cadenceWindows:
         'Windows checks your alerts every 5 minutes while ClyTrade stays in the tray.',
@@ -547,6 +550,21 @@ export const en = {
     },
   },
   notifications: {
+    whileOpen: {
+      title: 'Alert notifications (while app is open)',
+      desktopHint:
+        'Show system notifications while ClyTrade is open in this browser. Alerts also stay in Alerts activity.',
+      mobileInbox:
+        'System notifications are not available in mobile browsers. Alerts appear in Alerts activity and review while the app is open.',
+      windowsHint:
+        'Show system notifications while ClyTrade is open. Background monitoring adds checks while ClyTrade stays in the tray.',
+      androidHint:
+        'Show system notifications while ClyTrade is open. Background monitoring adds checks while the app is closed.',
+      iosHint:
+        'Show system notifications while ClyTrade is open. Background monitoring is not available on iOS.',
+      unsupported:
+        'System notifications are not available here. Alerts appear in Alerts activity while the app is open.',
+    },
     fallbackTitle: 'ClyTrade alerts',
     itemNote: '{{item}} · {{note}}',
     title: 'ClyTrade alerts',
@@ -565,6 +583,9 @@ export const en = {
         'Notifications are blocked. Allow them in system settings, then return here.',
       blockedBrowser:
         'Notifications are blocked. Allow them for this site in your browser settings, then reload.',
+      blockedWindows:
+        'Notifications are blocked. Allow them for ClyTrade in Windows Settings → System → Notifications.',
+      failure: 'Could not show a system notification. Alerts still appear in Alerts activity.',
     },
   },
   journal: {

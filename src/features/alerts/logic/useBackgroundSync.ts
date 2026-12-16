@@ -5,6 +5,7 @@ import { getMarketUsage } from '@/data/repositories/settings.repo'
 import { listAlerts } from '@/data/repositories/alerts.repo'
 import { listTrades } from '@/data/repositories/trades.repo'
 import { getMarketApiKey } from '@/data/repositories/settings.repo'
+import type { Preferences } from '@/data/models/settings'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
 import {
@@ -25,15 +26,15 @@ const SNAPSHOT_DEBOUNCE_MS = 500
 const KINDS = ['target', 'stop', 'level', 'percent', 'gap', 'stale', 'conflict'] as const
 
 let nativeImportInFlight: Promise<void> | null = null
-let latestPublish: (() => Promise<void>) | null = null
+let latestPublish: ((overrides?: Partial<Preferences>) => Promise<boolean>) | null = null
 let lastSyncError: string | null = null
 
 export function waitForNativeImport(): Promise<void> {
   return nativeImportInFlight ?? Promise.resolve()
 }
 
-export function flushBackgroundSnapshot(): Promise<void> {
-  return latestPublish ? latestPublish() : Promise.resolve()
+export function flushBackgroundSnapshot(overrides?: Partial<Preferences>): Promise<boolean> {
+  return latestPublish ? latestPublish(overrides) : Promise.resolve(true)
 }
 
 export function getBackgroundSyncError(): string | null {
@@ -123,46 +124,52 @@ export function useBackgroundSync(): void {
     }
   }, [native, note])
 
-  const publishNow = useCallback(async () => {
-    if (!native || !ready) return
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current)
-      timerRef.current = null
-    }
-    const data = storedRef.current
-    if (!data) return
-    try {
-      const generationValue = await getDataGeneration()
-      const usage = await getMarketUsage(Date.now())
-      const snapshot = buildBackgroundSnapshot({
-        now: Date.now(),
-        generation: generationValue,
-        locale: localeRef.current,
-        preferences: prefsRef.current,
-        coingeckoKey: data.apiKey,
-        usage,
-        notification: {
-          title: tRef.current('notifications.title'),
-          fallbackTitle: tRef.current('notifications.fallbackTitle'),
-          body: tRef.current('notifications.backgroundBody'),
-          item: tRef.current('notifications.item'),
-          itemNote: tRef.current('notifications.itemNote'),
-          more: tRef.current('notifications.more'),
-          kinds: Object.fromEntries(
-            KINDS.map((kind) => [kind, tRef.current(`alerts.kinds.${kind}`)]),
-          ) as Record<(typeof KINDS)[number], string>,
-        },
-        trades: data.trades,
-        rules: data.rules,
-      })
-      await writeNativeSnapshot(JSON.stringify(snapshot))
-      lastSyncError = null
-      setSyncError(null)
-    } catch {
-      lastSyncError = 'snapshot-failed'
-      setSyncError('snapshot-failed')
-    }
-  }, [native, ready])
+  const publishNow = useCallback(
+    async (overrides?: Partial<Preferences>): Promise<boolean> => {
+      if (!native || !ready) return true
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current)
+        timerRef.current = null
+      }
+      const data = storedRef.current
+      if (!data) return false
+      try {
+        const generationValue = await getDataGeneration()
+        const usage = await getMarketUsage(Date.now())
+        const snapshot = buildBackgroundSnapshot({
+          now: Date.now(),
+          generation: generationValue,
+          locale: localeRef.current,
+          preferences: overrides ? { ...prefsRef.current, ...overrides } : prefsRef.current,
+          coingeckoKey: data.apiKey,
+          usage,
+          notification: {
+            title: tRef.current('notifications.title'),
+            fallbackTitle: tRef.current('notifications.fallbackTitle'),
+            body: tRef.current('notifications.backgroundBody'),
+            item: tRef.current('notifications.item'),
+            itemNote: tRef.current('notifications.itemNote'),
+            more: tRef.current('notifications.more'),
+            kinds: Object.fromEntries(
+              KINDS.map((kind) => [kind, tRef.current(`alerts.kinds.${kind}`)]),
+            ) as Record<(typeof KINDS)[number], string>,
+          },
+          trades: data.trades,
+          rules: data.rules,
+        })
+        const written = await writeNativeSnapshot(JSON.stringify(snapshot))
+        if (!written) throw new Error('snapshot-write-failed')
+        lastSyncError = null
+        setSyncError(null)
+        return true
+      } catch {
+        lastSyncError = 'snapshot-failed'
+        setSyncError('snapshot-failed')
+        return false
+      }
+    },
+    [native, ready],
+  )
 
   useEffect(() => {
     latestPublish = publishNow
@@ -206,7 +213,16 @@ export function useBackgroundSync(): void {
       if (prefsRef.current.backgroundMonitoring) {
         await publishNow()
       }
-      if (active) setNativeBackgroundMonitoring(prefsRef.current.backgroundMonitoring)
+      if (active) {
+        void Promise.resolve(
+          setNativeBackgroundMonitoring(prefsRef.current.backgroundMonitoring),
+        ).then((ok) => {
+          if (ok === false) {
+            lastSyncError = 'schedule-failed'
+            setSyncError('schedule-failed')
+          }
+        })
+      }
     })()
     return () => {
       active = false

@@ -24,6 +24,7 @@ import { Button } from '@/ui/components/Button'
 import { Sheet } from '@/ui/components/Sheet'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 import { AlertActivity } from '../components/AlertActivity'
+import { AlertNotificationsCard } from '../components/AlertNotificationsCard'
 import { AlertRuleFormSheet } from '../components/AlertRuleFormSheet'
 import { AlertRuleList } from '../components/AlertRuleList'
 import { AlertStatusLine } from '../components/AlertStatusLine'
@@ -316,6 +317,7 @@ export function AlertsPage() {
       <Sheet open={statusOpen} onClose={() => setStatusOpen(false)} title={statusLabel}>
         <div className="flex flex-col gap-5">
           <AlertStatusStrip status={status} />
+          <AlertNotificationsCard />
           <BackgroundMonitoringCard />
         </div>
       </Sheet>

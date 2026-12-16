@@ -21,9 +21,15 @@ export function isBackgroundPlatform(): boolean {
   return APP_PLATFORM === 'windows' || isAndroid()
 }
 
-export function setNativeBackgroundMonitoring(enabled: boolean): void {
-  if (!isAndroid()) return
-  window.ClyTradeNative?.setBackgroundMonitoring?.(enabled)
+export async function setNativeBackgroundMonitoring(enabled: boolean): Promise<boolean> {
+  if (!isAndroid()) return true
+  const bridge = window.ClyTradeNative?.setBackgroundMonitoring
+  if (typeof bridge !== 'function') return false
+  try {
+    return bridge(enabled) !== false
+  } catch {
+    return false
+  }
 }
 
 export async function writeNativeSnapshot(json: string): Promise<boolean> {
@@ -32,7 +38,13 @@ export async function writeNativeSnapshot(json: string): Promise<boolean> {
     return true
   }
   if (isAndroid()) {
-    return Boolean(window.ClyTradeNative?.writeBackgroundSnapshot?.(json))
+    const bridge = window.ClyTradeNative?.writeBackgroundSnapshot
+    if (typeof bridge !== 'function') return false
+    try {
+      return bridge(json) !== false
+    } catch {
+      return false
+    }
   }
   return false
 }

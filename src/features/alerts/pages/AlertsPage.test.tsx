@@ -1017,7 +1017,7 @@ describe('AlertsPage notification permission', () => {
     renderPage()
     await openStatusDetails()
 
-    const card = screen.getByTestId('alerts-background')
+    const card = screen.getByTestId('alert-notifications')
     expect(within(card).getByRole('status')).toHaveTextContent('Not supported')
     expect(within(card).queryByRole('button')).not.toBeInTheDocument()
   })
@@ -1028,7 +1028,7 @@ describe('AlertsPage notification permission', () => {
     renderPage()
     await openStatusDetails()
 
-    const card = screen.getByTestId('alerts-background')
+    const card = screen.getByTestId('alert-notifications')
     expect(within(card).getByRole('status')).toHaveTextContent('Not requested')
 
     await user.click(within(card).getByRole('button', { name: 'Enable notifications' }))
@@ -1045,7 +1045,7 @@ describe('AlertsPage notification permission', () => {
     renderPage()
     await openStatusDetails()
 
-    const card = screen.getByTestId('alerts-background')
+    const card = screen.getByTestId('alert-notifications')
     await user.click(within(card).getByRole('button', { name: 'Enable notifications' }))
 
     await waitFor(() => expect(within(card).getByRole('status')).toHaveTextContent('Blocked'))
@@ -1063,7 +1063,7 @@ describe('AlertsPage notification permission', () => {
     renderPage()
     await openStatusDetails()
 
-    const card = screen.getByTestId('alerts-background')
+    const card = screen.getByTestId('alert-notifications')
     expect(within(card).getByRole('status')).toHaveTextContent(label)
     expect(within(card).queryByRole('button')).not.toBeInTheDocument()
   })
@@ -1073,7 +1073,7 @@ describe('AlertsPage notification permission', () => {
     renderPage('fa')
     await openStatusDetails()
 
-    const card = screen.getByRole('region', { name: 'پایش پس‌زمینه' })
+    const card = screen.getByRole('region', { name: 'اعلان‌های هشدار (در حال باز بودن برنامه)' })
     expect(within(card).getByRole('status')).toHaveTextContent('درخواست نشده')
     expect(within(card).getByRole('button', { name: 'فعال‌سازی اعلان‌ها' })).toBeInTheDocument()
   })
@@ -1098,7 +1098,7 @@ describe('AlertsPage background monitoring', () => {
     await openStatusDetails()
 
     const card = screen.getByTestId('alerts-background')
-    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalledOnce())
+    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalled())
     expect(within(card).getByRole('switch', { name: 'Enable background monitoring' })).toBeEnabled()
     expect(within(card).getByText(/every 15 minutes/i)).toBeInTheDocument()
   })
@@ -1122,7 +1122,7 @@ describe('AlertsPage background monitoring', () => {
     await openStatusDetails()
 
     const card = screen.getByTestId('alerts-background')
-    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalledOnce())
+    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalled())
     expect(within(card).getByRole('switch', { name: 'Enable background monitoring' })).toBeEnabled()
     expect(within(card).getByText(/every 5 minutes/i)).toBeInTheDocument()
     expect(within(card).queryByText(/every 15 minutes/i)).not.toBeInTheDocument()
@@ -1137,7 +1137,7 @@ describe('AlertsPage background monitoring', () => {
 
     const card = screen.getByTestId('alerts-background')
     const toggle = within(card).getByRole('switch', { name: 'Enable background monitoring' })
-    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalledOnce())
+    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalled())
     expect(toggle).toHaveAttribute('aria-checked', 'false')
 
     await user.click(toggle)
@@ -1160,7 +1160,7 @@ describe('AlertsPage background monitoring', () => {
 
     const card = screen.getByTestId('alerts-background')
     const toggle = within(card).getByRole('switch', { name: 'Enable background monitoring' })
-    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalledOnce())
+    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalled())
 
     await user.click(toggle)
 
@@ -1171,7 +1171,11 @@ describe('AlertsPage background monitoring', () => {
     expect(native.setNativeBackgroundMonitoring).not.toHaveBeenCalled()
     expect((await getPreferences()).backgroundMonitoring).toBe(false)
 
-    await user.click(within(card).getByRole('button', { name: 'Open settings' }))
+    await user.click(
+      within(screen.getByTestId('alert-notifications')).getByRole('button', {
+        name: 'Open settings',
+      }),
+    )
     expect(native.openNotificationSettings).toHaveBeenCalledOnce()
   })
 

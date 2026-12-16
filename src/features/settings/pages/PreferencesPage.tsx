@@ -8,15 +8,11 @@ import {
   type BoundedPreference,
 } from '@/data/models/settings'
 import { getMarketApiKey, setMarketApiKey } from '@/data/repositories/settings.repo'
-import {
-  useNotificationPermission,
-  type NotificationPermissionState,
-} from '@/features/alerts/logic/useNotificationPermission'
+import { AlertNotificationsContent } from '@/features/alerts/components/AlertNotificationsCard'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { useI18n } from '@/i18n/I18nContext'
 import { LOCALES } from '@/i18n/locales'
-import type { Translator } from '@/i18n/translate'
 import { CURRENCIES, currencySymbol } from '@/lib/currency'
 import { TIME_RANGES } from '@/lib/dates'
 import { clamp } from '@/lib/money'
@@ -32,19 +28,6 @@ import { ViewportPage } from '@/ui/layout/ViewportPage'
 function clampPreference(key: BoundedPreference, value: number): number {
   const limits = PREFERENCE_LIMITS[key]
   return clamp(value, limits.min, limits.max)
-}
-
-function notificationStatus(permission: NotificationPermissionState, t: Translator): string {
-  switch (permission) {
-    case 'granted':
-      return t('preferences.notificationsGranted')
-    case 'denied':
-      return t('preferences.notificationsDenied')
-    case 'unsupported':
-      return t('preferences.notificationsUnsupported')
-    default:
-      return t('preferences.notificationsDefault')
-  }
 }
 
 function MarketKeyField({ initial }: { initial: string }) {
@@ -84,7 +67,6 @@ function MarketKeyField({ initial }: { initial: string }) {
 function MarketDataCard() {
   const { preferences, updatePreferences } = usePreferences()
   const { t } = useI18n()
-  const { permission } = useNotificationPermission()
   const storedKey = useLiveQuery(() => getMarketApiKey(), [])
 
   return (
@@ -101,11 +83,7 @@ function MarketDataCard() {
           onChange={(value) => updatePreferences({ priceProvider: value })}
           hint={t('preferences.priceProviderHint')}
         />
-        <div className="flex flex-col gap-2">
-          <p className="type-label text-on-surface-variant">{t('preferences.notifications')}</p>
-          <p className="text-sm text-on-surface">{notificationStatus(permission, t)}</p>
-          <p className="text-2xs text-on-surface-variant">{t('preferences.notificationsHint')}</p>
-        </div>
+        <AlertNotificationsContent className="min-w-0" />
         <div className="sm:col-span-2 lg:col-span-3">
           <MarketKeyField key={storedKey ?? 'empty'} initial={storedKey ?? ''} />
         </div>
