@@ -245,9 +245,12 @@ export function usePrices(refs: readonly MarketRef[], reason: PriceRequestReason
   const refresh = useCallback(async () => {
     const entry = entryRef.current
     if (!entry) return
-    const result = await entry.scheduler.refreshNow(refsRef.current).catch(() => null)
-    if (result) setPrices(toPriceMap(result))
-    scheduleForeground(entry)
+    try {
+      const result = await entry.scheduler.refreshNow(refsRef.current)
+      if (result) setPrices(toPriceMap(result))
+    } finally {
+      scheduleForeground(entry)
+    }
   }, [])
 
   return {

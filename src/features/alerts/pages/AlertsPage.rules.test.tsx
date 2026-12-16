@@ -13,7 +13,7 @@ import { createTrade, getTrade, replaceAllTrades } from '@/data/repositories/tra
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import type { SchedulerStatus } from '@/market/scheduler'
-import type { ProviderPrice } from '@/market/types'
+import { STALE_MS, type ProviderPrice } from '@/market/types'
 import { AlertsPage } from './AlertsPage'
 
 const NOW = 1_700_000_000_000
@@ -168,7 +168,7 @@ describe('AlertsPage rule rows', () => {
           symbol: 'BTC',
           provider: 'binance',
           price: 64_000,
-          fetchedAt: NOW,
+          fetchedAt: Date.now(),
           sourceTimestamp: null,
         },
       ],
@@ -342,5 +342,58 @@ describe('AlertsPage rule rows', () => {
     expect(screen.queryByText('Journal trade')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit ETH trade' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit SOL trade' })).not.toBeInTheDocument()
+  })
+})
+
+describe('AlertsPage rule truth and notes', () => {
+  it('marks an old cached quote as stale and hides misleading distance', async () => {
+    priceState.prices = new Map([
+      [
+        'binance:BTCUSDT',
+        {
+          key: 'binance:BTCUSDT',
+          symbol: 'BTC',
+          provider: 'binance',
+          price: 64_000,
+          fetchedAt: Date.now() - STALE_MS - 1_000,
+          sourceTimestamp: null,
+        },
+      ],
+    ])
+    await seedAlert()
+    renderPage()
+
+    expect(await screen.findByText('Stale · last known')).toBeInTheDocument()
+    expect(screen.getByText('64,000')).toBeInTheDocument()
+    expect(screen.queryByText('Current')).not.toBeInTheDocument()
+    expect(screen.queryByText(/away/)).not.toBeInTheDocument()
+  })
+
+  it('shows the saved rule note on an active rule row', async () => {
+    await seedAlert({ note: 'Watch the breakout' })
+    renderPage()
+
+    expect(await screen.findByText('Watch the breakout')).toBeInTheDocument()
+  })
+
+  it('shows stale labels on open trade alert rows too', async () => {
+    priceState.prices = new Map([
+      [
+        'binance:BTCUSDT',
+        {
+          key: 'binance:BTCUSDT',
+          symbol: 'BTC',
+          provider: 'binance',
+          price: 64_000,
+          fetchedAt: Date.now() - STALE_MS - 1_000,
+          sourceTimestamp: null,
+        },
+      ],
+    ])
+    await seedTrade()
+    renderPage()
+
+    expect(await screen.findByText('Stale · last known')).toBeInTheDocument()
+    expect(screen.queryByText('Current')).not.toBeInTheDocument()
   })
 })

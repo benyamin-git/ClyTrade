@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type {
   AlertPercentDirection,
@@ -145,7 +145,11 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
   const priceRefs = useMemo<MarketRef[]>(() => (priceRef ? [priceRef] : []), [priceRef])
   const { prices } = usePrices(priceRefs, 'detail')
   const quote = priceRef ? prices.get(priceRef.key) : undefined
-  const [now] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
   const currentPrice =
     quote !== undefined && quote.price > 0 && now - quote.fetchedAt < STALE_MS ? quote.price : null
   const symbolUnchanged = alert !== null && alert.symbol.trim().toUpperCase() === normalizedSymbol
@@ -161,6 +165,13 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
     mappingUnchanged
       ? alert.referencePrice
       : currentPrice
+  const percentBelow100Error =
+    kind === 'percent' &&
+    percent !== null &&
+    percent >= 100 &&
+    (percentDirection === 'down' || percentDirection === 'both')
+      ? t('alerts.form.validation.percentBelow100')
+      : null
 
   const pickerCandidates = useMemo(() => {
     if (selectedCandidate === null) return candidates
@@ -345,14 +356,21 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
                 { value: 'down', label: t('alerts.form.directions.down') },
                 { value: 'both', label: t('alerts.form.directions.both') },
               ]}
-              onChange={setPercentDirection}
+              onChange={(value) => {
+                setPercentDirection(value)
+                setError(null)
+              }}
             />
             <NumberField
               label={t('alerts.form.percent')}
               value={percent}
-              onChange={setPercent}
+              onChange={(value) => {
+                setPercent(value)
+                setError(null)
+              }}
               min={0}
               unit="%"
+              error={percentBelow100Error}
             />
           </>
         )}
@@ -389,7 +407,7 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
         />
       </div>
 
-      {kind === 'percent' && normalizedSymbol !== '' && referencePrice === null ? (
+      {kind === 'percent' && referencePrice === null ? (
         <p role="status" className="mt-3 text-xs text-on-surface-variant">
           {t('alerts.form.priceUnavailable')}
         </p>
@@ -403,7 +421,7 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
         </p>
       ) : null}
 
-      {error ? (
+      {error && error !== percentBelow100Error ? (
         <p role="alert" className="mt-3 text-xs text-error">
           {error}
         </p>

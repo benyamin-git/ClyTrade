@@ -11,8 +11,10 @@ import type {
 import { DEFAULT_PREFERENCES } from '@/data/models/settings'
 import type { Trade, TradeDraft } from '@/data/models/trade'
 import {
+  claimAlertDedupeRow,
   createAlert,
   createAlertEvent,
+  listAlertDedupe,
   listAlertEvents,
   replaceAllAlertEvents,
   replaceAllAlerts,
@@ -602,6 +604,8 @@ describe('AlertsPage', () => {
     await user.click(
       within(history).getByRole('button', { name: 'Delete Target hit event for BTC' }),
     )
+    const dialog = await screen.findByRole('dialog', { name: 'Delete alert event?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(within(history).getAllByRole('listitem')).toHaveLength(1))
     expect(within(history).getByText('ETH')).toBeInTheDocument()
@@ -626,6 +630,8 @@ describe('AlertsPage', () => {
     await user.click(
       within(activity).getByRole('button', { name: 'Delete Both levels crossed event for SOL' }),
     )
+    const dialog = await screen.findByRole('dialog', { name: 'Delete alert event?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(within(activity).getByText('No alerts yet')).toBeInTheDocument())
     expect(await listAlertEvents()).toEqual([])
@@ -1214,5 +1220,226 @@ describe('AlertsPage background monitoring', () => {
       within(card).getByRole('switch', { name: 'فعال‌سازی پایش پس‌زمینه' }),
     ).toBeInTheDocument()
     expect(within(card).getByText(/15 دقیقه/)).toBeInTheDocument()
+  })
+})
+
+describe('AlertsPage status truth', () => {
+  it('shows No active checks instead of waiting when there are no refs', async () => {
+    renderPage()
+
+    const region = screen.getByTestId('alerts-status')
+    expect(within(region).getByText('No active checks')).toBeInTheDocument()
+    expect(within(region).queryByText('Waiting for first sync')).not.toBeInTheDocument()
+
+    await openStatusDetails()
+    const dialog = screen.getByRole('dialog', { name: 'Price status' })
+    expect(within(dialog).getByText('No active checks')).toBeInTheDocument()
+  })
+
+  it('shows cache source, active provider and cache timestamp without waiting', async () => {
+    const cachedAt = Date.now() - 60_000
+    priceState.status = {
+      provider: 'auto',
+      activeProvider: 'binance',
+      lastSuccessAt: cachedAt,
+      nextAllowedAt: null,
+      error: null,
+      priceSource: 'cache',
+      unmappedCount: 0,
+      monthlyUsage: null,
+    }
+    await seedAlert()
+    renderPage()
+
+    const region = screen.getByTestId('alerts-status')
+    expect(await within(region).findByText('Prices from cache')).toBeInTheDocument()
+    expect(within(region).getByText('Binance')).toBeInTheDocument()
+    expect(within(region).getByText(formatTime(cachedAt))).toBeInTheDocument()
+    expect(within(region).queryByText('Waiting for first sync')).not.toBeInTheDocument()
+
+    await openStatusDetails()
+    const dialog = screen.getByRole('dialog', { name: 'Price status' })
+    expect(within(dialog).getByText('Price source')).toBeInTheDocument()
+    expect(within(dialog).getByText('Cache')).toBeInTheDocument()
+  })
+
+  it('shows live source and unmapped error details', async () => {
+    priceState.status = {
+      provider: 'coingecko',
+      activeProvider: 'coingecko',
+      lastSuccessAt: Date.now() - 5_000,
+      nextAllowedAt: null,
+      error: 'unmapped',
+      priceSource: 'live',
+      unmappedCount: 2,
+      monthlyUsage: null,
+    }
+    renderPage()
+
+    const region = screen.getByTestId('alerts-status')
+    expect(
+      await within(region).findByText('Some symbols are not mapped to the selected provider.'),
+    ).toBeInTheDocument()
+    expect(within(region).getByText('2 not mapped')).toBeInTheDocument()
+
+    await openStatusDetails()
+    const dialog = screen.getByRole('dialog', { name: 'Price status' })
+    expect(within(dialog).getByText('2')).toBeInTheDocument()
+    expect(within(dialog).getByText('Unmapped symbols')).toBeInTheDocument()
+  })
+})
+
+describe('AlertsPage notes and review feedback', () => {
+  it('shows event note snapshots in history rows', async () => {
+    await seedEvent({ symbol: 'BTC', at: NOW - 1_000, note: 'History note' })
+    renderPage()
+
+    const history = await screen.findByTestId('alerts-activity')
+    expect(await within(history).findByText('History note')).toBeInTheDocument()
+  })
+
+  it('shows event note snapshots in review cards', async () => {
+    await seedEvent({
+      kind: 'gap',
+      symbol: 'SOL',
+      price: 180,
+      level: null,
+      targetPrice: 200,
+      stopPrice: 150,
+      at: NOW - 1_000,
+      note: 'Review note',
+    })
+    renderPage()
+
+    const history = await screen.findByTestId('alerts-activity')
+    expect(await within(history).findByText('Review note')).toBeInTheDocument()
+  })
+
+  it('shows stale rule and trade review copy separately', async () => {
+    const trade = await seedTrade()
+    const rule = await seedAlert()
+    await seedEvent({ kind: 'stale', tradeId: trade.id, price: 65_000, level: null, at: NOW })
+    await seedEvent({ kind: 'stale', ruleId: rule.id, price: 65_000, level: null, at: NOW })
+    renderPage()
+
+    const activity = await screen.findByTestId('alerts-activity')
+    expect(
+      await within(activity).findByText(/so this alert rule was not checked/),
+    ).toBeInTheDocument()
+    expect(within(activity).getByText(/so nothing was closed/)).toBeInTheDocument()
+  })
+
+  it('explains conflict review actions without promising a close action', async () => {
+    const trade = await seedTrade()
+    await seedEvent({ kind: 'conflict', tradeId: trade.id, price: 65_000, level: null, at: NOW })
+    renderPage()
+
+    const activity = await screen.findByTestId('alerts-activity')
+    expect(await within(activity).findByText(/Edit the trade if needed/)).toBeInTheDocument()
+    expect(within(activity).queryByText(/before closing/)).not.toBeInTheDocument()
+  })
+
+  it('shows loading, stale feedback and re-enables refresh after completion', async () => {
+    const trade = await seedTrade()
+    await seedEvent({ kind: 'stale', tradeId: trade.id, price: 65_000, level: null, at: NOW })
+    let finish: () => void = () => undefined
+    priceState.refresh.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        }),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    const activity = await screen.findByTestId('alerts-activity')
+    await user.click(await within(activity).findByRole('button', { name: 'Refresh price' }))
+    expect(await within(activity).findByRole('button', { name: 'Refreshing…' })).toBeDisabled()
+
+    await act(async () => {
+      finish()
+      await Promise.resolve()
+    })
+    expect(
+      await within(activity).findByText('The price is still stale. Try again shortly.'),
+    ).toBeInTheDocument()
+    expect(within(activity).getByRole('button', { name: 'Refresh price' })).toBeEnabled()
+  })
+
+  it('surfaces a failed review refresh', async () => {
+    const trade = await seedTrade()
+    await seedEvent({ kind: 'stale', tradeId: trade.id, price: 65_000, level: null, at: NOW })
+    priceState.refresh.mockRejectedValueOnce(new Error('offline'))
+    const user = userEvent.setup()
+    renderPage()
+
+    const activity = await screen.findByTestId('alerts-activity')
+    await user.click(await within(activity).findByRole('button', { name: 'Refresh price' }))
+
+    expect(
+      await within(activity).findByText('Could not refresh the price. Try again.'),
+    ).toBeInTheDocument()
+    expect(within(activity).getByRole('button', { name: 'Refresh price' })).toBeEnabled()
+  })
+
+  it('shows cooldown feedback after a cooldown-blocked review refresh', async () => {
+    const trade = await seedTrade()
+    await seedEvent({ kind: 'stale', tradeId: trade.id, price: 65_000, level: null, at: NOW })
+    priceState.refresh.mockImplementationOnce(async () => {
+      priceState.status = {
+        ...priceState.status,
+        error: 'manual-cooldown',
+        nextAllowedAt: Date.now() + 30_000,
+      }
+    })
+    const user = userEvent.setup()
+    renderPage()
+
+    const activity = await screen.findByTestId('alerts-activity')
+    await user.click(await within(activity).findByRole('button', { name: 'Refresh price' }))
+
+    expect(await within(activity).findByText(/cooldown/i)).toBeInTheDocument()
+  })
+
+  it('keeps a single event when its delete confirmation is cancelled', async () => {
+    await seedEvent({ symbol: 'BTC', at: NOW - 1_000 })
+    const user = userEvent.setup()
+    renderPage()
+
+    const history = await screen.findByTestId('alerts-activity')
+    await waitFor(() => expect(within(history).getAllByRole('listitem')).toHaveLength(1))
+    await user.click(
+      within(history).getByRole('button', { name: 'Delete Target hit event for BTC' }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Delete alert event?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    expect(within(history).getAllByRole('listitem')).toHaveLength(1)
+    expect(await listAlertEvents()).toHaveLength(1)
+  })
+
+  it('keeps dedupe claims when deleting an event', async () => {
+    const event = await seedEvent({ symbol: 'BTC', at: NOW - 1_000 })
+    await claimAlertDedupeRow({
+      key: `target|${event.id}|68000`,
+      kind: 'target',
+      ownerId: null,
+      createdAt: NOW,
+      updatedAt: NOW,
+      configKey: null,
+    })
+    const user = userEvent.setup()
+    renderPage()
+
+    const history = await screen.findByTestId('alerts-activity')
+    await waitFor(() => expect(within(history).getAllByRole('listitem')).toHaveLength(1))
+    await user.click(
+      within(history).getByRole('button', { name: 'Delete Target hit event for BTC' }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Delete alert event?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(async () => expect(await listAlertEvents()).toHaveLength(0))
+    expect(await listAlertDedupe()).toHaveLength(1)
   })
 })

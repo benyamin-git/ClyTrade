@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PriceAlert, PriceAlertDraft } from '@/data/models/price'
@@ -52,6 +52,8 @@ vi.mock('@/market/usePrices', () => ({
     }
   },
 }))
+
+const NOW = 1_700_000_000_000
 
 function binanceCandidate(overrides: Partial<SymbolCandidate> = {}): SymbolCandidate {
   return {
@@ -857,5 +859,106 @@ describe('AlertRuleFormSheet editing', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
     const [alert] = await savedAlerts()
     expect(alert).toMatchObject({ id: seeded.id, enabled: false })
+  })
+})
+
+describe('AlertRuleFormSheet live truth feedback', () => {
+  it('re-evaluates fresh reference prices as time passes', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(NOW)
+      const seeded = {
+        ...alertDraft({
+          kind: 'percent',
+          priceMode: null,
+          level: null,
+          percent: 5,
+          percentDirection: 'up',
+          referencePrice: null,
+        }),
+        id: 'rule-live-now',
+        createdAt: NOW,
+        updatedAt: NOW,
+      } as PriceAlert
+      symbolState.bySymbol.set('BTC', [binanceCandidate()])
+      priceState.prices.set('binance:BTCUSDT', freshPrice({ fetchedAt: NOW }))
+      render(
+        <I18nProvider preference="en">
+          <AlertRuleFormSheet alert={seeded} onClose={vi.fn()} />
+        </I18nProvider>,
+      )
+
+      expect(screen.getByText('Reference price: 68,000')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled()
+
+      vi.setSystemTime(NOW + STALE_MS + 30_000)
+      act(() => {
+        vi.advanceTimersByTime(30_000)
+      })
+
+      expect(
+        screen.getByText(
+          'No current price for this coin yet. A percent rule needs a price before it can be saved.',
+        ),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it.each(['Down', 'Either'] as const)(
+    'shows an inline error for %s percent at or above 100 percent',
+    async (direction) => {
+      symbolState.bySymbol.set('BTC', [binanceCandidate()])
+      priceState.prices.set('binance:BTCUSDT', freshPrice())
+      const user = userEvent.setup()
+      await renderForm(null)
+
+      await enterSymbol(user)
+      await user.click(screen.getByRole('radio', { name: 'Percent' }))
+      await chooseOption(user, screen.getByLabelText('Direction'), direction)
+      await user.type(screen.getByLabelText('Change'), '100')
+
+      expect(
+        screen.getByText('Down or both direction percent change must be below 100%.'),
+      ).toBeInTheDocument()
+      await createRule(user)
+      expect(
+        screen.getByText('Down or both direction percent change must be below 100%.'),
+      ).toBeInTheDocument()
+      expect(await listAlerts()).toHaveLength(0)
+    },
+  )
+
+  it('always explains why Percent cannot save without a reference price', async () => {
+    const user = userEvent.setup()
+    await renderForm(null)
+
+    await user.click(screen.getByRole('radio', { name: 'Percent' }))
+
+    expect(
+      screen.getByText(
+        'No current price for this coin yet. A percent rule needs a price before it can be saved.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create alert' })).toBeDisabled()
+  })
+
+  it('shows validation errors while editing an existing rule', async () => {
+    const seeded = await seedAlert()
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const user = userEvent.setup()
+    await renderForm(seeded)
+
+    await chooseOption(user, screen.getByLabelText('Price mode'), 'Range')
+    await user.type(screen.getByLabelText('Range low'), '70000')
+    await user.type(screen.getByLabelText('Range high'), '60000')
+    await saveChanges(user)
+
+    expect(
+      await screen.findByText('The range low must be below the range high.'),
+    ).toBeInTheDocument()
+    expect(await listAlerts()).toHaveLength(1)
   })
 })

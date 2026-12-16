@@ -168,6 +168,15 @@ describe('buildGroupedNotification', () => {
     expect(payload?.body).not.toContain('more')
   })
 
+  it('appends the snapshotted note to the notification item', () => {
+    const payload = buildGroupedNotification(
+      [event({ note: '  Watch the breakout  ' })],
+      createTranslator(en),
+    )
+
+    expect(payload?.body).toBe('BTC · Target hit · 70,000 · Watch the breakout')
+  })
+
   it('falls back to the current price when an event has no level', () => {
     const payload = buildGroupedNotification(
       [event({ kind: 'stale', level: null, price: 65_000 })],

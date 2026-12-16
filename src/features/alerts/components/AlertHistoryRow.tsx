@@ -33,6 +33,9 @@ export function AlertHistoryRow({ event, onDelete }: AlertHistoryRowProps) {
             </span>
           )}
         </p>
+        {event.note?.trim() ? (
+          <p className="mt-1 text-xs text-on-surface-variant">{event.note.trim()}</p>
+        ) : null}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <time
