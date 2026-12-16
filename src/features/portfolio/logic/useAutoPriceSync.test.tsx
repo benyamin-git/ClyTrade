@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssetDraft } from '@/data/models/asset'
 import { clearAssets, createAsset, updateAsset } from '@/data/repositories/assets.repo'
@@ -109,7 +109,9 @@ describe('useAutoPriceSync', () => {
 
     renderHook(() => useAutoPriceSync())
 
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await act(async () => {
+      await Promise.resolve()
+    })
     expect(vi.mocked(updateAsset)).not.toHaveBeenCalled()
   })
 })

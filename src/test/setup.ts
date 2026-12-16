@@ -1,18 +1,17 @@
 import '@testing-library/jest-dom/vitest'
 import { configure } from '@testing-library/react'
 import 'fake-indexeddb/auto'
-import { beforeEach } from 'vitest'
-import { resetDateFormatterCache } from '@/lib/dates'
-import { resetFormatCaches } from '@/lib/format'
-import { resetIntlContext } from '@/lib/intl'
+import { afterEach, beforeEach } from 'vitest'
+import { resetTestState } from './state'
 
 configure({ asyncUtilTimeout: 3000 })
 
-beforeEach(() => {
-  resetIntlContext()
-  resetDateFormatterCache()
-  resetFormatCaches()
-  localStorage.clear()
+beforeEach(async () => {
+  await resetTestState()
+})
+
+afterEach(async () => {
+  await resetTestState()
 })
 
 if (typeof window.matchMedia !== 'function') {

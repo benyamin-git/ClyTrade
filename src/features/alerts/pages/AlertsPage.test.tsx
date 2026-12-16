@@ -825,7 +825,7 @@ describe('AlertsPage', () => {
     await user.click(await within(review).findByRole('button', { name: 'Refresh price' }))
     await waitFor(() => expect(priceState.refresh).toHaveBeenCalledOnce())
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20))
+      await Promise.resolve()
     })
 
     const events = await listAlertEvents()

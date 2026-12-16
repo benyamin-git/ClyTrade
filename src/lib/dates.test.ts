@@ -110,6 +110,39 @@ describe('toDateInputValue', () => {
   })
 })
 
+describe('timezone and DST handling', () => {
+  it('round-trips local calendar dates across DST boundaries', () => {
+    for (const value of ['2026-03-07', '2026-03-08', '2026-03-09', '2026-11-01']) {
+      const date = fromDateInputValue(value)
+      expect(date).not.toBeNull()
+      expect(date?.getHours()).toBe(0)
+      expect(date && toDateInputValue(date)).toBe(value)
+    }
+  })
+
+  it('keeps local midnight when adding days across DST', () => {
+    const start = fromDateInputValue('2026-03-07')
+    expect(start).not.toBeNull()
+    const end = addDays(start as Date, 2)
+    expect(end.getHours()).toBe(0)
+    expect(toDateInputValue(end)).toBe('2026-03-09')
+  })
+
+  it('formats the local calendar date and time for a DST instant', () => {
+    setIntlContext({ locale: 'en-US' })
+    const date = new Date(2026, 6, 4, 9, 5)
+    expect(formatDate(date)).toBe('Jul 4, 2026')
+    expect(formatTime(date)).toBe('9:05 AM')
+  })
+
+  it('starts ranges at local midnight across a DST change', () => {
+    const start = rangeStart('30d', new Date(2026, 2, 15, 12))
+    expect(start).not.toBeNull()
+    expect(start?.getHours()).toBe(0)
+    expect(start?.getMinutes()).toBe(0)
+  })
+})
+
 describe('fromDateInputValue', () => {
   it.each(['2026-10-08', '2026-01-01', '2026-12-31', '2024-02-29'])(
     'parses %s at local midnight',

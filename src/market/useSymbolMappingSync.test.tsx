@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssetDraft } from '@/data/models/asset'
 import type { TradeDraft } from '@/data/models/trade'
@@ -132,7 +132,9 @@ describe('useSymbolMappingSync', () => {
     await waitFor(() => expect(symbols.resolveSymbol).toHaveBeenCalledOnce())
 
     rerender()
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await act(async () => {
+      await Promise.resolve()
+    })
 
     expect(symbols.resolveSymbol).toHaveBeenCalledOnce()
     expect((await listAssets())[0]?.binanceSymbol).toBeNull()
