@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { useI18n } from '@/i18n/I18nContext'
+import { cn } from '@/lib/cn'
 import { Button } from '@/ui/components/Button'
 
 export interface FilterBarProps {
@@ -27,6 +28,7 @@ export function FilterBar({ activeCount, onOpenFilters, trailing, leading }: Fil
             ? `${t('filters.open')}: ${t('filters.activeCount', { count: activeCount })}`
             : t('filters.open')
         }
+        className={cn(!leading && !trailing && 'flex-1 sm:flex-none')}
       >
         {t('filters.open')}
         {hasActive ? (

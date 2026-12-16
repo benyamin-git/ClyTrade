@@ -447,6 +447,37 @@ describe('Onboarding reopen and reset lifecycle', () => {
     expect(isOnboardingComplete()).toBe(true)
   })
 
+  it('renders reopened setup outside the inert app container and releases scroll lock on close', async () => {
+    completeOnboarding()
+    const user = userEvent.setup()
+    renderApp()
+    await screen.findByTestId('runtime')
+
+    await user.click(screen.getByRole('button', { name: 'Run setup again' }))
+    const flow = await screen.findByTestId('onboarding-flow')
+
+    expect(flow.closest('[inert]')).toBeNull()
+    expect(document.body.style.overflow).toBe('hidden')
+
+    await user.click(screen.getByRole('button', { name: 'Skip setup' }))
+    await waitFor(() => expect(screen.queryByTestId('onboarding-flow')).not.toBeInTheDocument())
+    expect(document.body.style.overflow).not.toBe('hidden')
+    expect(screen.getByTestId('runtime')).toBeInTheDocument()
+  })
+
+  it('resets the setup scroll position when moving between steps', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await screen.findByRole('heading', { level: 1, name: 'Welcome to ClyTrade' })
+    const flow = screen.getByTestId('onboarding-flow')
+    flow.scrollTop = 240
+
+    await user.click(screen.getByTestId('onboarding-next'))
+    await screen.findByRole('heading', { level: 1, name: 'Appearance' })
+
+    expect(flow.scrollTop).toBe(0)
+  })
+
   it('defaults reopened setup to Keep current data when records exist', async () => {
     await createTrade(seedTradeDraft('CURRENT'))
     completeOnboarding()

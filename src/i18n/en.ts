@@ -924,8 +924,6 @@ export const en = {
     defaults: 'Defaults',
     feesInRisk: 'Include fees in risk',
     feesInRiskHint: 'Count fees toward the risk budget',
-    footerNote:
-      'Changes are saved immediately. Account size and risk per trade drive the calculator risk fallback chain, fees in risk change the R denominator, currency is display-only, default market pre-fills new rows, and notification/background controls affect alerts.',
     hideKey: 'Hide key',
     interface: 'Interface',
     language: 'Language',

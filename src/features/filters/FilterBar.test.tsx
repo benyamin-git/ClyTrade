@@ -46,6 +46,18 @@ describe('FilterBar', () => {
     expect(screen.getByText('3')).toBeInTheDocument()
   })
 
+  it('stretches a lone Filters button on mobile', () => {
+    renderBar()
+
+    expect(screen.getByRole('button', { name: 'Filters' })).toHaveClass('flex-1', 'sm:flex-none')
+  })
+
+  it('keeps the Filters button compact when leading or trailing content exists', () => {
+    renderBar({ trailing: <span>Add asset</span> })
+
+    expect(screen.getByRole('button', { name: 'Filters' })).not.toHaveClass('flex-1')
+  })
+
   it('calls onOpenFilters when the Filters button is clicked', async () => {
     const user = userEvent.setup()
     const onOpenFilters = vi.fn()

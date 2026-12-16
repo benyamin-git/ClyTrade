@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
 import { Button } from '@/ui/components/Button'
@@ -36,8 +37,11 @@ export function OnboardingLayout({
   const total = steps.length
   const containerRef = useRef<HTMLDivElement>(null)
   useFocusTrap(overlay, containerRef, busy || !overlay ? undefined : onSkip)
+  useLayoutEffect(() => {
+    if (containerRef.current) containerRef.current.scrollTop = 0
+  }, [step])
 
-  return (
+  const content = (
     <div
       ref={containerRef}
       data-testid="onboarding-flow"
@@ -50,7 +54,7 @@ export function OnboardingLayout({
         overlay && 'fixed inset-0 z-[60]',
       )}
     >
-      <div className="mx-auto flex w-full max-w-[896px] flex-1 flex-col gap-6 p-4 sm:p-6">
+      <div className="mx-auto flex w-full max-w-[896px] flex-1 flex-col gap-6 px-4 pt-[calc(var(--spacing-safe-top)+1rem)] pb-[calc(var(--spacing-safe-bottom)+1rem)] sm:px-6 sm:pt-[calc(var(--spacing-safe-top)+1.5rem)] sm:pb-[calc(var(--spacing-safe-bottom)+1.5rem)]">
         <header className="flex min-h-control items-center gap-3">
           <span className="flex items-center gap-2">
             <img
@@ -131,7 +135,7 @@ export function OnboardingLayout({
 
         <section className="flex min-h-0 flex-1 flex-col gap-4">{children}</section>
 
-        <footer className="sticky bottom-0 z-10 flex flex-col gap-2 border-t border-outline-soft bg-background/95 py-3 backdrop-blur-sm">
+        <footer className="sticky bottom-0 z-10 flex flex-col gap-2 border-t border-outline-soft bg-background/95 pt-3 pb-[calc(var(--spacing-safe-bottom)+0.75rem)] backdrop-blur-sm">
           {notice}
           <div className="flex items-center justify-end gap-2">
             {onBack ? (
@@ -153,4 +157,6 @@ export function OnboardingLayout({
       </div>
     </div>
   )
+
+  return overlay ? createPortal(content, document.body) : content
 }

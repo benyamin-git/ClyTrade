@@ -110,18 +110,15 @@ describe('PreferencesPage', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('shows the save note before the first card', async () => {
+  it('starts directly with the preferences cards without a long top note', async () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
     renderPage()
 
-    const note = await screen.findByText(/Changes are saved immediately/)
     const firstCard = (await screen.findByText('Trading defaults')).closest('section')
 
     expect(firstCard).not.toBeNull()
-    expect((firstCard as HTMLElement).contains(note)).toBe(false)
-    expect(
-      note.compareDocumentPosition(firstCard as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
+    expect(screen.queryByText(/Changes are saved immediately/)).not.toBeInTheDocument()
+    expect((firstCard as HTMLElement).previousElementSibling).toBeNull()
   })
 
   it('shows currency and the default stats range in Display', async () => {
