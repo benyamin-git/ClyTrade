@@ -84,6 +84,34 @@ export function PortfolioOverviewPage() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [form, setForm] = useState<{ asset: Asset | null } | null>(null)
   const [deleting, setDeleting] = useState<Asset | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  function openDelete(asset: Asset) {
+    setDeleteError(null)
+    setDeleting(asset)
+  }
+
+  function closeDelete() {
+    if (deleteBusy) return
+    setDeleting(null)
+    setDeleteError(null)
+  }
+
+  async function confirmDelete() {
+    const asset = deleting
+    if (!asset || deleteBusy) return
+    setDeleteBusy(true)
+    setDeleteError(null)
+    try {
+      await deleteAsset(asset.id)
+      setDeleting(null)
+    } catch {
+      setDeleteError(t('portfolio.deleteFailed'))
+    } finally {
+      setDeleteBusy(false)
+    }
+  }
 
   const filteredRows = useMemo(() => filterAssets(rows, filters), [rows, filters])
   const activeCount = activeGroupCount(filters, ASSET_FILTER_GROUPS)
@@ -234,7 +262,7 @@ export function PortfolioOverviewPage() {
             now={now}
             currency={preferences.currency}
             onEdit={(asset) => setForm({ asset })}
-            onDelete={(asset) => setDeleting(asset)}
+            onDelete={openDelete}
           />
         ) : (
           <div className="glass-sub">
@@ -276,28 +304,29 @@ export function PortfolioOverviewPage() {
 
       <Sheet
         open={deleting !== null}
-        onClose={() => setDeleting(null)}
+        onClose={closeDelete}
         title={t('portfolio.deleteTitle')}
         footer={
           <>
-            <Button variant="text" onClick={() => setDeleting(null)}>
+            <Button variant="text" onClick={closeDelete} disabled={deleteBusy}>
               {t('common.cancel')}
             </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                if (deleting) void deleteAsset(deleting.id)
-                setDeleting(null)
-              }}
-            >
+            <Button variant="danger" onClick={() => void confirmDelete()} disabled={deleteBusy}>
               {t('common.delete')}
             </Button>
           </>
         }
       >
-        <p className="text-sm">
-          {t('portfolio.deleteConfirm', { symbol: deleting?.symbol ?? '' })}
-        </p>
+        <div className="flex flex-col gap-3">
+          <p className="text-sm">
+            {t('portfolio.deleteConfirm', { symbol: deleting?.symbol ?? '' })}
+          </p>
+          {deleteError ? (
+            <p role="alert" className="text-sm text-error">
+              {deleteError}
+            </p>
+          ) : null}
+        </div>
       </Sheet>
     </ViewportPage>
   )

@@ -72,6 +72,34 @@ export function JournalOverviewPage() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [form, setForm] = useState<{ trade: Trade | null } | null>(null)
   const [deleting, setDeleting] = useState<Trade | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  function openDelete(trade: Trade) {
+    setDeleteError(null)
+    setDeleting(trade)
+  }
+
+  function closeDelete() {
+    if (deleteBusy) return
+    setDeleting(null)
+    setDeleteError(null)
+  }
+
+  async function confirmDelete() {
+    const trade = deleting
+    if (!trade || deleteBusy) return
+    setDeleteBusy(true)
+    setDeleteError(null)
+    try {
+      await deleteTrade(trade.id)
+      setDeleting(null)
+    } catch {
+      setDeleteError(t('journal.deleteFailed'))
+    } finally {
+      setDeleteBusy(false)
+    }
+  }
 
   const snapshot = useMemo(() => calculateJournalSnapshot(rows), [rows])
   const otherFiltered = useMemo(
@@ -211,7 +239,7 @@ export function JournalOverviewPage() {
             rows={filtered}
             currency={currency}
             onEdit={(trade) => setForm({ trade })}
-            onDelete={setDeleting}
+            onDelete={openDelete}
           />
         ) : (
           <div className="glass-sub">
@@ -256,26 +284,29 @@ export function JournalOverviewPage() {
 
       <Sheet
         open={deleting !== null}
-        onClose={() => setDeleting(null)}
+        onClose={closeDelete}
         title={t('journal.deleteTitle')}
         footer={
           <>
-            <Button variant="text" onClick={() => setDeleting(null)}>
+            <Button variant="text" onClick={closeDelete} disabled={deleteBusy}>
               {t('common.cancel')}
             </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                if (deleting) void deleteTrade(deleting.id)
-                setDeleting(null)
-              }}
-            >
+            <Button variant="danger" onClick={() => void confirmDelete()} disabled={deleteBusy}>
               {t('common.delete')}
             </Button>
           </>
         }
       >
-        <p className="text-sm">{t('journal.deleteConfirm', { symbol: deleting?.symbol ?? '' })}</p>
+        <div className="flex flex-col gap-3">
+          <p className="text-sm">
+            {t('journal.deleteConfirm', { symbol: deleting?.symbol ?? '' })}
+          </p>
+          {deleteError ? (
+            <p role="alert" className="text-sm text-error">
+              {deleteError}
+            </p>
+          ) : null}
+        </div>
       </Sheet>
     </ViewportPage>
   )

@@ -9,6 +9,7 @@ import type {
   PriceCacheEntry,
 } from '@/data/models/price'
 import { DEFAULT_PREFERENCES } from '@/data/models/settings'
+import { db } from '@/data/db'
 import type { Trade, TradeDraft } from '@/data/models/trade'
 import {
   claimAlertDedupeRow,
@@ -1441,5 +1442,125 @@ describe('AlertsPage notes and review feedback', () => {
 
     await waitFor(async () => expect(await listAlertEvents()).toHaveLength(0))
     expect(await listAlertDedupe()).toHaveLength(1)
+  })
+})
+
+describe('AlertsPage persistence feedback', () => {
+  it('reports a failed rule toggle without changing the rule', async () => {
+    const rule = await seedAlert()
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('68,000')
+    const spy = vi.spyOn(db.priceAlerts, 'put').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await user.click(screen.getByRole('button', { name: 'Pause BTC alert' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not update this alert. Try again.',
+      )
+      expect(screen.getByRole('button', { name: 'Pause BTC alert' })).toBeInTheDocument()
+      expect((await db.priceAlerts.get(rule.id))?.enabled).toBe(true)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('keeps the rule delete sheet open with an error when delete fails', async () => {
+    await seedAlert()
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Delete BTC alert' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete alert' })
+    const spy = vi.spyOn(db.priceAlerts, 'delete').mockRejectedValueOnce(new Error('delete failed'))
+    try {
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Could not delete this alert. Try again.',
+      )
+      expect(screen.getByRole('dialog', { name: 'Delete alert' })).toBeInTheDocument()
+      expect(await screen.findByText('68,000')).toBeInTheDocument()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('keeps the trade alert sheet open with an error when clearing levels fails', async () => {
+    const trade = await seedTrade()
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Delete BTC trade alert' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete trade alert?' })
+    const spy = vi.spyOn(db.trades, 'put').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await user.click(within(dialog).getByRole('button', { name: 'Delete alert' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Could not remove these trade levels. Try again.',
+      )
+      expect(screen.getByRole('dialog', { name: 'Delete trade alert?' })).toBeInTheDocument()
+      expect((await getTrade(trade.id))?.targetPrice).toBe(70000)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('keeps a single event sheet open with an error when delete fails', async () => {
+    await seedEvent({ symbol: 'BTC', at: NOW - 1_000 })
+    const user = userEvent.setup()
+    renderPage()
+    const history = await screen.findByTestId('alerts-activity')
+    await waitFor(() => expect(within(history).getAllByRole('listitem')).toHaveLength(1))
+    await user.click(
+      within(history).getByRole('button', { name: 'Delete Target hit event for BTC' }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Delete alert event?' })
+    const spy = vi.spyOn(db.alertEvents, 'delete').mockRejectedValueOnce(new Error('delete failed'))
+    try {
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Could not delete this alert event. Try again.',
+      )
+      expect(screen.getByRole('dialog', { name: 'Delete alert event?' })).toBeInTheDocument()
+      expect(await listAlertEvents()).toHaveLength(1)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('keeps the clear history sheet open with an error when clear fails', async () => {
+    await seedEvent({ symbol: 'BTC', at: NOW - 1_000 })
+    const user = userEvent.setup()
+    renderPage()
+    const history = await screen.findByTestId('alerts-activity')
+    await waitFor(() => expect(within(history).getAllByRole('listitem')).toHaveLength(1))
+    await user.click(within(history).getByRole('button', { name: 'Clear history' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Clear alert history?' })
+    const spy = vi.spyOn(db.alertEvents, 'clear').mockRejectedValueOnce(new Error('clear failed'))
+    try {
+      await user.click(within(dialog).getByRole('button', { name: 'Clear history' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Could not clear alert history. Try again.',
+      )
+      expect(screen.getByRole('dialog', { name: 'Clear alert history?' })).toBeInTheDocument()
+      expect(await listAlertEvents()).toHaveLength(1)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('reports a failed review dismiss', async () => {
+    const trade = await seedTrade()
+    await seedEvent({ kind: 'stale', tradeId: trade.id, price: 65_000, level: null, at: NOW })
+    const user = userEvent.setup()
+    renderPage()
+    const activity = await screen.findByTestId('alerts-activity')
+    const spy = vi.spyOn(db.alertEvents, 'update').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await user.click(await within(activity).findByRole('button', { name: 'Dismiss' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not update this alert. Try again.',
+      )
+      expect(await listAlertEvents()).toHaveLength(1)
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

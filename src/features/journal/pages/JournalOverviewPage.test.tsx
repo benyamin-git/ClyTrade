@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
 import { db } from '@/data/db'
 import type { TradeDraft } from '@/data/models/trade'
@@ -275,5 +275,33 @@ describe('JournalOverviewPage auto-closed trades', () => {
     await waitFor(async () => {
       expect((await getTrade(trade.id))?.notes).toBe('Reviewed after auto-close')
     })
+  })
+})
+
+describe('JournalOverviewPage persistence feedback', () => {
+  beforeEach(async () => {
+    await clearTrades()
+    await updatePreferences({ feesInRisk: true })
+  })
+
+  it('keeps the trade and sheet open with an error when delete fails', async () => {
+    const trade = await createTrade(draft({ symbol: 'KEEP' }))
+    renderPage()
+    await screen.findByText('KEEP')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Delete KEEP' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete trade' })
+    const spy = vi.spyOn(db.trades, 'delete').mockRejectedValueOnce(new Error('delete failed'))
+    try {
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Could not delete this trade. Try again.',
+      )
+      expect(screen.getByRole('dialog', { name: 'Delete trade' })).toBeInTheDocument()
+      expect(screen.getByText('KEEP')).toBeInTheDocument()
+      expect(await getTrade(trade.id)).toBeDefined()
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

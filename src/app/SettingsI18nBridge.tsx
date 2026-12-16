@@ -7,7 +7,9 @@ export function SettingsI18nBridge({ children }: { children: ReactNode }) {
   return (
     <I18nProvider
       preference={preferences.language}
-      onPreferenceChange={(language) => updatePreferences({ language })}
+      onPreferenceChange={(language) => {
+        void updatePreferences({ language }).catch(() => undefined)
+      }}
     >
       {children}
     </I18nProvider>

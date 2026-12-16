@@ -410,3 +410,30 @@ describe('PortfolioOverviewPage automatic prices', () => {
     expect(screen.getByText('at cost')).toBeInTheDocument()
   })
 })
+
+describe('PortfolioOverviewPage persistence feedback', () => {
+  beforeEach(async () => {
+    await clearAssets()
+  })
+
+  it('keeps the asset and sheet open with an error when delete fails', async () => {
+    await createAsset(draft({ symbol: 'KEEP', quantity: 1, currentPrice: 100 }))
+    renderPage()
+    await ready()
+    expect(await holdings().findByText('KEEP')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Delete KEEP' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete asset' })
+    const spy = vi.spyOn(db.assets, 'delete').mockRejectedValueOnce(new Error('delete failed'))
+    try {
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Could not delete this asset. Try again.',
+      )
+      expect(screen.getByRole('dialog', { name: 'Delete asset' })).toBeInTheDocument()
+      expect(holdings().getByText('KEEP')).toBeInTheDocument()
+      expect(await db.assets.get((await db.assets.toArray())[0]?.id ?? '')).toBeDefined()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+})

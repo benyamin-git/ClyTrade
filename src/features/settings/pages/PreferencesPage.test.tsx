@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
+import { db } from '@/data/db'
 import { exportBackup } from '@/data/backup'
 import { DEFAULT_PREFERENCES, MARKET_API_KEY, PREFERENCES_KEY } from '@/data/models/settings'
 import {
@@ -345,5 +346,92 @@ describe('PreferencesPage', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('CoinGecko API key')).toHaveAttribute('type', 'text')
     })
+  })
+})
+
+describe('PreferencesPage persistence feedback', () => {
+  beforeEach(async () => {
+    platform.current = 'web'
+    notificationPlugin.isPermissionGranted.mockReset()
+    notificationPlugin.isPermissionGranted.mockResolvedValue(true)
+    notificationPlugin.requestPermission.mockReset()
+    notificationPlugin.requestPermission.mockResolvedValue('granted')
+    await clearSettings()
+  })
+
+  it('saves the CoinGecko key explicitly with success feedback without remounting the field', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    const user = userEvent.setup()
+    renderPage()
+
+    const key = await screen.findByLabelText('CoinGecko API key')
+    await waitFor(() => expect(key).toHaveValue(''))
+    await user.type(key, 'demo-key')
+    await user.click(screen.getByRole('button', { name: 'Save key' }))
+
+    expect(await screen.findByText('CoinGecko key saved.')).toBeInTheDocument()
+    await waitFor(async () => expect(await getMarketApiKey()).toBe('demo-key'))
+    expect(screen.getByLabelText('CoinGecko API key')).toBe(key)
+    expect(key).toHaveValue('demo-key')
+  })
+
+  it('keeps the typed key and reports a failed key save', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    const user = userEvent.setup()
+    renderPage()
+
+    const key = await screen.findByLabelText('CoinGecko API key')
+    await waitFor(() => expect(key).toHaveValue(''))
+    await user.type(key, 'demo-key')
+    const spy = vi.spyOn(db.settings, 'put').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await user.click(screen.getByRole('button', { name: 'Save key' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not save the CoinGecko key. Try again.',
+      )
+      expect(key).toHaveValue('demo-key')
+      expect(await getMarketApiKey()).toBeNull()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('keeps the saved key when clearing fails', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    await setMarketApiKey('saved-key')
+    const user = userEvent.setup()
+    renderPage()
+
+    const key = await screen.findByLabelText('CoinGecko API key')
+    await waitFor(() => expect(key).toHaveValue('saved-key'))
+    const spy = vi.spyOn(db.settings, 'delete').mockRejectedValueOnce(new Error('delete failed'))
+    try {
+      await user.click(screen.getByRole('button', { name: 'Clear key' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not save the CoinGecko key. Try again.',
+      )
+      expect(key).toHaveValue('saved-key')
+      expect(await getMarketApiKey()).toBe('saved-key')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('reports a failed preference update', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByLabelText('Default market')
+    const spy = vi.spyOn(db.settings, 'put').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await chooseOption(user, screen.getByLabelText('Default market'), 'Forex')
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not save preferences. Try again.',
+      )
+      expect((await getPreferences()).defaultMarket).toBe('unspecified')
+    } finally {
+      spy.mockRestore()
+    }
   })
 })
