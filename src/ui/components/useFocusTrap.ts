@@ -1,4 +1,12 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from 'react'
+import { isTopModalLayer, registerModalLayer, subscribeModalStack } from './modalStack'
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -17,12 +25,23 @@ export function useFocusTrap(
   active: boolean,
   panelRef: RefObject<HTMLElement | null>,
   onEscape?: () => void,
-): void {
+): boolean {
   const onEscapeRef = useRef(onEscape)
+  const [layerId] = useState(() => Symbol('modal-layer'))
+  const isTop = useSyncExternalStore(
+    subscribeModalStack,
+    () => active && isTopModalLayer(layerId),
+    () => true,
+  )
 
   useEffect(() => {
     onEscapeRef.current = onEscape
   })
+
+  useLayoutEffect(() => {
+    if (!active) return
+    return registerModalLayer(layerId)
+  }, [active, layerId])
 
   useEffect(() => {
     if (!active) return
@@ -37,7 +56,15 @@ export function useFocusTrap(
       ;(focusable[0] ?? panel).focus()
     }
 
+    return () => {
+      if (previouslyFocused?.isConnected) previouslyFocused.focus()
+    }
+  }, [active, panelRef])
+
+  useEffect(() => {
+    if (!active || !isTop) return
     const onKeyDown = (event: KeyboardEvent) => {
+      const panel = panelRef.current
       if (event.key === 'Escape') {
         onEscapeRef.current?.()
         return
@@ -69,9 +96,8 @@ export function useFocusTrap(
     }
 
     document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      previouslyFocused?.focus()
-    }
-  }, [active, panelRef])
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [active, isTop, panelRef])
+
+  return isTop
 }

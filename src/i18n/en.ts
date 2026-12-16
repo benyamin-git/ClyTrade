@@ -837,9 +837,14 @@ export const en = {
   },
   shell: {
     closeNavigation: 'Close navigation',
+    goToCalculations: 'Go to Calculations',
     mainNavigation: 'Main navigation',
     openNavigation: 'Open navigation',
+    reload: 'Reload',
+    routeErrorBody: 'This page could not load. Reload the app or go back to Calculations.',
+    routeErrorTitle: 'Page failed to load',
     sections: '{{tab}} sections',
+    skipToMain: 'Skip to main content',
     tagline: 'Local-first trading tools. No account, no server.',
   },
   nav: {
@@ -943,6 +948,7 @@ export const en = {
   windowsClose: {
     ask: 'Ask every time',
     body: 'Background monitoring is on. Hide to the tray to keep checking prices, or quit and stop alerts.',
+    failed: 'Could not save the close choice. Nothing was changed.',
     hide: 'Hide to tray',
     quit: 'Quit',
     title: 'Close ClyTrade?',

@@ -79,3 +79,38 @@ describe('App', () => {
     expect(document.documentElement.dir).toBe('rtl')
   })
 })
+
+describe('App shell navigation and focus', () => {
+  it('updates the localized document title and announces route changes', async () => {
+    const user = userEvent.setup()
+    renderApp('/journal/overview')
+    await screen.findByText('No trades yet')
+
+    expect(document.title).toContain('Journal')
+    expect(document.title).toContain('Overview')
+    expect(document.title).toContain('ClyTrade')
+    expect(document.getElementById('main')).not.toHaveFocus()
+
+    await user.click(screen.getByRole('button', { name: 'Open navigation' }))
+    await user.click(screen.getByRole('link', { name: 'Stats' }))
+    await screen.findByText('No closed trades in this range')
+
+    expect(document.title).toContain('Stats')
+    expect(document.title).toContain('ClyTrade')
+    expect(document.getElementById('main')).toHaveFocus()
+    expect(screen.getByTestId('route-announcer')).toHaveTextContent('Stats')
+  })
+
+  it('offers a skip link that moves focus to main', async () => {
+    const user = userEvent.setup()
+    renderApp('/journal/overview')
+    await screen.findByText('No trades yet')
+
+    const skip = screen.getByRole('link', { name: 'Skip to main content' })
+    await user.tab()
+    expect(skip).toHaveFocus()
+    await user.keyboard('{Enter}')
+
+    expect(document.getElementById('main')).toHaveFocus()
+  })
+})
