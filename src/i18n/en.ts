@@ -547,6 +547,8 @@ export const en = {
     },
   },
   notifications: {
+    fallbackTitle: 'ClyTrade alerts',
+    itemNote: '{{item}} · {{note}}',
     title: 'ClyTrade alerts',
     backgroundBody: 'A price level was reached while ClyTrade was in the background.',
     item: '{{symbol}} · {{kind}} · {{level}}',

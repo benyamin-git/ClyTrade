@@ -137,7 +137,7 @@ describe('background native bridge', () => {
   it('does not throw when the Android bridge is missing', async () => {
     platform.current = 'android'
 
-    await expect(writeNativeSnapshot('{}')).resolves.toBeUndefined()
+    await expect(writeNativeSnapshot('{}')).resolves.toBe(false)
     expect(await readNativeEvents()).toBe('')
     await expect(clearNativeEvents()).resolves.toBeUndefined()
     expect(() => setNativeBackgroundMonitoring(true)).not.toThrow()
@@ -230,12 +230,12 @@ describe('background native bridge', () => {
     expect(bridge.openNotificationSettings).toHaveBeenCalledOnce()
   })
 
-  it('opens the iOS notification settings through the Tauri command', () => {
+  it('does not invoke removed iOS notification settings commands', () => {
     platform.current = 'ios'
 
     openNotificationSettings()
 
-    expect(tauri.invoke).toHaveBeenCalledWith('open_notification_settings')
+    expect(tauri.invoke).not.toHaveBeenCalled()
   })
 
   it('does not use the Android bridge off Android', () => {

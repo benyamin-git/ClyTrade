@@ -19,18 +19,21 @@ export function buildGroupedNotification(
 ): NotificationPayload | null {
   if (events.length === 0) return null
 
-  const items = events.slice(0, MAX_ITEMS).map((event) =>
-    t('notifications.item', {
+  const items = events.slice(0, MAX_ITEMS).map((event) => {
+    const item = t('notifications.item', {
       symbol: event.symbol,
       kind: t(`alerts.kinds.${event.kind}`),
       level: formatPrice(event.level ?? event.price),
-    }),
-  )
+    })
+    const note = event.note?.trim()
+    return note ? t('notifications.itemNote', { item, note }) : item
+  })
 
   const remaining = events.length - MAX_ITEMS
   if (remaining > 0) items.push(t('notifications.more', { count: remaining }))
 
-  return { title: t('notifications.title'), body: items.join('\n'), tag: GROUP_TAG }
+  const title = t('notifications.title').trim() || t('notifications.fallbackTitle')
+  return { title, body: items.join('\n'), tag: GROUP_TAG }
 }
 
 function openAlerts(): void {
@@ -49,6 +52,13 @@ function showWebNotification(payload: NotificationPayload): void {
 }
 
 async function showNativeNotification(payload: NotificationPayload): Promise<void> {
+  if (APP_PLATFORM === 'android' || APP_PLATFORM === 'androideabi') {
+    const bridge = window.ClyTradeNative?.showAlertNotification
+    if (typeof bridge === 'function') {
+      bridge(JSON.stringify({ ...payload, route: ALERTS_ROUTE }))
+      return
+    }
+  }
   const { isPermissionGranted, sendNotification } = await import('@tauri-apps/plugin-notification')
   if (!(await isPermissionGranted())) return
   sendNotification({

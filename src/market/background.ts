@@ -8,7 +8,12 @@ import {
   type PriceAlert,
   type PriceProviderChoice,
 } from '@/data/models/price'
-import type { Preferences } from '@/data/models/settings'
+import {
+  COINGECKO_MONTHLY_LIMIT,
+  monthKey,
+  type MarketUsage,
+  type Preferences,
+} from '@/data/models/settings'
 import type { Trade } from '@/data/models/trade'
 import { clearNativeEvents, readNativeEvents, writeNativeSnapshot } from '@/lib/native'
 import { priceKeyFor, STALE_MS } from './types'
@@ -24,6 +29,7 @@ export interface BackgroundTrade {
   coingeckoId: string | null
   updatedAt: number
   priceKey: string
+  configKey: string
 }
 
 export interface BackgroundRule {
@@ -50,19 +56,31 @@ export interface BackgroundRule {
 
 export interface BackgroundNotificationTemplate {
   title: string
+  fallbackTitle?: string
   body: string
+  item?: string
+  itemNote?: string
   more?: string
+  kinds?: Partial<Record<z.infer<typeof alertEventKindSchema>, string>>
+}
+
+export interface BackgroundQuota {
+  month: string
+  webCoingeckoRequests: number
+  limit: number
 }
 
 export interface BackgroundSnapshot {
-  version: 1
+  version: 2
   generatedAt: number
+  generation: number
   locale: 'en' | 'fa'
   provider: PriceProviderChoice
-  coingeckoKey: string | null
+  coingeckoKey?: string | null
   backgroundMonitoring: boolean
   windowsCloseBehavior: 'unset' | 'tray' | 'quit'
   staleMs: number
+  quota: BackgroundQuota
   notification: BackgroundNotificationTemplate
   trades: BackgroundTrade[]
   rules: BackgroundRule[]
@@ -100,9 +118,11 @@ export type BackgroundEvent = z.infer<typeof backgroundEventSchema>
 
 export interface BackgroundSnapshotInput {
   now: number
+  generation?: number
   locale: 'en' | 'fa'
   preferences: Preferences
   coingeckoKey: string | null
+  usage?: MarketUsage
   notification: BackgroundNotificationTemplate
   trades: readonly Trade[]
   rules: readonly PriceAlert[]
@@ -112,6 +132,7 @@ export function buildBackgroundSnapshot(input: BackgroundSnapshotInput): Backgro
   const trades = input.trades
     .filter(
       (trade) =>
+        trade.isSample !== true &&
         trade.market === 'crypto' &&
         trade.status === 'open' &&
         (trade.targetPrice !== null || trade.stopPrice !== null) &&
@@ -128,6 +149,7 @@ export function buildBackgroundSnapshot(input: BackgroundSnapshotInput): Backgro
       coingeckoId: trade.coingeckoId,
       updatedAt: trade.updatedAt,
       priceKey: priceKeyFor(trade),
+      configKey: `${trade.direction}|${trade.targetPrice ?? ''}|${trade.stopPrice ?? ''}`,
     }))
 
   const rules = input.rules
@@ -154,27 +176,36 @@ export function buildBackgroundSnapshot(input: BackgroundSnapshotInput): Backgro
       priceKey: priceKeyFor(rule),
     }))
 
-  return {
-    version: 1,
+  const monitoring = input.preferences.backgroundMonitoring
+  const month = monthKey(input.now)
+  const usage = input.usage
+  const snapshot: BackgroundSnapshot = {
+    version: 2,
     generatedAt: input.now,
+    generation: input.generation ?? 1,
     locale: input.locale,
     provider: input.preferences.priceProvider,
-    coingeckoKey: input.coingeckoKey,
-    backgroundMonitoring: input.preferences.backgroundMonitoring,
+    ...(monitoring ? { coingeckoKey: input.coingeckoKey } : {}),
+    backgroundMonitoring: monitoring,
     windowsCloseBehavior: input.preferences.windowsCloseBehavior,
     staleMs: STALE_MS,
+    quota: {
+      month,
+      webCoingeckoRequests: usage && usage.month === month ? usage.coingeckoRequests : 0,
+      limit: COINGECKO_MONTHLY_LIMIT,
+    },
     notification: input.notification,
     trades,
     rules,
   }
+  return snapshot
 }
 
 export async function writeBackgroundSnapshot(snapshot: BackgroundSnapshot): Promise<void> {
   await writeNativeSnapshot(JSON.stringify(snapshot))
 }
 
-export async function readBackgroundEvents(): Promise<BackgroundEvent[]> {
-  const raw = await readNativeEvents()
+export function parseBackgroundEvents(raw: string): BackgroundEvent[] {
   if (!raw.trim()) return []
   try {
     const parsed: unknown = JSON.parse(raw)
@@ -186,6 +217,10 @@ export async function readBackgroundEvents(): Promise<BackgroundEvent[]> {
   } catch {
     return []
   }
+}
+
+export async function readBackgroundEvents(): Promise<BackgroundEvent[]> {
+  return parseBackgroundEvents(await readNativeEvents())
 }
 
 export async function clearBackgroundEvents(): Promise<void> {

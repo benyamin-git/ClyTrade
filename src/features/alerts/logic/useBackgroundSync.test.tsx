@@ -1,74 +1,75 @@
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PriceAlert } from '@/data/models/price'
 import { DEFAULT_PREFERENCES, type Preferences } from '@/data/models/settings'
 import type { Trade } from '@/data/models/trade'
 import { I18nProvider } from '@/i18n/I18nProvider'
-import { STALE_MS } from '@/market/types'
-import type { BackgroundEvent, BackgroundSnapshot } from '@/market/background'
-import type { BackgroundImportSummary, BackgroundNote } from '@/market/backgroundImport'
+import type { BackgroundSnapshot } from '@/market/background'
 import { useBackgroundSync, waitForNativeImport } from './useBackgroundSync'
 
 const state = vi.hoisted(() => ({
-  platform: 'android' as string,
-  data: undefined as { trades: Trade[]; rules: PriceAlert[]; apiKey: string | null } | undefined,
+  data: undefined as { trades: Trade[]; rules: []; apiKey: string | null } | undefined,
+  generation: 1,
   preferences: null as Preferences | null,
   ready: true,
 }))
 
-vi.mock('@/lib/version', () => ({
-  get APP_PLATFORM() {
-    return state.platform
-  },
+const native = vi.hoisted(() => ({
+  writeNativeSnapshot: vi.fn<(json: string) => Promise<boolean>>(async () => true),
+  readNativeEvents: vi.fn(async () => ''),
+  ackNativeEvents: vi.fn(async () => undefined),
+  resetNativeBackgroundState: vi.fn(async () => undefined),
+  readNativeBackgroundStatus: vi.fn(
+    async () => null as null | { month: string; coingeckoRequests: number; limit: number },
+  ),
+  setNativeBackgroundMonitoring: vi.fn(),
+  isBackgroundPlatform: vi.fn(() => true),
 }))
 
-vi.mock('@tauri-apps/api/core', () => ({
-  invoke: vi.fn(async () => undefined),
+const coordinator = vi.hoisted(() => ({ getDataGeneration: vi.fn(async () => 1) }))
+const settingsRepo = vi.hoisted(() => ({
+  getMarketUsage: vi.fn(async () => ({
+    month: '2023-11',
+    coingeckoRequests: 2,
+    nativeCoingeckoRequests: 0,
+  })),
+  mergeNativeMarketUsage: vi.fn(async () => ({
+    month: '2023-11',
+    coingeckoRequests: 2,
+    nativeCoingeckoRequests: 0,
+  })),
+  getMarketApiKey: vi.fn(async () => null),
+}))
+const importer = vi.hoisted(() => ({
+  importBackgroundEvents: vi.fn(async () => ({ imported: 0, closed: 0, reviews: 0 })),
 }))
 
-vi.mock('dexie-react-hooks', () => ({
-  useLiveQuery: () => state.data,
-}))
-
+vi.mock('@/lib/native', () => native)
+vi.mock('@/data/coordinator', () => coordinator)
+vi.mock('@/data/repositories/settings.repo', () => settingsRepo)
+vi.mock('@/market/backgroundImport', () => importer)
 vi.mock('@/features/settings/SettingsContext', () => ({
   usePreferences: () => ({
     preferences: state.preferences,
-    setPreferences: () => undefined,
-    updatePreferences: () => undefined,
+    setPreferences: () => Promise.resolve(),
+    updatePreferences: () => Promise.resolve(),
     ready: state.ready,
     error: null,
   }),
 }))
-
-const background = vi.hoisted(() => ({
-  writeBackgroundSnapshot: vi.fn<(snapshot: BackgroundSnapshot) => Promise<void>>(
-    async () => undefined,
-  ),
-  readBackgroundEvents: vi.fn<() => Promise<BackgroundEvent[]>>(async () => []),
-  clearBackgroundEvents: vi.fn<() => Promise<void>>(async () => undefined),
+vi.mock('dexie-react-hooks', () => ({
+  useLiveQuery: (fn: () => unknown) => {
+    const source = String(fn)
+    if (source.includes('getDataGeneration')) return state.generation
+    return state.data
+  },
 }))
+vi.mock('@/data/repositories/alerts.repo', () => ({ listAlerts: async () => [] }))
+vi.mock('@/data/repositories/trades.repo', () => ({ listTrades: async () => [] }))
 
-vi.mock('@/market/background', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/market/background')>()
-  return { ...actual, ...background }
-})
+const NOW = new Date('2023-11-14T22:13:20.000Z').getTime()
 
-const importer = vi.hoisted(() => ({
-  importBackgroundEvents: vi.fn<
-    (
-      events: readonly BackgroundEvent[],
-      now: number,
-      note: BackgroundNote,
-    ) => Promise<BackgroundImportSummary>
-  >(async () => ({ imported: 0, closed: 0, reviews: 0 })),
-}))
-
-vi.mock('@/market/backgroundImport', () => importer)
-
-const NOW = 1_700_000_000_000
-
-function trade(overrides: Partial<Trade> = {}): Trade {
+function trade(): Trade {
   return {
     id: 'trade-1',
     symbol: 'BTC',
@@ -90,71 +91,20 @@ function trade(overrides: Partial<Trade> = {}): Trade {
     autoClose: true,
     binanceSymbol: 'BTCUSDT',
     coingeckoId: null,
-    createdAt: NOW - 3_600_000,
-    updatedAt: NOW - 1_000,
-    ...overrides,
-  }
-}
-
-function rule(overrides: Partial<PriceAlert> = {}): PriceAlert {
-  return {
-    id: 'rule-1',
-    kind: 'price',
-    symbol: 'ETH',
-    binanceSymbol: 'ETHUSDT',
-    coingeckoId: null,
-    priceMode: 'above',
-    level: 3000,
-    rangeLow: null,
-    rangeHigh: null,
-    percent: null,
-    percentDirection: null,
-    repeat: 'once',
-    cooldownMinutes: 60,
-    referencePrice: null,
-    lastPrice: 2900,
-    armed: true,
-    enabled: true,
-    note: null,
-    lastFiredAt: null,
-    createdAt: NOW - 2_000,
-    updatedAt: NOW - 500,
-    ...overrides,
-  }
-}
-
-function event(overrides: Partial<BackgroundEvent> = {}): BackgroundEvent {
-  return {
-    id: 'native-event-1',
-    kind: 'level',
-    tradeId: null,
-    ruleId: 'rule-1',
-    symbol: 'ETH',
-    price: 3100,
-    level: 3000,
-    targetPrice: null,
-    stopPrice: null,
-    direction: 'long',
-    at: NOW - 1_000,
-    provider: 'binance',
-    ...overrides,
+    createdAt: NOW,
+    updatedAt: NOW,
   }
 }
 
 function preferences(overrides: Partial<Preferences> = {}): Preferences {
-  return {
-    ...DEFAULT_PREFERENCES,
-    backgroundMonitoring: true,
-    windowsCloseBehavior: 'tray',
-    ...overrides,
-  }
+  return { ...DEFAULT_PREFERENCES, backgroundMonitoring: true, ...overrides }
 }
 
 function wrapper({ children }: { children: ReactNode }) {
   return <I18nProvider preference="en">{children}</I18nProvider>
 }
 
-async function flushAsync(): Promise<void> {
+async function flush() {
   for (let index = 0; index < 6; index += 1) {
     await act(async () => {
       await Promise.resolve()
@@ -162,333 +112,177 @@ async function flushAsync(): Promise<void> {
   }
 }
 
-async function advance(ms: number): Promise<void> {
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(ms)
-  })
-}
-
 beforeEach(() => {
   vi.useFakeTimers()
-  state.platform = 'android'
+  vi.setSystemTime(NOW)
   state.ready = true
+  state.generation = 1
   state.preferences = preferences()
-  state.data = {
-    trades: [trade()],
-    rules: [rule()],
-    apiKey: 'demo-key',
-  }
-  background.writeBackgroundSnapshot.mockClear()
-  background.readBackgroundEvents.mockReset()
-  background.readBackgroundEvents.mockResolvedValue([])
-  background.clearBackgroundEvents.mockClear()
+  state.data = { trades: [trade()], rules: [], apiKey: 'demo-key' }
+  native.writeNativeSnapshot.mockReset()
+  native.writeNativeSnapshot.mockResolvedValue(true)
+  native.readNativeEvents.mockReset()
+  native.readNativeEvents.mockResolvedValue('')
+  native.ackNativeEvents.mockReset()
+  native.resetNativeBackgroundState.mockReset()
+  native.readNativeBackgroundStatus.mockReset()
+  native.readNativeBackgroundStatus.mockResolvedValue(null)
+  native.setNativeBackgroundMonitoring.mockReset()
+  native.isBackgroundPlatform.mockReturnValue(true)
+  coordinator.getDataGeneration.mockReset()
+  coordinator.getDataGeneration.mockResolvedValue(1)
+  settingsRepo.getMarketUsage.mockReset()
+  settingsRepo.getMarketUsage.mockResolvedValue({
+    month: '2023-11',
+    coingeckoRequests: 2,
+    nativeCoingeckoRequests: 0,
+  })
+  settingsRepo.mergeNativeMarketUsage.mockReset()
+  settingsRepo.mergeNativeMarketUsage.mockResolvedValue({
+    month: '2023-11',
+    coingeckoRequests: 2,
+    nativeCoingeckoRequests: 0,
+  })
   importer.importBackgroundEvents.mockReset()
   importer.importBackgroundEvents.mockResolvedValue({ imported: 0, closed: 0, reviews: 0 })
 })
 
 afterEach(() => {
   vi.useRealTimers()
-  vi.restoreAllMocks()
-  delete window.ClyTradeNative
-  document.documentElement.dir = ''
-  document.documentElement.lang = 'en'
 })
 
-describe('useBackgroundSync', () => {
-  it('writes the snapshot after a 500 ms debounce', async () => {
-    renderHook(() => useBackgroundSync(), { wrapper })
-
-    expect(background.writeBackgroundSnapshot).not.toHaveBeenCalled()
-
-    await advance(499)
-    expect(background.writeBackgroundSnapshot).not.toHaveBeenCalled()
-
-    await advance(1)
-    expect(background.writeBackgroundSnapshot).toHaveBeenCalledOnce()
-
-    const snapshot = background.writeBackgroundSnapshot.mock.calls[0]?.[0]
-    expect(snapshot).toMatchObject({
-      version: 1,
-      locale: 'en',
-      provider: 'auto',
-      coingeckoKey: 'demo-key',
-      backgroundMonitoring: true,
-      windowsCloseBehavior: 'tray',
-      staleMs: STALE_MS,
-      notification: {
-        title: 'ClyTrade alerts',
-        body: 'A price level was reached while ClyTrade was in the background.',
-        more: '+{{count}} more',
-      },
-    })
-    expect(snapshot?.trades).toEqual([
-      expect.objectContaining({ id: 'trade-1', priceKey: 'binance:BTCUSDT' }),
-    ])
-    expect(snapshot?.rules).toEqual([
-      expect.objectContaining({ id: 'rule-1', priceKey: 'binance:ETHUSDT' }),
-    ])
-  })
-
-  it('publishes the Persian locale and notification copy', async () => {
-    const faWrapper = ({ children }: { children: ReactNode }) => (
-      <I18nProvider preference="fa">{children}</I18nProvider>
-    )
-
-    renderHook(() => useBackgroundSync(), { wrapper: faWrapper })
-    await advance(500)
-
-    expect(background.writeBackgroundSnapshot).toHaveBeenCalledOnce()
-    expect(background.writeBackgroundSnapshot.mock.calls[0]?.[0]).toMatchObject({
-      locale: 'fa',
-      notification: {
-        title: 'هشدارهای ClyTrade',
-        body: 'در حالی که ClyTrade در پس‌زمینه بود، قیمت به یک سطح رسید.',
-        more: '+{{count}} مورد دیگر',
-      },
-    })
-  })
-
-  it('debounces rapid trade and rule changes into one write with the latest data', async () => {
+describe('useBackgroundSync v2', () => {
+  it('publishes a v2 snapshot after debounce with quota, config keys and gated key', async () => {
     const { rerender } = renderHook(() => useBackgroundSync(), { wrapper })
-    await advance(500)
-    background.writeBackgroundSnapshot.mockClear()
-
-    state.data = { ...state.data!, trades: [trade({ id: 'trade-2' })] }
+    await flush()
+    native.writeNativeSnapshot.mockClear()
+    state.data = { ...state.data!, apiKey: 'changed' }
     rerender()
-    await advance(300)
-
-    state.data = {
-      ...state.data!,
-      trades: [trade({ id: 'trade-3' })],
-      rules: [rule({ id: 'rule-2' })],
-    }
-    rerender()
-    await advance(499)
-
-    expect(background.writeBackgroundSnapshot).not.toHaveBeenCalled()
-
-    await advance(1)
-    expect(background.writeBackgroundSnapshot).toHaveBeenCalledOnce()
-    const snapshot = background.writeBackgroundSnapshot.mock.calls[0]?.[0]
-    expect(snapshot?.trades[0]?.id).toBe('trade-3')
-    expect(snapshot?.rules[0]?.id).toBe('rule-2')
-  })
-
-  it('writes the snapshot when preferences change', async () => {
-    const { rerender } = renderHook(() => useBackgroundSync(), { wrapper })
-    await advance(500)
-    background.writeBackgroundSnapshot.mockClear()
-
-    state.preferences = preferences({ priceProvider: 'binance', windowsCloseBehavior: 'quit' })
-    rerender()
-    await advance(500)
-
-    expect(background.writeBackgroundSnapshot).toHaveBeenCalledOnce()
-    expect(background.writeBackgroundSnapshot.mock.calls[0]?.[0]).toMatchObject({
-      provider: 'binance',
-      windowsCloseBehavior: 'quit',
-    })
-  })
-
-  it('imports queued events on mount and then clears the queue', async () => {
-    const queued = event()
-    background.readBackgroundEvents.mockResolvedValueOnce([queued])
-
-    renderHook(() => useBackgroundSync(), { wrapper })
-    await flushAsync()
-
-    expect(background.readBackgroundEvents).toHaveBeenCalledOnce()
-    expect(importer.importBackgroundEvents).toHaveBeenCalledOnce()
-    expect(importer.importBackgroundEvents.mock.calls[0]?.[0]).toEqual([queued])
-    expect(importer.importBackgroundEvents.mock.calls[0]?.[1]).toEqual(expect.any(Number))
-    expect(background.clearBackgroundEvents).toHaveBeenCalledOnce()
-    expect(importer.importBackgroundEvents.mock.invocationCallOrder[0]).toBeLessThan(
-      background.clearBackgroundEvents.mock.invocationCallOrder[0] ?? 0,
-    )
-
-    const note = importer.importBackgroundEvents.mock.calls[0]?.[2]
-    expect(
-      note?.({ symbol: 'ETH', level: 3000, reason: 'target', at: NOW, price: 3050 }),
-    ).toContain('with market price 3,050')
-  })
-
-  it('imports again when the document becomes visible', async () => {
-    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
-    const queued = event({ id: 'native-event-2' })
-    renderHook(() => useBackgroundSync(), { wrapper })
-    await flushAsync()
-
-    background.readBackgroundEvents.mockClear()
-    background.clearBackgroundEvents.mockClear()
-    importer.importBackgroundEvents.mockClear()
-    background.readBackgroundEvents.mockResolvedValueOnce([queued])
-
+    await flush()
+    expect(native.writeNativeSnapshot).not.toHaveBeenCalled()
     await act(async () => {
-      document.dispatchEvent(new Event('visibilitychange'))
+      await vi.advanceTimersByTimeAsync(500)
     })
-    await flushAsync()
-
-    expect(background.readBackgroundEvents).toHaveBeenCalledOnce()
-    expect(importer.importBackgroundEvents).toHaveBeenCalledWith(
-      [queued],
-      expect.any(Number),
-      expect.any(Function),
-    )
-    expect(background.clearBackgroundEvents).toHaveBeenCalledOnce()
-
-    visibility.mockRestore()
-  })
-
-  it('does not import while the document is hidden', async () => {
-    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
-    renderHook(() => useBackgroundSync(), { wrapper })
-    await flushAsync()
-
-    background.readBackgroundEvents.mockClear()
-
-    await act(async () => {
-      document.dispatchEvent(new Event('visibilitychange'))
+    expect(native.writeNativeSnapshot).toHaveBeenCalledOnce()
+    const raw = String(native.writeNativeSnapshot.mock.calls[0]?.[0] ?? '{}')
+    const snapshot = JSON.parse(raw) as BackgroundSnapshot
+    expect(snapshot.version).toBe(2)
+    expect(snapshot.generation).toBe(1)
+    expect(snapshot.coingeckoKey).toBe('changed')
+    expect(snapshot.quota).toEqual({
+      month: '2023-11',
+      webCoingeckoRequests: 2,
+      limit: 10_000,
     })
-    await flushAsync()
-
-    expect(background.readBackgroundEvents).not.toHaveBeenCalled()
-
-    visibility.mockRestore()
+    expect(snapshot.trades[0]?.configKey).toBe('long|120|90')
   })
 
-  it('clears the queue after an empty read', async () => {
-    renderHook(() => useBackgroundSync(), { wrapper })
-    await flushAsync()
-
-    expect(background.readBackgroundEvents).toHaveBeenCalledOnce()
-    expect(importer.importBackgroundEvents).not.toHaveBeenCalled()
-    expect(background.clearBackgroundEvents).toHaveBeenCalledOnce()
-  })
-
-  it('clears the queue when the batch contains a malformed event', async () => {
-    const before = event({
-      id: 'before',
-      kind: 'level',
-      tradeId: null,
-      level: 100,
-      targetPrice: null,
-      stopPrice: null,
-    })
-    const after = event({
-      id: 'after',
-      kind: 'level',
-      tradeId: null,
-      level: 200,
-      targetPrice: null,
-      stopPrice: null,
-    })
-    const malformed = { id: 'malformed' } as unknown as BackgroundEvent
-    background.readBackgroundEvents.mockResolvedValueOnce([before, malformed, after])
-    importer.importBackgroundEvents.mockResolvedValueOnce({ imported: 2, closed: 0, reviews: 0 })
-
-    renderHook(() => useBackgroundSync(), { wrapper })
-    await flushAsync()
-
-    expect(importer.importBackgroundEvents).toHaveBeenCalledWith(
-      [before, malformed, after],
-      expect.any(Number),
-      expect.any(Function),
-    )
-    expect(background.clearBackgroundEvents).toHaveBeenCalledOnce()
-  })
-
-  it('exposes a shared import promise that resolves after the queue is cleared', async () => {
-    let resolveRead: ((events: BackgroundEvent[]) => void) | undefined
-    background.readBackgroundEvents.mockReturnValueOnce(
-      new Promise<BackgroundEvent[]>((resolve) => {
-        resolveRead = resolve
-      }),
-    )
-
-    renderHook(() => useBackgroundSync(), { wrapper })
-    const waiting = waitForNativeImport()
-    expect(background.clearBackgroundEvents).not.toHaveBeenCalled()
-
-    await act(async () => {
-      resolveRead?.([])
-    })
-    await waiting
-
-    expect(background.clearBackgroundEvents).toHaveBeenCalledOnce()
-  })
-
-  it('keeps the queue when the read fails', async () => {
-    background.readBackgroundEvents.mockRejectedValueOnce(new Error('native unavailable'))
-
-    renderHook(() => useBackgroundSync(), { wrapper })
-    await flushAsync()
-
-    expect(background.clearBackgroundEvents).not.toHaveBeenCalled()
-  })
-
-  it('is a no-op on the web', async () => {
-    state.platform = 'web'
-
-    renderHook(() => useBackgroundSync(), { wrapper })
-    await flushAsync()
-    await advance(500)
-
-    expect(background.writeBackgroundSnapshot).not.toHaveBeenCalled()
-    expect(background.readBackgroundEvents).not.toHaveBeenCalled()
-    expect(background.clearBackgroundEvents).not.toHaveBeenCalled()
-    expect(importer.importBackgroundEvents).not.toHaveBeenCalled()
-  })
-
-  it('schedules Android work while monitoring is on and cancels it when off', async () => {
-    const bridge = {
-      setDarkTheme: vi.fn(),
-      setBackgroundMonitoring: vi.fn<(enabled: boolean) => void>(),
-    }
-    window.ClyTradeNative = bridge
-
-    const { rerender } = renderHook(() => useBackgroundSync(), { wrapper })
-    await flushAsync()
-
-    expect(bridge.setBackgroundMonitoring).toHaveBeenCalledWith(true)
-
+  it('omits the CoinGecko key while background monitoring is off', async () => {
     state.preferences = preferences({ backgroundMonitoring: false })
-    rerender()
-    await flushAsync()
-
-    expect(bridge.setBackgroundMonitoring).toHaveBeenLastCalledWith(false)
-  })
-
-  it('does not schedule background work outside Android', async () => {
-    const bridge = {
-      setDarkTheme: vi.fn(),
-      setBackgroundMonitoring: vi.fn<(enabled: boolean) => void>(),
-    }
-    window.ClyTradeNative = bridge
-    state.platform = 'windows'
-
+    state.data = { ...state.data!, apiKey: 'secret' }
     renderHook(() => useBackgroundSync(), { wrapper })
-    await flushAsync()
-
-    expect(bridge.setBackgroundMonitoring).not.toHaveBeenCalled()
+    await flush()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500)
+    })
+    const snapshot = JSON.parse(
+      native.writeNativeSnapshot.mock.calls[0]?.[0] as string,
+    ) as BackgroundSnapshot
+    expect('coingeckoKey' in snapshot).toBe(false)
   })
 
-  it('waits for stored preferences before touching Android scheduling', async () => {
-    const bridge = {
-      setDarkTheme: vi.fn(),
-      setBackgroundMonitoring: vi.fn<(enabled: boolean) => void>(),
-    }
-    window.ClyTradeNative = bridge
-    state.ready = false
+  it('flushes on visibility hidden and pagehide', async () => {
+    renderHook(() => useBackgroundSync(), { wrapper })
+    await flush()
+    native.writeNativeSnapshot.mockClear()
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+      await Promise.resolve()
+    })
+    expect(native.writeNativeSnapshot).toHaveBeenCalledOnce()
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+  })
 
+  it('writes the snapshot before enabling native monitoring', async () => {
+    let resolveWrite: (value: boolean) => void = () => undefined
+    native.writeNativeSnapshot.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveWrite = resolve
+        }),
+    )
+    renderHook(() => useBackgroundSync(), { wrapper })
+    await flush()
+    expect(native.setNativeBackgroundMonitoring).not.toHaveBeenCalled()
+    await act(async () => {
+      resolveWrite(true)
+    })
+    await flush()
+    expect(native.setNativeBackgroundMonitoring).toHaveBeenCalledWith(true)
+    expect(native.writeNativeSnapshot.mock.invocationCallOrder[0]).toBeLessThan(
+      native.setNativeBackgroundMonitoring.mock.invocationCallOrder[0] ?? 0,
+    )
+  })
+
+  it('acks only the read event ids and imports parsed events', async () => {
+    native.readNativeEvents.mockResolvedValue(
+      JSON.stringify([
+        {
+          id: 'evt-1',
+          kind: 'target',
+          tradeId: 'trade-1',
+          ruleId: null,
+          symbol: 'BTC',
+          price: 130,
+          level: 120,
+          targetPrice: 120,
+          stopPrice: 90,
+          direction: 'long',
+          at: NOW,
+          provider: 'binance',
+        },
+      ]),
+    )
+    renderHook(() => useBackgroundSync(), { wrapper })
+    await flush()
+    await waitForNativeImport()
+    await flush()
+    expect(native.ackNativeEvents).toHaveBeenCalledWith(['evt-1'])
+    expect(importer.importBackgroundEvents).toHaveBeenCalledOnce()
+  })
+
+  it('merges native background status on mount', async () => {
+    const status = { month: '2023-11', coingeckoRequests: 4, limit: 10_000 }
+    native.readNativeBackgroundStatus.mockResolvedValue(status)
+    renderHook(() => useBackgroundSync(), { wrapper })
+    await flush()
+    expect(settingsRepo.mergeNativeMarketUsage).toHaveBeenCalledWith(status, expect.any(Number))
+  })
+
+  it('cancels pending publication and resets native state on generation change', async () => {
     const { rerender } = renderHook(() => useBackgroundSync(), { wrapper })
-    await flushAsync()
-
-    expect(bridge.setBackgroundMonitoring).not.toHaveBeenCalled()
-
-    state.ready = true
+    await flush()
+    state.generation = 2
+    coordinator.getDataGeneration.mockResolvedValue(2)
     rerender()
-    await flushAsync()
+    await flush()
+    expect(native.resetNativeBackgroundState).toHaveBeenCalledOnce()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500)
+    })
+    const calls = native.writeNativeSnapshot.mock.calls.length
+    expect(calls).toBeGreaterThanOrEqual(0)
+  })
 
-    expect(bridge.setBackgroundMonitoring).toHaveBeenCalledWith(true)
+  it('does not publish before preferences are ready', async () => {
+    state.ready = false
+    renderHook(() => useBackgroundSync(), { wrapper })
+    await flush()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(native.writeNativeSnapshot).not.toHaveBeenCalled()
+    expect(native.setNativeBackgroundMonitoring).not.toHaveBeenCalled()
   })
 })

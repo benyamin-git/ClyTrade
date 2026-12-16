@@ -553,6 +553,8 @@ export const fa = {
     },
   },
   notifications: {
+    fallbackTitle: 'هشدارهای ClyTrade',
+    itemNote: '{{item}} · {{note}}',
     title: 'هشدارهای ClyTrade',
     backgroundBody: 'در حالی که ClyTrade در پس‌زمینه بود، قیمت به یک سطح رسید.',
     item: '{{symbol}} · {{kind}} · {{level}}',

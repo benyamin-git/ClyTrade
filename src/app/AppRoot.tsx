@@ -13,6 +13,25 @@ import { router } from './router'
 import { UpdateBanner } from './UpdateBanner'
 import { WindowsClosePrompt } from './shell/WindowsClosePrompt'
 
+function notificationTapRoute(payload: unknown): string | null {
+  if (payload === null || typeof payload !== 'object') return null
+  const record = payload as Record<string, unknown>
+  const notification =
+    record.notification !== null && typeof record.notification === 'object'
+      ? (record.notification as Record<string, unknown>)
+      : null
+  const nestedExtra =
+    notification?.extra !== null && typeof notification?.extra === 'object'
+      ? (notification.extra as Record<string, unknown>)
+      : null
+  const flatExtra =
+    record.extra !== null && typeof record.extra === 'object'
+      ? (record.extra as Record<string, unknown>)
+      : null
+  const route = nestedExtra?.route ?? flatExtra?.route ?? record.route
+  return route === '/alerts/overview' ? route : null
+}
+
 function BackgroundSync(): null {
   useBackgroundSync()
   return null
@@ -65,10 +84,8 @@ export function AppRoot() {
     void import('@tauri-apps/plugin-notification')
       .then(({ onAction }) =>
         onAction((notification) => {
-          const route = notification.extra?.route
-          if (typeof route === 'string' && route.startsWith('/')) {
-            void router.navigate(route)
-          }
+          const route = notificationTapRoute(notification)
+          if (route) void router.navigate(route)
         }),
       )
       .then((listener) => {

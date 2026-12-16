@@ -161,8 +161,10 @@ describe('buildBackgroundSnapshot', () => {
     const snapshot = buildBackgroundSnapshot(snapshotInput())
 
     expect(snapshot).toEqual({
-      version: 1,
+      version: 2,
       generatedAt: NOW,
+      generation: 1,
+      quota: { month: '2023-11', webCoingeckoRequests: 0, limit: 10_000 },
       locale: 'en',
       provider: 'coingecko',
       coingeckoKey: 'demo-key',
@@ -182,6 +184,7 @@ describe('buildBackgroundSnapshot', () => {
           coingeckoId: null,
           updatedAt: NOW - 1_000,
           priceKey: 'binance:BTCUSDT',
+          configKey: 'long|120|90',
         },
       ],
       rules: [
