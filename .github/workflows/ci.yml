@@ -30,6 +30,12 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Audit production dependencies
+        run: npm run audit:prod
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
       - name: Check formatting
         run: npm run format:check
 
