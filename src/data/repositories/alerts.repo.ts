@@ -1,6 +1,7 @@
 import Dexie from 'dexie'
 import { newId } from '@/lib/id'
 import { db } from '../db'
+import { alertDedupeRowSchema, type AlertDedupeRow } from '../models/alertDedupe'
 import {
   alertEventSchema,
   priceAlertSchema,
@@ -166,4 +167,34 @@ export async function deleteAlertEvent(id: string): Promise<void> {
 
 export async function clearAlertEvents(): Promise<void> {
   await db.alertEvents.clear()
+}
+
+export async function claimAlertDedupeRow(row: AlertDedupeRow): Promise<boolean> {
+  const parsed = alertDedupeRowSchema.parse(row)
+  return db.transaction('rw', db.alertDedupe, async () => {
+    if (await db.alertDedupe.get(parsed.key)) return false
+    await db.alertDedupe.add(parsed)
+    return true
+  })
+}
+
+export async function listAlertDedupe(): Promise<AlertDedupeRow[]> {
+  return db.alertDedupe.toArray()
+}
+
+export async function replaceAllAlertDedupe(rows: AlertDedupeRow[]): Promise<void> {
+  const parsed = rows.map((row) => alertDedupeRowSchema.parse(row))
+  await db.transaction('rw', db.alertDedupe, async () => {
+    await db.alertDedupe.clear()
+    if (parsed.length > 0) await db.alertDedupe.bulkAdd(parsed)
+  })
+}
+
+export async function mergeAlertDedupe(rows: AlertDedupeRow[]): Promise<void> {
+  if (rows.length === 0) return
+  await db.alertDedupe.bulkPut(rows.map((row) => alertDedupeRowSchema.parse(row)))
+}
+
+export async function clearAlertDedupe(): Promise<void> {
+  await db.alertDedupe.clear()
 }

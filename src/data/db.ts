@@ -6,6 +6,7 @@ import {
   type PriceAlert,
   type PriceCacheEntry,
 } from './models/price'
+import type { AlertDedupeRow } from './models/alertDedupe'
 import type { Asset } from './models/asset'
 import type { Trade } from './models/trade'
 
@@ -29,6 +30,7 @@ export class ClyTradeDatabase extends Dexie {
   marketSymbols!: EntityTable<MarketSymbol, 'id'>
   priceAlerts!: EntityTable<PriceAlert, 'id'>
   alertEvents!: EntityTable<AlertEvent, 'id'>
+  alertDedupe!: EntityTable<AlertDedupeRow, 'key'>
 
   constructor() {
     super('clytrade')
