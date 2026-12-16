@@ -25,6 +25,10 @@ pub struct Snapshot {
   pub version: u32,
   #[serde(default)]
   pub generated_at: i64,
+  #[serde(default)]
+  pub generation: i64,
+  #[serde(default)]
+  pub quota: Quota,
   #[serde(default = "default_locale")]
   pub locale: String,
   #[serde(default = "default_provider")]
@@ -46,7 +50,18 @@ pub struct Snapshot {
 }
 
 fn default_version() -> u32 {
-  1
+  2
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Quota {
+  #[serde(default)]
+  pub month: String,
+  #[serde(default)]
+  pub web_coingecko_requests: u64,
+  #[serde(default)]
+  pub limit: u64,
 }
 
 fn default_locale() -> String {
@@ -257,6 +272,8 @@ pub struct RuleState {
   pub reference_price: Option<f64>,
   #[serde(default)]
   pub enabled: bool,
+  #[serde(default)]
+  pub rule_updated_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]

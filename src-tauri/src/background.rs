@@ -73,6 +73,44 @@ pub fn clear_background_events(app: AppHandle) -> Result<(), String> {
   clear_events_file(&events_path(&app)?)
 }
 
+#[tauri::command]
+pub fn ack_background_events(app: AppHandle, ids: Vec<String>) -> Result<(), String> {
+  let path = events_path(&app)?;
+  let raw = read_events_file(&path);
+  let mut value = serde_json::from_str::<serde_json::Value>(&raw)
+    .unwrap_or_else(|_| serde_json::Value::Array(Vec::new()));
+  if let serde_json::Value::Array(entries) = &mut value {
+    entries.retain(|entry| {
+      let id = entry.get("id").and_then(|value| value.as_str()).unwrap_or("");
+      !ids.iter().any(|target| target == id)
+    });
+  }
+  let serialized = serde_json::to_string(&value).map_err(|error| error.to_string())?;
+  write_atomic(&path, serialized.as_bytes())
+}
+
+#[tauri::command]
+pub fn reset_background_state(app: AppHandle) -> Result<(), String> {
+  let events = events_path(&app)?;
+  clear_events_file(&events)?;
+  let snapshot = snapshot_path(&app)?;
+  match std::fs::remove_file(snapshot) {
+    Ok(()) => {}
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+    Err(error) => return Err(error.to_string()),
+  }
+  Ok(())
+}
+
+#[tauri::command]
+pub fn read_background_status() -> Result<serde_json::Value, String> {
+  Ok(serde_json::json!({
+    "month": "",
+    "coingeckoRequests": 0,
+    "limit": 10000
+  }))
+}
+
 async fn fetch_binance(
   client: &reqwest::Client,
   refs: &[MarketRef],

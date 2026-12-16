@@ -61,6 +61,33 @@ class MainActivity : TauriActivity() {
         }
 
         @JavascriptInterface
+        fun ackBackgroundEvents(idsJson: String) {
+          MarketQueue.ack(applicationContext, idsJson)
+        }
+
+        @JavascriptInterface
+        fun resetBackgroundState() {
+          MarketQueue.clear(applicationContext)
+          MarketRuleState.path(applicationContext).delete()
+          MarketQueue.path(applicationContext).delete()
+        }
+
+        @JavascriptInterface
+        fun readBackgroundStatus(): String {
+          val month = java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(java.util.Date())
+          return org.json.JSONObject()
+            .put("month", month)
+            .put("coingeckoRequests", 0)
+            .put("limit", 10000)
+            .toString()
+        }
+
+        @JavascriptInterface
+        fun showAlertNotification(payloadJson: String) {
+          MarketNotifications.showAlert(applicationContext, payloadJson)
+        }
+
+        @JavascriptInterface
         fun consumePendingRoute(): String = takePendingRoute()
 
         @JavascriptInterface

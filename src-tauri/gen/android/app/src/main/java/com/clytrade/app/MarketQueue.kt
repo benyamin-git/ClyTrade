@@ -124,6 +124,21 @@ object MarketQueue {
         path(context).delete()
     }
 
+    fun ack(context: Context, idsJson: String) {
+        val ids =
+            try {
+                val array = JSONArray(idsJson)
+                (0 until array.length()).mapNotNull { index -> array.optString(index).takeIf { it.isNotEmpty() } }.toSet()
+            } catch (_: JSONException) {
+                return
+            }
+        if (ids.isEmpty()) return
+        val retained = parseEvents(read(context)).filterNot { it.id in ids }
+        val array = JSONArray()
+        retained.forEach { array.put(it.toJson()) }
+        write(context, array.toString())
+    }
+
     fun parseEvents(raw: String): List<QueueEvent> {
         val rows =
             try {

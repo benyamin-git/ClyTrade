@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import org.json.JSONObject
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -51,6 +52,32 @@ object MarketNotifications {
         Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
     internal val PENDING_INTENT_FLAGS =
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+
+    fun showAlert(context: Context, payloadJson: String): Boolean {
+        val json =
+            try {
+                JSONObject(payloadJson)
+            } catch (_: Exception) {
+                return false
+            }
+        val title = json.optString("title").ifBlank { context.getString(R.string.app_name) }
+        val body = json.optString("body")
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+        return attemptNotification(
+            onError = { error -> Log.w(TAG, "foreground notification failed", error) },
+        ) {
+            val notification =
+                NotificationCompat.Builder(context, CHANNEL_ID)
+                    .setSmallIcon(SMALL_ICON)
+                    .setContentTitle(title)
+                    .setContentText(body.lineSequence().firstOrNull().orEmpty())
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                    .setContentIntent(alertsIntent(context, AlertIntentSpec(ALERTS_ROUTE, true, true)))
+                    .setAutoCancel(true)
+                    .build()
+            manager.notify(1001, notification)
+        }
+    }
 
     fun show(
         context: Context,
