@@ -33,6 +33,8 @@ vi.mock('./scheduler', () => ({
       nextAllowedAt: null,
       monthlyUsage: null,
       error: null,
+      priceSource: null,
+      unmappedCount: 0,
     }
     const scheduler: FakeScheduler = {
       request: vi.fn(async () => [] as ProviderPrice[]),

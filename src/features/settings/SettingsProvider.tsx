@@ -26,13 +26,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, [])
   const preferences = stored?.preferences ?? DEFAULT_PREFERENCES
 
-  const setPreferences = useCallback((next: Preferences) => {
-    void persistPreferences(next)
-  }, [])
+  const setPreferences = useCallback((next: Preferences) => persistPreferences(next), [])
 
-  const updatePreferences = useCallback((patch: Partial<Preferences>) => {
-    void patchPreferences(patch)
-  }, [])
+  const updatePreferences = useCallback(
+    (patch: Partial<Preferences>) => patchPreferences(patch),
+    [],
+  )
 
   const value = useMemo<SettingsContextValue>(
     () => ({

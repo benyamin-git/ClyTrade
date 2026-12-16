@@ -38,8 +38,10 @@ export function setCalculatorInput<K extends keyof CalculatorInputs>(
   for (const listener of listeners) listener()
 }
 
-export function resetCalculatorInputs(): void {
-  state = EMPTY
+export function resetCalculatorInputs(
+  defaults?: Pick<CalculatorInputs, 'feePercent' | 'maintenanceMarginPercent'>,
+): void {
+  state = defaults ? { ...EMPTY, ...defaults } : EMPTY
   for (const listener of listeners) listener()
 }
 

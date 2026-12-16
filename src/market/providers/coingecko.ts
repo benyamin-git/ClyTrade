@@ -45,11 +45,12 @@ export function createCoinGeckoProvider(options: CoinGeckoOptions = {}): MarketP
     id: PROVIDER,
 
     async fetchPrices(refs: MarketRef[], signal?: AbortSignal): Promise<ProviderPrice[]> {
-      const byCoinId = new Map<string, MarketRef>()
+      const byCoinId = new Map<string, MarketRef[]>()
       for (const ref of refs) {
-        if (ref.coingeckoId) {
-          byCoinId.set(ref.coingeckoId, ref)
-        }
+        if (!ref.coingeckoId) continue
+        const list = byCoinId.get(ref.coingeckoId)
+        if (list) list.push(ref)
+        else byCoinId.set(ref.coingeckoId, [ref])
       }
       if (byCoinId.size === 0) return []
 
@@ -66,27 +67,29 @@ export function createCoinGeckoProvider(options: CoinGeckoOptions = {}): MarketP
 
       const fetchedAt = now()
       const prices: ProviderPrice[] = []
-      for (const [coinId, ref] of byCoinId) {
+      for (const [coinId, refsForCoin] of byCoinId) {
         const row = payload[coinId]
         if (!isRecord(row)) continue
         const price = row.usd
         if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) continue
-        prices.push({
-          key: ref.key,
-          symbol: ref.symbol,
-          provider: PROVIDER,
-          price,
-          fetchedAt,
-          sourceTimestamp: null,
-        })
+        for (const ref of refsForCoin) {
+          prices.push({
+            key: ref.key,
+            symbol: ref.symbol,
+            provider: PROVIDER,
+            price,
+            fetchedAt,
+            sourceTimestamp: null,
+          })
+        }
       }
       return prices
     },
 
-    async fetchSymbols(): Promise<ProviderSymbol[]> {
+    async fetchSymbols(signal?: AbortSignal): Promise<ProviderSymbol[]> {
       const [listResponse, marketsResponse] = await Promise.all([
-        request(`${BASE_URL}/coins/list`),
-        request(`${BASE_URL}/coins/markets?vs_currency=usd&per_page=250&page=1`),
+        request(`${BASE_URL}/coins/list`, signal),
+        request(`${BASE_URL}/coins/markets?vs_currency=usd&per_page=250&page=1`, signal),
       ])
       const [list, markets] = await Promise.all([readJson(listResponse), readJson(marketsResponse)])
       if (!Array.isArray(list) || !Array.isArray(markets)) {

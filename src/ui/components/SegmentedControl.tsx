@@ -7,16 +7,21 @@ export interface SegmentedControlOption<T extends string> {
   tone?: 'profit' | 'loss'
 }
 
-export interface SegmentedControlProps<T extends string> {
+interface SegmentedControlBaseProps<T extends string> {
   value: T
   options: readonly SegmentedControlOption<T>[]
   onChange: (value: T) => void
   size?: 'sm' | 'md'
   variant?: 'pill' | 'separated'
   fullWidth?: boolean
-  ariaLabel?: string
   className?: string
 }
+
+type SegmentedControlNameProps =
+  { ariaLabel: string; ariaLabelledBy?: never } | { ariaLabel?: never; ariaLabelledBy: string }
+
+export type SegmentedControlProps<T extends string> = SegmentedControlBaseProps<T> &
+  SegmentedControlNameProps
 
 const sizeClasses = {
   sm: 'h-control px-3 text-sm',
@@ -24,7 +29,7 @@ const sizeClasses = {
 } as const
 
 const variantClasses = {
-  pill: 'h-control rounded-app-sm px-0.5 glass-track outline outline-1 -outline-offset-1 outline-outline-variant',
+  pill: 'h-control rounded-app-sm px-0.5 glass-track outline outline-1 -outline-offset-1 outline-control-outline',
 } as const
 
 function activeOptionClass(tone: SegmentedControlOption<string>['tone']): string {
@@ -41,8 +46,12 @@ export function SegmentedControl<T extends string>({
   variant = 'pill',
   fullWidth = false,
   ariaLabel,
+  ariaLabelledBy,
   className,
 }: SegmentedControlProps<T>) {
+  if (!ariaLabel && !ariaLabelledBy) {
+    throw new Error('SegmentedControl requires ariaLabel or ariaLabelledBy')
+  }
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const activeIndex = options.findIndex((option) => option.value === value)
 
@@ -80,6 +89,7 @@ export function SegmentedControl<T extends string>({
       <div
         role="radiogroup"
         aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
         className={cn('flex flex-wrap gap-2', className)}
       >
         {options.map((option, index) => {
@@ -102,7 +112,7 @@ export function SegmentedControl<T extends string>({
                 sizeClasses[size],
                 active
                   ? activeOptionClass(option.tone)
-                  : 'border-outline-variant glass-tint text-on-surface-variant',
+                  : 'border-control-outline glass-tint text-on-surface-variant',
               )}
             >
               {option.label}
@@ -117,6 +127,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
       aria-orientation="horizontal"
       className={cn(
         'inline-flex items-center gap-0.5',

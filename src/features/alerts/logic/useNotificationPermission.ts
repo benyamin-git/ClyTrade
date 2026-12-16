@@ -1,44 +1,89 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isAndroid, openNotificationSettings } from '@/lib/native'
 import { APP_PLATFORM } from '@/lib/version'
+import { isDesktopWebNotificationsSupported, isMobileWeb } from './notifications'
 
 export type NotificationPermissionState = 'default' | 'granted' | 'denied' | 'unsupported'
+export type NotificationUnavailableReason = 'mobile-web' | 'unsupported' | 'native-plugin'
 
 export interface NotificationPermissionHook {
   permission: NotificationPermissionState
+  supported: boolean
+  reason: NotificationUnavailableReason | null
   request: () => Promise<boolean>
   openSettings: (() => void) | null
 }
 
-function webPermission(): NotificationPermissionState {
-  if (typeof Notification === 'undefined') return 'unsupported'
-  return Notification.permission
+interface PermissionReading {
+  permission: NotificationPermissionState
+  reason: NotificationUnavailableReason | null
 }
 
-async function nativePermission(): Promise<'granted' | 'denied' | 'unsupported'> {
+const permissionListeners = new Set<(reading: PermissionReading) => void>()
+
+function webReading(): PermissionReading {
+  if (isMobileWeb()) return { permission: 'unsupported', reason: 'mobile-web' }
+  if (!isDesktopWebNotificationsSupported()) {
+    return { permission: 'unsupported', reason: 'unsupported' }
+  }
+  return { permission: Notification.permission, reason: null }
+}
+
+async function nativeReading(): Promise<PermissionReading> {
   try {
     const { isPermissionGranted } = await import('@tauri-apps/plugin-notification')
-    return (await isPermissionGranted()) ? 'granted' : 'denied'
+    return {
+      permission: (await isPermissionGranted()) ? 'granted' : 'default',
+      reason: null,
+    }
   } catch {
-    return 'unsupported'
+    return { permission: 'unsupported', reason: 'native-plugin' }
   }
 }
 
 function applyNative(
-  next: 'granted' | 'denied' | 'unsupported',
+  next: PermissionReading,
   current: NotificationPermissionState,
-): NotificationPermissionState {
-  if (next === 'unsupported') return 'unsupported'
-  if (next === 'granted') return 'granted'
-  return current === 'default' ? 'default' : 'denied'
+  reason: NotificationUnavailableReason | null,
+): PermissionReading {
+  if (next.permission === 'unsupported') return next
+  if (next.permission === 'granted') return next
+  return {
+    permission: current === 'denied' ? 'denied' : 'default',
+    reason: current === 'unsupported' ? null : reason,
+  }
 }
 
 export function useNotificationPermission(): NotificationPermissionHook {
   const native = APP_PLATFORM !== 'web'
-  const [permission, setPermission] = useState<NotificationPermissionState>(() =>
-    native ? 'default' : webPermission(),
-  )
+  const initial = native ? { permission: 'default' as const, reason: null } : webReading()
+  const [permission, setPermission] = useState<NotificationPermissionState>(initial.permission)
+  const [reason, setReason] = useState<NotificationUnavailableReason | null>(initial.reason)
   const requestVersion = useRef(0)
+  const permissionRef = useRef(permission)
+  const reasonRef = useRef(reason)
+
+  useEffect(() => {
+    permissionRef.current = permission
+    reasonRef.current = reason
+  }, [permission, reason])
+
+  const apply = useCallback((next: PermissionReading) => {
+    setPermission(next.permission)
+    setReason(next.reason)
+    for (const listener of permissionListeners) listener(next)
+  }, [])
+
+  useEffect(() => {
+    const listener = (next: PermissionReading) => {
+      setPermission(next.permission)
+      setReason(next.reason)
+    }
+    permissionListeners.add(listener)
+    return () => {
+      permissionListeners.delete(listener)
+    }
+  }, [])
 
   useEffect(() => {
     if (!native) return
@@ -46,40 +91,41 @@ export function useNotificationPermission(): NotificationPermissionHook {
     let active = true
     const version = requestVersion.current
     void (async () => {
-      const next = await nativePermission()
+      const next = await nativeReading()
       if (active && version === requestVersion.current) {
-        setPermission((current) => applyNative(next, current))
+        apply(applyNative(next, permissionRef.current, reasonRef.current))
       }
     })()
 
     return () => {
       active = false
     }
-  }, [native])
+  }, [native, apply])
 
   useEffect(() => {
     const onVisibility = () => {
       if (document.visibilityState !== 'visible') return
       if (!native) {
-        setPermission(webPermission())
+        apply(webReading())
         return
       }
 
       const version = requestVersion.current
       void (async () => {
-        const next = await nativePermission()
+        const next = await nativeReading()
         if (version === requestVersion.current) {
-          setPermission((current) => applyNative(next, current))
+          apply(applyNative(next, permissionRef.current, reasonRef.current))
         }
       })()
     }
 
     document.addEventListener('visibilitychange', onVisibility)
     return () => document.removeEventListener('visibilitychange', onVisibility)
-  }, [native])
+  }, [native, apply])
 
   const request = useCallback(async (): Promise<boolean> => {
     if (permission === 'granted') return true
+    if (permission === 'unsupported') return false
 
     requestVersion.current += 1
 
@@ -88,38 +134,48 @@ export function useNotificationPermission(): NotificationPermissionHook {
         const { isPermissionGranted, requestPermission } =
           await import('@tauri-apps/plugin-notification')
         if (await isPermissionGranted()) {
-          setPermission('granted')
+          apply({ permission: 'granted', reason: null })
           return true
         }
         const result = await requestPermission()
-        const next: NotificationPermissionState =
-          result === 'granted' ? 'granted' : result === 'denied' ? 'denied' : 'default'
-        setPermission(next)
-        return next === 'granted'
+        const next: PermissionReading =
+          result === 'granted'
+            ? { permission: 'granted', reason: null }
+            : result === 'denied'
+              ? { permission: 'denied', reason: null }
+              : { permission: 'default', reason: null }
+        apply(next)
+        return next.permission === 'granted'
       } catch {
-        setPermission('unsupported')
+        apply({ permission: 'unsupported', reason: 'native-plugin' })
         return false
       }
     }
 
-    if (typeof Notification === 'undefined') {
-      setPermission('unsupported')
+    if (
+      !isDesktopWebNotificationsSupported() ||
+      typeof Notification.requestPermission !== 'function'
+    ) {
+      apply(webReading())
       return false
     }
 
     try {
       const result = await Notification.requestPermission()
-      setPermission(result)
+      apply({ permission: result, reason: null })
       return result === 'granted'
     } catch {
+      apply({ permission: 'unsupported', reason: 'unsupported' })
       return false
     }
-  }, [native, permission])
+  }, [native, permission, apply])
 
   const canOpenSettings = isAndroid() || APP_PLATFORM === 'ios'
 
   return {
     permission,
+    supported: permission !== 'unsupported',
+    reason,
     request,
     openSettings: canOpenSettings ? openNotificationSettings : null,
   }

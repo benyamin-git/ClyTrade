@@ -189,3 +189,116 @@ describe('trade and asset defaults', () => {
     expect(parsed.coingeckoId).toBeNull()
   })
 })
+
+describe('priceAlertSchema contract refinements', () => {
+  it('rejects empty ids and oversized labels', () => {
+    expect(priceAlertSchema.safeParse({ ...validPriceAlert, id: '' }).success).toBe(false)
+    expect(priceAlertSchema.safeParse({ ...validPriceAlert, symbol: '' }).success).toBe(false)
+    expect(priceAlertSchema.safeParse({ ...validPriceAlert, note: 'x'.repeat(2001) }).success).toBe(
+      false,
+    )
+  })
+
+  it('accepts a valid range rule', () => {
+    expect(
+      priceAlertSchema.safeParse({
+        ...validPriceAlert,
+        priceMode: 'range',
+        level: null,
+        rangeLow: 60000,
+        rangeHigh: 70000,
+      }).success,
+    ).toBe(true)
+  })
+
+  it.each([
+    ['range without bounds', { priceMode: 'range', level: null }],
+    [
+      'range with inverted bounds',
+      { priceMode: 'range', level: null, rangeLow: 70000, rangeHigh: 60000 },
+    ],
+    [
+      'range with equal bounds',
+      { priceMode: 'range', level: null, rangeLow: 70000, rangeHigh: 70000 },
+    ],
+    ['range with a level', { priceMode: 'range', level: 65000, rangeLow: 60000, rangeHigh: 70000 }],
+    ['above without a level', { priceMode: 'above', level: null }],
+    [
+      'above with range bounds',
+      { priceMode: 'above', level: 70000, rangeLow: 60000, rangeHigh: 70000 },
+    ],
+    ['above with percent fields', { priceMode: 'above', level: 70000, percent: 5 }],
+    ['above without a mode', { priceMode: null }],
+  ])('rejects a price rule %s', (_name, overrides) => {
+    expect(priceAlertSchema.safeParse({ ...validPriceAlert, ...overrides }).success).toBe(false)
+  })
+
+  it.each([
+    ['with a price mode', { priceMode: 'above' }],
+    ['with a level', { level: 100 }],
+    ['with range bounds', { rangeLow: 100, rangeHigh: 200 }],
+    ['without a percent direction', { percentDirection: null }],
+    ['with down 100 percent', { percent: 100, percentDirection: 'down' as const }],
+    ['with both 100 percent', { percent: 100, percentDirection: 'both' as const }],
+    ['with down 150 percent', { percent: 150, percentDirection: 'down' as const }],
+  ])('rejects a percent rule %s', (_name, overrides) => {
+    expect(
+      priceAlertSchema.safeParse({
+        ...validPriceAlert,
+        kind: 'percent',
+        priceMode: null,
+        level: null,
+        percent: 5,
+        percentDirection: 'both',
+        referencePrice: 68000,
+        ...overrides,
+      }).success,
+    ).toBe(false)
+  })
+
+  it('accepts percent up above 100 and down/both below 100', () => {
+    for (const [percent, percentDirection] of [
+      [100, 'up'],
+      [150, 'up'],
+      [99.9, 'down'],
+      [99.9, 'both'],
+    ] as const) {
+      expect(
+        priceAlertSchema.safeParse({
+          ...validPriceAlert,
+          kind: 'percent',
+          priceMode: null,
+          level: null,
+          percent,
+          percentDirection,
+          referencePrice: 68000,
+        }).success,
+      ).toBe(true)
+    }
+  })
+})
+
+describe('alertEventSchema snapshot metadata', () => {
+  it('accepts optional note, direction, dedupe and rule revision fields', () => {
+    const parsed = alertEventSchema.safeParse({
+      ...validAlertEvent,
+      id: 'event-meta',
+      note: 'Watching breakout',
+      direction: 'long',
+      dedupeKey: 'trade:1:target:long:120',
+      configKey: 'long|120|90',
+      ruleUpdatedAt: 123,
+    })
+    expect(parsed.success).toBe(true)
+  })
+
+  it('rejects empty ids and oversized strings', () => {
+    expect(alertEventSchema.safeParse({ ...validAlertEvent, id: '' }).success).toBe(false)
+    expect(alertEventSchema.safeParse({ ...validAlertEvent, note: 'x'.repeat(2001) }).success).toBe(
+      false,
+    )
+    expect(
+      alertEventSchema.safeParse({ ...validAlertEvent, dedupeKey: 'x'.repeat(513) }).success,
+    ).toBe(false)
+  })
+})

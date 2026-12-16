@@ -77,15 +77,49 @@ internal fun writeAtomicFile(file: File, text: String): Boolean {
 
 data class NotificationTemplate(
     val title: String = "",
+    val fallbackTitle: String = "",
     val body: String = "",
+    val item: String = "",
+    val itemNote: String = "",
     val more: String = "",
+    val kinds: Map<String, String> = emptyMap(),
 ) {
     companion object {
+        private fun parseKinds(json: JSONObject): Map<String, String> {
+            val kinds = json.objectField("kinds") ?: return emptyMap()
+            val result = linkedMapOf<String, String>()
+            for (key in kinds.keys()) {
+                result[key] =
+                    kinds.get(key) as? String
+                        ?: throw JSONException("kinds values must be strings")
+            }
+            return result
+        }
+
         fun fromJson(json: JSONObject): NotificationTemplate =
             NotificationTemplate(
                 title = json.stringField("title"),
+                fallbackTitle = json.stringField("fallbackTitle"),
                 body = json.stringField("body"),
+                item = json.stringField("item"),
+                itemNote = json.stringField("itemNote"),
                 more = json.stringField("more"),
+                kinds = parseKinds(json),
+            )
+    }
+}
+
+data class Quota(
+    val month: String = "",
+    val webCoingeckoRequests: Long = 0L,
+    val limit: Long = 10_000L,
+) {
+    companion object {
+        fun fromJson(json: JSONObject): Quota =
+            Quota(
+                month = json.stringField("month"),
+                webCoingeckoRequests = json.longValue("webCoingeckoRequests", 0L),
+                limit = json.longValue("limit", 10_000L),
             )
     }
 }
@@ -102,6 +136,7 @@ data class Trade(
     val coingeckoId: String? = null,
     val updatedAt: Long = 0L,
     val priceKey: String = "",
+    val configKey: String = "",
 ) {
     companion object {
         fun fromJson(json: JSONObject): Trade =
@@ -117,6 +152,7 @@ data class Trade(
                 coingeckoId = json.nullableString("coingeckoId"),
                 updatedAt = json.longValue("updatedAt"),
                 priceKey = json.stringField("priceKey"),
+                configKey = json.stringField("configKey"),
             )
     }
 }
@@ -142,6 +178,7 @@ data class Rule(
     val coingeckoId: String? = null,
     val updatedAt: Long = 0L,
     val priceKey: String = "",
+    val note: String? = null,
 ) {
     companion object {
         fun fromJson(json: JSONObject): Rule =
@@ -166,6 +203,7 @@ data class Rule(
                 coingeckoId = json.nullableString("coingeckoId"),
                 updatedAt = json.longValue("updatedAt"),
                 priceKey = json.stringField("priceKey"),
+                note = json.nullableString("note"),
             )
     }
 }
@@ -192,8 +230,10 @@ data class Price(
 }
 
 data class Snapshot(
-    val version: Int = 1,
+    val version: Int = 2,
     val generatedAt: Long = 0L,
+    val generation: Long = 1L,
+    val quota: Quota = Quota(),
     val locale: String = "en",
     val provider: String = "auto",
     val coingeckoKey: String? = null,
@@ -214,8 +254,10 @@ data class Snapshot(
 
         fun fromJson(json: JSONObject): Snapshot =
             Snapshot(
-                version = json.longValue("version", 1L).toInt(),
+                version = json.longValue("version", 2L).toInt(),
                 generatedAt = json.longValue("generatedAt"),
+                generation = json.longValue("generation", 1L),
+                quota = json.objectField("quota")?.let(Quota::fromJson) ?: Quota(),
                 locale = json.stringField("locale", "en"),
                 provider = json.stringField("provider", "auto"),
                 coingeckoKey = json.nullableString("coingeckoKey"),

@@ -16,6 +16,7 @@ data class RuleState(
     val lastFiredAt: Long? = null,
     val referencePrice: Double? = null,
     val enabled: Boolean = false,
+    val ruleUpdatedAt: Long? = null,
 ) {
     fun toJson(): JSONObject =
         JSONObject().apply {
@@ -24,6 +25,7 @@ data class RuleState(
             put("lastFiredAt", lastFiredAt ?: JSONObject.NULL)
             put("referencePrice", referencePrice ?: JSONObject.NULL)
             put("enabled", enabled)
+            put("ruleUpdatedAt", ruleUpdatedAt ?: JSONObject.NULL)
         }
 
     companion object {
@@ -34,6 +36,7 @@ data class RuleState(
                 lastFiredAt = json.longField("lastFiredAt"),
                 referencePrice = json.numberField("referencePrice"),
                 enabled = json.booleanField("enabled"),
+                ruleUpdatedAt = json.longField("ruleUpdatedAt"),
             )
     }
 }
@@ -52,6 +55,7 @@ data class QueueEvent(
     val provider: String = "",
     val direction: String = "long",
     val ruleState: RuleState? = null,
+    val note: String? = null,
 ) {
     fun toJson(): JSONObject =
         JSONObject().apply {
@@ -68,6 +72,7 @@ data class QueueEvent(
             put("provider", provider)
             put("direction", direction)
             if (ruleState != null) put("ruleState", ruleState.toJson())
+            if (note != null) put("note", note)
         }
 
     companion object {
@@ -86,6 +91,7 @@ data class QueueEvent(
                 provider = json.stringField("provider"),
                 direction = json.stringField("direction", "long"),
                 ruleState = json.objectField("ruleState")?.let(RuleState::fromJson),
+                note = json.nullableString("note"),
             )
     }
 }
@@ -97,10 +103,13 @@ data class AppendResult(
 
 object MarketQueue {
     const val EVENTS_FILE = "background-events.json"
+    private val lock = Any()
 
     fun path(context: Context): File = File(context.filesDir, EVENTS_FILE)
 
-    fun read(context: Context): String = read(path(context))
+    fun <T> withLock(block: () -> T): T = synchronized(lock) { block() }
+
+    fun read(context: Context): String = synchronized(lock) { read(path(context)) }
 
     fun read(file: File): String {
         if (!file.exists()) return "[]"
@@ -118,11 +127,58 @@ object MarketQueue {
         }
     }
 
-    fun write(context: Context, json: String): Boolean = writeAtomicFile(path(context), json)
+    fun write(context: Context, json: String): Boolean =
+        synchronized(lock) { writeUnlocked(context, json) }
+
+    internal fun writeUnlocked(context: Context, json: String): Boolean =
+        writeAtomicFile(path(context), json)
 
     fun clear(context: Context) {
-        path(context).delete()
+        synchronized(lock) { path(context).delete() }
     }
+
+    fun clear(file: File) {
+        synchronized(lock) {
+            if (file.exists()) file.delete()
+        }
+    }
+
+    fun ack(context: Context, idsJson: String) {
+        ack(path(context), idsJson)
+    }
+
+    fun ack(file: File, idsJson: String) {
+        val ids =
+            try {
+                val array = JSONArray(idsJson)
+                (0 until array.length())
+                    .mapNotNull { index -> array.optString(index).takeIf { it.isNotEmpty() } }
+                    .toSet()
+            } catch (_: JSONException) {
+                return
+            }
+        if (ids.isEmpty()) return
+        synchronized(lock) {
+            val retained = parseEvents(read(file)).filterNot { it.id in ids }
+            val array = JSONArray()
+            retained.forEach { array.put(it.toJson()) }
+            writeAtomicFile(file, array.toString())
+        }
+    }
+
+    fun append(
+        file: File,
+        candidates: List<QueueEvent>,
+        rules: List<Rule>,
+    ): AppendResult =
+        synchronized(lock) {
+            val current = read(file)
+            val result = appendEvents(current, candidates, rules)
+            if (result.retained.isNotEmpty()) {
+                writeAtomicFile(file, result.json)
+            }
+            result
+        }
 
     fun parseEvents(raw: String): List<QueueEvent> {
         val rows =

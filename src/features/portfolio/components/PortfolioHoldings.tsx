@@ -5,7 +5,7 @@ import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
 import { formatTime } from '@/lib/dates'
 import { formatCurrency, formatNumber, formatPercent, formatPrice } from '@/lib/format'
-import { STALE_MS, priceKeyFor, type ProviderPrice } from '@/market/types'
+import type { ProviderPrice } from '@/market/types'
 import { Chip } from '@/ui/components/Chip'
 import { IconButton } from '@/ui/components/IconButton'
 import type { AssetRow } from '../logic/assetFilters'
@@ -51,18 +51,17 @@ interface PortfolioHoldingRowProps {
 function PortfolioHoldingRow({
   row,
   allocation,
-  prices,
-  now,
   currency,
   onEdit,
   onDelete,
 }: PortfolioHoldingRowProps) {
   const { t } = useI18n()
   const { asset, metrics } = row
-  const autoPriced = asset.market === 'crypto' && asset.autoPrice
-  const price = autoPriced ? prices.get(priceKeyFor(asset)) : undefined
-  const stale = price !== undefined && now - price.fetchedAt >= STALE_MS
-  const displayPrice = price !== undefined && !stale ? price.price : asset.currentPrice
+  const effective = row.effectivePrice
+  const autoPriced = effective.autoPriced
+  const stale = effective.stale
+  const displayPrice = effective.price
+  const updatedAt = effective.updatedAt
   const missingMapping = autoPriced && asset.binanceSymbol === null && asset.coingeckoId === null
   const manual = !autoPriced && displayPrice !== null
   const pnl = metrics?.pnl ?? null
@@ -115,14 +114,14 @@ function PortfolioHoldingRow({
             </dl>
 
             <p className="mt-2 flex flex-wrap items-center gap-x-2 text-2xs text-on-surface-variant">
-              {price ? (
+              {updatedAt !== null ? (
                 <time
-                  dateTime={new Date(price.fetchedAt).toISOString()}
+                  dateTime={new Date(updatedAt).toISOString()}
                   aria-label={t('portfolio.priceUpdatedAt', {
-                    time: formatTime(price.fetchedAt),
+                    time: formatTime(updatedAt),
                   })}
                 >
-                  {formatTime(price.fetchedAt)}
+                  {formatTime(updatedAt)}
                 </time>
               ) : missingMapping ? (
                 <span title={t('portfolio.priceUnavailable')}>{t('portfolio.priceMissing')}</span>

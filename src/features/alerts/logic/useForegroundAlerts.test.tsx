@@ -421,9 +421,10 @@ describe('useForegroundAlerts', () => {
       await Promise.resolve()
       await Promise.resolve()
     })
+    await waitFor(() => expect(engine.runAlertEvaluation).toHaveBeenCalledTimes(2))
 
     state.prices = new Map([['binance:BTCUSDT', price('binance:BTCUSDT', 132)]])
     rerender()
-    await waitFor(() => expect(engine.runAlertEvaluation).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(engine.runAlertEvaluation).toHaveBeenCalledTimes(3))
   })
 })

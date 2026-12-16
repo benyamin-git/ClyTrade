@@ -27,6 +27,61 @@ class MarketNotificationsTest {
             more = more,
         )
 
+    private fun v2Template(): NotificationTemplate =
+        NotificationTemplate(
+            title = "ClyTrade alerts",
+            fallbackTitle = "Fallback title",
+            body = "Background hit",
+            item = "{{symbol}} · {{kind}} · {{level}}",
+            itemNote = "{{item}} · {{note}}",
+            more = "+{{count}} more",
+            kinds = mapOf("target" to "Target hit"),
+        )
+
+    @Test
+    fun v2_template_formats_kind_note_and_fallback_title() {
+        val events =
+            listOf(
+                QueueEvent(
+                    symbol = "BTC",
+                    kind = "target",
+                    level = 70_000.0,
+                    price = 70_000.0,
+                    note = "Watch breakout",
+                ),
+            )
+        assertEquals(
+            "Background hit\nBTC · Target hit · 70000 · Watch breakout",
+            MarketNotifications.buildBody(v2Template(), events),
+        )
+        val spec =
+            MarketNotifications.notificationSpec(
+                v2Template().copy(title = "   "),
+                events,
+                "ClyTrade",
+            )
+        assertEquals("Fallback title", spec.title)
+    }
+
+    @Test
+    fun foreground_payload_uses_same_id_channel_and_validates_route() {
+        val spec =
+            MarketNotifications.alertPayloadSpec(
+                """{"title":"ClyTrade alerts","body":"BTC · Target hit · 70000","route":"/alerts/overview"}""",
+                "ClyTrade",
+            )!!
+        assertEquals(MarketNotifications.NOTIFICATION_ID, spec.id)
+        assertEquals(MarketNotifications.CHANNEL_ID, spec.channelId)
+        assertEquals("ClyTrade alerts", spec.title)
+        assertNull(
+            MarketNotifications.alertPayloadSpec(
+                """{"title":"x","body":"y","route":"/settings"}""",
+                "ClyTrade",
+            ),
+        )
+        assertNull(MarketNotifications.alertPayloadSpec("not json", "ClyTrade"))
+    }
+
     @Test
     fun pins_the_notification_contract_constants() {
         assertEquals("clytrade_alerts", MarketNotifications.CHANNEL_ID)
@@ -34,6 +89,7 @@ class MarketNotificationsTest {
         assertEquals("open_alerts", MarketNotifications.EXTRA_OPEN_ALERTS)
         assertEquals("/alerts/overview", MarketNotifications.ALERTS_ROUTE)
         assertEquals(5, MarketNotifications.MAX_ITEMS)
+        assertEquals("clytrade_alerts", MarketNotifications.GROUP_KEY)
         assertEquals(R.drawable.ic_stat_clytrade, MarketNotifications.SMALL_ICON)
         assertEquals(
             Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP,
@@ -47,19 +103,37 @@ class MarketNotificationsTest {
 
     @Test
     fun channel_spec_pins_the_channel_contract() {
-        val spec = MarketNotifications.channelSpec(template(), "ClyTrade")
+        val spec = MarketNotifications.channelSpec("ClyTrade")
 
         assertEquals("clytrade_alerts", spec.id)
-        assertEquals("ClyTrade alerts", spec.name)
+        assertEquals("ClyTrade", spec.name)
         assertEquals(NotificationManager.IMPORTANCE_DEFAULT, spec.importance)
-        assertEquals("Background hit", spec.description)
+        assertEquals("ClyTrade alerts", spec.description)
     }
 
     @Test
-    fun channel_spec_falls_back_to_the_app_name() {
-        val spec = MarketNotifications.channelSpec(template(title = ""), "ClyTrade")
+    fun foreground_payload_uses_the_stable_channel_spec() {
+        val channel = MarketNotifications.channelSpec("ClyTrade")
+        val payload =
+            MarketNotifications.alertPayloadSpec(
+                """{"title":"Custom title","body":"Body","route":"/alerts/overview"}""",
+                "ClyTrade",
+            )!!
 
-        assertEquals("ClyTrade", spec.name)
+        assertEquals(channel.id, payload.channelId)
+        assertEquals("Custom title", payload.title)
+    }
+
+    @Test
+    fun foreground_payload_falls_back_to_the_app_name_when_title_is_blank() {
+        val payload =
+            MarketNotifications.alertPayloadSpec(
+                """{"title":"   ","body":"Body","route":"/alerts/overview"}""",
+                "ClyTrade",
+            )!!
+
+        assertEquals("ClyTrade", payload.title)
+        assertEquals(MarketNotifications.CHANNEL_ID, payload.channelId)
     }
 
     @Test

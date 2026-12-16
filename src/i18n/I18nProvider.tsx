@@ -1,12 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react'
-import { getIntlContext, resetIntlContext, setIntlContext, subscribeIntlContext } from '@/lib/intl'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { resetIntlContext, setIntlContext } from '@/lib/intl'
 import { I18nContext, type I18nContextValue } from './I18nContext'
 import {
   DICTIONARIES,
@@ -22,19 +15,29 @@ import { createTranslator } from './translate'
 export interface I18nProviderProps {
   children: ReactNode
   preference?: Locale | null
-  onPreferenceChange?: (locale: Locale) => void
+  onPreferenceChange?: (locale: Locale) => void | Promise<void>
 }
 
 export function I18nProvider({ children, preference, onPreferenceChange }: I18nProviderProps) {
   const [autoLocale, setAutoLocale] = useState<Locale>(() => readStoredLanguage() ?? detectLocale())
-  const locale = preference ?? autoLocale
+  const [optimistic, setOptimistic] = useState<{
+    locale: Locale
+    base: Locale | null | undefined
+  } | null>(null)
+  const optimisticLocale =
+    optimistic !== null && optimistic.base === preference ? optimistic.locale : null
+  const resolvedAuto = preference === undefined ? autoLocale : detectLocale()
+  const locale = optimisticLocale ?? preference ?? resolvedAuto
   const def = localeDef(locale)
-  useSyncExternalStore(subscribeIntlContext, getIntlContext)
+  const intlContext = useMemo(
+    () => ({ locale: def.intlLocale, calendar: def.calendar }),
+    [def.intlLocale, def.calendar],
+  )
+  setIntlContext(intlContext)
 
   useEffect(() => {
-    setIntlContext({ locale: def.intlLocale, calendar: def.calendar })
     return () => resetIntlContext()
-  }, [def.intlLocale, def.calendar])
+  }, [])
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -43,12 +46,20 @@ export function I18nProvider({ children, preference, onPreferenceChange }: I18nP
   }, [locale, def.dir])
 
   const setLocale = useCallback(
-    (next: Locale) => {
+    async (next: Locale) => {
       if (!isLocale(next)) return
+      const previous = autoLocale
       setAutoLocale(next)
-      onPreferenceChange?.(next)
+      setOptimistic({ locale: next, base: preference })
+      try {
+        await onPreferenceChange?.(next)
+      } catch (error) {
+        setAutoLocale(previous)
+        setOptimistic(null)
+        throw error
+      }
     },
-    [onPreferenceChange],
+    [autoLocale, onPreferenceChange, preference],
   )
 
   const t = useMemo(() => createTranslator(DICTIONARIES[locale]), [locale])

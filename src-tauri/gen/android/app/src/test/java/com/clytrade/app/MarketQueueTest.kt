@@ -4,9 +4,66 @@ import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 
 class MarketQueueTest {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
+    @Test
+    fun queue_file_ack_removes_only_matching_ids_and_keeps_new_events() {
+        val file = File(temporaryFolder.root, MarketQueue.EVENTS_FILE)
+        MarketQueue.append(
+            file,
+            listOf(
+                QueueEvent(id = "e1", kind = "level", ruleId = "r1", level = 100.0, at = 1_000),
+                QueueEvent(id = "e2", kind = "level", ruleId = "r2", level = 110.0, at = 1_000),
+            ),
+            emptyList(),
+        )
+        MarketQueue.ack(file, """["e1"]""")
+        assertEquals(listOf("e2"), MarketQueue.parseEvents(MarketQueue.read(file)).map { it.id })
+        MarketQueue.ack(file, """["unknown"]""")
+        assertEquals(listOf("e2"), MarketQueue.parseEvents(MarketQueue.read(file)).map { it.id })
+    }
+
+    @Test
+    fun append_is_locked_and_preserves_concurrent_events() {
+        val file = File(temporaryFolder.root, "concurrent-events.json")
+        val executor = Executors.newFixedThreadPool(4)
+        try {
+            val tasks =
+                (0 until 20).map { index ->
+                    Callable {
+                        MarketQueue.append(
+                            file,
+                            listOf(
+                                QueueEvent(
+                                    id = "e$index",
+                                    kind = "level",
+                                    ruleId = "r$index",
+                                    level = 100.0,
+                                    at = 1_000,
+                                ),
+                            ),
+                            emptyList(),
+                        )
+                    }
+                }
+            executor.invokeAll(tasks).forEach { it.get() }
+            val stored = MarketQueue.parseEvents(MarketQueue.read(file))
+            assertEquals(20, stored.size)
+            assertEquals(20, stored.map { it.id }.toSet().size)
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
     @Test
     fun queue_dedupes_a_rule_inside_its_cooldown() {
         val rules = listOf(Rule(id = "r1", repeatMode = "cooldown", cooldownMinutes = 60))
@@ -159,6 +216,7 @@ class MarketQueueTest {
                         lastFiredAt = 2_000,
                         referencePrice = 105.0,
                         enabled = false,
+                        ruleUpdatedAt = 1_000L,
                     ),
             )
         val parsed = MarketQueue.parseEvents(JSONArray().put(event.toJson()).toString())
@@ -171,6 +229,7 @@ class MarketQueueTest {
         assertTrue(json.has("ruleState"))
         assertEquals(false, json.getJSONObject("ruleState").getBoolean("enabled"))
         assertEquals(true, json.getJSONObject("ruleState").isNull("referencePrice").not())
+        assertEquals(1_000L, json.getJSONObject("ruleState").getLong("ruleUpdatedAt"))
     }
 
     @Test

@@ -32,6 +32,13 @@ describe('parseNumberInput', () => {
     ['1,,234', null],
     ['1.2.3', null],
     ['Infinity', null],
+    ['0x10', null],
+    ['0b10', null],
+    ['0o10', null],
+    ['−42', -42],
+    ['.5', 0.5],
+    ['1.', 1],
+    ['1e-2', 0.01],
   ])('parses %s', (raw, expected) => {
     expect(parseNumberInput(raw)).toEqual(expected)
   })
@@ -116,5 +123,22 @@ describe('formatPrice', () => {
 
   it('returns a placeholder for non-finite values', () => {
     expect(formatPrice(Number.NaN)).toBe('—')
+  })
+})
+
+describe('negative zero and invalid currency handling', () => {
+  it('normalises negative zero in every formatter', () => {
+    setIntlContext({ locale: 'en-US' })
+    expect(formatNumber(-0)).toBe('0')
+    expect(formatCurrency(-0, 'USD')).toBe('$0.00')
+    expect(formatPercent(-0)).toBe('0%')
+    expect(formatPrice(-0)).toBe('0')
+    expect(formatCompact(-0)).toBe('0')
+  })
+
+  it('falls back safely when Intl rejects a currency code', () => {
+    setIntlContext({ locale: 'en-US' })
+    expect(formatCurrency(12.5, 'INVALID')).toBe('INVALID 12.5')
+    expect(formatCurrency(12.5, 'US')).toBe('US 12.5')
   })
 })

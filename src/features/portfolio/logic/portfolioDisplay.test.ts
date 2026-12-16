@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { buildAllocation } from '@/calculations/portfolioMetrics'
 import type { Asset } from '@/data/models/asset'
-import { toAssetRows, type PortfolioInput } from './assetFilters'
+import { toAssetRows, toPortfolioInputs, type PortfolioInput } from './assetFilters'
 import {
   allocationBarLabel,
   allocationLookup,
   pnlTone,
+  buildEffectivePriceMap,
   pnlToneClass,
   sortAllocationByValue,
   sortPnlByImpact,
@@ -120,5 +121,56 @@ describe('portfolioDisplay', () => {
 
     expect(allocationBarLabel('Allocation', sorted)).toBe('Allocation: BTC 75%, ETH 25%')
     expect(allocationBarLabel('Allocation', [])).toBe('Allocation')
+  })
+})
+
+describe('effective price map', () => {
+  const NOW = 1_700_000_000_000
+  it('prefers a fresh quote over persisted price and uses it consistently in rows and totals', () => {
+    const item = { ...asset('a', 'BTC', 2, 100, null), autoPrice: true, binanceSymbol: 'BTCUSDT' }
+    const prices = new Map([
+      [
+        'binance:BTCUSDT',
+        {
+          key: 'binance:BTCUSDT',
+          symbol: 'BTC',
+          provider: 'binance' as const,
+          price: 120,
+          fetchedAt: NOW,
+          sourceTimestamp: null,
+        },
+      ],
+    ])
+    const rows = toAssetRows([item], prices, NOW)
+    expect(rows[0]?.effectivePrice).toMatchObject({
+      price: 120,
+      source: 'live',
+      stale: false,
+      updatedAt: NOW,
+    })
+    expect(rows[0]?.metrics).toMatchObject({ price: 120, value: 240, pnl: 40 })
+    expect(toPortfolioInputs(rows)[0]?.currentPrice).toBe(120)
+  })
+
+  it('uses persisted price metadata for staleness when offline and skips samples', () => {
+    const stale = {
+      ...asset('a', 'BTC', 1, 100, 110),
+      autoPrice: true,
+      binanceSymbol: 'BTCUSDT',
+      priceUpdatedAt: NOW - 20 * 60_000,
+    }
+    const fresh = { ...stale, id: 'b', priceUpdatedAt: NOW - 60_000 }
+    const sample = { ...stale, id: 'c', isSample: true, priceUpdatedAt: NOW }
+    const oldSample = { ...sample, id: 'd', priceUpdatedAt: NOW - 20 * 60_000 }
+    const map = buildEffectivePriceMap([stale, fresh, sample, oldSample], new Map(), NOW)
+    expect(map.get('a')).toMatchObject({
+      price: 110,
+      source: 'persisted',
+      stale: true,
+      updatedAt: NOW - 20 * 60_000,
+    })
+    expect(map.get('b')?.stale).toBe(false)
+    expect(map.get('c')?.stale).toBe(false)
+    expect(map.get('d')?.stale).toBe(false)
   })
 })

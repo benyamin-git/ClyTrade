@@ -57,6 +57,19 @@ describe('NumberField', () => {
     expect(input).toHaveAccessibleDescription('Must be at least 10')
   })
 
+  it('keeps numeric values left-to-right in RTL layouts', () => {
+    render(
+      <div dir="rtl" lang="fa">
+        <NumberField label="ریسک" value={1234.5} onChange={() => {}} unit="%" />
+      </div>,
+      { wrapper: I18nProvider },
+    )
+
+    const input = screen.getByLabelText('ریسک')
+    expect(input).toHaveAttribute('dir', 'ltr')
+    expect(input).toHaveValue('1234.5')
+  })
+
   it('reports the selected unit', async () => {
     const user = userEvent.setup()
     const onUnitChange = vi.fn()
@@ -123,5 +136,31 @@ describe('NumberField', () => {
 
     await user.type(screen.getByLabelText('Risk'), '1.50')
     expect(screen.getByLabelText('Risk')).toHaveValue('1.50')
+  })
+  it('restores the value when allowEmpty is false', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<NumberField label="Leverage" value={10} onChange={onChange} allowEmpty={false} />, {
+      wrapper: I18nProvider,
+    })
+    const input = screen.getByLabelText('Leverage')
+    await user.clear(input)
+    await user.tab()
+    expect(input).toHaveValue('10')
+  })
+})
+
+describe('NumberField nullable clearing', () => {
+  it('emits null when an empty field is blurred', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<NumberField label="Risk" value={5} onChange={onChange} />, {
+      wrapper: I18nProvider,
+    })
+    const input = screen.getByLabelText('Risk')
+    await user.clear(input)
+    onChange.mockClear()
+    await user.tab()
+    expect(onChange).toHaveBeenCalledWith(null)
   })
 })

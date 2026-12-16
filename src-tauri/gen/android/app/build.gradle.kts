@@ -23,6 +23,23 @@ val hasReleaseSigning = listOf(
     releaseKeyAlias,
     releaseKeyPassword,
 ).all { !it.isNullOrBlank() }
+val allowDebugSigning =
+    gradle.startParameter.projectProperties["allowDebugSigning"] == "true" ||
+        System.getenv("ALLOW_DEBUG_SIGNING") == "true"
+val signingErrorMessage =
+    "Release signing environment variables are required (ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Pass -PallowDebugSigning=true or ALLOW_DEBUG_SIGNING=true for an explicit local debug-signed build."
+val requestsRelease = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+if (requestsRelease && !hasReleaseSigning && !allowDebugSigning) {
+    throw org.gradle.api.GradleException(signingErrorMessage)
+}
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.name.contains("Release", ignoreCase = true) } &&
+        !hasReleaseSigning &&
+        !allowDebugSigning
+    ) {
+        throw org.gradle.api.GradleException(signingErrorMessage)
+    }
+}
 
 android {
     compileSdk = 36
@@ -59,10 +76,10 @@ android {
             }
         }
         getByName("release") {
-            signingConfig = if (hasReleaseSigning) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            } else if (allowDebugSigning) {
+                signingConfig = signingConfigs.getByName("debug")
             }
             isMinifyEnabled = true
             proguardFiles(

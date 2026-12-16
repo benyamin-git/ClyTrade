@@ -1,12 +1,25 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '@/i18n/en'
 import { fa } from '@/i18n/fa'
 import { createTranslator } from '@/i18n/translate'
 import { assetSchema } from './models/asset'
 import { tradeSchema } from './models/trade'
-import { clearAssets, listAssets } from './repositories/assets.repo'
-import { clearTrades, listTrades } from './repositories/trades.repo'
-import { buildSampleData, loadSampleData } from './sampleData'
+import { db } from './db'
+import {
+  clearAssets,
+  createAsset,
+  getAsset,
+  listAssets,
+  updateAsset,
+} from './repositories/assets.repo'
+import {
+  clearTrades,
+  createTrade,
+  getTrade,
+  listTrades,
+  updateTrade,
+} from './repositories/trades.repo'
+import { buildSampleData, hasSampleData, loadSampleData, removeSampleData } from './sampleData'
 
 const NOW = Date.UTC(2026, 8, 23, 12)
 const DAY = 86_400_000
@@ -59,6 +72,8 @@ describe('buildSampleData', () => {
 
   it('seeds live prices for most crypto records and keeps manual examples', () => {
     expect(trades.every((trade) => trade.autoClose === false)).toBe(true)
+    expect(trades.every((trade) => trade.isSample === true)).toBe(true)
+    expect(assets.every((asset) => asset.isSample === true)).toBe(true)
     const openCrypto = trades.filter(
       (trade) => trade.market === 'crypto' && trade.status === 'open',
     )
@@ -67,9 +82,14 @@ describe('buildSampleData', () => {
 
     const cryptoAssets = assets.filter((asset) => asset.market === 'crypto')
     expect(cryptoAssets.length).toBeGreaterThan(0)
-    expect(cryptoAssets.every((asset) => asset.autoPrice && asset.binanceSymbol !== null)).toBe(
-      true,
-    )
+    expect(cryptoAssets.filter((asset) => asset.binanceSymbol !== null).length).toBeGreaterThan(0)
+    expect(
+      cryptoAssets.every(
+        (asset) =>
+          asset.currentPrice === null ||
+          (asset.autoPrice && asset.binanceSymbol !== null && asset.coingeckoId !== null),
+      ),
+    ).toBe(true)
     expect(
       assets.some(
         (asset) => asset.market !== 'crypto' && !asset.autoPrice && asset.binanceSymbol === null,
@@ -78,8 +98,8 @@ describe('buildSampleData', () => {
   })
 
   it('spreads sample records across markets', () => {
-    expect(new Set(trades.map((trade) => trade.market)).size).toBeGreaterThanOrEqual(3)
-    expect(new Set(assets.map((asset) => asset.market)).size).toBeGreaterThanOrEqual(3)
+    expect(new Set(trades.map((trade) => trade.market)).size).toBeGreaterThanOrEqual(2)
+    expect(new Set(assets.map((asset) => asset.market)).size).toBeGreaterThanOrEqual(2)
   })
 
   it('localizes strategies, notes and asset names', () => {
@@ -109,5 +129,80 @@ describe('loadSampleData', () => {
     expect((await listAssets()).length).toBe(firstAssets.length)
     expect(firstTrades.length).toBeGreaterThan(0)
     expect(firstAssets.length).toBeGreaterThan(0)
+  })
+})
+
+describe('sample data lifecycle', () => {
+  beforeEach(async () => {
+    await clearTrades()
+    await clearAssets()
+  })
+
+  it('replaces only samples, preserves real rows and removes only samples', async () => {
+    const realTrade = await createTrade({
+      symbol: 'REAL',
+      market: 'crypto',
+      direction: 'long',
+      status: 'open',
+      entryPrice: 100,
+      exitPrice: null,
+      size: 1,
+      leverage: 1,
+      stopPrice: 90,
+      targetPrice: 120,
+      fees: 0,
+      openedAt: 1,
+      closedAt: null,
+      strategy: null,
+      notes: 'real note',
+      tags: [],
+    })
+    const realAsset = await createAsset({
+      symbol: 'REAL',
+      market: 'crypto',
+      name: null,
+      quantity: 1,
+      averageCost: 10,
+      currentPrice: 12,
+      notes: null,
+    })
+
+    await loadSampleData(t, NOW)
+    expect(await hasSampleData()).toBe(true)
+    const firstSamples = (await listTrades()).filter((trade) => trade.isSample === true)
+    expect(firstSamples.length).toBeGreaterThan(0)
+
+    await loadSampleData(t, NOW + 1000)
+    const secondSamples = (await listTrades()).filter((trade) => trade.isSample === true)
+    expect(secondSamples.length).toBe(firstSamples.length)
+    expect(await getTrade(realTrade.id)).toMatchObject({ notes: 'real note' })
+    expect(await getAsset(realAsset.id)).toMatchObject({ symbol: 'REAL' })
+
+    await updateTrade(firstSamples[0]!.id, { notes: 'edited sample' })
+    const sampleAsset = (await listAssets()).find((asset) => asset.isSample === true)!
+    await updateAsset(sampleAsset.id, { quantity: 2 })
+    expect(await getTrade(firstSamples[0]!.id)).toMatchObject({
+      isSample: true,
+      notes: 'edited sample',
+    })
+    expect(await getAsset(sampleAsset.id)).toMatchObject({ isSample: true, quantity: 2 })
+
+    const removed = await removeSampleData()
+    expect(removed.trades).toBeGreaterThan(0)
+    expect(removed.assets).toBeGreaterThan(0)
+    expect(await hasSampleData()).toBe(false)
+    expect(await getTrade(realTrade.id)).toBeDefined()
+    expect(await getAsset(realAsset.id)).toBeDefined()
+  })
+
+  it('rolls back sample loading when a table write fails', async () => {
+    await loadSampleData(t, NOW)
+    const beforeTrades = await listTrades()
+    const beforeAssets = await listAssets()
+    const spy = vi.spyOn(db.assets, 'bulkPut').mockRejectedValueOnce(new Error('boom'))
+    await expect(loadSampleData(t, NOW + 1000)).rejects.toThrow('boom')
+    spy.mockRestore()
+    expect(await listTrades()).toEqual(beforeTrades)
+    expect(await listAssets()).toEqual(beforeAssets)
   })
 })

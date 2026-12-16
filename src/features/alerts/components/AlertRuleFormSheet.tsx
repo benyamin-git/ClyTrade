@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type {
   AlertPercentDirection,
@@ -26,6 +26,7 @@ import { SymbolPicker } from '@/ui/components/SymbolPicker'
 import { TextField } from '@/ui/components/TextField'
 import {
   DEFAULT_COOLDOWN_MINUTES,
+  alertSubmissionNow,
   toAlertDraft,
   validateAlertForm,
   type AlertFormValues,
@@ -96,6 +97,7 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
   const [candidate, setCandidate] = useState<SymbolCandidate | null>(() =>
     alert ? candidateFromAlert(alert) : null,
   )
+  const [mappingTouched, setMappingTouched] = useState(false)
   const [priceMode, setPriceMode] = useState<AlertPriceMode>(alert?.priceMode ?? 'above')
   const [level, setLevel] = useState<number | null>(alert?.level ?? null)
   const [rangeLow, setRangeLow] = useState<number | null>(alert?.rangeLow ?? null)
@@ -121,7 +123,7 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
     preferred !== null && (preferred.binanceSymbol !== null || preferred.coingeckoId !== null)
       ? preferred
       : null
-  const selectedCandidate = candidate ?? preferredCandidate
+  const selectedCandidate = mappingTouched ? candidate : (candidate ?? preferredCandidate)
 
   const priceRef = useMemo<MarketRef | null>(() => {
     if (selectedCandidate === null) return null
@@ -143,7 +145,11 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
   const priceRefs = useMemo<MarketRef[]>(() => (priceRef ? [priceRef] : []), [priceRef])
   const { prices } = usePrices(priceRefs, 'detail')
   const quote = priceRef ? prices.get(priceRef.key) : undefined
-  const [now] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
   const currentPrice =
     quote !== undefined && quote.price > 0 && now - quote.fetchedAt < STALE_MS ? quote.price : null
   const symbolUnchanged = alert !== null && alert.symbol.trim().toUpperCase() === normalizedSymbol
@@ -159,6 +165,13 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
     mappingUnchanged
       ? alert.referencePrice
       : currentPrice
+  const percentBelow100Error =
+    kind === 'percent' &&
+    percent !== null &&
+    percent >= 100 &&
+    (percentDirection === 'down' || percentDirection === 'both')
+      ? t('alerts.form.validation.percentBelow100')
+      : null
 
   const pickerCandidates = useMemo(() => {
     if (selectedCandidate === null) return candidates
@@ -174,6 +187,7 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
   function handleSymbolChange(next: string) {
     if (next.trim().toUpperCase() !== normalizedSymbol) {
       setCandidate(null)
+      setMappingTouched(false)
     }
     setSymbol(next)
   }
@@ -199,8 +213,24 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
   }
 
   async function handleSave() {
-    const values = formValues()
-    const validationKey = validateAlertForm(values)
+    const submittedNow = alertSubmissionNow()
+    const submittedReference =
+      quote !== undefined && quote.price > 0 && submittedNow - quote.fetchedAt < STALE_MS
+        ? quote.price
+        : null
+    const storedReference =
+      alert !== null &&
+      alert.kind === 'percent' &&
+      alert.referencePrice !== null &&
+      symbolUnchanged &&
+      mappingUnchanged
+        ? alert.referencePrice
+        : null
+    const values = {
+      ...formValues(),
+      referencePrice: kind === 'percent' ? (storedReference ?? submittedReference) : null,
+    }
+    const validationKey = validateAlertForm(values, submittedNow)
     if (validationKey !== null) {
       setError(t(validationKey as TranslationKey))
       return
@@ -265,13 +295,16 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
           className="col-span-2 sm:col-span-1"
         />
 
-        {pickerCandidates.length > 0 ? (
+        {!loading && pickerCandidates.length > 0 ? (
           <div className="col-span-2">
             <SymbolPicker
               label={t('alerts.form.symbolMapping')}
               candidates={pickerCandidates}
               value={selectedCandidate}
-              onChange={setCandidate}
+              onChange={(next) => {
+                setMappingTouched(true)
+                setCandidate(next)
+              }}
             />
           </div>
         ) : null}
@@ -323,14 +356,21 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
                 { value: 'down', label: t('alerts.form.directions.down') },
                 { value: 'both', label: t('alerts.form.directions.both') },
               ]}
-              onChange={setPercentDirection}
+              onChange={(value) => {
+                setPercentDirection(value)
+                setError(null)
+              }}
             />
             <NumberField
               label={t('alerts.form.percent')}
               value={percent}
-              onChange={setPercent}
+              onChange={(value) => {
+                setPercent(value)
+                setError(null)
+              }}
               min={0}
               unit="%"
+              error={percentBelow100Error}
             />
           </>
         )}
@@ -367,7 +407,7 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
         />
       </div>
 
-      {kind === 'percent' && normalizedSymbol !== '' && referencePrice === null ? (
+      {kind === 'percent' && referencePrice === null ? (
         <p role="status" className="mt-3 text-xs text-on-surface-variant">
           {t('alerts.form.priceUnavailable')}
         </p>
@@ -381,7 +421,7 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
         </p>
       ) : null}
 
-      {error ? (
+      {error && error !== percentBelow100Error ? (
         <p role="alert" className="mt-3 text-xs text-error">
           {error}
         </p>

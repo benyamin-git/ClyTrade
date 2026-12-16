@@ -1,7 +1,8 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
+import { db } from '@/data/db'
 import type { TradeDraft } from '@/data/models/trade'
 import { updatePreferences } from '@/data/repositories/settings.repo'
 import {
@@ -99,12 +100,10 @@ describe('JournalOverviewPage market filter', () => {
   })
 
   it('shows status from the exit price, not the closed date', async () => {
-    await createTrade(
-      draft({ symbol: 'EXITONLY', status: 'closed', exitPrice: 110, closedAt: null }),
-    )
-    await createTrade(
-      draft({ symbol: 'CLOSEONLY', status: 'open', exitPrice: null, closedAt: Date.now() }),
-    )
+    const exitTrade = await createTrade(draft({ symbol: 'EXITONLY' }))
+    await db.trades.put({ ...exitTrade, status: 'closed', exitPrice: 110, closedAt: null })
+    const closeTrade = await createTrade(draft({ symbol: 'CLOSEONLY' }))
+    await db.trades.put({ ...closeTrade, status: 'open', exitPrice: null, closedAt: Date.now() })
 
     renderPage()
 
@@ -160,7 +159,7 @@ describe('JournalOverviewPage snapshot', () => {
     expect(within(card).getByText('Net PnL')).toBeInTheDocument()
     expect(within(card).getByText('$0.00')).toBeInTheDocument()
     expect(within(card).getByText('50%')).toBeInTheDocument()
-    expect(within(card).getByText('1W / 1L')).toBeInTheDocument()
+    expect(within(card).getByText('1W · 1L · 0BE')).toBeInTheDocument()
     expect(within(card).getByText('0R')).toBeInTheDocument()
     expect(within(card).getByText('$30.00')).toBeInTheDocument()
     expect(within(card).getByText('2 closed')).toBeInTheDocument()
@@ -246,7 +245,14 @@ describe('JournalOverviewPage auto-closed trades', () => {
       draft({ symbol: 'AUTOCLOSE', targetPrice: 120, autoClose: true }),
     )
     const note = 'Auto-closed AUTOCLOSE at 120 (Target hit).'
-    await applyAutoClose(trade.id, { level: 120, at: Date.now(), note })
+    await applyAutoClose(trade.id, {
+      level: 120,
+      at: Date.now(),
+      direction: trade.direction,
+      targetPrice: trade.targetPrice,
+      stopPrice: trade.stopPrice,
+      note,
+    })
 
     renderPage()
 
@@ -269,5 +275,33 @@ describe('JournalOverviewPage auto-closed trades', () => {
     await waitFor(async () => {
       expect((await getTrade(trade.id))?.notes).toBe('Reviewed after auto-close')
     })
+  })
+})
+
+describe('JournalOverviewPage persistence feedback', () => {
+  beforeEach(async () => {
+    await clearTrades()
+    await updatePreferences({ feesInRisk: true })
+  })
+
+  it('keeps the trade and sheet open with an error when delete fails', async () => {
+    const trade = await createTrade(draft({ symbol: 'KEEP' }))
+    renderPage()
+    await screen.findByText('KEEP')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Delete KEEP' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete trade' })
+    const spy = vi.spyOn(db.trades, 'delete').mockRejectedValueOnce(new Error('delete failed'))
+    try {
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Could not delete this trade. Try again.',
+      )
+      expect(screen.getByRole('dialog', { name: 'Delete trade' })).toBeInTheDocument()
+      expect(screen.getByText('KEEP')).toBeInTheDocument()
+      expect(await getTrade(trade.id)).toBeDefined()
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

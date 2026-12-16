@@ -168,10 +168,7 @@ export function usePrices(refs: readonly MarketRef[], reason: PriceRequestReason
   const [prices, setPrices] = useState<ReadonlyMap<string, ProviderPrice>>(EMPTY_PRICES)
   const [schedulerStatus, setSchedulerStatus] = useState<SchedulerStatus | null>(null)
   const entryRef = useRef<SharedScheduler | null>(null)
-  const schedulableRefs = useMemo(
-    () => refs.filter((ref) => ref.binanceSymbol !== null || ref.coingeckoId !== null),
-    [refs],
-  )
+  const schedulableRefs = refs
   const refsRef = useRef(schedulableRefs)
 
   const refsKey = useMemo(() => serializeRefs(schedulableRefs), [schedulableRefs])
@@ -183,6 +180,8 @@ export function usePrices(refs: readonly MarketRef[], reason: PriceRequestReason
       nextAllowedAt: null,
       monthlyUsage: null,
       error: null,
+      priceSource: null,
+      unmappedCount: 0,
     }),
     [providerChoice],
   )
@@ -246,9 +245,12 @@ export function usePrices(refs: readonly MarketRef[], reason: PriceRequestReason
   const refresh = useCallback(async () => {
     const entry = entryRef.current
     if (!entry) return
-    const result = await entry.scheduler.refreshNow(refsRef.current).catch(() => null)
-    if (result) setPrices(toPriceMap(result))
-    scheduleForeground(entry)
+    try {
+      const result = await entry.scheduler.refreshNow(refsRef.current)
+      if (result) setPrices(toPriceMap(result))
+    } finally {
+      scheduleForeground(entry)
+    }
   }, [])
 
   return {

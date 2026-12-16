@@ -82,6 +82,39 @@ class MarketApiTest {
     }
 
     @Test
+    fun provider_parsers_fan_out_duplicate_ids_to_all_matching_refs() {
+        val duplicateBinance =
+            listOf(
+                MarketRef("binance:BTCUSDT", "BTC", "BTCUSDT", "bitcoin"),
+                MarketRef("binance:ALT", "ALT", "BTCUSDT", null),
+            )
+        val binance =
+            parseBinancePrices(
+                """[{"symbol":"BTCUSDT","price":"101.5"}]""",
+                duplicateBinance,
+                5,
+            )
+        assertEquals(2, binance.size)
+        assertEquals("binance:BTCUSDT", binance[0].key)
+        assertEquals("binance:ALT", binance[1].key)
+
+        val duplicateCoingecko =
+            listOf(
+                MarketRef("coingecko:bitcoin", "BTC", "BTCUSDT", "bitcoin"),
+                MarketRef("coingecko:wrapped", "WBTC", null, "bitcoin"),
+            )
+        val coingecko =
+            parseCoinGeckoPrices(
+                """{"bitcoin":{"usd":100.25}}""",
+                duplicateCoingecko,
+                7,
+            )
+        assertEquals(2, coingecko.size)
+        assertEquals("coingecko:bitcoin", coingecko[0].key)
+        assertEquals("coingecko:wrapped", coingecko[1].key)
+    }
+
+    @Test
     fun provider_candidates_only_include_mapped_refs() {
         val candidates = providerCandidates(refs(), "binance")
         assertEquals(1, candidates.size)

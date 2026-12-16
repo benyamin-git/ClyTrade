@@ -52,24 +52,42 @@ describe('SegmentedControl', () => {
   })
 
   it('wraps options when full width', () => {
-    render(<SegmentedControl value="all" options={options} onChange={() => {}} fullWidth />)
+    render(
+      <SegmentedControl
+        value="all"
+        options={options}
+        onChange={() => {}}
+        fullWidth
+        ariaLabel="Outcome"
+      />,
+    )
 
     expect(screen.getByRole('radiogroup')).toHaveClass('w-full', 'flex-wrap')
   })
 
   it('does not stretch by default', () => {
-    render(<SegmentedControl value="all" options={options} onChange={() => {}} />)
+    render(
+      <SegmentedControl value="all" options={options} onChange={() => {}} ariaLabel="Outcome" />,
+    )
 
     expect(screen.getByRole('radiogroup')).not.toHaveClass('w-full')
   })
 
   it('sizes every control to the control token', () => {
     const { rerender } = render(
-      <SegmentedControl value="all" options={options} onChange={() => {}} size="sm" />,
+      <SegmentedControl
+        value="all"
+        options={options}
+        onChange={() => {}}
+        size="sm"
+        ariaLabel="Outcome"
+      />,
     )
     expect(screen.getByRole('radio', { name: 'All' })).toHaveClass('h-control')
 
-    rerender(<SegmentedControl value="all" options={options} onChange={() => {}} />)
+    rerender(
+      <SegmentedControl value="all" options={options} onChange={() => {}} ariaLabel="Outcome" />,
+    )
     expect(screen.getByRole('radio', { name: 'All' })).toHaveClass('h-control')
 
     rerender(
@@ -79,12 +97,19 @@ describe('SegmentedControl', () => {
         onChange={() => {}}
         variant="separated"
         size="sm"
+        ariaLabel="Outcome"
       />,
     )
     expect(screen.getByRole('radio', { name: 'All' })).toHaveClass('h-control')
 
     rerender(
-      <SegmentedControl value="all" options={options} onChange={() => {}} variant="separated" />,
+      <SegmentedControl
+        value="all"
+        options={options}
+        onChange={() => {}}
+        variant="separated"
+        ariaLabel="Outcome"
+      />,
     )
     expect(screen.getByRole('radio', { name: 'All' })).toHaveClass('h-control')
   })
@@ -178,6 +203,40 @@ describe('SegmentedControl', () => {
     expect(onChange).toHaveBeenLastCalledWith('all')
   })
 
+  it('supports an external label through ariaLabelledBy', () => {
+    render(
+      <div>
+        <span id="outcome-label">Outcome</span>
+        <SegmentedControl
+          value="all"
+          options={options}
+          onChange={() => {}}
+          ariaLabelledBy="outcome-label"
+        />
+      </div>,
+    )
+
+    expect(screen.getByRole('radiogroup', { name: 'Outcome' })).toBeInTheDocument()
+  })
+
+  it('requires an accessible name', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      expect(() =>
+        render(
+          <SegmentedControl
+            value="all"
+            options={options}
+            onChange={() => {}}
+            {...({} as { ariaLabel: string })}
+          />,
+        ),
+      ).toThrow('SegmentedControl requires ariaLabel or ariaLabelledBy')
+    } finally {
+      consoleError.mockRestore()
+    }
+  })
+
   it('ignores full width for the separated variant', () => {
     render(
       <SegmentedControl
@@ -186,6 +245,7 @@ describe('SegmentedControl', () => {
         onChange={() => {}}
         variant="separated"
         fullWidth
+        ariaLabel="Outcome"
       />,
     )
 

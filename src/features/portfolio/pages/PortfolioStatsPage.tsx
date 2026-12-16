@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { buildAllocation, calculatePortfolioTotals } from '@/calculations/portfolioMetrics'
 import { listAssets } from '@/data/repositories/assets.repo'
@@ -9,6 +9,8 @@ import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
 import { formatCurrency, formatNumber, formatPercent } from '@/lib/format'
+import { priceKeyFor, type MarketRef } from '@/market/types'
+import { usePrices } from '@/market/usePrices'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -16,6 +18,7 @@ import { Stat } from '@/ui/components/Stat'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 import { PortfolioAllocationBar } from '../components/PortfolioAllocationBar'
 import { PortfolioFilterSheet } from '../components/PortfolioFilterSheet'
+import { PortfolioPriceStatus } from '../components/PortfolioPriceStatus'
 import { PortfolioTreemap } from '../components/PortfolioTreemap'
 import { portfolioColor } from '../components/portfolioColors'
 import {
@@ -41,9 +44,43 @@ export function PortfolioStatsPage() {
   const assets = useLiveQuery(() => listAssets(), [], undefined)
   const currency = preferences.currency
 
-  const rows = useMemo<AssetRow[]>(() => toAssetRows(assets ?? []), [assets])
+  const refs = useMemo<MarketRef[]>(
+    () =>
+      (assets ?? [])
+        .filter((asset) => asset.isSample !== true && asset.market === 'crypto' && asset.autoPrice)
+        .map((asset) => ({
+          key: priceKeyFor(asset),
+          symbol: asset.symbol,
+          binanceSymbol: asset.binanceSymbol,
+          coingeckoId: asset.coingeckoId,
+        })),
+    [assets],
+  )
+  const { prices, status, refresh } = usePrices(refs, 'portfolio')
+  const [now, setNow] = useState(() => Date.now())
+  const [refreshing, setRefreshing] = useState(false)
+  const rows = useMemo<AssetRow[]>(
+    () => toAssetRows(assets ?? [], prices, now),
+    [assets, prices, now],
+  )
   const { filters, patch, reset } = useFilterState(DEFAULT_ASSET_FILTERS)
   const [sheetOpen, setSheetOpen] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  async function handleRefresh() {
+    setRefreshing(true)
+    try {
+      await refresh()
+    } catch {
+      // status surfaces the failure
+    } finally {
+      setRefreshing(false)
+    }
+  }
 
   const filteredRows = useMemo(() => filterAssets(rows, filters), [rows, filters])
   const activeCount = activeGroupCount(filters, ASSET_FILTER_GROUPS)
@@ -88,6 +125,12 @@ export function PortfolioStatsPage() {
   return (
     <ViewportPage className="gap-4 overflow-y-auto">
       <FilterBar activeCount={activeCount} onOpenFilters={() => setSheetOpen(true)} />
+      <PortfolioPriceStatus
+        status={status}
+        refreshing={refreshing}
+        now={now}
+        onRefresh={() => void handleRefresh()}
+      />
       {rows.length === 0 ? (
         <Card variant="glass-sub" className="flex-1">
           <EmptyState

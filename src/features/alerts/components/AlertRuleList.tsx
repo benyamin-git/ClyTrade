@@ -9,7 +9,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { PriceAlert } from '@/data/models/price'
 import type { Trade } from '@/data/models/trade'
 import { useI18n } from '@/i18n/I18nContext'
@@ -17,7 +17,7 @@ import type { Translator } from '@/i18n/translate'
 import { formatDate, formatTime } from '@/lib/dates'
 import { formatPercent, formatPrice } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { priceKeyFor, type ProviderPrice } from '@/market/types'
+import { priceKeyFor, STALE_MS, type ProviderPrice } from '@/market/types'
 import { Chip } from '@/ui/components/Chip'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
@@ -135,18 +135,21 @@ function tradeDistancePercent(trade: Trade, price: number): number | null {
 interface CurrentPriceProps {
   price: number | null
   distance: number | null
+  stale: boolean
 }
 
-function CurrentPrice({ price, distance }: CurrentPriceProps) {
+function CurrentPrice({ price, distance, stale }: CurrentPriceProps) {
   const { t } = useI18n()
   if (price === null) return null
   return (
     <div className="shrink-0 text-end">
-      <p className="type-label text-on-surface-variant">{t('alerts.rules.current')}</p>
+      <p className={cn('type-label', stale ? 'text-warning' : 'text-on-surface-variant')}>
+        {stale ? t('alerts.rules.stale') : t('alerts.rules.current')}
+      </p>
       <p className="tabular text-sm font-medium text-on-surface" dir="ltr">
         {formatPrice(price)}
       </p>
-      {distance === null ? null : (
+      {distance === null || stale ? null : (
         <p className="tabular text-2xs text-on-surface-variant">
           {t('alerts.rules.distance', { percent: formatPercent(distance) })}
         </p>
@@ -166,6 +169,11 @@ export function AlertRuleList({
   onEditTrade,
 }: AlertRuleListProps) {
   const { t } = useI18n()
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
   const tradeRows = trades.filter(
     (trade) => trade.status === 'open' && (trade.targetPrice !== null || trade.stopPrice !== null),
   )
@@ -184,7 +192,9 @@ export function AlertRuleList({
     <div className="glass-sub overflow-hidden">
       <ul className="divide-y divide-outline-soft">
         {rules.map((rule) => {
-          const marketPrice = prices.get(priceKeyFor(rule))?.price ?? null
+          const quote = prices.get(priceKeyFor(rule))
+          const marketPrice = quote?.price ?? null
+          const stale = quote !== undefined && now - quote.fetchedAt >= STALE_MS
           return (
             <li
               key={rule.id}
@@ -251,6 +261,7 @@ export function AlertRuleList({
                 <CurrentPrice
                   price={marketPrice}
                   distance={marketPrice === null ? null : distancePercent(rule, marketPrice)}
+                  stale={stale}
                 />
               </div>
 
@@ -265,12 +276,17 @@ export function AlertRuleList({
                   </>
                 )}
               </p>
+              {rule.note?.trim() ? (
+                <p className="ps-11 text-xs text-on-surface-variant">{rule.note.trim()}</p>
+              ) : null}
             </li>
           )
         })}
 
         {tradeRows.map((trade) => {
-          const marketPrice = prices.get(priceKeyFor(trade))?.price ?? null
+          const quote = prices.get(priceKeyFor(trade))
+          const marketPrice = quote?.price ?? null
+          const stale = quote !== undefined && now - quote.fetchedAt >= STALE_MS
           return (
             <li key={trade.id} className="flex flex-col gap-2 px-4 py-3">
               <div className="flex items-center gap-3">
@@ -314,6 +330,7 @@ export function AlertRuleList({
                 <CurrentPrice
                   price={marketPrice}
                   distance={marketPrice === null ? null : tradeDistancePercent(trade, marketPrice)}
+                  stale={stale}
                 />
               </div>
 

@@ -39,12 +39,12 @@ export type AlertPriceMode = z.infer<typeof alertPriceModeSchema>
 export const alertPercentDirectionSchema = z.enum(['up', 'down', 'both'])
 export type AlertPercentDirection = z.infer<typeof alertPercentDirectionSchema>
 
-export const priceAlertSchema = z.object({
-  id: z.string(),
+const priceAlertBase = z.object({
+  id: z.string().min(1).max(128),
   kind: z.enum(['price', 'percent']),
-  symbol: z.string().min(1),
-  binanceSymbol: z.string().nullable(),
-  coingeckoId: z.string().nullable(),
+  symbol: z.string().min(1).max(64),
+  binanceSymbol: z.string().max(128).nullable(),
+  coingeckoId: z.string().max(128).nullable(),
   priceMode: alertPriceModeSchema.nullable(),
   level: positivePrice.nullable(),
   rangeLow: positivePrice.nullable(),
@@ -57,10 +57,95 @@ export const priceAlertSchema = z.object({
   lastPrice: positivePrice.nullable(),
   armed: z.boolean(),
   enabled: z.boolean(),
-  note: z.string().nullable(),
+  note: z.string().max(2000).nullable(),
   lastFiredAt: z.number().nullable(),
   createdAt: z.number(),
   updatedAt: z.number(),
+})
+
+export const priceAlertSchema = priceAlertBase.superRefine((alert, ctx) => {
+  if (alert.kind === 'price') {
+    if (alert.percent !== null) {
+      ctx.addIssue({ code: 'custom', path: ['percent'], message: 'Price rule cannot set percent' })
+    }
+    if (alert.percentDirection !== null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['percentDirection'],
+        message: 'Price rule cannot set percent direction',
+      })
+    }
+    if (alert.priceMode === null) {
+      ctx.addIssue({ code: 'custom', path: ['priceMode'], message: 'Price rule needs a mode' })
+      return
+    }
+    if (alert.priceMode === 'range') {
+      if (alert.level !== null) {
+        ctx.addIssue({ code: 'custom', path: ['level'], message: 'Range rule cannot set level' })
+      }
+      if (alert.rangeLow === null) {
+        ctx.addIssue({ code: 'custom', path: ['rangeLow'], message: 'Range rule needs rangeLow' })
+      }
+      if (alert.rangeHigh === null) {
+        ctx.addIssue({ code: 'custom', path: ['rangeHigh'], message: 'Range rule needs rangeHigh' })
+      }
+      if (
+        alert.rangeLow !== null &&
+        alert.rangeHigh !== null &&
+        alert.rangeLow >= alert.rangeHigh
+      ) {
+        ctx.addIssue({ code: 'custom', path: ['rangeHigh'], message: 'Range must be ordered' })
+      }
+    } else {
+      if (alert.level === null) {
+        ctx.addIssue({ code: 'custom', path: ['level'], message: 'Price rule needs a level' })
+      }
+      if (alert.rangeLow !== null) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['rangeLow'],
+          message: 'Level rule cannot set rangeLow',
+        })
+      }
+      if (alert.rangeHigh !== null) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['rangeHigh'],
+          message: 'Level rule cannot set rangeHigh',
+        })
+      }
+    }
+    return
+  }
+  if (alert.priceMode !== null) {
+    ctx.addIssue({ code: 'custom', path: ['priceMode'], message: 'Percent rule cannot set mode' })
+  }
+  if (alert.level !== null) {
+    ctx.addIssue({ code: 'custom', path: ['level'], message: 'Percent rule cannot set level' })
+  }
+  if (alert.rangeLow !== null || alert.rangeHigh !== null) {
+    ctx.addIssue({ code: 'custom', path: ['rangeLow'], message: 'Percent rule cannot set range' })
+  }
+  if (alert.percent === null) {
+    ctx.addIssue({ code: 'custom', path: ['percent'], message: 'Percent rule needs percent' })
+  }
+  if (alert.percentDirection === null) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['percentDirection'],
+      message: 'Percent rule needs direction',
+    })
+  } else if (
+    (alert.percentDirection === 'down' || alert.percentDirection === 'both') &&
+    alert.percent !== null &&
+    alert.percent >= 100
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['percent'],
+      message: 'Down/both percent must be below 100',
+    })
+  }
 })
 export type PriceAlert = z.infer<typeof priceAlertSchema>
 export type PriceAlertDraft = Omit<PriceAlert, 'id' | 'createdAt' | 'updatedAt'>
@@ -83,11 +168,11 @@ export const alertResolutionSchema = z.enum(['target', 'stop', 'edit', 'dismiss'
 export type AlertResolution = z.infer<typeof alertResolutionSchema>
 
 export const alertEventSchema = z.object({
-  id: z.string(),
+  id: z.string().min(1).max(128),
   kind: alertEventKindSchema,
-  tradeId: z.string().nullable(),
-  ruleId: z.string().nullable(),
-  symbol: z.string(),
+  tradeId: z.string().max(128).nullable(),
+  ruleId: z.string().max(128).nullable(),
+  symbol: z.string().max(64),
   price: positivePrice,
   level: positivePrice.nullable(),
   targetPrice: positivePrice.nullable(),
@@ -98,6 +183,11 @@ export const alertEventSchema = z.object({
   resolution: alertResolutionSchema.nullable(),
   readAt: z.number().nullable(),
   createdAt: z.number(),
+  note: z.string().max(2000).nullable().optional(),
+  direction: z.enum(['long', 'short']).optional(),
+  dedupeKey: z.string().max(512).nullable().optional(),
+  configKey: z.string().max(512).nullable().optional(),
+  ruleUpdatedAt: z.number().nullable().optional(),
 })
 export type AlertEvent = z.infer<typeof alertEventSchema>
 export type AlertEventDraft = Omit<AlertEvent, 'id' | 'createdAt'>

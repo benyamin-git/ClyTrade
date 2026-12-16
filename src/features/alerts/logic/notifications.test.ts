@@ -4,7 +4,13 @@ import { en } from '@/i18n/en'
 import { fa } from '@/i18n/fa'
 import { createTranslator } from '@/i18n/translate'
 import { resetIntlContext, setIntlContext } from '@/lib/intl'
-import { buildGroupedNotification, showNotification } from './notifications'
+import {
+  buildGroupedNotification,
+  clearNotificationFailure,
+  getNotificationFailure,
+  NOTIFICATION_FAILURE_TTL_MS,
+  showNotification,
+} from './notifications'
 
 const platform = vi.hoisted(() => ({ current: 'web' as string }))
 
@@ -72,9 +78,40 @@ function stubNotification(permission: NotificationPermission): typeof FakeNotifi
   return FakeNotification
 }
 
+const originalUserAgent = Object.getOwnPropertyDescriptor(navigator, 'userAgent')
+const originalServiceWorker = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker')
+
+function stubMobileUserAgent(): void {
+  Object.defineProperty(navigator, 'userAgent', {
+    value:
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36',
+    configurable: true,
+  })
+}
+
+function stubServiceWorker(registration: unknown): void {
+  Object.defineProperty(navigator, 'serviceWorker', {
+    value: { ready: Promise.resolve(registration) },
+    configurable: true,
+  })
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.useRealTimers()
+  clearNotificationFailure()
   resetIntlContext()
+  if (originalUserAgent) {
+    Object.defineProperty(navigator, 'userAgent', originalUserAgent)
+  } else {
+    delete (navigator as unknown as Record<string, unknown>).userAgent
+  }
+  if (originalServiceWorker) {
+    Object.defineProperty(navigator, 'serviceWorker', originalServiceWorker)
+  } else {
+    delete (navigator as unknown as Record<string, unknown>).serviceWorker
+  }
+  delete window.ClyTradeNative
 })
 
 beforeEach(() => {
@@ -131,6 +168,15 @@ describe('buildGroupedNotification', () => {
     expect(payload?.body).not.toContain('more')
   })
 
+  it('appends the snapshotted note to the notification item', () => {
+    const payload = buildGroupedNotification(
+      [event({ note: '  Watch the breakout  ' })],
+      createTranslator(en),
+    )
+
+    expect(payload?.body).toBe('BTC · Target hit · 70,000 · Watch the breakout')
+  })
+
   it('falls back to the current price when an event has no level', () => {
     const payload = buildGroupedNotification(
       [event({ kind: 'stale', level: null, price: 65_000 })],
@@ -155,7 +201,7 @@ describe('buildGroupedNotification', () => {
     const payload = buildGroupedNotification(events, createTranslator(fa))
 
     expect(payload?.title).toBe('هشدارهای ClyTrade')
-    expect(payload?.body.split('\n')[0]).toBe('S1 · برخورد با استاپ · 60,000')
+    expect(payload?.body.split('\n')[0]).toBe('S1 · برخورد با حد ضرر · 60,000')
     expect(payload?.body.split('\n')[5]).toBe('+1 مورد دیگر')
   })
 })
@@ -166,7 +212,7 @@ describe('showNotification', () => {
     const focus = vi.spyOn(window, 'focus').mockImplementation(() => undefined)
     window.location.hash = ''
 
-    await showNotification(PAYLOAD)
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({ ok: true, channel: 'web' })
 
     expect(fake.instances).toHaveLength(1)
     const notification = fake.instances[0]
@@ -180,19 +226,65 @@ describe('showNotification', () => {
     focus.mockRestore()
   })
 
-  it('is a no-op on the web when the API is unsupported', async () => {
-    await expect(showNotification(PAYLOAD)).resolves.toBeUndefined()
-  })
+  it('uses the service worker notification path on desktop browsers first', async () => {
+    const fake = stubNotification('granted')
+    const serviceWorkerShow = vi.fn(async () => undefined)
+    stubServiceWorker({ showNotification: serviceWorkerShow })
 
-  it('is a no-op on the web when permission is denied', async () => {
-    const fake = stubNotification('denied')
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({
+      ok: true,
+      channel: 'service-worker',
+    })
 
-    await showNotification(PAYLOAD)
-
+    expect(serviceWorkerShow).toHaveBeenCalledWith(PAYLOAD.title, {
+      body: PAYLOAD.body,
+      tag: PAYLOAD.tag,
+      data: { route: '/alerts/overview', url: '/alerts/overview' },
+    })
     expect(fake.instances).toHaveLength(0)
   })
 
-  it('swallows web notification errors', async () => {
+  it('falls back to the Notification constructor when the service worker fails', async () => {
+    const fake = stubNotification('granted')
+    stubServiceWorker({ showNotification: vi.fn(async () => Promise.reject(new Error('blocked'))) })
+
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({
+      ok: true,
+      channel: 'web',
+    })
+    expect(fake.instances).toHaveLength(1)
+  })
+
+  it('reports unsupported on mobile web even when permission reads granted', async () => {
+    stubMobileUserAgent()
+    const fake = stubNotification('granted')
+
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({
+      ok: false,
+      error: 'unsupported',
+    })
+    expect(fake.instances).toHaveLength(0)
+  })
+
+  it('reports unsupported on the web when the API is missing', async () => {
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({
+      ok: false,
+      error: 'unsupported',
+    })
+  })
+
+  it('reports permission when web notifications are denied', async () => {
+    const fake = stubNotification('denied')
+
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({
+      ok: false,
+      error: 'permission',
+    })
+    expect(fake.instances).toHaveLength(0)
+  })
+
+  it('surface web notification failures and clears them after the TTL', async () => {
+    vi.useFakeTimers()
     class ThrowingNotification {
       static permission = 'granted'
 
@@ -202,14 +294,40 @@ describe('showNotification', () => {
     }
     vi.stubGlobal('Notification', ThrowingNotification)
 
-    await expect(showNotification(PAYLOAD)).resolves.toBeUndefined()
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({
+      ok: false,
+      error: 'web',
+    })
+    expect(getNotificationFailure()).toBe('web')
+
+    vi.advanceTimersByTime(NOTIFICATION_FAILURE_TTL_MS)
+    expect(getNotificationFailure()).toBeNull()
+  })
+
+  it('sends through the Android alert bridge before the plugin', async () => {
+    platform.current = 'android'
+    const showAlertNotification = vi.fn(() => true)
+    window.ClyTradeNative = { setDarkTheme: vi.fn(), showAlertNotification }
+
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({
+      ok: true,
+      channel: 'android-bridge',
+    })
+
+    expect(showAlertNotification).toHaveBeenCalledWith(
+      JSON.stringify({ ...PAYLOAD, route: '/alerts/overview' }),
+    )
+    expect(plugin.sendNotification).not.toHaveBeenCalled()
   })
 
   it('sends through the native plugin when permission is granted', async () => {
     platform.current = 'android'
     const fake = stubNotification('granted')
 
-    await showNotification(PAYLOAD)
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({
+      ok: true,
+      channel: 'native',
+    })
 
     expect(fake.instances).toHaveLength(0)
     expect(plugin.isPermissionGranted).toHaveBeenCalledOnce()
@@ -220,19 +338,25 @@ describe('showNotification', () => {
     })
   })
 
-  it('is a no-op on native when permission is not granted', async () => {
+  it('reports permission on native when permission is not granted', async () => {
     platform.current = 'android'
     plugin.isPermissionGranted.mockResolvedValueOnce(false)
 
-    await showNotification(PAYLOAD)
-
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({
+      ok: false,
+      error: 'permission',
+    })
     expect(plugin.sendNotification).not.toHaveBeenCalled()
   })
 
-  it('swallows native plugin errors', async () => {
+  it('surfaces native plugin errors', async () => {
     platform.current = 'android'
     plugin.isPermissionGranted.mockRejectedValueOnce(new Error('missing plugin'))
 
-    await expect(showNotification(PAYLOAD)).resolves.toBeUndefined()
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({
+      ok: false,
+      error: 'native',
+    })
+    expect(getNotificationFailure()).toBe('native')
   })
 })

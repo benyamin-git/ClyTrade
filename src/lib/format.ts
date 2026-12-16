@@ -16,14 +16,20 @@ function numberFormatter(key: string, build: () => Intl.NumberFormat): Intl.Numb
   return formatter
 }
 
+function normalizeNumber(value: number): number | null {
+  if (!Number.isFinite(value)) return null
+  return value === 0 ? 0 : value
+}
+
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
-  if (!Number.isFinite(value)) return '—'
+  const normalized = normalizeNumber(value)
+  if (normalized === null) return '—'
   const { locale } = getIntlContext()
   const key = options ? `${locale}|${JSON.stringify(options)}` : `${locale}|default`
   return numberFormatter(
     key,
     () => new Intl.NumberFormat(locale, options ?? { maximumFractionDigits: 8 }),
-  ).format(value)
+  ).format(normalized)
 }
 
 export function formatCurrency(
@@ -31,47 +37,60 @@ export function formatCurrency(
   currency = 'USD',
   options?: Intl.NumberFormatOptions,
 ): string {
-  if (!Number.isFinite(value)) return '—'
+  const normalized = normalizeNumber(value)
+  if (normalized === null) return '—'
   const def = currencyDef(currency)
   if (def?.customSymbol) {
-    return `${formatNumber(value, { maximumFractionDigits: 2, ...options })} ${def.symbol}`
+    return `${formatNumber(normalized, { maximumFractionDigits: 2, ...options })} ${def.symbol}`
   }
+  const code = currency.toUpperCase()
   const { locale } = getIntlContext()
-  const key = `${locale}|currency|${currency.toUpperCase()}|${options ? JSON.stringify(options) : ''}`
-  return numberFormatter(
-    key,
-    () =>
-      new Intl.NumberFormat(locale, {
-        style: 'currency',
-        currency,
-        ...options,
-      }),
-  ).format(value)
+  const key = `${locale}|currency|${code}|${options ? JSON.stringify(options) : ''}`
+  try {
+    return numberFormatter(
+      key,
+      () =>
+        new Intl.NumberFormat(locale, {
+          style: 'currency',
+          currency: code,
+          ...options,
+        }),
+    ).format(normalized)
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return `${code} ${formatNumber(normalized, { maximumFractionDigits: 2, ...options })}`
+    }
+    throw error
+  }
 }
 
 export function formatPercent(value: number, maximumFractionDigits = 2): string {
-  if (!Number.isFinite(value)) return '—'
+  const normalized = normalizeNumber(value)
+  if (normalized === null) return '—'
   const { locale } = getIntlContext()
   const key = `${locale}|percent|${maximumFractionDigits}`
   return numberFormatter(
     key,
     () => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits }),
-  ).format(value / 100)
+  ).format(normalized / 100)
 }
 
 export function formatCompact(value: number): string {
-  if (!Number.isFinite(value)) return '—'
+  const normalized = normalizeNumber(value)
+  if (normalized === null) return '—'
   const { locale } = getIntlContext()
   return numberFormatter(
     `${locale}|compact`,
     () => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 2 }),
-  ).format(value)
+  ).format(normalized)
 }
 
 export function formatPrice(value: number, decimals?: number): string {
-  if (!Number.isFinite(value)) return '—'
-  const resolved = decimals ?? (Math.abs(value) >= 1000 ? 2 : Math.abs(value) >= 1 ? 4 : 8)
-  return formatNumber(value, { maximumFractionDigits: resolved })
+  const normalized = normalizeNumber(value)
+  if (normalized === null) return '—'
+  const resolved =
+    decimals ?? (Math.abs(normalized) >= 1000 ? 2 : Math.abs(normalized) >= 1 ? 4 : 8)
+  return formatNumber(normalized, { maximumFractionDigits: resolved })
 }
 
 function toAsciiDigits(input: string): string {
@@ -111,11 +130,16 @@ function normalizeGroupedNumber(value: string): string | null {
   return `${sign}${digits}${fractionPart === null ? '' : `.${fractionPart}`}`
 }
 
+const DECIMAL = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/
+
 export function parseNumberInput(raw: string): number | null {
-  const normalized = toAsciiDigits(raw.trim()).replace(/[%٪]$/, '').replace(/٫/g, '.')
+  const normalized = toAsciiDigits(raw.trim())
+    .replace(/−/g, '-')
+    .replace(/[%٪]$/, '')
+    .replace(/٫/g, '.')
   if (normalized === '') return null
   const candidate = GROUPING.test(normalized) ? normalizeGroupedNumber(normalized) : normalized
-  if (candidate === null) return null
+  if (candidate === null || !DECIMAL.test(candidate)) return null
   const parsed = Number(candidate)
   return Number.isFinite(parsed) ? parsed : null
 }

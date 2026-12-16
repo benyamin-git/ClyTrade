@@ -1,5 +1,7 @@
 import type { AllocationSlice } from '@/calculations/portfolioMetrics'
+import type { Asset } from '@/data/models/asset'
 import { formatPercent } from '@/lib/format'
+import { STALE_MS, priceKeyFor, type ProviderPrice } from '@/market/types'
 import type { AssetRow, PortfolioInput } from './assetFilters'
 
 export interface SortedAllocationEntry {
@@ -111,4 +113,60 @@ export function allocationBarLabel(
   return `${title}: ${segments
     .map((entry) => `${entry.symbol} ${formatPercent(entry.sharePercent, 1)}`)
     .join(', ')}`
+}
+
+export interface EffectivePrice {
+  price: number | null
+  updatedAt: number | null
+  source: 'live' | 'persisted' | null
+  stale: boolean
+  autoPriced: boolean
+}
+
+export function buildEffectivePriceMap(
+  assets: readonly Asset[],
+  prices: ReadonlyMap<string, ProviderPrice>,
+  now: number,
+): Map<string, EffectivePrice> {
+  const result = new Map<string, EffectivePrice>()
+  for (const asset of assets) {
+    const autoPriced = asset.market === 'crypto' && asset.autoPrice
+    const quote = autoPriced && asset.isSample !== true ? prices.get(priceKeyFor(asset)) : undefined
+    const live =
+      quote !== undefined &&
+      Number.isFinite(quote.price) &&
+      quote.price > 0 &&
+      now - quote.fetchedAt < STALE_MS
+    if (live && quote) {
+      result.set(asset.id, {
+        price: quote.price,
+        updatedAt: quote.fetchedAt,
+        source: 'live',
+        stale: false,
+        autoPriced,
+      })
+      continue
+    }
+    const persisted =
+      asset.currentPrice !== null && Number.isFinite(asset.currentPrice) && asset.currentPrice > 0
+        ? asset.currentPrice
+        : null
+    const updatedAt =
+      asset.priceUpdatedAt !== undefined && asset.priceUpdatedAt !== null
+        ? asset.priceUpdatedAt
+        : (quote?.fetchedAt ?? null)
+    const stale =
+      autoPriced &&
+      asset.isSample !== true &&
+      (persisted !== null || quote !== undefined) &&
+      (updatedAt === null || now - updatedAt >= STALE_MS)
+    result.set(asset.id, {
+      price: persisted,
+      updatedAt,
+      source: persisted !== null ? 'persisted' : null,
+      stale,
+      autoPriced,
+    })
+  }
+  return result
 }

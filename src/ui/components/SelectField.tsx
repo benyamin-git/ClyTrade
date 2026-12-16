@@ -188,7 +188,7 @@ export function SelectField<T extends string>({
             onClick={() => (open ? setOpen(false) : openMenu())}
             onKeyDown={handleTriggerKeyDown}
             className={cn(
-              'flex h-control w-full items-center justify-between gap-2 rounded-app-xs border border-outline-variant glass-field px-3 text-start text-sm transition-colors outline-none focus:border-primary focus:ring-2 focus:ring-primary/30',
+              'flex h-control w-full items-center justify-between gap-2 rounded-app-xs border border-control-outline glass-field px-3 text-start text-sm transition-colors outline-none focus:border-primary focus:ring-2 focus:ring-primary/30',
               disabled && 'opacity-[0.38]',
             )}
           >

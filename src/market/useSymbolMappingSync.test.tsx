@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssetDraft } from '@/data/models/asset'
 import type { TradeDraft } from '@/data/models/trade'
@@ -7,9 +7,10 @@ import { clearTrades, createTrade, listTrades } from '@/data/repositories/trades
 import { clearSettings } from '@/data/repositories/settings.repo'
 import type { SymbolCandidate } from './symbols'
 import { useSymbolMappingSync } from './useSymbolMappingSync'
+import { useSymbolMappingStatus } from './symbolMappingStatus'
 
 const symbols = vi.hoisted(() => ({
-  resolveSymbol: vi.fn<() => Promise<SymbolCandidate[]>>(),
+  resolveSymbol: vi.fn<(input: string) => Promise<SymbolCandidate[]>>(),
 }))
 
 vi.mock('./symbols', async (importOriginal) => {
@@ -89,7 +90,7 @@ describe('useSymbolMappingSync', () => {
     await waitFor(async () => {
       const [stored] = await listAssets()
       expect(stored?.binanceSymbol).toBe('BTCUSDT')
-      expect(stored?.coingeckoId).toBe('bitcoin')
+      expect(stored?.coingeckoId).toBeNull()
     })
     expect(symbols.resolveSymbol).toHaveBeenCalledOnce()
     expect((await listAssets())[0]?.id).toBe(asset.id)
@@ -132,9 +133,86 @@ describe('useSymbolMappingSync', () => {
     await waitFor(() => expect(symbols.resolveSymbol).toHaveBeenCalledOnce())
 
     rerender()
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await act(async () => {
+      await Promise.resolve()
+    })
 
     expect(symbols.resolveSymbol).toHaveBeenCalledOnce()
+    expect((await listAssets())[0]?.binanceSymbol).toBeNull()
+  })
+})
+
+describe('useSymbolMappingSync retry status', () => {
+  beforeEach(async () => {
+    await clearAssets()
+    await clearTrades()
+    await clearSettings()
+    symbols.resolveSymbol.mockReset()
+  })
+
+  it('maps definitive candidates despite a partial provider error', async () => {
+    const asset = await createAsset(assetDraft())
+    const raw = [candidate()] as SymbolCandidate[] & { error?: string }
+    Object.defineProperty(raw, 'error', { value: 'network' })
+    symbols.resolveSymbol.mockResolvedValue(raw)
+
+    const { result } = renderHook(() => {
+      useSymbolMappingSync()
+      return useSymbolMappingStatus()
+    })
+
+    await waitFor(async () => {
+      expect((await listAssets())[0]?.binanceSymbol).toBe('BTCUSDT')
+    })
+    expect(result.current.failures).toEqual([])
+    expect(asset.id).toBeTruthy()
+  })
+
+  it('processes records added while an earlier resolution is in flight', async () => {
+    await createAsset(assetDraft())
+    let resolveFirst: (value: SymbolCandidate[]) => void = () => undefined
+    symbols.resolveSymbol
+      .mockImplementationOnce(
+        () =>
+          new Promise<SymbolCandidate[]>((resolve) => {
+            resolveFirst = resolve
+          }),
+      )
+      .mockResolvedValue([
+        candidate({
+          provider: 'coingecko',
+          priceId: 'bitcoin',
+          binanceSymbol: null,
+          coingeckoId: 'bitcoin',
+        }),
+      ])
+
+    renderHook(() => useSymbolMappingSync())
+    await waitFor(() => expect(symbols.resolveSymbol).toHaveBeenCalledTimes(1))
+
+    await act(async () => {
+      await createAsset(assetDraft({ symbol: 'ETH' }))
+    })
+    await act(async () => {
+      resolveFirst([candidate()])
+    })
+
+    await waitFor(() => expect(symbols.resolveSymbol).toHaveBeenCalledTimes(2))
+    await waitFor(async () => {
+      const assets = await listAssets()
+      expect(assets.find((row) => row.symbol === 'ETH')?.coingeckoId).toBe('bitcoin')
+    })
+  })
+
+  it('reports transient failures without marking them attempted', async () => {
+    await createAsset(assetDraft())
+    symbols.resolveSymbol.mockRejectedValueOnce(new Error('network down'))
+    const { result } = renderHook(() => {
+      useSymbolMappingSync()
+      return useSymbolMappingStatus()
+    })
+    await waitFor(() => expect(result.current.failures).toHaveLength(1))
+    expect(result.current.failures[0]).toMatchObject({ symbol: 'BTC', error: 'network' })
     expect((await listAssets())[0]?.binanceSymbol).toBeNull()
   })
 })

@@ -1,8 +1,11 @@
 import { db } from '../db'
+import { settingRowSchema } from '../models/backup-schemas'
 import {
   DEFAULT_PREFERENCES,
+  LAST_EXPORT_KEY,
   MARKET_API_KEY,
   MARKET_USAGE_KEY,
+  monthKey,
   PREFERENCES_KEY,
   parseMarketUsage,
   parsePreferences,
@@ -46,8 +49,40 @@ export async function recordMarketUsage(count: number, now: number): Promise<Mar
     const value = await getSetting<unknown>(MARKET_USAGE_KEY)
     const usage = parseMarketUsage(value, now)
     const next: MarketUsage = {
-      month: usage.month,
-      coingeckoRequests: usage.coingeckoRequests + Math.max(0, Math.floor(count)),
+      month: monthKey(now),
+      coingeckoRequests: usage.month === monthKey(now) ? usage.coingeckoRequests : 0,
+      nativeCoingeckoRequests: usage.month === monthKey(now) ? usage.nativeCoingeckoRequests : 0,
+    }
+    next.coingeckoRequests += Math.max(0, Math.floor(count))
+    await setSetting(MARKET_USAGE_KEY, next)
+    return next
+  })
+}
+
+export interface NativeMarketUsageStatus {
+  month: string
+  coingeckoRequests: number
+  limit: number
+}
+
+export async function mergeNativeMarketUsage(
+  status: NativeMarketUsageStatus,
+  now: number,
+): Promise<MarketUsage> {
+  return db.transaction('rw', db.settings, async () => {
+    const currentMonth = monthKey(now)
+    const usage = parseMarketUsage(await getSetting<unknown>(MARKET_USAGE_KEY), now)
+    if (status.month !== currentMonth) return usage
+    const native =
+      typeof status.coingeckoRequests === 'number' &&
+      Number.isFinite(status.coingeckoRequests) &&
+      status.coingeckoRequests >= 0
+        ? Math.floor(status.coingeckoRequests)
+        : 0
+    const next: MarketUsage = {
+      month: currentMonth,
+      coingeckoRequests: usage.coingeckoRequests,
+      nativeCoingeckoRequests: native,
     }
     await setSetting(MARKET_USAGE_KEY, next)
     return next
@@ -79,16 +114,27 @@ export async function listSettings(): Promise<SettingRow[]> {
 }
 
 export async function replaceAllSettings(rows: SettingRow[]): Promise<void> {
+  const parsed = rows.map((row) => settingRowSchema.parse(row))
   await db.transaction('rw', db.settings, async () => {
     await db.settings.clear()
-    await db.settings.bulkAdd(rows)
+    if (parsed.length > 0) await db.settings.bulkAdd(parsed)
   })
 }
 
 export async function mergeSettings(rows: SettingRow[]): Promise<void> {
-  await db.settings.bulkPut(rows)
+  if (rows.length === 0) return
+  await db.settings.bulkPut(rows.map((row) => settingRowSchema.parse(row)))
 }
 
 export async function clearSettings(): Promise<void> {
   await db.settings.clear()
+}
+
+export async function getLastExportAt(): Promise<number | null> {
+  const value = await getSetting<unknown>(LAST_EXPORT_KEY)
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
+}
+
+export async function markExported(now = Date.now()): Promise<void> {
+  await setSetting(LAST_EXPORT_KEY, now)
 }

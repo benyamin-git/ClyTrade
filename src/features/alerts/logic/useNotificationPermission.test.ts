@@ -50,6 +50,36 @@ describe('useNotificationPermission on the web', () => {
     expect(result.current.permission).toBe('unsupported')
   })
 
+  it('reports mobile web as unsupported with an honest reason and never prompts', async () => {
+    Object.defineProperty(navigator, 'userAgent', {
+      value:
+        'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36',
+      configurable: true,
+    })
+    try {
+      const fake = stubNotification('default')
+      const { result } = renderHook(() => useNotificationPermission())
+
+      expect(result.current.permission).toBe('unsupported')
+      expect(result.current.supported).toBe(false)
+      expect(result.current.reason).toBe('mobile-web')
+      await act(async () => {
+        await expect(result.current.request()).resolves.toBe(false)
+      })
+      expect(fake.requestPermission).not.toHaveBeenCalled()
+    } finally {
+      delete (navigator as unknown as Record<string, unknown>).userAgent
+    }
+  })
+
+  it('reports desktop support and reads the permission reason', () => {
+    stubNotification('granted')
+    const { result } = renderHook(() => useNotificationPermission())
+
+    expect(result.current.supported).toBe(true)
+    expect(result.current.reason).toBeNull()
+  })
+
   it('reads the default state without prompting', () => {
     const fake = stubNotification('default')
     const { result } = renderHook(() => useNotificationPermission())

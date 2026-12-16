@@ -206,3 +206,98 @@ describe('ThemeProvider system color scheme', () => {
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 })
+
+describe('ThemeProvider appearance restore and reset', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    delete document.documentElement.dataset.theme
+    delete document.documentElement.dataset.accent
+    delete document.documentElement.dataset.font
+    delete document.documentElement.dataset.glass
+  })
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia
+  })
+
+  it('restores concrete backup appearance and clears follow-system', () => {
+    stubSystemScheme(false)
+    function Restore() {
+      const { restoreAppearance } = useTheme()
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            restoreAppearance({ theme: 'light', accent: 'rose', font: 'system', glass: 'off' })
+          }
+        >
+          restore
+        </button>
+      )
+    }
+    render(
+      <ThemeProvider>
+        <Restore />
+      </ThemeProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'restore' }))
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(document.documentElement.dataset.accent).toBe('rose')
+    expect(document.documentElement.dataset.font).toBe('system')
+    expect(document.documentElement.dataset.glass).toBe('off')
+    expect(localStorage.getItem('clytrade.theme')).toBe('light')
+  })
+
+  it('restores follows-system when requested and resetAppearance returns defaults', () => {
+    const setSystemLight = stubSystemScheme(true)
+    function Controls() {
+      const { restoreAppearance, resetAppearance } = useTheme()
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() =>
+              restoreAppearance({
+                theme: 'dark',
+                accent: 'teal',
+                font: 'system',
+                glass: 'off',
+                followsSystem: true,
+              })
+            }
+          >
+            restore
+          </button>
+          <button type="button" onClick={() => resetAppearance()}>
+            reset
+          </button>
+        </>
+      )
+    }
+    render(
+      <ThemeProvider>
+        <Controls />
+      </ThemeProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'restore' }))
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(localStorage.getItem('clytrade.theme')).toBeNull()
+    expect(document.documentElement.dataset.accent).toBe('teal')
+    act(() => setSystemLight(false))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+
+    fireEvent.click(screen.getByRole('button', { name: 'reset' }))
+    expect(document.documentElement.dataset.accent).toBe('blue')
+    expect(document.documentElement.dataset.font).toBe('app')
+    expect(document.documentElement.dataset.glass).toBe('on')
+    expect(localStorage.getItem('clytrade.theme')).toBeNull()
+  })
+
+  it('exposes whether the theme is following the system', async () => {
+    const { isFollowingSystemTheme } = await import('./theme')
+    localStorage.setItem('clytrade.theme', 'light')
+    expect(isFollowingSystemTheme()).toBe(false)
+    localStorage.removeItem('clytrade.theme')
+    expect(isFollowingSystemTheme()).toBe(true)
+  })
+})

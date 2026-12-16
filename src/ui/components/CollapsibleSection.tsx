@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/cn'
@@ -29,6 +29,17 @@ export function CollapsibleSection({
   const controlled = controlledOpen !== undefined
   const open = controlled ? controlledOpen : internalOpen
   const panelId = `${id}-panel`
+  const previousAutoOpen = useRef(autoOpen)
+
+  useEffect(() => {
+    if (controlled) {
+      previousAutoOpen.current = autoOpen
+      return
+    }
+    if (autoOpen && !previousAutoOpen.current) setInternalOpen(true)
+    if (!autoOpen && previousAutoOpen.current) setInternalOpen(defaultOpen)
+    previousAutoOpen.current = autoOpen
+  }, [autoOpen, controlled, defaultOpen])
 
   function toggle() {
     const next = !open
@@ -41,7 +52,7 @@ export function CollapsibleSection({
       <button
         type="button"
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         onClick={toggle}
         className="state-layer flex h-control w-full items-center gap-2 rounded-app-sm px-2 text-start text-sm font-medium text-on-surface transition-colors"
       >

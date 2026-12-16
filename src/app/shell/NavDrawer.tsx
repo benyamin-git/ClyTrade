@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { NavLink, useLocation } from 'react-router'
 import { X } from 'lucide-react'
 import { useUnreadAlertCount } from '@/features/alerts/logic/useUnreadAlertCount'
@@ -19,13 +20,17 @@ export function NavDrawer({ open, onClose }: NavDrawerProps) {
   const { pathname } = useLocation()
   const navRef = useRef<HTMLElement>(null)
 
-  useFocusTrap(open, navRef, onClose)
+  const isTop = useFocusTrap(open, navRef, onClose)
 
-  return (
+  return createPortal(
     <div
+      role={open ? 'dialog' : undefined}
+      aria-modal={open ? true : undefined}
+      aria-label={t('shell.mainNavigation')}
+      data-testid="nav-drawer-root"
       className={cn('fixed inset-0 z-50', !open && 'pointer-events-none')}
-      aria-hidden={open ? undefined : true}
-      inert={!open}
+      aria-hidden={!open || !isTop ? true : undefined}
+      inert={!open || !isTop}
     >
       <button
         type="button"
@@ -95,6 +100,7 @@ export function NavDrawer({ open, onClose }: NavDrawerProps) {
         </ul>
         <p className="mt-auto p-4 text-xs text-on-surface">{t('shell.tagline')}</p>
       </nav>
-    </div>
+    </div>,
+    document.body,
   )
 }

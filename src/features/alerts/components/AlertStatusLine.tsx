@@ -3,9 +3,8 @@ import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
 import { formatTime } from '@/lib/dates'
 import type { SchedulerStatus } from '@/market/scheduler'
-import { STALE_MS } from '@/market/types'
 import { Button } from '@/ui/components/Button'
-import { errorKey, providerLabel } from '../logic/status'
+import { alertStatusHealth, errorKey, providerLabel, type AlertStatusHealth } from '../logic/status'
 import { useCooldownActive } from '../logic/useCooldownActive'
 
 export interface AlertStatusLineProps {
@@ -14,27 +13,24 @@ export interface AlertStatusLineProps {
   onRefresh: () => void
   refreshDisabled: boolean
   refreshing: boolean
+  hasActiveChecks?: boolean
 }
 
-type Health = 'live' | 'stale' | 'waiting' | 'error'
-
-function healthOf(status: SchedulerStatus): Health {
-  if (status.error) return 'error'
-  if (status.lastSuccessAt === null) return 'waiting'
-  return Date.now() - status.lastSuccessAt > STALE_MS ? 'stale' : 'live'
-}
-
-const dotClasses: Record<Health, string> = {
+const dotClasses: Record<AlertStatusHealth, string> = {
   live: 'bg-profit',
+  cache: 'bg-primary',
   stale: 'bg-warning',
   waiting: 'bg-outline',
+  empty: 'bg-outline',
   error: 'bg-error',
 }
 
-const labelClasses: Record<Health, string> = {
+const labelClasses: Record<AlertStatusHealth, string> = {
   live: 'text-on-surface',
+  cache: 'text-on-surface',
   stale: 'text-warning',
   waiting: 'text-on-surface-variant',
+  empty: 'text-on-surface-variant',
   error: 'text-error',
 }
 
@@ -44,18 +40,23 @@ export function AlertStatusLine({
   onRefresh,
   refreshDisabled,
   refreshing,
+  hasActiveChecks = true,
 }: AlertStatusLineProps) {
   const { t } = useI18n()
   const coolingDown = useCooldownActive(status.nextAllowedAt)
-  const health = healthOf(status)
+  const health = alertStatusHealth(status, hasActiveChecks)
   const label =
     health === 'error' && status.error
       ? t(errorKey(status.error))
-      : health === 'live'
-        ? t('alerts.status.live')
-        : health === 'stale'
-          ? t('alerts.status.stale')
-          : t('alerts.status.waiting')
+      : health === 'empty'
+        ? t('alerts.status.noChecks')
+        : health === 'cache'
+          ? t('alerts.status.fromCache')
+          : health === 'live'
+            ? t('alerts.status.live')
+            : health === 'stale'
+              ? t('alerts.status.stale')
+              : t('alerts.status.waiting')
   const provider = providerLabel(status.provider, t)
   const activeProvider =
     status.activeProvider === null ? null : providerLabel(status.activeProvider, t)
@@ -102,7 +103,14 @@ export function AlertStatusLine({
             ) : status.lastSuccessAt !== null ? (
               <>
                 <span aria-hidden="true">·</span>
+                <span>{t('alerts.status.lastSuccess')}</span>
                 <span>{formatTime(status.lastSuccessAt)}</span>
+              </>
+            ) : null}
+            {status.unmappedCount > 0 ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{t('alerts.status.unmappedCount', { count: status.unmappedCount })}</span>
               </>
             ) : null}
           </span>

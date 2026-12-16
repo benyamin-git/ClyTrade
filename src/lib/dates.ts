@@ -16,14 +16,20 @@ export function addDays(date: Date, days: number): Date {
   return copy
 }
 
+export function endOfDay(date: Date): Date {
+  const copy = new Date(date)
+  copy.setHours(23, 59, 59, 999)
+  return copy
+}
+
 export function rangeStart(range: TimeRange, now = new Date()): Date | null {
   switch (range) {
     case '7d':
-      return startOfDay(addDays(now, -7))
+      return startOfDay(addDays(now, -6))
     case '30d':
-      return startOfDay(addDays(now, -30))
+      return startOfDay(addDays(now, -29))
     case '90d':
-      return startOfDay(addDays(now, -90))
+      return startOfDay(addDays(now, -89))
     case 'ytd':
       return new Date(now.getFullYear(), 0, 1)
     case 'all':
@@ -31,9 +37,24 @@ export function rangeStart(range: TimeRange, now = new Date()): Date | null {
   }
 }
 
+export function rangeEnd(range: TimeRange, now = new Date()): Date | null {
+  switch (range) {
+    case '7d':
+    case '30d':
+    case '90d':
+    case 'ytd':
+      return endOfDay(now)
+    case 'all':
+      return null
+  }
+}
+
 export function isWithinRange(timestamp: number, range: TimeRange, now = new Date()): boolean {
   const start = rangeStart(range, now)
-  return start === null || timestamp >= start.getTime()
+  const end = rangeEnd(range, now)
+  if (start !== null && timestamp < start.getTime()) return false
+  if (end !== null && timestamp > end.getTime()) return false
+  return true
 }
 
 const dateFormatters = new Map<string, Intl.DateTimeFormat>()
@@ -80,4 +101,24 @@ export function fromDateInputValue(value: string): Date | null {
   const date = new Date(`${value}T00:00:00`)
   if (Number.isNaN(date.getTime())) return null
   return toDateInputValue(date) === value ? date : null
+}
+
+export function mergeDateInputWithTime(
+  value: string,
+  originalTimestamp: number | null,
+): number | null {
+  const date = fromDateInputValue(value)
+  if (!date) return null
+  if (originalTimestamp === null || !Number.isFinite(originalTimestamp)) {
+    return date.getTime()
+  }
+  const original = new Date(originalTimestamp)
+  if (Number.isNaN(original.getTime())) return date.getTime()
+  date.setHours(
+    original.getHours(),
+    original.getMinutes(),
+    original.getSeconds(),
+    original.getMilliseconds(),
+  )
+  return date.getTime()
 }

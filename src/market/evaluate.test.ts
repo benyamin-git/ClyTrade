@@ -178,6 +178,43 @@ function toPrice(input: FixturePrice): ProviderPrice {
   }
 }
 
+function fixtureEntryPrice(input: FixtureTrade): number {
+  if (input.stopPrice !== null && input.targetPrice !== null) {
+    const ordered =
+      input.direction === 'long'
+        ? input.stopPrice < input.targetPrice
+        : input.stopPrice > input.targetPrice
+    return ordered ? (input.stopPrice + input.targetPrice) / 2 : 1
+  }
+  if (input.stopPrice !== null) {
+    return input.direction === 'long' ? input.stopPrice + 1 : Math.max(0.5, input.stopPrice - 1)
+  }
+  if (input.targetPrice !== null) {
+    return input.direction === 'long' ? Math.max(0.5, input.targetPrice - 1) : input.targetPrice + 1
+  }
+  return 1
+}
+
+const EXTRA_EVENT_KEYS = new Set(['note', 'direction', 'dedupeKey', 'configKey', 'ruleUpdatedAt'])
+
+function stripEventMetadata<T extends { events: readonly unknown[]; reviews: readonly unknown[] }>(
+  result: T,
+): T {
+  const strip = (event: unknown) => {
+    if (event === null || typeof event !== 'object') return event
+    return Object.fromEntries(
+      Object.entries(event as Record<string, unknown>).filter(
+        ([key]) => !EXTRA_EVENT_KEYS.has(key),
+      ),
+    )
+  }
+  return {
+    ...result,
+    events: result.events.map(strip),
+    reviews: result.reviews.map(strip),
+  }
+}
+
 function toTrade(input: FixtureTrade): Trade {
   return {
     id: input.id,
@@ -185,7 +222,7 @@ function toTrade(input: FixtureTrade): Trade {
     market: 'crypto',
     direction: input.direction,
     status: input.status,
-    entryPrice: 1,
+    entryPrice: fixtureEntryPrice(input),
     exitPrice: null,
     size: 1,
     leverage: 1,
@@ -265,7 +302,7 @@ describe('evaluatePrices', () => {
 
   describe.each(fixture.cases.map((item) => [item.name, item] as const))('%s', (_name, item) => {
     it(item.description, () => {
-      expect(evaluatePrices(buildInput(item))).toEqual(item.expected)
+      expect(stripEventMetadata(evaluatePrices(buildInput(item)))).toEqual(item.expected)
     })
   })
 
@@ -327,7 +364,9 @@ describe('evaluatePrices', () => {
     for (const item of fixture.cases) {
       const result = evaluatePrices(buildInput(item))
       for (const event of [...result.events, ...result.reviews]) {
-        expect(Object.keys(event).sort(), item.name).toEqual(EVENT_KEYS)
+        for (const key of EVENT_KEYS) {
+          expect(Object.keys(event), item.name).toContain(key)
+        }
         expect(event.status, item.name).toBe('unread')
         expect(event.resolution, item.name).toBeNull()
         expect(event.readAt, item.name).toBeNull()

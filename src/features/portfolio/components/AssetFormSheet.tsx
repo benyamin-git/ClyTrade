@@ -69,28 +69,26 @@ function AssetSymbolMapping({
   onSelect,
 }: AssetSymbolMappingProps) {
   const { t } = useI18n()
-  const { candidates, loading, error } = useSymbolCandidates(symbol, providers)
+  const { candidates, loading } = useSymbolCandidates(symbol, providers)
   const preferred = pickPreferredCandidate(candidates)
   const hasMapping = binanceSymbol !== null || coingeckoId !== null
+  const touchedRef = useRef(false)
 
   useEffect(() => {
-    if (!autoSelect) return
+    if (!autoSelect || touchedRef.current) return
     if (preferred === null || hasMapping) return
     if (preferred.binanceSymbol === null && preferred.coingeckoId === null) return
     onSelect(preferred)
   }, [autoSelect, preferred, hasMapping, onSelect])
 
   if (loading) return null
-  if (autoSelect && preferred !== null) return null
-
-  if (!hasMapping && (error !== null || candidates.length === 0)) {
+  if (!hasMapping && candidates.length === 0) {
     return (
       <p role="status" className="text-xs text-on-surface-variant">
         {t('portfolio.priceUnavailable')}
       </p>
     )
   }
-
   if (candidates.length === 0) return null
 
   return (
@@ -98,7 +96,10 @@ function AssetSymbolMapping({
       label={t('portfolio.symbolMapping')}
       candidates={candidates}
       value={findSelectedCandidate(candidates, binanceSymbol, coingeckoId)}
-      onChange={onSelect}
+      onChange={(candidate) => {
+        touchedRef.current = true
+        onSelect(candidate)
+      }}
     />
   )
 }
@@ -120,6 +121,11 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
   const [coingeckoId, setCoingeckoId] = useState<string | null>(asset?.coingeckoId ?? null)
   const [notes, setNotes] = useState(asset?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<{
+    quantity?: string
+    averageCost?: string
+    currentPrice?: string
+  }>({})
   const [saving, setSaving] = useState(false)
 
   const normalizedSymbol = symbol.trim().toUpperCase()
@@ -211,6 +217,9 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
   function handleMarketChange(next: Market) {
     if (next !== 'crypto') {
       clearPrefilledPrice(`${normalizedSymbol}|market:${next}`)
+      setBinanceSymbol(null)
+      setCoingeckoId(null)
+      setMappingSymbol(normalizedSymbol)
     }
     setMarket(next)
     if (next !== 'crypto') {
@@ -223,16 +232,34 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
   async function handleSave() {
     const trimmedSymbol = symbol.trim().toUpperCase()
     if (trimmedSymbol === '') return setError(t('portfolio.validation.symbolRequired'))
-    if (quantity === null) return setError(t('portfolio.validation.quantityRequired'))
-    if (averageCost === null || averageCost < 0)
-      return setError(t('portfolio.validation.avgCostNegative'))
+    const nextFieldErrors: { quantity?: string; averageCost?: string; currentPrice?: string } = {}
+    if (quantity === null) {
+      nextFieldErrors.quantity = t('portfolio.validation.quantityRequired')
+    } else if (!Number.isFinite(quantity) || quantity <= 0) {
+      nextFieldErrors.quantity = t('portfolio.validation.quantityPositive')
+    }
+    if (averageCost === null) {
+      nextFieldErrors.averageCost = t('portfolio.validation.avgCostRequired')
+    } else if (!Number.isFinite(averageCost) || averageCost < 0) {
+      nextFieldErrors.averageCost = t('portfolio.validation.avgCostNegative')
+    }
+    if (currentPrice !== null && (!Number.isFinite(currentPrice) || currentPrice <= 0)) {
+      nextFieldErrors.currentPrice = t('portfolio.validation.currentPricePositive')
+    }
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setError(null)
+      setFieldErrors(nextFieldErrors)
+      return
+    }
+    setError(null)
+    setFieldErrors({})
 
     const draft: AssetDraft = {
       symbol: trimmedSymbol,
       market,
       name: name.trim() === '' ? null : name.trim(),
-      quantity,
-      averageCost,
+      quantity: quantity as number,
+      averageCost: averageCost as number,
       currentPrice,
       notes: notes.trim() === '' ? null : notes.trim(),
       autoPrice,
@@ -290,23 +317,38 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
           placeholder={t('portfolio.namePlaceholder')}
           className="col-span-1 sm:col-span-2"
         />
-        <NumberField label={t('fields.quantity')} value={quantity} onChange={setQuantity} min={0} />
+        <NumberField
+          label={t('fields.quantity')}
+          value={quantity}
+          onChange={(value) => {
+            setFieldErrors((current) => ({ ...current, quantity: undefined }))
+            setQuantity(value)
+          }}
+          min={0}
+          error={fieldErrors.quantity}
+        />
         <NumberField
           label={t('fields.averageCost')}
           value={averageCost}
-          onChange={setAverageCost}
+          onChange={(value) => {
+            setFieldErrors((current) => ({ ...current, averageCost: undefined }))
+            setAverageCost(value)
+          }}
           min={0}
           hint={t('portfolio.avgCostHint')}
+          error={fieldErrors.averageCost}
         />
         <NumberField
           label={t('fields.currentPrice')}
           value={currentPrice}
           onChange={(value) => {
             priceTouchedRef.current = true
+            setFieldErrors((current) => ({ ...current, currentPrice: undefined }))
             setCurrentPrice(value)
           }}
           min={0}
           hint={t('portfolio.currentPriceHint')}
+          error={fieldErrors.currentPrice}
         />
         {market === 'crypto' ? (
           <ToggleField
@@ -329,7 +371,7 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
               providers={providers}
               binanceSymbol={effectiveBinanceSymbol}
               coingeckoId={effectiveCoingeckoId}
-              autoSelect={market !== 'unspecified' || asset === null}
+              autoSelect={market === 'crypto'}
               onSelect={handleSelectMapping}
             />
           </div>

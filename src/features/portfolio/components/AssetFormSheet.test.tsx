@@ -214,6 +214,7 @@ describe('AssetFormSheet automatic prices', () => {
     expect(autoPrice).toHaveAttribute('aria-checked', 'true')
 
     await fillNewAsset(user)
+    await waitFor(() => expect(priceState.keys.has('binance:BTCUSDT')).toBe(true))
     const [asset] = await saveNewAsset(user)
     expect(asset).toMatchObject({ autoPrice: true, binanceSymbol: 'BTCUSDT', coingeckoId: null })
   })
@@ -261,8 +262,13 @@ describe('AssetFormSheet automatic prices', () => {
     await renderForm(null)
 
     await user.type(screen.getByLabelText('Symbol'), 'BTC')
-    await waitFor(() => expect(screen.getByLabelText('Market')).toHaveTextContent('Crypto'))
-    expect(screen.queryByLabelText('Market symbol')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Market')).toHaveTextContent('Unspecified')
+    await chooseOption(
+      user,
+      await screen.findByLabelText('Market symbol'),
+      'BTCUSDT — BTCUSDT (Binance)',
+    )
+    expect(screen.getByLabelText('Market')).toHaveTextContent('Crypto')
     await waitFor(() => expect(priceState.keys.has('binance:BTCUSDT')).toBe(true))
 
     await user.type(screen.getByLabelText('Quantity'), '1')
@@ -341,10 +347,23 @@ describe('AssetFormSheet automatic prices', () => {
 
     await fillNewAsset(user)
     await waitFor(() => expect(priceState.keys.has('binance:BTCUSDT')).toBe(true))
-    expect(screen.queryByLabelText('Market symbol')).not.toBeInTheDocument()
+    expect(await screen.findByLabelText('Market symbol')).toBeInTheDocument()
 
     const [asset] = await saveNewAsset(user)
     expect(asset).toMatchObject({ autoPrice: true, binanceSymbol: 'BTCUSDT', coingeckoId: null })
+  })
+
+  it('shows usable cached candidates even when a provider refresh reports an error', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
+    const candidates = [binanceCandidate()] as SymbolCandidate[] & { error?: string }
+    Object.defineProperty(candidates, 'error', { value: 'network' })
+    symbolState.bySymbol.set('BTC', candidates)
+    const user = userEvent.setup()
+    renderForm(null)
+
+    await user.type(await screen.findByLabelText('Symbol'), 'BTC')
+
+    expect(await screen.findByLabelText('Market symbol')).toBeInTheDocument()
   })
 
   it('shows the price unavailable hint when no symbol matches and still saves', async () => {
@@ -597,6 +616,53 @@ describe('AssetFormSheet automatic prices', () => {
     expect(asset).toMatchObject({
       symbol: 'ETH',
       binanceSymbol: 'ETHUSDT',
+      coingeckoId: null,
+    })
+  })
+})
+
+describe('AssetFormSheet validation and mapping clearing', () => {
+  beforeEach(async () => {
+    await clearSettings()
+    await clearAssets()
+    symbolState.bySymbol.clear()
+    priceState.prices.clear()
+    priceState.keys.clear()
+    priceState.reasons.clear()
+  })
+
+  it('shows inline errors for non-positive quantity and price and does not save', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'forex' })
+    const user = userEvent.setup()
+    await renderForm(null)
+    await user.type(screen.getByLabelText('Symbol'), 'EURUSD')
+    await user.type(screen.getByLabelText('Quantity'), '0')
+    await user.type(screen.getByLabelText('Average cost'), '100')
+    await user.type(screen.getByLabelText('Current price'), '0')
+    await user.click(screen.getByRole('button', { name: 'Add asset' }))
+    expect(await screen.findByText('Quantity must be greater than 0.')).toBeInTheDocument()
+    expect(screen.getByText('Current price must be greater than 0.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Quantity')).toHaveAttribute('aria-invalid', 'true')
+    expect(await listAssets()).toEqual([])
+  })
+
+  it('clears provider mappings in the saved draft when switching away from crypto', async () => {
+    const seeded = await seedAsset({
+      market: 'crypto',
+      autoPrice: true,
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: 'bitcoin',
+      currentPrice: 100,
+    })
+    const user = userEvent.setup()
+    await renderForm(seeded)
+    await chooseOption(user, screen.getByLabelText('Market'), 'Forex')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    const [saved] = await savedAssets()
+    expect(saved).toMatchObject({
+      market: 'forex',
+      autoPrice: false,
+      binanceSymbol: null,
       coingeckoId: null,
     })
   })

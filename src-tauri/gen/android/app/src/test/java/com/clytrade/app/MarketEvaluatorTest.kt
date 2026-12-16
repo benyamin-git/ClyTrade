@@ -390,5 +390,188 @@ class MarketEvaluatorTest {
         assertEquals(true, event.ruleState!!.armed)
         assertEquals(2_000L, event.ruleState!!.lastFiredAt)
         assertEquals(105.0, event.ruleState!!.lastPrice)
+        assertEquals(1L, event.ruleState!!.ruleUpdatedAt)
+    }
+
+    @Test
+    fun durable_trade_keys_suppress_duplicates_after_queue_clear() {
+        val snapshot =
+            Snapshot(
+                staleMs = 900_000,
+                trades =
+                    listOf(
+                        Trade(
+                            id = "t1",
+                            symbol = "BTC",
+                            direction = "long",
+                            status = "open",
+                            targetPrice = 100.0,
+                            stopPrice = 90.0,
+                            autoClose = true,
+                            binanceSymbol = "BTCUSDT",
+                            updatedAt = 1,
+                            priceKey = "binance:BTCUSDT",
+                            configKey = "long|100|90",
+                        ),
+                    ),
+            )
+        val prices =
+            mapOf(
+                "binance:BTCUSDT" to
+                    Price(
+                        key = "binance:BTCUSDT",
+                        symbol = "BTCUSDT",
+                        provider = "binance",
+                        price = 105.0,
+                        fetchedAt = 1_000,
+                    ),
+            )
+        val seen = mutableSetOf<String>()
+        val first = runSnapshot(snapshot, prices, "[]", 2_000, RuleStateCache(), seen)
+        assertEquals(1, first.queued.size)
+        assertTrue("t1|long|100|90|target|100" in seen)
+        val second = runSnapshot(snapshot, prices, "[]", 3_000, RuleStateCache(), seen)
+        assertTrue(second.queued.isEmpty())
+    }
+
+    @Test
+    fun run_snapshot_seeds_trade_keys_from_the_existing_queue() {
+        val snapshot =
+            Snapshot(
+                staleMs = 900_000,
+                trades =
+                    listOf(
+                        Trade(
+                            id = "t1",
+                            symbol = "BTC",
+                            direction = "long",
+                            status = "open",
+                            targetPrice = 100.0,
+                            stopPrice = 90.0,
+                            autoClose = true,
+                            binanceSymbol = "BTCUSDT",
+                            updatedAt = 1,
+                            priceKey = "binance:BTCUSDT",
+                            configKey = "long|100|90",
+                        ),
+                    ),
+            )
+        val queue =
+            JSONArray()
+                .put(
+                    QueueEvent(
+                        id = "bg:1000:target:trade:t1:100",
+                        kind = "target",
+                        tradeId = "t1",
+                        level = 100.0,
+                        at = 1_000,
+                    ).toJson(),
+                )
+                .toString()
+        val prices =
+            mapOf(
+                "binance:BTCUSDT" to
+                    Price(
+                        key = "binance:BTCUSDT",
+                        symbol = "BTCUSDT",
+                        provider = "binance",
+                        price = 105.0,
+                        fetchedAt = 1_000,
+                    ),
+            )
+        val seen = mutableSetOf<String>()
+        val run = runSnapshot(snapshot, prices, queue, 2_000, RuleStateCache(), seen)
+        assertTrue(run.queued.isEmpty())
+        assertTrue("t1|long|100|90|target|100" in seen)
+    }
+
+    @Test
+    fun seed_trade_keys_from_queue_ignores_rule_and_unknown_trade_events() {
+        val snapshot =
+            Snapshot(
+                trades =
+                    listOf(
+                        Trade(
+                            id = "t1",
+                            symbol = "BTC",
+                            direction = "long",
+                            status = "open",
+                            targetPrice = 100.0,
+                            stopPrice = 90.0,
+                            configKey = "long|100|90",
+                        ),
+                    ),
+            )
+        val queue =
+            JSONArray()
+                .put(
+                    QueueEvent(
+                        id = "bg:1000:target:trade:t1:100",
+                        kind = "target",
+                        tradeId = "t1",
+                        level = 100.0,
+                        at = 1_000,
+                    ).toJson(),
+                )
+                .put(
+                    QueueEvent(
+                        id = "bg:1000:level:rule:r1:100",
+                        kind = "level",
+                        ruleId = "r1",
+                        level = 100.0,
+                        at = 1_000,
+                    ).toJson(),
+                )
+                .put(
+                    QueueEvent(
+                        id = "bg:1000:stop:trade:missing:90",
+                        kind = "stop",
+                        tradeId = "missing",
+                        level = 90.0,
+                        at = 1_000,
+                    ).toJson(),
+                )
+                .toString()
+        val keys = mutableSetOf<String>()
+        seedTradeKeysFromQueue(keys, snapshot, queue)
+        assertEquals(setOf("t1|long|100|90|target|100"), keys)
+    }
+
+    @Test
+    fun queued_rule_events_snapshot_the_rule_note() {
+        val snapshot =
+            Snapshot(
+                staleMs = 900_000,
+                rules =
+                    listOf(
+                        Rule(
+                            id = "r1",
+                            symbol = "BTC",
+                            kind = "price",
+                            priceMode = "above",
+                            level = 100.0,
+                            repeatMode = "once",
+                            cooldownMinutes = 60,
+                            armed = true,
+                            enabled = true,
+                            binanceSymbol = "BTCUSDT",
+                            updatedAt = 1,
+                            note = "Watch breakout",
+                        ),
+                    ),
+            )
+        val prices =
+            mapOf(
+                "binance:BTCUSDT" to
+                    Price(
+                        key = "binance:BTCUSDT",
+                        symbol = "BTCUSDT",
+                        provider = "binance",
+                        price = 105.0,
+                        fetchedAt = 1_000,
+                    ),
+            )
+        val run = runSnapshot(snapshot, prices, "[]", 2_000, RuleStateCache())
+        assertEquals("Watch breakout", run.queued[0].note)
     }
 }

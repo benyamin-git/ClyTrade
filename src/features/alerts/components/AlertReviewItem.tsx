@@ -13,6 +13,7 @@ export interface AlertReviewItemProps {
   event: AlertEvent
   trades: readonly Trade[]
   refreshDisabled: boolean
+  refreshing?: boolean
   onCloseAt: (event: AlertEvent, level: 'target' | 'stop') => void
   onEdit: (event: AlertEvent) => void
   onDismiss: (event: AlertEvent) => void
@@ -29,9 +30,19 @@ function gapActionable(event: AlertEvent, trades: readonly Trade[]): boolean {
 
 function description(event: AlertEvent, t: Translator): string {
   if (event.kind === 'stale') {
+    if (event.ruleId !== null) {
+      return t('alerts.review.staleRuleDescription', { symbol: event.symbol })
+    }
+    if (event.tradeId !== null) {
+      return t('alerts.review.staleTradeDescription', { symbol: event.symbol })
+    }
     return t('alerts.review.staleDescription', { symbol: event.symbol })
   }
-  if (event.kind === 'conflict') return t('alerts.review.conflictDescription')
+  if (event.kind === 'conflict') {
+    return event.ruleId !== null && event.tradeId === null
+      ? t('alerts.review.conflictRuleDescription')
+      : t('alerts.review.conflictDescription')
+  }
   return t('alerts.review.gapDescription')
 }
 
@@ -39,6 +50,7 @@ export function AlertReviewItem({
   event,
   trades,
   refreshDisabled,
+  refreshing = false,
   onCloseAt,
   onEdit,
   onDismiss,
@@ -66,6 +78,8 @@ export function AlertReviewItem({
       </div>
 
       <p className="text-xs text-on-surface-variant">{description(event, t)}</p>
+
+      {event.note?.trim() ? <p className="text-xs text-on-surface">{event.note.trim()}</p> : null}
 
       {event.kind === 'gap' && !gapActionable(event, trades) ? (
         <p role="status" className="text-xs text-error">
@@ -115,8 +129,9 @@ export function AlertReviewItem({
             variant="outlined"
             onClick={() => onRefresh(event)}
             disabled={refreshDisabled}
+            aria-busy={refreshing || undefined}
           >
-            {t('alerts.review.refresh')}
+            {refreshing ? t('alerts.review.refreshing') : t('alerts.review.refresh')}
           </Button>
         ) : null}
         {event.tradeId !== null || event.ruleId !== null ? (

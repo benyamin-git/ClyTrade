@@ -5,6 +5,8 @@ import {
   formatTime,
   fromDateInputValue,
   isWithinRange,
+  mergeDateInputWithTime,
+  rangeEnd,
   rangeStart,
   startOfDay,
   toDateInputValue,
@@ -70,9 +72,9 @@ describe('addDays', () => {
 
 describe('rangeStart', () => {
   it.each([
-    ['7d', new Date(2026, 5, 8)],
-    ['30d', new Date(2026, 4, 16)],
-    ['90d', new Date(2026, 2, 17)],
+    ['7d', new Date(2026, 5, 9)],
+    ['30d', new Date(2026, 4, 17)],
+    ['90d', new Date(2026, 2, 18)],
     ['ytd', new Date(2026, 0, 1)],
   ] as const)('starts %s at the beginning of its first day', (range, expected) => {
     expect(rangeStart(range, NOW)?.getTime()).toBe(expected.getTime())
@@ -98,6 +100,16 @@ describe('isWithinRange', () => {
     expect(isWithinRange(0, 'all', NOW)).toBe(true)
     expect(isWithinRange(NOW.getTime(), 'all', NOW)).toBe(true)
   })
+
+  it('excludes future days from fixed windows and ends at the end of today', () => {
+    for (const range of ['7d', '30d', '90d', 'ytd'] as const) {
+      const end = rangeEnd(range, NOW)
+      expect(end).not.toBeNull()
+      expect(isWithinRange(end!.getTime(), range, NOW)).toBe(true)
+      expect(isWithinRange(end!.getTime() + 1, range, NOW)).toBe(false)
+    }
+    expect(rangeEnd('all', NOW)).toBeNull()
+  })
 })
 
 describe('toDateInputValue', () => {
@@ -107,6 +119,39 @@ describe('toDateInputValue', () => {
     [new Date(2026, 8, 9, 12), '2026-09-09'],
   ])('formats %s as yyyy-mm-dd', (date: Date, expected: string) => {
     expect(toDateInputValue(date)).toBe(expected)
+  })
+})
+
+describe('timezone and DST handling', () => {
+  it('round-trips local calendar dates across DST boundaries', () => {
+    for (const value of ['2026-03-07', '2026-03-08', '2026-03-09', '2026-11-01']) {
+      const date = fromDateInputValue(value)
+      expect(date).not.toBeNull()
+      expect(date?.getHours()).toBe(0)
+      expect(date && toDateInputValue(date)).toBe(value)
+    }
+  })
+
+  it('keeps local midnight when adding days across DST', () => {
+    const start = fromDateInputValue('2026-03-07')
+    expect(start).not.toBeNull()
+    const end = addDays(start as Date, 2)
+    expect(end.getHours()).toBe(0)
+    expect(toDateInputValue(end)).toBe('2026-03-09')
+  })
+
+  it('formats the local calendar date and time for a DST instant', () => {
+    setIntlContext({ locale: 'en-US' })
+    const date = new Date(2026, 6, 4, 9, 5)
+    expect(formatDate(date)).toBe('Jul 4, 2026')
+    expect(formatTime(date)).toBe('9:05 AM')
+  })
+
+  it('starts ranges at local midnight across a DST change', () => {
+    const start = rangeStart('30d', new Date(2026, 2, 15, 12))
+    expect(start).not.toBeNull()
+    expect(start?.getHours()).toBe(0)
+    expect(start?.getMinutes()).toBe(0)
   })
 })
 
@@ -133,5 +178,24 @@ describe('fromDateInputValue', () => {
     'not a date',
   ])('rejects %s', (value) => {
     expect(fromDateInputValue(value)).toBeNull()
+  })
+})
+
+describe('mergeDateInputWithTime', () => {
+  it('keeps the original local clock time including milliseconds', () => {
+    const original = new Date(2026, 2, 7, 14, 35, 22, 456).getTime()
+    const merged = mergeDateInputWithTime('2026-03-10', original)
+    expect(merged).not.toBeNull()
+    const date = new Date(merged as number)
+    expect(toDateInputValue(date)).toBe('2026-03-10')
+    expect([date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds()]).toEqual(
+      [14, 35, 22, 456],
+    )
+  })
+
+  it('uses local midnight for a new timestamp and returns null for invalid input', () => {
+    const merged = mergeDateInputWithTime('2026-03-10', null)
+    expect(merged).toBe(fromDateInputValue('2026-03-10')?.getTime())
+    expect(mergeDateInputWithTime('2026-02-30', 123)).toBeNull()
   })
 })

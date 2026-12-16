@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import {
-  clearNativeEvents,
   consumeNativePendingRoute,
   isBackgroundPlatform,
   openNotificationSettings,
@@ -30,7 +29,6 @@ interface FakeBridge {
   setBackgroundMonitoring: Mock<(enabled: boolean) => void>
   writeBackgroundSnapshot: Mock<(json: string) => void>
   readBackgroundEvents: Mock<() => string>
-  clearBackgroundEvents: Mock<() => void>
   consumePendingRoute: Mock<() => string>
   openNotificationSettings: Mock<() => void>
 }
@@ -41,7 +39,6 @@ function installBridge(overrides: Partial<FakeBridge> = {}): FakeBridge {
     setBackgroundMonitoring: vi.fn<(enabled: boolean) => void>(),
     writeBackgroundSnapshot: vi.fn<(json: string) => void>(),
     readBackgroundEvents: vi.fn<() => string>(() => '[]'),
-    clearBackgroundEvents: vi.fn<() => void>(),
     consumePendingRoute: vi.fn<() => string>(() => ''),
     openNotificationSettings: vi.fn<() => void>(),
     ...overrides,
@@ -80,14 +77,12 @@ describe('background native bridge', () => {
 
     await writeNativeSnapshot('{"version":1}')
     expect(await readNativeEvents()).toBe('')
-    await clearNativeEvents()
     setNativeBackgroundMonitoring(true)
 
     expect(tauri.invoke).not.toHaveBeenCalled()
     expect(bridge.setBackgroundMonitoring).not.toHaveBeenCalled()
     expect(bridge.writeBackgroundSnapshot).not.toHaveBeenCalled()
     expect(bridge.readBackgroundEvents).not.toHaveBeenCalled()
-    expect(bridge.clearBackgroundEvents).not.toHaveBeenCalled()
   })
 
   it('uses the Tauri commands on Windows', async () => {
@@ -96,12 +91,10 @@ describe('background native bridge', () => {
     await writeNativeSnapshot('{"version":1}')
     tauri.invoke.mockResolvedValueOnce('{"events":[]}')
     expect(await readNativeEvents()).toBe('{"events":[]}')
-    await clearNativeEvents()
 
     expect(tauri.invoke.mock.calls).toEqual([
       ['write_background_snapshot', { json: '{"version":1}' }],
       ['read_background_events'],
-      ['clear_background_events'],
     ])
   })
 
@@ -113,11 +106,9 @@ describe('background native bridge', () => {
 
     await writeNativeSnapshot('{"version":1}')
     expect(await readNativeEvents()).toBe('{"events":[1]}')
-    await clearNativeEvents()
 
     expect(bridge.writeBackgroundSnapshot).toHaveBeenCalledWith('{"version":1}')
     expect(bridge.readBackgroundEvents).toHaveBeenCalledOnce()
-    expect(bridge.clearBackgroundEvents).toHaveBeenCalledOnce()
     expect(tauri.invoke).not.toHaveBeenCalled()
   })
 
@@ -127,19 +118,16 @@ describe('background native bridge', () => {
 
     await writeNativeSnapshot('{}')
     await readNativeEvents()
-    await clearNativeEvents()
 
     expect(bridge.writeBackgroundSnapshot).toHaveBeenCalledWith('{}')
     expect(bridge.readBackgroundEvents).toHaveBeenCalledOnce()
-    expect(bridge.clearBackgroundEvents).toHaveBeenCalledOnce()
   })
 
   it('does not throw when the Android bridge is missing', async () => {
     platform.current = 'android'
 
-    await expect(writeNativeSnapshot('{}')).resolves.toBeUndefined()
+    await expect(writeNativeSnapshot('{}')).resolves.toBe(false)
     expect(await readNativeEvents()).toBe('')
-    await expect(clearNativeEvents()).resolves.toBeUndefined()
     expect(() => setNativeBackgroundMonitoring(true)).not.toThrow()
   })
 
@@ -230,12 +218,12 @@ describe('background native bridge', () => {
     expect(bridge.openNotificationSettings).toHaveBeenCalledOnce()
   })
 
-  it('opens the iOS notification settings through the Tauri command', () => {
+  it('does not invoke removed iOS notification settings commands', () => {
     platform.current = 'ios'
 
     openNotificationSettings()
 
-    expect(tauri.invoke).toHaveBeenCalledWith('open_notification_settings')
+    expect(tauri.invoke).not.toHaveBeenCalled()
   })
 
   it('does not use the Android bridge off Android', () => {

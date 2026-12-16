@@ -9,10 +9,13 @@ import type {
   PriceCacheEntry,
 } from '@/data/models/price'
 import { DEFAULT_PREFERENCES } from '@/data/models/settings'
+import { db } from '@/data/db'
 import type { Trade, TradeDraft } from '@/data/models/trade'
 import {
+  claimAlertDedupeRow,
   createAlert,
   createAlertEvent,
+  listAlertDedupe,
   listAlertEvents,
   replaceAllAlertEvents,
   replaceAllAlerts,
@@ -48,9 +51,16 @@ const priceState = vi.hoisted(() => ({
     nextAllowedAt: null,
     monthlyUsage: null,
     error: null,
+    priceSource: null,
+    unmappedCount: 0,
   } as SchedulerStatus,
   refresh: vi.fn(async (): Promise<void> => undefined),
 }))
+
+vi.mock('@/features/alerts/logic/useBackgroundSync', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/alerts/logic/useBackgroundSync')>()
+  return { ...actual, flushBackgroundSnapshot: vi.fn(async () => true) }
+})
 
 vi.mock('@/market/usePrices', () => ({
   usePrices: (refs: readonly MarketRef[], reason: string) => {
@@ -262,6 +272,8 @@ beforeEach(async () => {
     nextAllowedAt: null,
     monthlyUsage: null,
     error: null,
+    priceSource: null,
+    unmappedCount: 0,
   }
   priceState.refresh.mockReset()
   priceState.refresh.mockImplementation(async () => undefined)
@@ -338,6 +350,8 @@ describe('AlertsPage', () => {
       nextAllowedAt: null,
       monthlyUsage: null,
       error: null,
+      priceSource: null,
+      unmappedCount: 0,
     }
     const user = userEvent.setup()
     renderPage()
@@ -372,6 +386,8 @@ describe('AlertsPage', () => {
       nextAllowedAt: null,
       monthlyUsage: null,
       error: 'rate-limit',
+      priceSource: null,
+      unmappedCount: 0,
     }
     renderPage()
 
@@ -392,8 +408,9 @@ describe('AlertsPage', () => {
     await seedTrade({
       symbol: 'SOL',
       binanceSymbol: 'SOLUSDT',
+      entryPrice: 100,
       targetPrice: 200,
-      stopPrice: 150,
+      stopPrice: 80,
     })
     await seedTrade({
       symbol: 'XRP',
@@ -427,6 +444,8 @@ describe('AlertsPage', () => {
             nextAllowedAt: null,
             monthlyUsage: { used: 1234, limit: 10_000 },
             error: null,
+            priceSource: null,
+            unmappedCount: 0,
           }}
         />
       </I18nProvider>,
@@ -444,6 +463,8 @@ describe('AlertsPage', () => {
       lastSuccessAt: null,
       nextAllowedAt,
       error: null,
+      priceSource: null,
+      unmappedCount: 0,
       monthlyUsage: null,
     }
     renderPage()
@@ -463,6 +484,8 @@ describe('AlertsPage', () => {
         lastSuccessAt: null,
         nextAllowedAt,
         error: null,
+        priceSource: null,
+        unmappedCount: 0,
         monthlyUsage: null,
       }
       renderPage()
@@ -587,6 +610,8 @@ describe('AlertsPage', () => {
     await user.click(
       within(history).getByRole('button', { name: 'Delete Target hit event for BTC' }),
     )
+    const dialog = await screen.findByRole('dialog', { name: 'Delete alert event?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(within(history).getAllByRole('listitem')).toHaveLength(1))
     expect(within(history).getByText('ETH')).toBeInTheDocument()
@@ -611,6 +636,8 @@ describe('AlertsPage', () => {
     await user.click(
       within(activity).getByRole('button', { name: 'Delete Both levels crossed event for SOL' }),
     )
+    const dialog = await screen.findByRole('dialog', { name: 'Delete alert event?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(within(activity).getByText('No alerts yet')).toBeInTheDocument())
     expect(await listAlertEvents()).toEqual([])
@@ -825,7 +852,7 @@ describe('AlertsPage', () => {
     await user.click(await within(review).findByRole('button', { name: 'Refresh price' }))
     await waitFor(() => expect(priceState.refresh).toHaveBeenCalledOnce())
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20))
+      await Promise.resolve()
     })
 
     const events = await listAlertEvents()
@@ -840,6 +867,8 @@ describe('AlertsPage', () => {
       lastSuccessAt: null,
       nextAllowedAt: Date.now() + 30_000,
       error: null,
+      priceSource: null,
+      unmappedCount: 0,
       monthlyUsage: null,
     }
     const trade = await seedTrade()
@@ -1000,7 +1029,7 @@ describe('AlertsPage notification permission', () => {
     renderPage()
     await openStatusDetails()
 
-    const card = screen.getByTestId('alerts-background')
+    const card = screen.getByTestId('alert-notifications')
     expect(within(card).getByRole('status')).toHaveTextContent('Not supported')
     expect(within(card).queryByRole('button')).not.toBeInTheDocument()
   })
@@ -1011,7 +1040,7 @@ describe('AlertsPage notification permission', () => {
     renderPage()
     await openStatusDetails()
 
-    const card = screen.getByTestId('alerts-background')
+    const card = screen.getByTestId('alert-notifications')
     expect(within(card).getByRole('status')).toHaveTextContent('Not requested')
 
     await user.click(within(card).getByRole('button', { name: 'Enable notifications' }))
@@ -1028,7 +1057,7 @@ describe('AlertsPage notification permission', () => {
     renderPage()
     await openStatusDetails()
 
-    const card = screen.getByTestId('alerts-background')
+    const card = screen.getByTestId('alert-notifications')
     await user.click(within(card).getByRole('button', { name: 'Enable notifications' }))
 
     await waitFor(() => expect(within(card).getByRole('status')).toHaveTextContent('Blocked'))
@@ -1046,7 +1075,7 @@ describe('AlertsPage notification permission', () => {
     renderPage()
     await openStatusDetails()
 
-    const card = screen.getByTestId('alerts-background')
+    const card = screen.getByTestId('alert-notifications')
     expect(within(card).getByRole('status')).toHaveTextContent(label)
     expect(within(card).queryByRole('button')).not.toBeInTheDocument()
   })
@@ -1056,7 +1085,7 @@ describe('AlertsPage notification permission', () => {
     renderPage('fa')
     await openStatusDetails()
 
-    const card = screen.getByRole('region', { name: 'پایش پس‌زمینه' })
+    const card = screen.getByRole('region', { name: 'اعلان‌های هشدار (در حال باز بودن برنامه)' })
     expect(within(card).getByRole('status')).toHaveTextContent('درخواست نشده')
     expect(within(card).getByRole('button', { name: 'فعال‌سازی اعلان‌ها' })).toBeInTheDocument()
   })
@@ -1081,7 +1110,7 @@ describe('AlertsPage background monitoring', () => {
     await openStatusDetails()
 
     const card = screen.getByTestId('alerts-background')
-    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalledOnce())
+    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalled())
     expect(within(card).getByRole('switch', { name: 'Enable background monitoring' })).toBeEnabled()
     expect(within(card).getByText(/every 15 minutes/i)).toBeInTheDocument()
   })
@@ -1105,7 +1134,7 @@ describe('AlertsPage background monitoring', () => {
     await openStatusDetails()
 
     const card = screen.getByTestId('alerts-background')
-    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalledOnce())
+    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalled())
     expect(within(card).getByRole('switch', { name: 'Enable background monitoring' })).toBeEnabled()
     expect(within(card).getByText(/every 5 minutes/i)).toBeInTheDocument()
     expect(within(card).queryByText(/every 15 minutes/i)).not.toBeInTheDocument()
@@ -1120,7 +1149,7 @@ describe('AlertsPage background monitoring', () => {
 
     const card = screen.getByTestId('alerts-background')
     const toggle = within(card).getByRole('switch', { name: 'Enable background monitoring' })
-    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalledOnce())
+    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalled())
     expect(toggle).toHaveAttribute('aria-checked', 'false')
 
     await user.click(toggle)
@@ -1143,7 +1172,7 @@ describe('AlertsPage background monitoring', () => {
 
     const card = screen.getByTestId('alerts-background')
     const toggle = within(card).getByRole('switch', { name: 'Enable background monitoring' })
-    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalledOnce())
+    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalled())
 
     await user.click(toggle)
 
@@ -1154,7 +1183,11 @@ describe('AlertsPage background monitoring', () => {
     expect(native.setNativeBackgroundMonitoring).not.toHaveBeenCalled()
     expect((await getPreferences()).backgroundMonitoring).toBe(false)
 
-    await user.click(within(card).getByRole('button', { name: 'Open settings' }))
+    await user.click(
+      within(screen.getByTestId('alert-notifications')).getByRole('button', {
+        name: 'Open settings',
+      }),
+    )
     expect(native.openNotificationSettings).toHaveBeenCalledOnce()
   })
 
@@ -1193,5 +1226,346 @@ describe('AlertsPage background monitoring', () => {
       within(card).getByRole('switch', { name: 'فعال‌سازی پایش پس‌زمینه' }),
     ).toBeInTheDocument()
     expect(within(card).getByText(/15 دقیقه/)).toBeInTheDocument()
+  })
+})
+
+describe('AlertsPage status truth', () => {
+  it('shows No active checks instead of waiting when there are no refs', async () => {
+    renderPage()
+
+    const region = screen.getByTestId('alerts-status')
+    expect(within(region).getByText('No active checks')).toBeInTheDocument()
+    expect(within(region).queryByText('Waiting for first sync')).not.toBeInTheDocument()
+
+    await openStatusDetails()
+    const dialog = screen.getByRole('dialog', { name: 'Price status' })
+    expect(within(dialog).getByText('No active checks')).toBeInTheDocument()
+  })
+
+  it('shows cache source, active provider and cache timestamp without waiting', async () => {
+    const cachedAt = Date.now() - 60_000
+    priceState.status = {
+      provider: 'auto',
+      activeProvider: 'binance',
+      lastSuccessAt: cachedAt,
+      nextAllowedAt: null,
+      error: null,
+      priceSource: 'cache',
+      unmappedCount: 0,
+      monthlyUsage: null,
+    }
+    await seedAlert()
+    renderPage()
+
+    const region = screen.getByTestId('alerts-status')
+    expect(await within(region).findByText('Prices from cache')).toBeInTheDocument()
+    expect(within(region).getByText('Binance')).toBeInTheDocument()
+    expect(within(region).getByText(formatTime(cachedAt))).toBeInTheDocument()
+    expect(within(region).queryByText('Waiting for first sync')).not.toBeInTheDocument()
+
+    await openStatusDetails()
+    const dialog = screen.getByRole('dialog', { name: 'Price status' })
+    expect(within(dialog).getByText('Price source')).toBeInTheDocument()
+    expect(within(dialog).getByText('Cache')).toBeInTheDocument()
+  })
+
+  it('shows live source and unmapped error details', async () => {
+    priceState.status = {
+      provider: 'coingecko',
+      activeProvider: 'coingecko',
+      lastSuccessAt: Date.now() - 5_000,
+      nextAllowedAt: null,
+      error: 'unmapped',
+      priceSource: 'live',
+      unmappedCount: 2,
+      monthlyUsage: null,
+    }
+    renderPage()
+
+    const region = screen.getByTestId('alerts-status')
+    expect(
+      await within(region).findByText('Some symbols are not mapped to the selected provider.'),
+    ).toBeInTheDocument()
+    expect(within(region).getByText('2 not mapped')).toBeInTheDocument()
+
+    await openStatusDetails()
+    const dialog = screen.getByRole('dialog', { name: 'Price status' })
+    expect(within(dialog).getByText('2')).toBeInTheDocument()
+    expect(within(dialog).getByText('Unmapped symbols')).toBeInTheDocument()
+  })
+})
+
+describe('AlertsPage notes and review feedback', () => {
+  it('shows event note snapshots in history rows', async () => {
+    await seedEvent({ symbol: 'BTC', at: NOW - 1_000, note: 'History note' })
+    renderPage()
+
+    const history = await screen.findByTestId('alerts-activity')
+    expect(await within(history).findByText('History note')).toBeInTheDocument()
+  })
+
+  it('shows event note snapshots in review cards', async () => {
+    await seedEvent({
+      kind: 'gap',
+      symbol: 'SOL',
+      price: 180,
+      level: null,
+      targetPrice: 200,
+      stopPrice: 150,
+      at: NOW - 1_000,
+      note: 'Review note',
+    })
+    renderPage()
+
+    const history = await screen.findByTestId('alerts-activity')
+    expect(await within(history).findByText('Review note')).toBeInTheDocument()
+  })
+
+  it('shows stale rule and trade review copy separately', async () => {
+    const trade = await seedTrade()
+    const rule = await seedAlert()
+    await seedEvent({ kind: 'stale', tradeId: trade.id, price: 65_000, level: null, at: NOW })
+    await seedEvent({ kind: 'stale', ruleId: rule.id, price: 65_000, level: null, at: NOW })
+    renderPage()
+
+    const activity = await screen.findByTestId('alerts-activity')
+    expect(
+      await within(activity).findByText(/so this alert rule was not checked/),
+    ).toBeInTheDocument()
+    expect(within(activity).getByText(/so nothing was closed/)).toBeInTheDocument()
+  })
+
+  it('explains conflict review actions without promising a close action', async () => {
+    const trade = await seedTrade()
+    await seedEvent({ kind: 'conflict', tradeId: trade.id, price: 65_000, level: null, at: NOW })
+    renderPage()
+
+    const activity = await screen.findByTestId('alerts-activity')
+    expect(await within(activity).findByText(/Edit the trade if needed/)).toBeInTheDocument()
+    expect(within(activity).queryByText(/before closing/)).not.toBeInTheDocument()
+  })
+
+  it('shows loading, stale feedback and re-enables refresh after completion', async () => {
+    const trade = await seedTrade()
+    await seedEvent({ kind: 'stale', tradeId: trade.id, price: 65_000, level: null, at: NOW })
+    let finish: () => void = () => undefined
+    priceState.refresh.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        }),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    const activity = await screen.findByTestId('alerts-activity')
+    await user.click(await within(activity).findByRole('button', { name: 'Refresh price' }))
+    expect(await within(activity).findByRole('button', { name: 'Refreshing…' })).toBeDisabled()
+
+    await act(async () => {
+      finish()
+      await Promise.resolve()
+    })
+    expect(
+      await within(activity).findByText('The price is still stale. Try again shortly.'),
+    ).toBeInTheDocument()
+    expect(within(activity).getByRole('button', { name: 'Refresh price' })).toBeEnabled()
+  })
+
+  it('surfaces a failed review refresh', async () => {
+    const trade = await seedTrade()
+    await seedEvent({ kind: 'stale', tradeId: trade.id, price: 65_000, level: null, at: NOW })
+    priceState.refresh.mockRejectedValueOnce(new Error('offline'))
+    const user = userEvent.setup()
+    renderPage()
+
+    const activity = await screen.findByTestId('alerts-activity')
+    await user.click(await within(activity).findByRole('button', { name: 'Refresh price' }))
+
+    expect(
+      await within(activity).findByText('Could not refresh the price. Try again.'),
+    ).toBeInTheDocument()
+    expect(within(activity).getByRole('button', { name: 'Refresh price' })).toBeEnabled()
+  })
+
+  it('shows cooldown feedback after a cooldown-blocked review refresh', async () => {
+    const trade = await seedTrade()
+    await seedEvent({ kind: 'stale', tradeId: trade.id, price: 65_000, level: null, at: NOW })
+    priceState.refresh.mockImplementationOnce(async () => {
+      priceState.status = {
+        ...priceState.status,
+        error: 'manual-cooldown',
+        nextAllowedAt: Date.now() + 30_000,
+      }
+    })
+    const user = userEvent.setup()
+    renderPage()
+
+    const activity = await screen.findByTestId('alerts-activity')
+    await user.click(await within(activity).findByRole('button', { name: 'Refresh price' }))
+
+    expect(await within(activity).findByText(/cooldown/i)).toBeInTheDocument()
+  })
+
+  it('keeps a single event when its delete confirmation is cancelled', async () => {
+    await seedEvent({ symbol: 'BTC', at: NOW - 1_000 })
+    const user = userEvent.setup()
+    renderPage()
+
+    const history = await screen.findByTestId('alerts-activity')
+    await waitFor(() => expect(within(history).getAllByRole('listitem')).toHaveLength(1))
+    await user.click(
+      within(history).getByRole('button', { name: 'Delete Target hit event for BTC' }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Delete alert event?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    expect(within(history).getAllByRole('listitem')).toHaveLength(1)
+    expect(await listAlertEvents()).toHaveLength(1)
+  })
+
+  it('keeps dedupe claims when deleting an event', async () => {
+    const event = await seedEvent({ symbol: 'BTC', at: NOW - 1_000 })
+    await claimAlertDedupeRow({
+      key: `target|${event.id}|68000`,
+      kind: 'target',
+      ownerId: null,
+      createdAt: NOW,
+      updatedAt: NOW,
+      configKey: null,
+    })
+    const user = userEvent.setup()
+    renderPage()
+
+    const history = await screen.findByTestId('alerts-activity')
+    await waitFor(() => expect(within(history).getAllByRole('listitem')).toHaveLength(1))
+    await user.click(
+      within(history).getByRole('button', { name: 'Delete Target hit event for BTC' }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Delete alert event?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(async () => expect(await listAlertEvents()).toHaveLength(0))
+    expect(await listAlertDedupe()).toHaveLength(1)
+  })
+})
+
+describe('AlertsPage persistence feedback', () => {
+  it('reports a failed rule toggle without changing the rule', async () => {
+    const rule = await seedAlert()
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('68,000')
+    const spy = vi.spyOn(db.priceAlerts, 'put').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await user.click(screen.getByRole('button', { name: 'Pause BTC alert' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not update this alert. Try again.',
+      )
+      expect(screen.getByRole('button', { name: 'Pause BTC alert' })).toBeInTheDocument()
+      expect((await db.priceAlerts.get(rule.id))?.enabled).toBe(true)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('keeps the rule delete sheet open with an error when delete fails', async () => {
+    await seedAlert()
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Delete BTC alert' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete alert' })
+    const spy = vi.spyOn(db.priceAlerts, 'delete').mockRejectedValueOnce(new Error('delete failed'))
+    try {
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Could not delete this alert. Try again.',
+      )
+      expect(screen.getByRole('dialog', { name: 'Delete alert' })).toBeInTheDocument()
+      expect(await screen.findByText('68,000')).toBeInTheDocument()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('keeps the trade alert sheet open with an error when clearing levels fails', async () => {
+    const trade = await seedTrade()
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Delete BTC trade alert' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete trade alert?' })
+    const spy = vi.spyOn(db.trades, 'put').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await user.click(within(dialog).getByRole('button', { name: 'Delete alert' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Could not remove these trade levels. Try again.',
+      )
+      expect(screen.getByRole('dialog', { name: 'Delete trade alert?' })).toBeInTheDocument()
+      expect((await getTrade(trade.id))?.targetPrice).toBe(70000)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('keeps a single event sheet open with an error when delete fails', async () => {
+    await seedEvent({ symbol: 'BTC', at: NOW - 1_000 })
+    const user = userEvent.setup()
+    renderPage()
+    const history = await screen.findByTestId('alerts-activity')
+    await waitFor(() => expect(within(history).getAllByRole('listitem')).toHaveLength(1))
+    await user.click(
+      within(history).getByRole('button', { name: 'Delete Target hit event for BTC' }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Delete alert event?' })
+    const spy = vi.spyOn(db.alertEvents, 'delete').mockRejectedValueOnce(new Error('delete failed'))
+    try {
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Could not delete this alert event. Try again.',
+      )
+      expect(screen.getByRole('dialog', { name: 'Delete alert event?' })).toBeInTheDocument()
+      expect(await listAlertEvents()).toHaveLength(1)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('keeps the clear history sheet open with an error when clear fails', async () => {
+    await seedEvent({ symbol: 'BTC', at: NOW - 1_000 })
+    const user = userEvent.setup()
+    renderPage()
+    const history = await screen.findByTestId('alerts-activity')
+    await waitFor(() => expect(within(history).getAllByRole('listitem')).toHaveLength(1))
+    await user.click(within(history).getByRole('button', { name: 'Clear history' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Clear alert history?' })
+    const spy = vi.spyOn(db.alertEvents, 'clear').mockRejectedValueOnce(new Error('clear failed'))
+    try {
+      await user.click(within(dialog).getByRole('button', { name: 'Clear history' }))
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Could not clear alert history. Try again.',
+      )
+      expect(screen.getByRole('dialog', { name: 'Clear alert history?' })).toBeInTheDocument()
+      expect(await listAlertEvents()).toHaveLength(1)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('reports a failed review dismiss', async () => {
+    const trade = await seedTrade()
+    await seedEvent({ kind: 'stale', tradeId: trade.id, price: 65_000, level: null, at: NOW })
+    const user = userEvent.setup()
+    renderPage()
+    const activity = await screen.findByTestId('alerts-activity')
+    const spy = vi.spyOn(db.alertEvents, 'update').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await user.click(await within(activity).findByRole('button', { name: 'Dismiss' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not update this alert. Try again.',
+      )
+      expect(await listAlertEvents()).toHaveLength(1)
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

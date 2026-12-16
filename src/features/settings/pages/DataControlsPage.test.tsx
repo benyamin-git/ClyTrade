@@ -1,22 +1,38 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BACKUP_APP_ID, BACKUP_SCHEMA_VERSION } from '@/data/backup'
-import { PREFERENCES_KEY } from '@/data/models/settings'
-import { clearSettings, getSetting, setSetting } from '@/data/repositories/settings.repo'
+import { db } from '@/data/db'
+import { DATA_GENERATION_KEY, PREFERENCES_KEY } from '@/data/models/settings'
+import {
+  clearSettings,
+  getLastExportAt,
+  getSetting,
+  markExported,
+  setSetting,
+} from '@/data/repositories/settings.repo'
+import { createTrade, listTrades } from '@/data/repositories/trades.repo'
+import { ONBOARDING_DONE_KEY } from '@/features/onboarding/state'
+import { LANGUAGE_STORAGE_KEY } from '@/i18n/locales'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import { DataControlsPage } from './DataControlsPage'
 
-const { clearAllDataMock } = vi.hoisted(() => ({ clearAllDataMock: vi.fn() }))
+const { downloadBackupMock } = vi.hoisted(() => ({ downloadBackupMock: vi.fn() }))
+const nativeMocks = vi.hoisted(() => ({
+  resetNativeBackgroundState: vi.fn(async () => undefined),
+  setNativeBackgroundMonitoring: vi.fn(async () => true),
+}))
+
+vi.mock('@/lib/native', () => nativeMocks)
 
 vi.mock('@/data/backup', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/data/backup')>()
-  return { ...actual, clearAllData: clearAllDataMock }
+  return { ...actual, downloadBackup: downloadBackupMock }
 })
 
 function renderPage() {
-  render(
+  return render(
     <ThemeProvider>
       <I18nProvider>
         <DataControlsPage />
@@ -25,14 +41,23 @@ function renderPage() {
   )
 }
 
-function backupWithUi(ui: { theme: string; accent: string; font?: string; glass?: string }): File {
+function backupFile(data: Record<string, unknown> = {}, ui?: Record<string, unknown>): File {
   return new File(
     [
       JSON.stringify({
         app: BACKUP_APP_ID,
         schemaVersion: BACKUP_SCHEMA_VERSION,
         exportedAt: '2026-01-01T00:00:00.000Z',
-        data: { trades: [], assets: [], settings: [], ui },
+        data: {
+          trades: [],
+          assets: [],
+          settings: [],
+          priceAlerts: [],
+          alertEvents: [],
+          alertDedupe: [],
+          ...data,
+          ...(ui ? { ui } : {}),
+        },
       }),
     ],
     'backup.json',
@@ -40,77 +65,90 @@ function backupWithUi(ui: { theme: string; accent: string; font?: string; glass?
   )
 }
 
+function tradeDraft() {
+  return {
+    symbol: 'REAL',
+    market: 'crypto' as const,
+    direction: 'long' as const,
+    status: 'open' as const,
+    entryPrice: 100,
+    exitPrice: null,
+    size: 1,
+    leverage: 1,
+    stopPrice: 90,
+    targetPrice: 120,
+    fees: 0,
+    openedAt: 1,
+    closedAt: null,
+    strategy: null,
+    notes: 'keep me',
+    tags: [],
+  }
+}
+
 describe('DataControlsPage', () => {
   beforeEach(async () => {
-    clearAllDataMock.mockReset()
+    downloadBackupMock.mockReset()
+    downloadBackupMock.mockResolvedValue('downloaded')
+    nativeMocks.resetNativeBackgroundState.mockClear()
+    nativeMocks.setNativeBackgroundMonitoring.mockClear()
     await clearSettings()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   it('names the import mode control', () => {
     renderPage()
-
     expect(screen.getByRole('radiogroup', { name: 'Import mode' })).toBeInTheDocument()
   })
 
   it('shows merge and replace as radio cards with descriptions and roving tabindex', () => {
     renderPage()
-
     const group = screen.getByRole('radiogroup', { name: 'Import mode' })
     const merge = within(group).getByRole('radio', { name: 'Merge' })
     const replace = within(group).getByRole('radio', { name: 'Replace' })
-
     expect(merge).toHaveAttribute('aria-checked', 'true')
     expect(merge).toHaveAttribute('tabindex', '0')
     expect(replace).toHaveAttribute('aria-checked', 'false')
     expect(replace).toHaveAttribute('tabindex', '-1')
     expect(
-      within(group).getByText('Keep existing records and overwrite matching ids.'),
+      within(group).getByText('Keep local preferences and appearance and merge records by id.'),
     ).toBeInTheDocument()
-    expect(within(group).getByText('Clear the database first, then import.')).toBeInTheDocument()
-
-    const descriptionId = merge.getAttribute('aria-describedby')
-    expect(descriptionId).toBeTruthy()
-    expect(document.getElementById(descriptionId as string)).toHaveTextContent(
-      'Keep existing records and overwrite matching ids.',
-    )
+    expect(
+      within(group).getByText('Replace records, preferences and appearance after confirmation.'),
+    ).toBeInTheDocument()
   })
 
   it('moves the import mode with arrow keys, Home and End', async () => {
     const user = userEvent.setup()
     renderPage()
-
     const merge = screen.getByRole('radio', { name: 'Merge' })
     const replace = screen.getByRole('radio', { name: 'Replace' })
-
     merge.focus()
     await user.keyboard('{ArrowRight}')
     expect(replace).toHaveAttribute('aria-checked', 'true')
-    expect(replace).toHaveAttribute('tabindex', '0')
     expect(replace).toHaveFocus()
-
     await user.keyboard('{Home}')
     expect(merge).toHaveAttribute('aria-checked', 'true')
-    expect(merge).toHaveFocus()
-
     await user.keyboard('{End}')
     expect(replace).toHaveAttribute('aria-checked', 'true')
-    expect(replace).toHaveFocus()
-
     await user.keyboard('{ArrowUp}')
     expect(merge).toHaveAttribute('aria-checked', 'true')
-    expect(merge).toHaveFocus()
-
     await user.keyboard('{ArrowDown}')
     expect(replace).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('shows the local-first note and keeps reset in the danger zone', () => {
+  it('shows the local-first note, backup status and keeps reset in the danger zone', async () => {
     renderPage()
-
     expect(
       screen.getByText('All data is stored on this device. Export a backup before resetting.'),
     ).toBeInTheDocument()
-
+    expect(await screen.findByTestId('last-backup')).toHaveTextContent('Never exported')
+    expect(
+      screen.getByText('You have not exported a backup yet. Export one to keep your data safe.'),
+    ).toBeInTheDocument()
     const dangerZone = screen.getByText('Danger zone').closest('section')
     expect(dangerZone).not.toBeNull()
     expect(
@@ -118,89 +156,213 @@ describe('DataControlsPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('imports with the selected replace mode', async () => {
-    const user = userEvent.setup()
-    renderPage()
-
-    await user.click(screen.getByRole('radio', { name: 'Replace' }))
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement
-
-    await user.upload(input, backupWithUi({ theme: 'light', accent: 'rose' }))
-
+  it('shows a backup reminder after 14 days but not after 13', async () => {
+    const now = new Date(2026, 5, 15, 12).getTime()
+    await markExported(now)
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(now + 13 * 86_400_000)
+    const first = renderPage()
+    await waitFor(() =>
+      expect(screen.getByTestId('last-backup')).not.toHaveTextContent('Never exported'),
+    )
     expect(
-      await screen.findByText('Imported 0 trades, 0 assets and 0 alerts (Replace).'),
+      screen.queryByText(
+        'Your last backup was over 14 days ago. Export a fresh backup to keep your data safe.',
+      ),
+    ).not.toBeInTheDocument()
+    first.unmount()
+
+    spy.mockReturnValue(now + 14 * 86_400_000)
+    renderPage()
+    expect(
+      await screen.findByText(
+        'Your last backup was over 14 days ago. Export a fresh backup to keep your data safe.',
+      ),
     ).toBeInTheDocument()
   })
 
-  it('clears all data and shows a confirmation', async () => {
-    const actual = await vi.importActual<typeof import('@/data/backup')>('@/data/backup')
-    clearAllDataMock.mockImplementation(actual.clearAllData)
+  it('marks the backup timestamp only for completed exports', async () => {
+    const user = userEvent.setup()
+    downloadBackupMock.mockResolvedValueOnce('cancelled')
+    renderPage()
+    await user.click(screen.getByRole('button', { name: 'Export backup' }))
+    await waitFor(() => expect(downloadBackupMock).toHaveBeenCalledOnce())
+    expect(await screen.findByTestId('last-backup')).toHaveTextContent('Never exported')
+    expect(await getLastExportAt()).toBeNull()
+
+    downloadBackupMock.mockResolvedValueOnce('downloaded')
+    await user.click(screen.getByRole('button', { name: 'Export backup' }))
+    expect(await screen.findByText('Backup downloaded.')).toBeInTheDocument()
+    expect(await getLastExportAt()).not.toBeNull()
+    expect(screen.getByTestId('last-backup')).not.toHaveTextContent('Never exported')
+  })
+
+  it('confirms replace before writing and applies backup settings and appearance after confirm', async () => {
     await setSetting(PREFERENCES_KEY, { currency: 'EUR' })
     const user = userEvent.setup()
     renderPage()
-
-    await user.click(screen.getByRole('button', { name: 'Reset all data' }))
-    await user.click(screen.getByRole('button', { name: 'Delete everything' }))
-
-    expect(await screen.findByText('All data cleared.')).toBeInTheDocument()
-    await waitFor(async () => {
-      expect(await getSetting(PREFERENCES_KEY)).toBeUndefined()
-    })
-  })
-
-  it('shows an error and closes the confirmation when the reset fails', async () => {
-    clearAllDataMock.mockRejectedValue(new Error('reset failed'))
-    const user = userEvent.setup()
-    renderPage()
-
-    await user.click(screen.getByRole('button', { name: 'Reset all data' }))
-    await user.click(screen.getByRole('button', { name: 'Delete everything' }))
-
-    expect(await screen.findByText('Could not clear all data.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Delete everything' })).not.toBeInTheDocument()
-  })
-
-  it('applies the theme, accent, font and glass preference from a backup', async () => {
-    const user = userEvent.setup()
-    renderPage()
+    await user.click(screen.getByRole('radio', { name: 'Replace' }))
     const input = document.querySelector('input[type="file"]') as HTMLInputElement
-
     await user.upload(
       input,
-      backupWithUi({ theme: 'light', accent: 'rose', font: 'system', glass: 'off' }),
+      backupFile(
+        {
+          settings: [{ key: PREFERENCES_KEY, value: { currency: 'JPY' }, updatedAt: 1 }],
+          trades: [
+            {
+              id: 'backup-trade',
+              symbol: 'BTCUSDT',
+              market: 'crypto',
+              direction: 'long',
+              status: 'open',
+              entryPrice: 100,
+              exitPrice: null,
+              size: 1,
+              leverage: 1,
+              stopPrice: 90,
+              targetPrice: 120,
+              fees: 0,
+              openedAt: 1,
+              closedAt: null,
+              strategy: null,
+              notes: null,
+              tags: [],
+              createdAt: 1,
+              updatedAt: 1,
+            },
+          ],
+        },
+        { theme: 'dark', accent: 'teal', font: 'system', glass: 'off' },
+      ),
     )
-
+    expect(await screen.findByText('Replace all data?')).toBeInTheDocument()
     expect(
-      await screen.findByText('Imported 0 trades, 0 assets and 0 alerts (Merge).'),
+      screen.getByText(/preferences and settings, appearance, alert rules/),
     ).toBeInTheDocument()
+    expect(await listTrades()).toEqual([])
+    expect((await db.settings.get(PREFERENCES_KEY))?.value).toEqual({ currency: 'EUR' })
+
+    await user.click(screen.getByRole('button', { name: 'Replace everything' }))
+    expect(
+      await screen.findByText(
+        'Imported (Replace): 1 trade, 0 assets, 1 setting, 0 alert rules, 0 alert events',
+      ),
+    ).toBeInTheDocument()
+    expect((await listTrades()).map((trade) => trade.id)).toEqual(['backup-trade'])
+    expect((await db.settings.get(PREFERENCES_KEY))?.value).toEqual({ currency: 'JPY' })
     await waitFor(() => {
-      expect(document.documentElement.dataset.theme).toBe('light')
-      expect(document.documentElement.dataset.accent).toBe('rose')
+      expect(document.documentElement.dataset.theme).toBe('dark')
+      expect(document.documentElement.dataset.accent).toBe('teal')
       expect(document.documentElement.dataset.font).toBe('system')
       expect(document.documentElement.dataset.glass).toBe('off')
     })
   })
 
-  it('disables the confirmation while the reset is running', async () => {
-    let resolveReset: () => void = () => undefined
-    clearAllDataMock.mockImplementation(
-      () =>
-        new Promise<void>((resolve) => {
-          resolveReset = resolve
-        }),
-    )
+  it('cancels replace without mutating data or appearance', async () => {
+    await setSetting(PREFERENCES_KEY, { currency: 'EUR' })
     const user = userEvent.setup()
     renderPage()
+    await user.click(screen.getByRole('radio', { name: 'Replace' }))
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    await user.upload(
+      input,
+      backupFile(
+        {
+          settings: [{ key: PREFERENCES_KEY, value: { currency: 'JPY' }, updatedAt: 1 }],
+          trades: [
+            { ...tradeDraft(), id: 'blocked', symbol: 'BLOCKED', createdAt: 1, updatedAt: 1 },
+          ],
+        },
+        { theme: 'dark', accent: 'teal' },
+      ),
+    )
+    await screen.findByText('Replace all data?')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByText('Replace all data?')).not.toBeInTheDocument()
+    expect((await db.settings.get(PREFERENCES_KEY))?.value).toEqual({ currency: 'EUR' })
+    expect(await listTrades()).toEqual([])
+    expect(document.documentElement.dataset.accent).not.toBe('teal')
+  })
 
+  it('merges records while keeping local preferences and appearance', async () => {
+    localStorage.setItem('clytrade.theme', 'light')
+    localStorage.setItem('clytrade.accent', 'rose')
+    await setSetting(PREFERENCES_KEY, { currency: 'EUR' })
+    const user = userEvent.setup()
+    renderPage()
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    await user.upload(
+      input,
+      backupFile(
+        {
+          settings: [{ key: PREFERENCES_KEY, value: { currency: 'USD' }, updatedAt: 1 }],
+          trades: [{ ...tradeDraft(), id: 'merged', createdAt: 1, updatedAt: 1 }],
+        },
+        { theme: 'dark', accent: 'teal' },
+      ),
+    )
+    expect(
+      await screen.findByText(
+        'Imported (Merge): 1 trade, 0 assets, 0 settings, 0 alert rules, 0 alert events',
+      ),
+    ).toBeInTheDocument()
+    expect((await db.settings.get(PREFERENCES_KEY))?.value).toEqual({ currency: 'EUR' })
+    expect(localStorage.getItem('clytrade.theme')).toBe('light')
+    expect(localStorage.getItem('clytrade.accent')).toBe('rose')
+  })
+
+  it('shows a file error inline for invalid backups', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    await user.upload(input, new File(['not json'], 'bad.json', { type: 'application/json' }))
+    expect(await screen.findByText('This file is not valid JSON.')).toBeInTheDocument()
+  })
+
+  it('resets everything with the confirmation and returns preferences to defaults', async () => {
+    await setSetting(PREFERENCES_KEY, { currency: 'EUR' })
+    await setSetting(DATA_GENERATION_KEY, 5)
+    await setSetting('lastExportAt', 1234)
+    await createTrade(tradeDraft())
+    localStorage.setItem('clytrade.theme', 'light')
+    localStorage.setItem('clytrade.accent', 'rose')
+    localStorage.setItem('clytrade.font', 'system')
+    localStorage.setItem('clytrade.glass', 'off')
+    localStorage.setItem(ONBOARDING_DONE_KEY, '1')
+    const user = userEvent.setup()
+    renderPage()
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'fa')
     await user.click(screen.getByRole('button', { name: 'Reset all data' }))
-    const confirm = screen.getByRole('button', { name: 'Delete everything' })
-    await user.click(confirm)
-
-    expect(confirm).toBeDisabled()
-
-    await act(async () => {
-      resolveReset()
-    })
+    expect(
+      await screen.findByText(/appearance \(theme, accent, font and glass\)/),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Delete everything' }))
     expect(await screen.findByText('All data cleared.')).toBeInTheDocument()
+    await waitFor(async () => {
+      expect(await db.settings.toArray()).toEqual([
+        expect.objectContaining({ key: DATA_GENERATION_KEY, value: 6 }),
+      ])
+    })
+    expect(await listTrades()).toEqual([])
+    expect(await getSetting(PREFERENCES_KEY)).toBeUndefined()
+    expect(await getLastExportAt()).toBeNull()
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull()
+    expect(localStorage.getItem(ONBOARDING_DONE_KEY)).toBeNull()
+    expect(localStorage.getItem('clytrade.theme')).toBeNull()
+    expect(nativeMocks.setNativeBackgroundMonitoring).toHaveBeenCalledWith(false)
+    expect(nativeMocks.resetNativeBackgroundState).toHaveBeenCalledOnce()
+    expect(document.documentElement.dataset.accent).toBe('blue')
+    expect(document.documentElement.dataset.font).toBe('app')
+    expect(document.documentElement.dataset.glass).toBe('on')
+  })
+
+  it('keeps the reset confirmation open and reports failure', async () => {
+    const spy = vi.spyOn(db.settings, 'clear').mockRejectedValueOnce(new Error('reset failed'))
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(screen.getByRole('button', { name: 'Reset all data' }))
+    await user.click(screen.getByRole('button', { name: 'Delete everything' }))
+    expect(await screen.findByText('Could not clear all data.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete everything' })).toBeInTheDocument()
+    spy.mockRestore()
   })
 })

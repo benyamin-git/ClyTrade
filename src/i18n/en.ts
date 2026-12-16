@@ -33,6 +33,8 @@ export const en = {
     degenerateRange: 'No range available',
     done: 'Done',
     duration: 'Duration',
+    durationDays: 'Duration (days)',
+    durationHint: 'Days; decimals allowed (0.5 = 12 hours).',
     hasNotes: 'Has notes',
     hasPrice: 'Has price',
     hasStop: 'Has stop',
@@ -90,11 +92,26 @@ export const en = {
       'invalid-backup': 'This file is not a valid ClyTrade backup.',
       'future-version': 'This backup was created by a newer version of ClyTrade.',
       'duplicate-id': 'This backup contains duplicate record ids and cannot be imported.',
+      'file-too-large': 'This backup file is too large to import.',
     },
     dangerZone: 'Danger zone',
+    thirdPartyNotices: 'Third-party notices',
+    lastBackup: {
+      never: 'Never exported',
+      last: 'Last backup: {{date}}',
+      reminder:
+        'Your last backup was over 14 days ago. Export a fresh backup to keep your data safe.',
+      neverReminder: 'You have not exported a backup yet. Export one to keep your data safe.',
+    },
+    replaceConfirm: {
+      title: 'Replace all data?',
+      body: 'This replaces your trades, assets, preferences and settings, appearance, alert rules and alert history with the backup. Export your current data first if you need it. This cannot be undone.',
+      confirm: 'Replace everything',
+    },
     export: {
       title: 'Export',
-      description: 'Download a single JSON file with all trades, assets and settings.',
+      description:
+        'Download a single JSON file with trades, assets, preferences, alert rules, alert history and appearance settings.',
       button: 'Export backup',
       downloaded: 'Backup downloaded.',
       shared: 'Backup shared.',
@@ -103,12 +120,20 @@ export const en = {
     import: {
       title: 'Import',
       description:
-        'Restore a ClyTrade backup. Merge keeps existing records and overwrites matching ids; replace clears the database first.',
+        'Restore a ClyTrade backup. Merge keeps local preferences and appearance and merges records by id; replace asks for confirmation before replacing records, preferences and appearance.',
       merge: 'Merge',
       replace: 'Replace',
       modeAria: 'Import mode',
       chooseFile: 'Choose file',
       imported: 'Imported {{trades}} trades, {{assets}} assets and {{alerts}} alerts ({{mode}}).',
+      summaryPrefix: 'Imported ({{mode}}): ',
+      summary: {
+        trades: { one: '{{count}} trade', other: '{{count}} trades' },
+        assets: { one: '{{count}} asset', other: '{{count}} assets' },
+        settings: { one: '{{count}} setting', other: '{{count}} settings' },
+        alerts: { one: '{{count}} alert rule', other: '{{count}} alert rules' },
+        history: { one: '{{count}} alert event', other: '{{count}} alert events' },
+      },
       failed: 'Import failed.',
     },
     pageNote: 'All data is stored on this device. Export a backup before resetting.',
@@ -116,8 +141,8 @@ export const en = {
       title: 'Restore',
       stepMode: 'Choose how to restore',
       stepFile: 'Choose a backup file',
-      mergeDescription: 'Keep existing records and overwrite matching ids.',
-      replaceDescription: 'Clear the database first, then import.',
+      mergeDescription: 'Keep local preferences and appearance and merge records by id.',
+      replaceDescription: 'Replace records, preferences and appearance after confirmation.',
     },
     install: {
       title: 'Install',
@@ -130,10 +155,10 @@ export const en = {
     reset: {
       title: 'Reset',
       description:
-        'Delete all trades, assets, settings, alert rules and alert history on this device. Export first — there is no undo.',
+        'Delete all trades, assets, preferences, appearance settings, alert rules, alert history, caches and sample data on this device. Export first — there is no undo.',
       button: 'Reset all data',
       confirm:
-        'This deletes all trades, assets, settings, alert rules and alert history stored by ClyTrade on this device. The action cannot be undone.',
+        'This clears trades, assets, preferences and settings, appearance (theme, accent, font and glass), the language override, alert rules and alert history, caches, sample data and background state, then returns to setup. Export first — this cannot be undone.',
       deleteEverything: 'Delete everything',
       cleared: 'All data cleared.',
       failed: 'Could not clear all data.',
@@ -141,14 +166,20 @@ export const en = {
     sample: {
       title: 'Sample data',
       description:
-        'Add a set of example trades and assets to explore the journal, stats and portfolio. Your own records are kept; loading again refreshes the samples. Reset removes them.',
+        'Add example trades and assets to explore the journal, stats and portfolio. Your own records are kept; loading again refreshes only the samples. Remove sample data deletes only sample records.',
       button: 'Load sample data',
       loadTitle: 'Load sample data',
       confirm:
-        'This adds example trades and assets to the journal and portfolio. Records you created yourself are not touched, and the samples can be removed with Reset all data.',
+        'This adds example trades and assets to the journal and portfolio. Records you created yourself are not touched, and sample records can be removed at any time.',
       loadSamples: 'Load samples',
       loaded: 'Sample data loaded.',
+      removed: 'Sample data removed.',
+      remove: 'Remove sample data',
+      undo: 'Undo',
+      undoNotice: 'Sample data loaded. Remove samples without touching your own records?',
+      dismiss: 'Dismiss sample data notice',
       failed: 'Could not load sample data.',
+      removeFailed: 'Could not remove sample data. Try again.',
     },
   },
   sampleData: {
@@ -258,7 +289,7 @@ export const en = {
     winRate: 'Win rate',
     requiredMargin: 'Required margin',
     rr: 'R/R',
-    pnl: 'P&L',
+    pnl: 'PnL',
     notional: 'Notional',
     unitSize: 'Unit size',
     units: 'units',
@@ -273,12 +304,15 @@ export const en = {
     requiredMarginOfAccount: '{{percent}} of account',
     maximumLeverageHint: 'Maximum: {{leverage}}×',
     riskFromRecommended: 'Using recommended {{percent}}',
+    riskFromPreference: 'Using account risk {{percent}}',
+    feeUnknownHint: 'Enter a fee to see R/R, position size, margin and PnL.',
     liquidationWarning:
       'At {{leverage}}× your position liquidates before the stop. Use {{maximum}}× or less in isolated margin.',
+    liquidationWarningNoMaximum: 'At {{leverage}}× your position liquidates before the stop.',
     netOfFees: 'net of fees',
     clear: 'Clear',
     emptyTitle: 'Not enough inputs yet',
-    emptyDescription: 'Add an entry price, plus a stop for sizing or a target for R/R and P&L.',
+    emptyDescription: 'Add an entry price, plus a stop for sizing or a target for R/R and PnL.',
     feesPnl: {
       netPnl: 'Net PnL',
     },
@@ -324,6 +358,9 @@ export const en = {
     autoCloseNote:
       'Auto-closed {{symbol}} at {{level}} ({{reason}}) with market price {{price}} on {{time}}.',
     background: {
+      extraNative:
+        'Background monitoring adds checks while ClyTrade is closed. Foreground notifications and Alerts activity cover alerts while the app is open.',
+      saveFailed: 'Could not update background monitoring. Try again.',
       cadenceAndroid: 'Android checks your alerts about every 15 minutes in the background.',
       cadenceWindows:
         'Windows checks your alerts every 5 minutes while ClyTrade stays in the tray.',
@@ -390,6 +427,7 @@ export const en = {
         rangeOrder: 'The range low must be below the range high.',
         percentPositive: 'The percent change must be greater than 0.',
         percentTooLarge: 'The percent change cannot exceed 1000%.',
+        percentBelow100: 'Down or both direction percent change must be below 100%.',
         percentDirectionRequired: 'Choose a percent direction.',
         referenceUnavailable: 'A percent rule needs a current price for this symbol.',
         cooldownRange: 'The cooldown must be between 15 and 1440 minutes.',
@@ -406,9 +444,14 @@ export const en = {
         'Delete all {{count}} history entries? Alert rules and journal trades are not affected. This cannot be undone.',
       clearTitle: 'Clear alert history?',
       deleteAria: 'Delete {{kind}} event for {{symbol}}',
+      deleteConfirm: 'Delete the {{kind}} alert for {{symbol}}? This cannot be undone.',
+      deleteFailed: 'Could not delete this alert event. Try again.',
+      clearFailed: 'Could not clear alert history. Try again.',
+      deleteTitle: 'Delete alert event?',
       emptyTitle: 'No alerts yet',
       emptyDescription: 'Fired alerts stay here so you can check them later.',
       markAllRead: 'Mark all read',
+      markReadFailed: 'Could not mark alerts as read. Try again.',
       noMatchDescription: 'Try another filter or show all events.',
       noMatchTitle: 'No events match this filter',
       typeLabel: 'Event type',
@@ -430,7 +473,15 @@ export const en = {
       closeAtStop: 'Close at stop {{level}}',
       closeAtTarget: 'Close at target {{level}}',
       conflictDescription:
-        'A background hit no longer matches this trade. Review the trade before closing it.',
+        'A background hit no longer matches this trade. Edit the trade if needed, then dismiss this item when resolved.',
+      conflictRuleDescription:
+        'A background hit no longer matches this alert rule. Edit the rule if needed, then dismiss this item when resolved.',
+      cooldown: 'Refresh is on cooldown until {{time}}.',
+      refreshFailed: 'Could not refresh the price. Try again.',
+      refreshSuccess: 'Price refreshed. Review resolved.',
+      refreshing: 'Refreshing…',
+      stillStale: 'The price is still stale. Try again shortly.',
+      actionFailed: 'Could not update this alert. Try again.',
       dismiss: 'Dismiss',
       editRule: 'Edit alert',
       editTrade: 'Edit trade',
@@ -439,12 +490,16 @@ export const en = {
       gapDescription:
         'The price crossed both the target and the stop in one refresh. Choose how to close this trade.',
       heroHint:
-        'Background checks left these events open so nothing closed without you. Review each one below.',
+        'Price and alert checks left these events open so nothing was closed or fired without you. Review each one below.',
       levels: 'Target {{target}} · Stop {{stop}}',
       refresh: 'Refresh price',
       tradeChanged:
         'This trade changed after the gap. Review the trade and dismiss this item when it is resolved.',
       staleDescription:
+        'The last price for {{symbol}} is older than 15 minutes. Refresh to check again.',
+      staleRuleDescription:
+        'The last price for {{symbol}} is older than 15 minutes, so this alert rule was not checked. Refresh to check again.',
+      staleTradeDescription:
         'The last price for {{symbol}} is older than 15 minutes, so nothing was closed. Refresh to check again.',
     },
     rules: {
@@ -459,6 +514,7 @@ export const en = {
       pauseAria: 'Pause {{symbol}} alert',
       resumeAria: 'Resume {{symbol}} alert',
       lastFired: 'Last fired {{time}}',
+      stale: 'Stale · last known',
       neverFired: 'Never fired',
       paused: 'Paused',
       reference: 'Reference {{price}}',
@@ -475,8 +531,11 @@ export const en = {
       tradeLevels: 'Target {{target}} · Stop {{stop}}',
       tradeStop: 'Stop {{level}}',
       tradeTarget: 'Target {{level}}',
+      deleteFailed: 'Could not delete this alert. Try again.',
       deleteTitle: 'Delete alert',
       deleteConfirm: 'Delete the {{symbol}} alert? This cannot be undone.',
+      toggleFailed: 'Could not update this alert. Try again.',
+      tradeDeleteFailed: 'Could not remove these trade levels. Try again.',
     },
     sections: {
       activity: 'Activity',
@@ -493,13 +552,23 @@ export const en = {
         manualCooldown: 'Refresh is on cooldown.',
         network: 'Network error. Check the connection and try again.',
         rateLimit: 'Rate limit reached. Try again later.',
+        timeout: 'Price refresh timed out.',
         unknown: 'Price refresh failed.',
+        unmapped: 'Some symbols are not mapped to the selected provider.',
       },
+      fromCache: 'Prices from cache',
       lastSuccess: 'Last success',
       live: 'Prices live',
       monthlyUsage: 'CoinGecko this month',
       monthlyUsageValue: '{{used}} / {{limit}}',
       never: 'Never',
+      noChecks: 'No active checks',
+      source: 'Price source',
+      sourceCache: 'Cache',
+      sourceLive: 'Live',
+      sourceNone: 'None',
+      unmapped: 'Unmapped symbols',
+      unmappedCount: '{{count}} not mapped',
       nextRefresh: 'Next refresh',
       now: 'Now',
       provider: 'Provider',
@@ -514,6 +583,23 @@ export const en = {
     },
   },
   notifications: {
+    whileOpen: {
+      title: 'Alert notifications (while app is open)',
+      desktopHint:
+        'Show system notifications while ClyTrade is open in this browser. Alerts also stay in Alerts activity.',
+      mobileInbox:
+        'System notifications are not available in mobile browsers. Alerts appear in Alerts activity and review while the app is open.',
+      windowsHint:
+        'Show system notifications while ClyTrade is open. Background monitoring adds checks while ClyTrade stays in the tray.',
+      androidHint:
+        'Show system notifications while ClyTrade is open. Background monitoring adds checks while the app is closed.',
+      iosHint:
+        'Show system notifications while ClyTrade is open. Background monitoring is not available on iOS.',
+      unsupported:
+        'System notifications are not available here. Alerts appear in Alerts activity while the app is open.',
+    },
+    fallbackTitle: 'ClyTrade alerts',
+    itemNote: '{{item}} · {{note}}',
     title: 'ClyTrade alerts',
     backgroundBody: 'A price level was reached while ClyTrade was in the background.',
     item: '{{symbol}} · {{kind}} · {{level}}',
@@ -530,6 +616,9 @@ export const en = {
         'Notifications are blocked. Allow them in system settings, then return here.',
       blockedBrowser:
         'Notifications are blocked. Allow them for this site in your browser settings, then reload.',
+      blockedWindows:
+        'Notifications are blocked. Allow them for ClyTrade in Windows Settings → System → Notifications.',
+      failure: 'Could not show a system notification. Alerts still appear in Alerts activity.',
     },
   },
   journal: {
@@ -537,7 +626,12 @@ export const en = {
     autoClose: 'Auto-close',
     autoCloseHint:
       'Closes this trade when its target or stop is reached. Needs a fresh live price.',
+    autoCloseUnavailableCrypto: 'Auto-close is available only for crypto trades.',
+    autoCloseUnavailableClosed: 'Auto-close is available only while the trade is open.',
+    autoCloseUnavailableMapping: 'Map this trade to a market symbol to enable auto-close.',
+    autoCloseUnavailableLevels: 'Add a stop or target to enable auto-close.',
     deleteConfirm: 'Delete {{symbol}}? This cannot be undone.',
+    deleteFailed: 'Could not delete this trade. Try again.',
     deleteTitle: 'Delete trade',
     editAria: 'Edit {{symbol}}',
     deleteAria: 'Delete {{symbol}}',
@@ -597,6 +691,10 @@ export const en = {
       exitPricePositive: 'Exit price must be greater than 0.',
       stopPricePositive: 'Stop price must be greater than 0.',
       targetPricePositive: 'Target price must be greater than 0.',
+      stopLongBelowEntry: 'Long stop must be below entry.',
+      stopShortAboveEntry: 'Short stop must be above entry.',
+      targetLongAboveEntry: 'Long target must be above entry.',
+      targetShortBelowEntry: 'Short target must be below entry.',
       feesNegative: 'Fees cannot be negative.',
       exitRequiresClosed: 'A closed date is required when an exit price is set.',
       closedRequiresExit: 'An exit price is required when a closed date is set.',
@@ -632,14 +730,39 @@ export const en = {
       tradeNumber: 'Trade #{{index}}',
       tradeRange: 'Trade {{start}}–{{end}}',
       winRate: 'Win rate',
-      winRateHint: '{{wins}}W / {{losses}}L',
+      winRateHint: '{{wins}}W · {{losses}}L · {{breakEven}}BE',
     },
   },
   portfolio: {
+    priceStatus: {
+      live: 'Live prices · {{provider}}',
+      cache: 'Cached prices · {{provider}}',
+      none: 'No prices loaded yet',
+      lastSuccess: 'Last updated {{time}}',
+      unmapped: {
+        one: '{{count}} holding has no price mapping',
+        other: '{{count}} holdings have no price mapping',
+      },
+      refresh: 'Refresh prices',
+      refreshing: 'Refreshing prices…',
+      cooldown: 'Refresh is on cooldown until {{time}}.',
+      errors: {
+        rateLimit: 'Rate limit reached. Try again later.',
+        blocked: 'Market data provider blocked this request.',
+        network: 'Network error while refreshing prices.',
+        timeout: 'Price refresh timed out.',
+        invalid: 'The provider returned invalid price data.',
+        budget: 'Price request budget reached. Try again later.',
+        manualCooldown: 'Refresh is on cooldown.',
+        unmapped: 'Some holdings have no price mapping.',
+        unknown: 'Could not refresh prices.',
+      },
+    },
     addAsset: 'Add asset',
     holdings: 'Holdings',
     largestFirst: 'Largest first',
     deleteConfirm: 'Delete {{symbol}}? This cannot be undone.',
+    deleteFailed: 'Could not delete this asset. Try again.',
     deleteTitle: 'Delete asset',
     editAria: 'Edit {{symbol}}',
     deleteAria: 'Delete {{symbol}}',
@@ -673,7 +796,10 @@ export const en = {
     validation: {
       symbolRequired: 'Symbol is required.',
       quantityRequired: 'Quantity is required.',
+      quantityPositive: 'Quantity must be greater than 0.',
+      avgCostRequired: 'Average cost is required.',
       avgCostNegative: 'Average cost cannot be negative.',
+      currentPricePositive: 'Current price must be greater than 0.',
       saveFailed: 'Could not save this asset. Check the values and try again.',
     },
     stats: {
@@ -721,9 +847,14 @@ export const en = {
   },
   shell: {
     closeNavigation: 'Close navigation',
+    goToCalculations: 'Go to Calculations',
     mainNavigation: 'Main navigation',
     openNavigation: 'Open navigation',
+    reload: 'Reload',
+    routeErrorBody: 'This page could not load. Reload the app or go back to Calculations.',
+    routeErrorTitle: 'Page failed to load',
     sections: '{{tab}} sections',
+    skipToMain: 'Skip to main content',
     tagline: 'Local-first trading tools. No account, no server.',
   },
   nav: {
@@ -779,6 +910,8 @@ export const en = {
     autoCloseByDefault: 'Include auto-close for new trades',
     autoCloseByDefaultHint: 'New trades start with this setting; you can change each trade.',
     clearKey: 'Clear key',
+    keySaveFailed: 'Could not save the CoinGecko key. Try again.',
+    keySaved: 'CoinGecko key saved.',
     display: 'Display',
     tradingDefaults: 'Trading defaults',
     coingeckoKey: 'CoinGecko API key',
@@ -792,7 +925,7 @@ export const en = {
     feesInRisk: 'Include fees in risk',
     feesInRiskHint: 'Count fees toward the risk budget',
     footerNote:
-      'These defaults pre-fill the calculators and new journal entries. Changes are saved immediately.',
+      'Changes are saved immediately. Account size and risk per trade drive the calculator risk fallback chain, fees in risk change the R denominator, currency is display-only, default market pre-fills new rows, and notification/background controls affect alerts.',
     hideKey: 'Hide key',
     interface: 'Interface',
     language: 'Language',
@@ -810,10 +943,107 @@ export const en = {
     providerAuto: 'Auto',
     providerBinance: 'Binance',
     providerCoingecko: 'CoinGecko',
+    accountSizeHint: 'Used for risk fallbacks, margin share and sizing.',
     riskPerTrade: 'Risk per trade',
+    riskPerTradeHint: 'Used when the calculator Risk field is blank.',
+    accountSizeInvalid: 'Account size must be greater than 0.',
+    riskPercentInvalid: 'Risk per trade must be greater than 0 and at most 100.',
+    saveFailed: 'Could not save preferences. Try again.',
+    saveKey: 'Save key',
+    runSetup: 'Run setup again',
+    setupDescription: 'Review appearance, preferences and starting data again.',
+    setupTitle: 'Setup',
     showKey: 'Show key',
     windowsCloseBehavior: 'When closing',
     windowsCloseBehaviorHint: 'Applies while background monitoring is on.',
+  },
+  onboarding: {
+    title: 'Set up ClyTrade',
+    brand: 'ClyTrade',
+    skip: 'Skip setup',
+    back: 'Back',
+    continue: 'Continue',
+    finish: 'Finish setup',
+    stepProgress: 'Step {{current}} of {{total}}',
+    stepperLabel: 'Setup steps',
+    steps: {
+      welcome: 'Welcome',
+      appearance: 'Appearance',
+      preferences: 'Preferences',
+      data: 'Data',
+      calculations: 'Calculations',
+    },
+    welcome: {
+      title: 'Welcome to ClyTrade',
+      intro:
+        'A fast, local-first trading journal, portfolio tracker and calculator set that works offline.',
+      language: 'Language',
+      localFirst:
+        'Your data stays on this device. No account, no server — export a backup whenever you want.',
+    },
+    preferences: {
+      invalid: 'Fix the highlighted preferences before continuing.',
+    },
+    data: {
+      title: 'Choose your starting data',
+      description:
+        'Pick how to begin. You can change or remove this later in Settings → Data Controls.',
+      choiceLabel: 'Starting data',
+      freshTitle: 'Start fresh',
+      freshDescription: 'Begin with an empty journal and portfolio.',
+      keepTitle: 'Keep current data',
+      keepDescription: 'Keep the records already on this device.',
+      sampleTitle: 'Load sample data',
+      sampleDescription:
+        'Add example trades and assets to explore the app. Your own records stay untouched.',
+      importTitle: 'Import a backup',
+      importDescription:
+        'Restore trades, assets, alerts, settings and appearance from a ClyTrade backup file.',
+      freshDetail: 'Start with an empty journal and portfolio. Nothing is deleted.',
+      keepDetail: 'Your current records stay exactly as they are.',
+      sampleDetail:
+        'Sample data adds example records that you can remove at any time without touching your own records.',
+      importDetail: 'Choose a ClyTrade backup file (JSON, up to 5 MB).',
+      chooseFile: 'Choose backup file',
+      fileChosen: 'Selected: {{name}}',
+      noFile: 'Choose a backup file to continue.',
+      freshImportNote:
+        'The database is empty, so this backup replaces it and restores its settings and appearance.',
+      importModeLabel: 'Import mode',
+      merge: 'Merge',
+      replace: 'Replace',
+      mergeDescription:
+        'Merge keeps your local preferences and appearance and merges backup records by id.',
+      replaceDescription:
+        'Replace overwrites trades, assets, alerts, history, settings and appearance after confirmation.',
+      replaceConfirmTitle: 'Replace current data?',
+      replaceConfirmBody:
+        'This replaces your trades ({{trades}}), assets ({{assets}}), alert rules ({{alerts}}), alert history ({{events}}), settings and appearance with the backup. This cannot be undone.',
+      replaceConfirmAction: 'Replace data',
+      importFailed: 'Could not import this backup. Check the file and try again.',
+      sampleFailed: 'Could not load sample data. Try again.',
+    },
+    calculations: {
+      title: 'How the calculator works',
+      description: 'Four rules keep every calculation consistent before you enter a trade.',
+      concepts: {
+        priceLevelsTitle: 'Price levels',
+        priceLevelsBody: 'Entry, stop and target define the risk and reward of the trade.',
+        riskPriorityTitle: 'Risk priority',
+        riskPriorityBody:
+          'Risk uses your input first, then Preferences risk per trade, then one-eighth Kelly.',
+        feesTitle: 'Per-side fees',
+        feesBody:
+          'Fees are charged on entry and exit; enabling fees in risk includes them in the R denominator.',
+        leverageTitle: 'Leverage and liquidation',
+        leverageBody: 'Maximum leverage keeps isolated liquidation 20% beyond the stop.',
+      },
+      exampleTitle: 'Worked example',
+      exampleRisk: 'Account $1,000 · risk 1% = $10 risk',
+      exampleSize: 'Entry $100 · stop $95 → $5 per unit → 2 units',
+      exampleRr: 'Target $110 → reward $10 per unit → 2R',
+      exampleFees: 'Fee per side 0.1% is charged on entry and exit',
+    },
   },
   update: {
     available: 'New version available.',
@@ -823,6 +1053,7 @@ export const en = {
   windowsClose: {
     ask: 'Ask every time',
     body: 'Background monitoring is on. Hide to the tray to keep checking prices, or quit and stop alerts.',
+    failed: 'Could not save the close choice. Nothing was changed.',
     hide: 'Hide to tray',
     quit: 'Quit',
     title: 'Close ClyTrade?',

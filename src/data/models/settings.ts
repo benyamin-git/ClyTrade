@@ -16,14 +16,24 @@ export const PREFERENCE_LIMITS = {
 
 export type BoundedPreference = keyof typeof PREFERENCE_LIMITS
 
+export function validatePreferenceNumber(
+  field: 'accountSize' | 'riskPercent',
+  value: number | null,
+): boolean {
+  if (value === null) return true
+  const limit = PREFERENCE_LIMITS[field]
+  return Number.isFinite(value) && value > limit.min && value <= limit.max
+}
+
+export const currencySchema = z.string().regex(/^[A-Z]{3}$/)
+export const accountSizeSchema = z.number().finite().positive().nullable()
+export const riskPercentSchema = z.number().finite().positive().max(100).nullable()
+
 export const preferencesSchema = z.object({
-  currency: z.string().min(1),
+  currency: currencySchema,
   defaultMarket: marketSchema.default(DEFAULT_MARKET),
-  accountSize: z.number().min(PREFERENCE_LIMITS.accountSize.min),
-  riskPercent: z
-    .number()
-    .min(PREFERENCE_LIMITS.riskPercent.min)
-    .max(PREFERENCE_LIMITS.riskPercent.max),
+  accountSize: accountSizeSchema,
+  riskPercent: riskPercentSchema,
   leverage: z.number().min(PREFERENCE_LIMITS.leverage.min),
   feePercent: z.number().min(PREFERENCE_LIMITS.feePercent.min),
   maintenanceMarginPercent: z
@@ -45,8 +55,8 @@ export type Preferences = z.infer<typeof preferencesSchema>
 export const DEFAULT_PREFERENCES: Preferences = {
   currency: 'USD',
   defaultMarket: 'unspecified',
-  accountSize: 1000,
-  riskPercent: 1,
+  accountSize: null,
+  riskPercent: null,
   leverage: 10,
   feePercent: 0.05,
   maintenanceMarginPercent: 0.5,
@@ -70,10 +80,19 @@ export const PREFERENCES_KEY = 'preferences'
 export const MARKET_API_KEY = 'marketApiKey'
 export const MARKET_USAGE_KEY = 'marketUsage'
 export const COINGECKO_MONTHLY_LIMIT = 10_000
+export const LAST_EXPORT_KEY = 'lastExportAt'
+export const DATA_GENERATION_KEY = 'dataGeneration'
+export const LOCAL_ONLY_SETTING_KEYS = new Set<string>([
+  MARKET_API_KEY,
+  MARKET_USAGE_KEY,
+  LAST_EXPORT_KEY,
+  DATA_GENERATION_KEY,
+])
 
 export interface MarketUsage {
   month: string
   coingeckoRequests: number
+  nativeCoingeckoRequests: number
 }
 
 export function monthKey(now: number): string {
@@ -82,7 +101,11 @@ export function monthKey(now: number): string {
 
 export function parseMarketUsage(value: unknown, now: number): MarketUsage {
   if (value !== null && typeof value === 'object') {
-    const row = value as { month?: unknown; coingeckoRequests?: unknown }
+    const row = value as {
+      month?: unknown
+      coingeckoRequests?: unknown
+      nativeCoingeckoRequests?: unknown
+    }
     if (
       row.month === monthKey(now) &&
       typeof row.coingeckoRequests === 'number' &&
@@ -92,10 +115,16 @@ export function parseMarketUsage(value: unknown, now: number): MarketUsage {
       return {
         month: row.month,
         coingeckoRequests: Math.floor(row.coingeckoRequests),
+        nativeCoingeckoRequests:
+          typeof row.nativeCoingeckoRequests === 'number' &&
+          Number.isFinite(row.nativeCoingeckoRequests) &&
+          row.nativeCoingeckoRequests >= 0
+            ? Math.floor(row.nativeCoingeckoRequests)
+            : 0,
       }
     }
   }
-  return { month: monthKey(now), coingeckoRequests: 0 }
+  return { month: monthKey(now), coingeckoRequests: 0, nativeCoingeckoRequests: 0 }
 }
 
 export function parsePreferences(value: unknown): Preferences {

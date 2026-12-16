@@ -1,28 +1,51 @@
 use crate::background_eval::{
-  market_refs, parse_binance_prices, parse_coingecko_prices, provider_candidates, run_snapshot,
-  seed_rule_cache_from_queue, uncovered_refs, webview_active, MarketRef, NotificationPayload,
-  Price, RuleStateCache, Snapshot,
+  market_refs, parse_binance_prices, parse_coingecko_prices, provider_candidates,
+  run_snapshot_with_state, seed_rule_cache_from_queue, uncovered_refs, webview_active,
+  CachedRuleState, MarketRef, NotificationPayload, Price, RuleStateCache, Snapshot,
 };
 use crate::background_files::{clear_events_file, read_events_file, write_atomic};
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_notification::{NotificationExt, PermissionState};
 
 pub const SNAPSHOT_FILE: &str = "background-snapshot.json";
 pub const EVENTS_FILE: &str = "background-events.json";
+pub const RULE_STATE_FILE: &str = "background-rule-state.json";
+pub const TRADE_STATE_FILE: &str = "background-trade-state.json";
+pub const USAGE_FILE: &str = "background-usage.json";
+pub const COINGECKO_MONTHLY_LIMIT: u64 = 10_000;
+pub const ALERTS_ROUTE: &str = "/alerts/overview";
 
 const POLL_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const HTTP_TIMEOUT: Duration = Duration::from_secs(15);
 const BINANCE_URL: &str = "https://api.binance.com/api/v3/ticker/price";
 const COINGECKO_URL: &str = "https://api.coingecko.com/api/v3/simple/price";
 
+static BACKGROUND_LOCK: Mutex<()> = Mutex::new(());
+
 fn now_ms() -> i64 {
   SystemTime::now()
     .duration_since(UNIX_EPOCH)
     .map(|duration| duration.as_millis() as i64)
     .unwrap_or(0)
+}
+
+fn month_key(now_ms: i64) -> String {
+  let days = now_ms.div_euclid(86_400_000);
+  let z = days + 719_468;
+  let era = (if z >= 0 { z } else { z - 146_096 }) / 146_097;
+  let doe = z - era * 146_097;
+  let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+  let year = yoe + era * 400;
+  let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+  let mp = (5 * doy + 2) / 153;
+  let month = if mp < 10 { mp + 3 } else { mp - 9 };
+  let year = if month <= 2 { year + 1 } else { year };
+  format!("{year:04}-{month:02}")
 }
 
 fn main_window_active(app: &AppHandle) -> bool {
@@ -53,6 +76,314 @@ fn events_path(app: &AppHandle) -> Result<PathBuf, String> {
   Ok(app_data_dir(app)?.join(EVENTS_FILE))
 }
 
+fn rule_state_path(app: &AppHandle) -> Result<PathBuf, String> {
+  Ok(app_data_dir(app)?.join(RULE_STATE_FILE))
+}
+
+fn trade_state_path(app: &AppHandle) -> Result<PathBuf, String> {
+  Ok(app_data_dir(app)?.join(TRADE_STATE_FILE))
+}
+
+fn usage_path(app: &AppHandle) -> Result<PathBuf, String> {
+  Ok(app_data_dir(app)?.join(USAGE_FILE))
+}
+
+fn default_generation() -> i64 {
+  1
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct StoredRuleState {
+  #[serde(default)]
+  updated_at: i64,
+  #[serde(default)]
+  last_price: Option<f64>,
+  #[serde(default)]
+  armed: bool,
+  #[serde(default)]
+  last_fired_at: Option<i64>,
+  #[serde(default)]
+  reference_price: Option<f64>,
+  #[serde(default)]
+  enabled: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RuleStateFile {
+  #[serde(default)]
+  version: u32,
+  #[serde(default = "default_generation")]
+  generation: i64,
+  #[serde(default)]
+  saved_at: i64,
+  #[serde(default)]
+  rules: HashMap<String, StoredRuleState>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TradeStateFile {
+  #[serde(default)]
+  version: u32,
+  #[serde(default = "default_generation")]
+  generation: i64,
+  #[serde(default)]
+  saved_at: i64,
+  #[serde(default)]
+  keys: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UsageState {
+  #[serde(default)]
+  month: String,
+  #[serde(default)]
+  native_coingecko_requests: u64,
+}
+
+fn read_usage_file(path: &Path, now: i64) -> UsageState {
+  let month = month_key(now);
+  let Ok(raw) = std::fs::read_to_string(path) else {
+    return UsageState {
+      month,
+      native_coingecko_requests: 0,
+    };
+  };
+  let Ok(parsed) = serde_json::from_str::<UsageState>(&raw) else {
+    return UsageState {
+      month,
+      native_coingecko_requests: 0,
+    };
+  };
+  if parsed.month != month {
+    return UsageState {
+      month,
+      native_coingecko_requests: 0,
+    };
+  }
+  UsageState {
+    month,
+    native_coingecko_requests: parsed.native_coingecko_requests,
+  }
+}
+
+fn write_usage_file(path: &Path, usage: &UsageState) -> Result<(), String> {
+  let serialized = serde_json::to_string(usage).map_err(|error| error.to_string())?;
+  write_atomic(path, serialized.as_bytes())
+}
+
+fn increment_usage_file(path: &Path, now: i64, count: u64) -> Result<UsageState, String> {
+  let mut usage = read_usage_file(path, now);
+  usage.native_coingecko_requests = usage.native_coingecko_requests.saturating_add(count);
+  write_usage_file(path, &usage)?;
+  Ok(usage)
+}
+
+fn coingecko_quota_allows(
+  snapshot: &Snapshot,
+  usage: &UsageState,
+  now: i64,
+  keyed: bool,
+  planned: u64,
+) -> bool {
+  if !keyed {
+    return true;
+  }
+  let current_month = month_key(now);
+  let web = if snapshot.quota.month == current_month {
+    snapshot.quota.web_coingecko_requests
+  } else {
+    0
+  };
+  let native = if usage.month == current_month {
+    usage.native_coingecko_requests
+  } else {
+    0
+  };
+  let limit = if snapshot.quota.limit > 0 {
+    snapshot.quota.limit
+  } else {
+    COINGECKO_MONTHLY_LIMIT
+  };
+  web.saturating_add(native).saturating_add(planned) <= limit
+}
+
+fn read_rule_state(
+  path: &Path,
+  snapshot: &Snapshot,
+  cache: &mut RuleStateCache,
+) -> HashMap<String, i64> {
+  let Ok(raw) = std::fs::read_to_string(path) else {
+    return HashMap::new();
+  };
+  let Ok(file) = serde_json::from_str::<RuleStateFile>(&raw) else {
+    return HashMap::new();
+  };
+  if file.generation != snapshot.generation {
+    return HashMap::new();
+  }
+  let mut applied = HashMap::new();
+  for rule in &snapshot.rules {
+    let Some(stored) = file.rules.get(&rule.id) else {
+      continue;
+    };
+    if stored.updated_at != rule.updated_at {
+      continue;
+    }
+    cache.states.insert(
+      rule.id.clone(),
+      CachedRuleState {
+        updated_at: stored.updated_at,
+        last_price: stored.last_price,
+        armed: stored.armed,
+        last_fired_at: stored.last_fired_at,
+        reference_price: stored.reference_price,
+        enabled: stored.enabled,
+      },
+    );
+    applied.insert(rule.id.clone(), file.saved_at);
+  }
+  applied
+}
+
+fn load_rule_state(
+  path: &Path,
+  snapshot: &Snapshot,
+  cache: &mut RuleStateCache,
+  existing_queue: &str,
+) -> bool {
+  let mut loaded = RuleStateCache::default();
+  let saved_at_by_rule = read_rule_state(path, snapshot, &mut loaded);
+  cache.states = loaded.states;
+  let loaded_states = cache.states.clone();
+  seed_rule_cache_from_queue(cache, snapshot, existing_queue, &saved_at_by_rule);
+  cache.states != loaded_states
+}
+
+fn write_rule_state(
+  path: &Path,
+  snapshot: &Snapshot,
+  cache: &RuleStateCache,
+  saved_at: i64,
+) -> Result<(), String> {
+  let mut rules = HashMap::new();
+  for rule in &snapshot.rules {
+    let Some(state) = cache.states.get(&rule.id) else {
+      continue;
+    };
+    if state.updated_at != rule.updated_at {
+      continue;
+    }
+    rules.insert(
+      rule.id.clone(),
+      StoredRuleState {
+        updated_at: state.updated_at,
+        last_price: state.last_price,
+        armed: state.armed,
+        last_fired_at: state.last_fired_at,
+        reference_price: state.reference_price,
+        enabled: state.enabled,
+      },
+    );
+  }
+  let file = RuleStateFile {
+    version: 2,
+    generation: snapshot.generation,
+    saved_at,
+    rules,
+  };
+  let serialized = serde_json::to_string(&file).map_err(|error| error.to_string())?;
+  write_atomic(path, serialized.as_bytes())
+}
+
+fn read_trade_keys(path: &Path, snapshot: &Snapshot) -> HashSet<String> {
+  let Ok(raw) = std::fs::read_to_string(path) else {
+    return HashSet::new();
+  };
+  let Ok(file) = serde_json::from_str::<TradeStateFile>(&raw) else {
+    return HashSet::new();
+  };
+  if file.generation != snapshot.generation {
+    return HashSet::new();
+  }
+  file.keys.into_iter().collect()
+}
+
+fn write_trade_keys(
+  path: &Path,
+  snapshot: &Snapshot,
+  keys: &HashSet<String>,
+  saved_at: i64,
+) -> Result<(), String> {
+  let mut list: Vec<String> = keys.iter().cloned().collect();
+  list.sort();
+  let file = TradeStateFile {
+    version: 1,
+    generation: snapshot.generation,
+    saved_at,
+    keys: list,
+  };
+  let serialized = serde_json::to_string(&file).map_err(|error| error.to_string())?;
+  write_atomic(path, serialized.as_bytes())
+}
+
+fn reset_state_if_generation_changed(
+  rule_path: &Path,
+  trade_path: &Path,
+  snapshot: &Snapshot,
+) {
+  for path in [rule_path, trade_path] {
+    let Ok(raw) = std::fs::read_to_string(path) else {
+      continue;
+    };
+    let generation = serde_json::from_str::<serde_json::Value>(&raw)
+      .ok()
+      .and_then(|value| value.get("generation").and_then(|value| value.as_i64()))
+      .unwrap_or(1);
+    if generation != snapshot.generation {
+      let _ = std::fs::remove_file(path);
+    }
+  }
+}
+
+fn reset_background_files(directory: &Path) -> Result<(), String> {
+  clear_events_file(&directory.join(EVENTS_FILE))?;
+  for name in [
+    SNAPSHOT_FILE,
+    RULE_STATE_FILE,
+    TRADE_STATE_FILE,
+    USAGE_FILE,
+  ] {
+    let path = directory.join(name);
+    match std::fs::remove_file(&path) {
+      Ok(()) => {}
+      Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+      Err(error) => return Err(error.to_string()),
+    }
+  }
+  Ok(())
+}
+
+fn ack_event_file(path: &Path, ids: &[String]) -> Result<(), String> {
+  let _guard = BACKGROUND_LOCK
+    .lock()
+    .unwrap_or_else(|error| error.into_inner());
+  let raw = read_events_file(path);
+  let mut value = serde_json::from_str::<serde_json::Value>(&raw)
+    .unwrap_or_else(|_| serde_json::Value::Array(Vec::new()));
+  if let serde_json::Value::Array(entries) = &mut value {
+    entries.retain(|entry| {
+      let id = entry.get("id").and_then(|value| value.as_str()).unwrap_or("");
+      !ids.iter().any(|target| target == id)
+    });
+  }
+  let serialized = serde_json::to_string(&value).map_err(|error| error.to_string())?;
+  write_atomic(path, serialized.as_bytes())
+}
+
 #[tauri::command]
 pub fn write_background_snapshot(app: AppHandle, json: String) -> Result<(), String> {
   let value = serde_json::from_str::<serde_json::Value>(&json)
@@ -60,17 +391,47 @@ pub fn write_background_snapshot(app: AppHandle, json: String) -> Result<(), Str
   if !value.is_object() {
     return Err("invalid background snapshot: expected an object".to_string());
   }
+  let _guard = BACKGROUND_LOCK
+    .lock()
+    .unwrap_or_else(|error| error.into_inner());
   write_atomic(&snapshot_path(&app)?, json.as_bytes())
 }
 
 #[tauri::command]
 pub fn read_background_events(app: AppHandle) -> Result<String, String> {
+  let _guard = BACKGROUND_LOCK
+    .lock()
+    .unwrap_or_else(|error| error.into_inner());
   Ok(read_events_file(&events_path(&app)?))
 }
 
 #[tauri::command]
-pub fn clear_background_events(app: AppHandle) -> Result<(), String> {
-  clear_events_file(&events_path(&app)?)
+pub fn ack_background_events(app: AppHandle, ids: Vec<String>) -> Result<(), String> {
+  ack_event_file(&events_path(&app)?, &ids)
+}
+
+#[tauri::command]
+pub fn reset_background_state(app: AppHandle) -> Result<(), String> {
+  let _guard = BACKGROUND_LOCK
+    .lock()
+    .unwrap_or_else(|error| error.into_inner());
+  reset_background_files(&app_data_dir(&app)?)
+}
+
+#[tauri::command]
+pub fn read_background_status(app: AppHandle) -> Result<serde_json::Value, String> {
+  let now = now_ms();
+  let usage = read_usage_file(&usage_path(&app)?, now);
+  Ok(serde_json::json!({
+    "month": month_key(now),
+    "coingeckoRequests": usage.native_coingecko_requests,
+    "limit": COINGECKO_MONTHLY_LIMIT
+  }))
+}
+
+struct FetchOutcome {
+  prices: HashMap<String, Price>,
+  coingecko_requests: u64,
 }
 
 async fn fetch_binance(
@@ -140,10 +501,12 @@ async fn fetch_prices(
   client: &reqwest::Client,
   snapshot: &Snapshot,
   refs: &[MarketRef],
-) -> HashMap<String, Price> {
+  allow_coingecko: bool,
+) -> FetchOutcome {
   let choice = snapshot.provider.as_str();
   let mut prices = HashMap::new();
   let mut covered = HashSet::new();
+  let mut coingecko_requests = 0;
 
   if choice != "coingecko" {
     let candidates = provider_candidates(refs, "binance");
@@ -160,7 +523,7 @@ async fn fetch_prices(
     }
   }
 
-  if choice != "binance" {
+  if choice != "binance" && allow_coingecko {
     let candidates = if choice == "auto" {
       uncovered_refs(refs, &covered)
     } else {
@@ -168,6 +531,7 @@ async fn fetch_prices(
     };
     let candidates = provider_candidates(&candidates, "coingecko");
     if !candidates.is_empty() {
+      coingecko_requests = 1;
       match fetch_coingecko(client, snapshot.coingecko_key.as_deref(), &candidates).await {
         Ok(fetched) => {
           for price in fetched {
@@ -179,26 +543,64 @@ async fn fetch_prices(
     }
   }
 
-  prices
+  FetchOutcome {
+    prices,
+    coingecko_requests,
+  }
+}
+
+#[cfg(target_os = "windows")]
+fn notify_windows(app: &AppHandle, payload: &NotificationPayload) {
+  use notify_rust::Notification;
+  use tauri::Emitter;
+
+  let mut notification = Notification::new();
+  notification
+    .summary(&payload.title)
+    .body(&payload.body)
+    .app_id(&app.config().identifier);
+  match notification.show() {
+    Ok(handle) => {
+      let app_handle = app.clone();
+      let route = payload.route.clone();
+      std::thread::spawn(move || {
+        handle.wait_for_response(|response: &notify_rust::NotificationResponse| {
+          if response.is_default_action() {
+            crate::tray::show_main(&app_handle);
+            let _ = app_handle.emit("notification-route", route.clone());
+          }
+        });
+      });
+    }
+    Err(error) => eprintln!("background notification failed: {error}"),
+  }
 }
 
 fn notify(app: &AppHandle, payload: &NotificationPayload) {
-  let granted = app
-    .notification()
-    .permission_state()
-    .map(|state| state == PermissionState::Granted)
-    .unwrap_or(false);
-  if !granted {
-    return;
-  }
-  if let Err(error) = app
-    .notification()
-    .builder()
-    .title(payload.title.clone())
-    .body(payload.body.clone())
-    .show()
+  #[cfg(target_os = "windows")]
   {
-    eprintln!("background notification failed: {error}");
+    notify_windows(app, payload);
+  }
+  #[cfg(not(target_os = "windows"))]
+  {
+    let granted = app
+      .notification()
+      .permission_state()
+      .map(|state| state == PermissionState::Granted)
+      .unwrap_or(false);
+    if !granted {
+      return;
+    }
+    if let Err(error) = app
+      .notification()
+      .builder()
+      .title(payload.title.clone())
+      .body(payload.body.clone())
+      .extra("route", payload.route.clone())
+      .show()
+    {
+      eprintln!("background notification failed: {error}");
+    }
   }
 }
 
@@ -211,8 +613,9 @@ pub async fn poll_once(
   if webview_active {
     return Ok(PollSummary::default());
   }
-  let path = snapshot_path(app)?;
-  let raw = match std::fs::read_to_string(&path) {
+  let directory = app_data_dir(app)?;
+  let snapshot_file = directory.join(SNAPSHOT_FILE);
+  let raw = match std::fs::read_to_string(&snapshot_file) {
     Ok(raw) => raw,
     Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
       cache.clear();
@@ -240,19 +643,67 @@ pub async fn poll_once(
     });
   }
 
-  let prices = fetch_prices(client, &snapshot, &refs).await;
-  let existing = read_events_file(&events_path(app)?);
-  let mut next_cache = cache.clone();
-  if next_cache.is_empty() {
-    seed_rule_cache_from_queue(&mut next_cache, &snapshot, &existing);
+  let now = now_ms();
+  let usage_file = directory.join(USAGE_FILE);
+  let usage = read_usage_file(&usage_file, now);
+  let keyed = snapshot
+    .coingecko_key
+    .as_deref()
+    .is_some_and(|value| !value.trim().is_empty());
+  let allow_coingecko = coingecko_quota_allows(&snapshot, &usage, now, keyed, 1);
+  let outcome = fetch_prices(client, &snapshot, &refs, allow_coingecko).await;
+  if outcome.coingecko_requests > 0 {
+    if let Err(error) = increment_usage_file(&usage_file, now_ms(), outcome.coingecko_requests) {
+      eprintln!("background usage write failed: {error}");
+    }
   }
-  let run = run_snapshot(&snapshot, &prices, &existing, now_ms(), &mut next_cache);
+
+  if main_window_active(app) {
+    return Ok(PollSummary::default());
+  }
+
+  let _guard = BACKGROUND_LOCK
+    .lock()
+    .unwrap_or_else(|error| error.into_inner());
+  if main_window_active(app) {
+    return Ok(PollSummary::default());
+  }
+  let events_file = directory.join(EVENTS_FILE);
+  let rule_file = directory.join(RULE_STATE_FILE);
+  let trade_file = directory.join(TRADE_STATE_FILE);
+  let existing = read_events_file(&events_file);
+  let mut next_cache = cache.clone();
+  if next_cache.generation == 0 {
+    next_cache.generation = snapshot.generation;
+    reset_state_if_generation_changed(&rule_file, &trade_file, &snapshot);
+  } else if next_cache.generation != snapshot.generation {
+    next_cache.clear();
+    next_cache.generation = snapshot.generation;
+    reset_state_if_generation_changed(&rule_file, &trade_file, &snapshot);
+  }
+  let rule_state_changed = load_rule_state(&rule_file, &snapshot, &mut next_cache, &existing);
+  let mut trade_keys = read_trade_keys(&trade_file, &snapshot);
+  let previous_keys = trade_keys.clone();
+  let run = run_snapshot_with_state(
+    &snapshot,
+    &outcome.prices,
+    &existing,
+    now_ms(),
+    &mut next_cache,
+    &mut trade_keys,
+  );
 
   if !run.queued.is_empty() {
-    write_atomic(&events_path(app)?, run.queue_json.as_bytes())?;
-    if let Some(payload) = &run.notification {
-      notify(app, payload);
-    }
+    write_atomic(&events_file, run.queue_json.as_bytes())?;
+  }
+  if trade_keys != previous_keys {
+    write_trade_keys(&trade_file, &snapshot, &trade_keys, now_ms())?;
+  }
+  if let Some(payload) = &run.notification {
+    notify(app, payload);
+  }
+  if !run.rule_updates.is_empty() || rule_state_changed {
+    write_rule_state(&rule_file, &snapshot, &next_cache, now_ms())?;
   }
   *cache = next_cache;
 

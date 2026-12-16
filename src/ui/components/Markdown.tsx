@@ -1,9 +1,25 @@
+import { isValidElement, type ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+
+function textFromChildren(children: ReactNode): string {
+  if (typeof children === 'string' || typeof children === 'number') return String(children)
+  if (Array.isArray(children)) return children.map((child) => textFromChildren(child)).join('')
+  if (isValidElement<{ children?: ReactNode }>(children)) {
+    return textFromChildren(children.props.children)
+  }
+  return ''
+}
+
+function stripLeadingTitle(markdown: string): string {
+  return markdown.replace(/^\s*#\s+[^\n]+\n+/, '')
+}
 
 export function Markdown({ children }: { children: string }) {
   return (
     <div className="flex flex-col gap-3 text-base leading-6 text-on-surface">
       <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
         components={{
           h1: (props) => <h1 className="type-title mt-2 text-on-surface" {...props} />,
           h2: (props) => <h2 className="mt-3 text-base font-semibold text-on-surface" {...props} />,
@@ -28,17 +44,41 @@ export function Markdown({ children }: { children: string }) {
               {...props}
             />
           ),
-          pre: (props) => (
-            <pre
+          pre: ({ children }) => (
+            <div
               dir="ltr"
-              className="overflow-x-auto rounded-app-sm border border-outline-soft bg-surface-container-high p-3 font-mono text-xs leading-5"
-              {...props}
-            />
+              tabIndex={0}
+              className="overflow-x-auto rounded-app-sm border border-outline-soft bg-surface-container-high"
+            >
+              <pre dir="ltr" className="p-3 font-mono text-xs leading-5">
+                <code>{textFromChildren(children)}</code>
+              </pre>
+            </div>
           ),
+          table: ({ children, ...props }) => {
+            const ltr = !/[\u0590-\u08FF]/.test(textFromChildren(children))
+            return (
+              <div tabIndex={0} className="overflow-x-auto">
+                <table
+                  dir={ltr ? 'ltr' : undefined}
+                  className="w-full border-collapse text-sm"
+                  {...props}
+                >
+                  {children}
+                </table>
+              </div>
+            )
+          },
+          thead: (props) => <thead className="border-b border-outline-variant" {...props} />,
+          tr: (props) => <tr className="border-b border-outline-soft last:border-0" {...props} />,
+          th: (props) => (
+            <th className="type-label px-3 py-2 text-start text-on-surface-variant" {...props} />
+          ),
+          td: (props) => <td className="px-3 py-2 align-top" {...props} />,
           hr: (props) => <hr className="border-outline-variant" {...props} />,
         }}
       >
-        {children}
+        {stripLeadingTitle(children)}
       </ReactMarkdown>
     </div>
   )

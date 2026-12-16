@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MarketSymbol } from '@/data/models/price'
+import { COINGECKO_MONTHLY_LIMIT, MARKET_USAGE_KEY, monthKey } from '@/data/models/settings'
+import { clearSettings, setSetting } from '@/data/repositories/settings.repo'
+import { defaultSymbolRefreshAccounting, resetSymbolRefreshAccounting } from './symbolAccounting'
 import {
   clearMarketSymbols,
   listMarketSymbols,
@@ -178,13 +181,15 @@ describe('resolveSymbol', () => {
     expect(candidates[0]).toMatchObject({
       provider: 'binance',
       binanceSymbol: 'BTCUSDT',
-      coingeckoId: 'bitcoin',
+      coingeckoId: null,
     })
     expect(candidates[1]).toMatchObject({
       provider: 'coingecko',
-      binanceSymbol: 'BTCUSDT',
+      binanceSymbol: null,
       coingeckoId: 'bitcoin',
     })
+    expect(candidates.candidates).toHaveLength(candidates.length)
+    expect(candidates.error).toBeNull()
   })
 
   it('matches a CoinGecko coin by name', async () => {
@@ -345,5 +350,125 @@ describe('pickAutoCandidate', () => {
 
   it('returns null for no candidates', () => {
     expect(pickAutoCandidate([], 'BTC')).toBeNull()
+  })
+})
+
+describe('refreshSymbolLists accounting', () => {
+  beforeEach(async () => {
+    await clearMarketSymbols()
+  })
+  afterEach(async () => {
+    await clearMarketSymbols()
+  })
+
+  it('charges the provider budget and CoinGecko two-request monthly usage before refreshing', async () => {
+    const binance = provider('binance', [])
+    const coingecko = provider('coingecko', [])
+    const reserve = vi.fn(async () => true)
+    await refreshSymbolLists([binance, coingecko], NOW, { reserve })
+    expect(reserve).toHaveBeenNthCalledWith(1, 'binance', 1, 20, NOW)
+    expect(reserve).toHaveBeenNthCalledWith(2, 'coingecko', 2, 2, NOW)
+    expect(binance.fetchSymbols).toHaveBeenCalledOnce()
+    expect(coingecko.fetchSymbols).toHaveBeenCalledOnce()
+  })
+
+  it('skips a provider when accounting rejects the refresh', async () => {
+    const binance = provider('binance', [])
+    const reserve = vi.fn(async () => false)
+    await refreshSymbolLists([binance], NOW, { reserve })
+    expect(binance.fetchSymbols).not.toHaveBeenCalled()
+  })
+})
+
+describe('symbol refresh reliability', () => {
+  beforeEach(async () => {
+    await clearMarketSymbols()
+  })
+  afterEach(async () => {
+    await clearMarketSymbols()
+  })
+
+  it('dedupes concurrent refreshes for the same provider instance', async () => {
+    let resolve: (rows: ProviderSymbol[]) => void = () => undefined
+    const binance: MarketProvider = {
+      id: 'binance',
+      fetchPrices: vi.fn(async () => []),
+      fetchSymbols: vi.fn(
+        () =>
+          new Promise<ProviderSymbol[]>((done) => {
+            resolve = done
+          }),
+      ),
+    }
+    const accounting = { reserve: vi.fn(async () => true) }
+    const first = refreshSymbolLists([binance], NOW, accounting)
+    const second = refreshSymbolLists([binance], NOW, accounting)
+    await vi.waitFor(() => expect(binance.fetchSymbols).toHaveBeenCalledOnce())
+    resolve([
+      {
+        provider: 'binance',
+        priceId: 'BTCUSDT',
+        symbol: 'BTCUSDT',
+        name: null,
+        quote: 'USDT',
+        rank: null,
+      },
+    ])
+    await Promise.all([first, second])
+    expect(binance.fetchSymbols).toHaveBeenCalledOnce()
+    expect((await listMarketSymbols('binance')).map((row) => row.priceId)).toEqual(['BTCUSDT'])
+  })
+
+  it('times out a hung symbol fetch and reports a timeout error', async () => {
+    const binance: MarketProvider = {
+      id: 'binance',
+      fetchPrices: vi.fn(async () => []),
+      fetchSymbols: vi.fn(() => new Promise<ProviderSymbol[]>(() => undefined)),
+    }
+    vi.useFakeTimers()
+    const task = refreshSymbolLists([binance], NOW, { reserve: async () => true }, 100)
+    await vi.advanceTimersByTimeAsync(100)
+    await expect(task).resolves.toEqual({ errors: { binance: 'timeout' } })
+    vi.useRealTimers()
+  })
+
+  it('exposes provider errors from resolveSymbol and keeps cached lists', async () => {
+    await replaceMarketSymbols('binance', [cachedSymbol('binance', 'BTCUSDT', 'BTCUSDT', null)])
+    const binance: MarketProvider = {
+      id: 'binance',
+      fetchPrices: vi.fn(async () => []),
+      fetchSymbols: vi.fn(async () => {
+        throw new Error('blocked')
+      }),
+    }
+    const result = await resolveSymbol('BTC', [binance], NOW + 8 * DAY, {
+      reserve: async () => true,
+    })
+    expect(result.candidates.map((row) => row.priceId)).toEqual(['BTCUSDT'])
+    expect(result.error).toBe('network')
+  })
+
+  it('counts native CoinGecko usage when the default accounting enforces the monthly limit', async () => {
+    await clearSettings()
+    await setSetting(MARKET_USAGE_KEY, {
+      month: monthKey(NOW),
+      coingeckoRequests: 0,
+      nativeCoingeckoRequests: COINGECKO_MONTHLY_LIMIT,
+    })
+    resetSymbolRefreshAccounting()
+    const coingecko = provider('coingecko', [])
+    const result = await refreshSymbolLists([coingecko], NOW, defaultSymbolRefreshAccounting)
+    expect(coingecko.fetchSymbols).not.toHaveBeenCalled()
+    expect(result.errors.coingecko).toBe('rate-limit')
+    await clearSettings()
+  })
+
+  it('enforces accounting before refreshing a symbol list', async () => {
+    const binance = provider('binance', [])
+    const reserve = vi.fn(async () => false)
+    const result = await refreshSymbolLists([binance], NOW, { reserve })
+    expect(reserve).toHaveBeenCalledWith('binance', 1, 20, NOW)
+    expect(binance.fetchSymbols).not.toHaveBeenCalled()
+    expect(result.errors.binance).toBe('rate-limit')
   })
 })

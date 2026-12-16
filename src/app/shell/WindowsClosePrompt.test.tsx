@@ -2,7 +2,8 @@ import { act } from 'react'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearSettings, getPreferences } from '@/data/repositories/settings.repo'
+import { DEFAULT_PREFERENCES } from '@/data/models/settings'
+import { clearSettings, getPreferences, setPreferences } from '@/data/repositories/settings.repo'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { WindowsClosePrompt } from './WindowsClosePrompt'
 
@@ -29,6 +30,14 @@ vi.mock('@tauri-apps/api/event', () => ({
   listen: tauri.listen,
 }))
 
+const background = vi.hoisted(() => ({
+  flush: vi.fn<(overrides?: Record<string, unknown>) => Promise<boolean>>(async () => true),
+}))
+
+vi.mock('@/features/alerts/logic/useBackgroundSync', () => ({
+  flushBackgroundSnapshot: background.flush,
+}))
+
 function renderPrompt() {
   render(
     <I18nProvider>
@@ -52,6 +61,8 @@ describe('WindowsClosePrompt', () => {
     tauri.invoke.mockReset()
     tauri.invoke.mockResolvedValue(undefined)
     tauri.handlers.clear()
+    background.flush.mockReset()
+    background.flush.mockResolvedValue(true)
     tauri.listen.mockReset()
     tauri.listen.mockImplementation(async (event, handler) => {
       tauri.handlers.set(event, handler)
@@ -136,5 +147,52 @@ describe('WindowsClosePrompt', () => {
       expect((await getPreferences()).windowsCloseBehavior).toBe('quit')
     })
     expect(behaviorAtInvoke).toBe('quit')
+  })
+})
+
+describe('WindowsClosePrompt recovery', () => {
+  it('restores settings and shows an alert when native resolve fails', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, windowsCloseBehavior: 'tray' })
+    tauri.invoke.mockRejectedValueOnce(new Error('native failure'))
+    const user = userEvent.setup()
+    await openPrompt()
+
+    await user.click(screen.getByRole('button', { name: 'Quit' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save the close choice. Nothing was changed.',
+    )
+    expect((await getPreferences()).windowsCloseBehavior).toBe('tray')
+    expect(screen.getByRole('dialog', { name: 'Close ClyTrade?' })).toBeInTheDocument()
+    expect(background.flush).toHaveBeenCalledWith({ windowsCloseBehavior: 'quit' })
+    expect(background.flush).toHaveBeenLastCalledWith({ windowsCloseBehavior: 'tray' })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Quit' })).toBeEnabled())
+  })
+
+  it('restores settings and does not resolve when snapshot flush fails', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, windowsCloseBehavior: 'tray' })
+    background.flush.mockResolvedValueOnce(false).mockResolvedValue(true)
+    const user = userEvent.setup()
+    await openPrompt()
+
+    await user.click(screen.getByRole('button', { name: 'Hide to tray' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save the close choice. Nothing was changed.',
+    )
+    expect(tauri.invoke).not.toHaveBeenCalled()
+    expect((await getPreferences()).windowsCloseBehavior).toBe('tray')
+  })
+
+  it('lets the user cancel without changing settings or invoking native close', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, windowsCloseBehavior: 'tray' })
+    const user = userEvent.setup()
+    await openPrompt()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(tauri.invoke).not.toHaveBeenCalled()
+    expect((await getPreferences()).windowsCloseBehavior).toBe('tray')
   })
 })

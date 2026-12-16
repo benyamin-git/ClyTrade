@@ -14,33 +14,6 @@ struct TrayAvailability {
 }
 
 #[tauri::command]
-#[allow(deprecated)]
-fn open_notification_settings(app: tauri::AppHandle) -> Result<(), String> {
-  #[cfg(target_os = "ios")]
-  {
-    use objc2::MainThreadMarker;
-    use objc2_foundation::NSURL;
-    use objc2_ui_kit::{UIApplication, UIApplicationOpenSettingsURLString};
-
-    app
-      .run_on_main_thread(|| {
-        let Some(mtm) = MainThreadMarker::new() else {
-          return;
-        };
-        let application = UIApplication::sharedApplication(mtm);
-        if let Some(url) = NSURL::URLWithString(UIApplicationOpenSettingsURLString) {
-          application.openURL(&url);
-        }
-      })
-      .map_err(|error| error.to_string())?;
-  }
-  #[cfg(not(target_os = "ios"))]
-  let _ = app;
-
-  Ok(())
-}
-
-#[tauri::command]
 fn resolve_windows_close(app: tauri::AppHandle, behavior: String) -> Result<(), String> {
   match behavior.as_str() {
     "tray" => {
@@ -61,9 +34,23 @@ fn resolve_windows_close(app: tauri::AppHandle, behavior: String) -> Result<(), 
   }
 }
 
+#[cfg(desktop)]
+fn focus_main(app: &tauri::AppHandle) {
+  if let Some(window) = app.get_webview_window("main") {
+    let _ = window.show();
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+  }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
+  let builder = tauri::Builder::default();
+  #[cfg(desktop)]
+  let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+    focus_main(app);
+  }));
+  builder
     .plugin(tauri_plugin_notification::init())
     .setup(|app| {
       #[cfg(target_os = "windows")]
@@ -83,11 +70,12 @@ pub fn run() {
       Ok(())
     })
     .invoke_handler(tauri::generate_handler![
-      open_notification_settings,
       resolve_windows_close,
       background::write_background_snapshot,
       background::read_background_events,
-      background::clear_background_events
+      background::ack_background_events,
+      background::reset_background_state,
+      background::read_background_status
     ])
     .on_window_event(|window, event| {
       #[cfg(target_os = "windows")]

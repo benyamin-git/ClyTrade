@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus } from 'lucide-react'
 import type { AlertEvent, PriceAlert } from '@/data/models/price'
@@ -18,12 +18,14 @@ import { getPriceCache } from '@/data/repositories/prices.repo'
 import { getTrade, listTrades, updateTrade } from '@/data/repositories/trades.repo'
 import { TradeFormSheet } from '@/features/journal/components/TradeFormSheet'
 import { useI18n } from '@/i18n/I18nContext'
+import { formatTime } from '@/lib/dates'
 import { priceKeyFor, STALE_MS, type MarketRef } from '@/market/types'
 import { usePrices } from '@/market/usePrices'
 import { Button } from '@/ui/components/Button'
 import { Sheet } from '@/ui/components/Sheet'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 import { AlertActivity } from '../components/AlertActivity'
+import { AlertNotificationsCard } from '../components/AlertNotificationsCard'
 import { AlertRuleFormSheet } from '../components/AlertRuleFormSheet'
 import { AlertRuleList } from '../components/AlertRuleList'
 import { AlertStatusLine } from '../components/AlertStatusLine'
@@ -60,9 +62,11 @@ function eventPriceKeys(
     const rule = rules.find((entry) => entry.id === event.ruleId)
     if (rule) keys.add(priceKeyFor(rule))
   }
-  const symbol = event.symbol.trim().toUpperCase()
-  for (const ref of refs) {
-    if (ref.symbol.trim().toUpperCase() === symbol) keys.add(ref.key)
+  if (keys.size === 0) {
+    const symbol = event.symbol.trim().toUpperCase()
+    for (const ref of refs) {
+      if (ref.symbol.trim().toUpperCase() === symbol) keys.add(ref.key)
+    }
   }
   return [...keys]
 }
@@ -100,6 +104,21 @@ export function AlertsPage() {
   const [clearingHistory, setClearingHistory] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [reviewError, setReviewError] = useState<string | null>(null)
+  const [reviewNotice, setReviewNotice] = useState<{
+    tone: 'status' | 'alert'
+    text: string
+  } | null>(null)
+  const [refreshingReviewId, setRefreshingReviewId] = useState<string | null>(null)
+  const [deletingEvent, setDeletingEvent] = useState<AlertEvent | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [ruleDeleteBusy, setRuleDeleteBusy] = useState(false)
+  const [ruleDeleteError, setRuleDeleteError] = useState<string | null>(null)
+  const [tradeDeleteBusy, setTradeDeleteBusy] = useState(false)
+  const [tradeDeleteError, setTradeDeleteError] = useState<string | null>(null)
+  const [clearBusy, setClearBusy] = useState(false)
+  const [clearError, setClearError] = useState<string | null>(null)
+  const [eventDeleteBusy, setEventDeleteBusy] = useState(false)
+  const [eventDeleteError, setEventDeleteError] = useState<string | null>(null)
 
   const refs = useMemo<MarketRef[]>(() => {
     const byKey = new Map<string, MarketRef>()
@@ -129,6 +148,10 @@ export function AlertsPage() {
   }, [alerts, trades])
 
   const { prices, status, refresh } = usePrices(refs, 'alerts')
+  const statusRef = useRef(status)
+  useEffect(() => {
+    statusRef.current = status
+  }, [status])
   const cooldownActive = useCooldownActive(status.nextAllowedAt)
   const refreshDisabled = refreshing || cooldownActive
   const reviewEvents = useMemo(() => (events ?? []).filter(isReviewEvent), [events])
@@ -137,33 +160,70 @@ export function AlertsPage() {
   const rulesLabel = t('alerts.sections.rules')
   const activityLabel = t('alerts.sections.activity')
 
-  async function runRefresh() {
+  async function runRefresh(): Promise<boolean> {
     setRefreshing(true)
     try {
-      await refresh().catch(() => undefined)
+      await refresh()
+      return true
+    } catch {
+      return false
     } finally {
       setRefreshing(false)
     }
   }
 
   async function handleRefreshReview(event: AlertEvent) {
-    await runRefresh()
-    const keys = eventPriceKeys(event, alerts ?? [], trades ?? [], refs)
-    const fresh = await hasFreshPrice(keys).catch(() => false)
-    if (fresh) {
-      await resolveAlertEvent(event.id, 'refresh').catch(() => undefined)
+    setReviewError(null)
+    setReviewNotice(null)
+    setRefreshingReviewId(event.id)
+    try {
+      if (!(await runRefresh())) {
+        setReviewNotice({ tone: 'alert', text: t('alerts.review.refreshFailed') })
+        return
+      }
+      const keys = eventPriceKeys(event, alerts ?? [], trades ?? [], refs)
+      const fresh = await hasFreshPrice(keys).catch(() => false)
+      if (fresh) {
+        await resolveAlertEvent(event.id, 'refresh')
+        setReviewNotice({ tone: 'status', text: t('alerts.review.refreshSuccess') })
+        return
+      }
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      const latest = statusRef.current
+      if (latest.error === 'manual-cooldown') {
+        setReviewNotice({ tone: 'alert', text: t('alerts.status.errors.manualCooldown') })
+      } else if (latest.error !== null) {
+        setReviewNotice({ tone: 'alert', text: t('alerts.review.refreshFailed') })
+      } else if (latest.nextAllowedAt !== null && latest.nextAllowedAt > Date.now()) {
+        setReviewNotice({
+          tone: 'status',
+          text: t('alerts.review.cooldown', { time: formatTime(latest.nextAllowedAt) }),
+        })
+      } else {
+        setReviewNotice({ tone: 'alert', text: t('alerts.review.stillStale') })
+      }
+    } catch {
+      setReviewNotice({ tone: 'alert', text: t('alerts.review.refreshFailed') })
+    } finally {
+      setRefreshingReviewId(null)
     }
   }
 
-  function handleToggle(rule: PriceAlert) {
-    void updateAlert(rule.id, { enabled: !rule.enabled }).catch(() => undefined)
+  async function handleToggle(rule: PriceAlert) {
+    setActionError(null)
+    try {
+      await updateAlert(rule.id, { enabled: !rule.enabled })
+    } catch {
+      setActionError(t('alerts.rules.toggleFailed'))
+    }
   }
 
-  function handleCloseAt(event: AlertEvent, level: 'target' | 'stop') {
+  async function handleCloseAt(event: AlertEvent, level: 'target' | 'stop') {
     const tradeId = event.tradeId
     const price = level === 'target' ? event.targetPrice : event.stopPrice
     if (tradeId === null || price === null) return
-    void (async () => {
+    setActionError(null)
+    try {
       const trade = await getTrade(tradeId)
       const unchanged =
         trade !== undefined &&
@@ -178,7 +238,9 @@ export function AlertsPage() {
       setReviewError(null)
       await updateTrade(tradeId, { status: 'closed', exitPrice: price, closedAt: event.at })
       await resolveAlertEvent(event.id, level)
-    })().catch(() => undefined)
+    } catch {
+      setActionError(t('alerts.review.actionFailed'))
+    }
   }
 
   function handleEditReview(event: AlertEvent) {
@@ -193,27 +255,138 @@ export function AlertsPage() {
     }
   }
 
-  function handleDismiss(event: AlertEvent) {
+  async function handleDismiss(event: AlertEvent) {
     setReviewError(null)
-    void dismissAlertEvent(event.id).catch(() => undefined)
+    setActionError(null)
+    try {
+      await dismissAlertEvent(event.id)
+    } catch {
+      setActionError(t('alerts.review.actionFailed'))
+    }
   }
 
-  function resolveEditedReview(reviewEventId: string | undefined) {
+  async function resolveEditedReview(reviewEventId: string | undefined) {
     if (reviewEventId === undefined) return
-    void resolveAlertEvent(reviewEventId, 'edit').catch(() => undefined)
+    setActionError(null)
+    try {
+      await resolveAlertEvent(reviewEventId, 'edit')
+    } catch {
+      setActionError(t('alerts.review.actionFailed'))
+    }
   }
 
-  function handleMarkAllRead() {
-    void markAllAlertEventsRead().catch(() => undefined)
+  async function handleMarkAllRead() {
+    setActionError(null)
+    try {
+      await markAllAlertEventsRead()
+    } catch {
+      setActionError(t('alerts.history.markReadFailed'))
+    }
   }
 
   function handleDeleteEvent(event: AlertEvent) {
-    void deleteAlertEvent(event.id).catch(() => undefined)
+    setEventDeleteError(null)
+    setDeletingEvent(event)
   }
 
-  function handleClearHistory() {
-    void clearAlertEvents().catch(() => undefined)
+  function closeDeleteEvent() {
+    if (eventDeleteBusy) return
+    setDeletingEvent(null)
+    setEventDeleteError(null)
+  }
+
+  async function confirmDeleteEvent() {
+    const event = deletingEvent
+    if (!event || eventDeleteBusy) return
+    setEventDeleteBusy(true)
+    setEventDeleteError(null)
+    try {
+      await deleteAlertEvent(event.id)
+      setDeletingEvent(null)
+      setReviewError(null)
+    } catch {
+      setEventDeleteError(t('alerts.history.deleteFailed'))
+    } finally {
+      setEventDeleteBusy(false)
+    }
+  }
+
+  function openClearHistory() {
+    setClearError(null)
+    setClearingHistory(true)
+  }
+
+  function closeClearHistory() {
+    if (clearBusy) return
     setClearingHistory(false)
+    setClearError(null)
+  }
+
+  async function handleClearHistory() {
+    if (clearBusy) return
+    setClearBusy(true)
+    setClearError(null)
+    try {
+      await clearAlertEvents()
+      setClearingHistory(false)
+    } catch {
+      setClearError(t('alerts.history.clearFailed'))
+    } finally {
+      setClearBusy(false)
+    }
+  }
+
+  function openRuleDelete(rule: PriceAlert | null) {
+    if (!rule) return
+    setRuleDeleteError(null)
+    setDeleting(rule)
+  }
+
+  function closeRuleDelete() {
+    if (ruleDeleteBusy) return
+    setDeleting(null)
+    setRuleDeleteError(null)
+  }
+
+  async function confirmDeleteRule() {
+    const rule = deleting
+    if (!rule || ruleDeleteBusy) return
+    setRuleDeleteBusy(true)
+    setRuleDeleteError(null)
+    try {
+      await deleteAlert(rule.id)
+      setDeleting(null)
+    } catch {
+      setRuleDeleteError(t('alerts.rules.deleteFailed'))
+    } finally {
+      setRuleDeleteBusy(false)
+    }
+  }
+
+  function openTradeDelete(trade: Trade) {
+    setTradeDeleteError(null)
+    setDeletingTradeAlert(trade)
+  }
+
+  function closeTradeDelete() {
+    if (tradeDeleteBusy) return
+    setDeletingTradeAlert(null)
+    setTradeDeleteError(null)
+  }
+
+  async function confirmDeleteTradeAlert() {
+    const trade = deletingTradeAlert
+    if (!trade || tradeDeleteBusy) return
+    setTradeDeleteBusy(true)
+    setTradeDeleteError(null)
+    try {
+      await updateTrade(trade.id, { targetPrice: null, stopPrice: null })
+      setDeletingTradeAlert(null)
+    } catch {
+      setTradeDeleteError(t('alerts.rules.tradeDeleteFailed'))
+    } finally {
+      setTradeDeleteBusy(false)
+    }
   }
 
   return (
@@ -224,7 +397,14 @@ export function AlertsPage() {
         onRefresh={() => void runRefresh()}
         refreshDisabled={refreshDisabled}
         refreshing={refreshing}
+        hasActiveChecks={refs.length > 0}
       />
+
+      {actionError ? (
+        <p role="alert" className="text-xs text-error">
+          {actionError}
+        </p>
+      ) : null}
 
       {reviewEvents.length > 0 ? (
         <section className="glass-panel flex flex-col items-start gap-2 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
@@ -258,9 +438,9 @@ export function AlertsPage() {
             trades={trades}
             prices={prices}
             onEdit={(rule) => setRuleForm({ alert: rule })}
-            onDelete={setDeleting}
-            onDeleteTrade={setDeletingTradeAlert}
-            onToggle={handleToggle}
+            onDelete={(rule) => openRuleDelete(rule)}
+            onDeleteTrade={openTradeDelete}
+            onToggle={(rule) => void handleToggle(rule)}
             onEditTrade={(trade) => setTradeForm({ trade })}
           />
         )}
@@ -277,7 +457,7 @@ export function AlertsPage() {
             <Button
               size="sm"
               variant="outlined"
-              onClick={handleMarkAllRead}
+              onClick={() => void handleMarkAllRead()}
               disabled={unreadCount === 0}
             >
               {t('alerts.history.markAllRead')}
@@ -285,7 +465,7 @@ export function AlertsPage() {
             <Button
               size="sm"
               variant="text"
-              onClick={() => setClearingHistory(true)}
+              onClick={openClearHistory}
               disabled={(events ?? []).length === 0}
             >
               {t('alerts.history.clear')}
@@ -297,6 +477,18 @@ export function AlertsPage() {
             {reviewError}
           </p>
         ) : null}
+        {reviewNotice ? (
+          <p
+            role={reviewNotice.tone === 'alert' ? 'alert' : 'status'}
+            className={
+              reviewNotice.tone === 'alert'
+                ? 'text-xs text-error'
+                : 'text-xs text-on-surface-variant'
+            }
+          >
+            {reviewNotice.text}
+          </p>
+        ) : null}
         {events === undefined ? (
           <LoadingState />
         ) : (
@@ -304,9 +496,10 @@ export function AlertsPage() {
             events={events}
             trades={trades ?? []}
             refreshDisabled={refreshDisabled}
-            onCloseAt={handleCloseAt}
+            refreshingEventId={refreshingReviewId}
+            onCloseAt={(event, level) => void handleCloseAt(event, level)}
             onEdit={handleEditReview}
-            onDismiss={handleDismiss}
+            onDismiss={(event) => void handleDismiss(event)}
             onRefresh={(event) => void handleRefreshReview(event)}
             onDelete={handleDeleteEvent}
           />
@@ -315,7 +508,8 @@ export function AlertsPage() {
 
       <Sheet open={statusOpen} onClose={() => setStatusOpen(false)} title={statusLabel}>
         <div className="flex flex-col gap-5">
-          <AlertStatusStrip status={status} />
+          <AlertStatusStrip status={status} hasActiveChecks={refs.length > 0} />
+          <AlertNotificationsCard />
           <BackgroundMonitoringCard />
         </div>
       </Sheet>
@@ -324,10 +518,10 @@ export function AlertsPage() {
         <AlertRuleFormSheet
           alert={ruleForm.alert}
           onClose={() => setRuleForm(null)}
-          onSaved={() => resolveEditedReview(ruleForm.reviewEventId)}
+          onSaved={() => void resolveEditedReview(ruleForm.reviewEventId)}
           onDelete={(alert) => {
             setRuleForm(null)
-            setDeleting(alert)
+            openRuleDelete(alert)
           }}
         />
       ) : null}
@@ -336,89 +530,133 @@ export function AlertsPage() {
         <TradeFormSheet
           trade={tradeForm.trade}
           onClose={() => setTradeForm(null)}
-          onSaved={() => resolveEditedReview(tradeForm.reviewEventId)}
+          onSaved={() => void resolveEditedReview(tradeForm.reviewEventId)}
         />
       ) : null}
 
       <Sheet
         open={deleting !== null}
-        onClose={() => setDeleting(null)}
+        onClose={closeRuleDelete}
         title={t('alerts.rules.deleteTitle')}
         footer={
           <>
-            <Button variant="text" onClick={() => setDeleting(null)}>
+            <Button variant="text" onClick={closeRuleDelete} disabled={ruleDeleteBusy}>
               {t('common.cancel')}
             </Button>
             <Button
               variant="danger"
-              onClick={() => {
-                if (deleting) {
-                  void deleteAlert(deleting.id).catch(() => undefined)
-                }
-                setDeleting(null)
-              }}
+              onClick={() => void confirmDeleteRule()}
+              disabled={ruleDeleteBusy}
             >
               {t('common.delete')}
             </Button>
           </>
         }
       >
-        <p className="text-sm">
-          {t('alerts.rules.deleteConfirm', { symbol: deleting?.symbol ?? '' })}
-        </p>
+        <div className="flex flex-col gap-3">
+          <p className="text-sm">
+            {t('alerts.rules.deleteConfirm', { symbol: deleting?.symbol ?? '' })}
+          </p>
+          {ruleDeleteError ? (
+            <p role="alert" className="text-sm text-error">
+              {ruleDeleteError}
+            </p>
+          ) : null}
+        </div>
       </Sheet>
 
       <Sheet
         open={deletingTradeAlert !== null}
-        onClose={() => setDeletingTradeAlert(null)}
+        onClose={closeTradeDelete}
         title={t('alerts.rules.tradeDeleteTitle')}
         footer={
           <>
-            <Button variant="text" onClick={() => setDeletingTradeAlert(null)}>
+            <Button variant="text" onClick={closeTradeDelete} disabled={tradeDeleteBusy}>
               {t('common.cancel')}
             </Button>
             <Button
               variant="danger"
-              onClick={() => {
-                if (deletingTradeAlert) {
-                  void updateTrade(deletingTradeAlert.id, {
-                    targetPrice: null,
-                    stopPrice: null,
-                  }).catch(() => undefined)
-                }
-                setDeletingTradeAlert(null)
-              }}
+              onClick={() => void confirmDeleteTradeAlert()}
+              disabled={tradeDeleteBusy}
             >
               {t('alerts.rules.tradeDeleteAction')}
             </Button>
           </>
         }
       >
-        <p className="text-sm">
-          {t('alerts.rules.tradeDeleteConfirm', {
-            symbol: deletingTradeAlert?.symbol ?? '',
-          })}
-        </p>
+        <div className="flex flex-col gap-3">
+          <p className="text-sm">
+            {t('alerts.rules.tradeDeleteConfirm', {
+              symbol: deletingTradeAlert?.symbol ?? '',
+            })}
+          </p>
+          {tradeDeleteError ? (
+            <p role="alert" className="text-sm text-error">
+              {tradeDeleteError}
+            </p>
+          ) : null}
+        </div>
       </Sheet>
 
       <Sheet
         open={clearingHistory}
-        onClose={() => setClearingHistory(false)}
+        onClose={closeClearHistory}
         title={t('alerts.history.clearTitle')}
         footer={
           <>
-            <Button variant="text" onClick={() => setClearingHistory(false)}>
+            <Button variant="text" onClick={closeClearHistory} disabled={clearBusy}>
               {t('common.cancel')}
             </Button>
-            <Button variant="danger" onClick={handleClearHistory}>
+            <Button variant="danger" onClick={() => void handleClearHistory()} disabled={clearBusy}>
               {t('alerts.history.clear')}
             </Button>
           </>
         }
       >
-        <p className="text-sm">
-          {t('alerts.history.clearConfirm', { count: events?.length ?? 0 })}
-        </p>
+        <div className="flex flex-col gap-3">
+          <p className="text-sm">
+            {t('alerts.history.clearConfirm', { count: events?.length ?? 0 })}
+          </p>
+          {clearError ? (
+            <p role="alert" className="text-sm text-error">
+              {clearError}
+            </p>
+          ) : null}
+        </div>
+      </Sheet>
+
+      <Sheet
+        open={deletingEvent !== null}
+        onClose={closeDeleteEvent}
+        title={t('alerts.history.deleteTitle')}
+        footer={
+          <>
+            <Button variant="text" onClick={closeDeleteEvent} disabled={eventDeleteBusy}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => void confirmDeleteEvent()}
+              disabled={eventDeleteBusy}
+            >
+              {t('common.delete')}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <p className="text-sm">
+            {t('alerts.history.deleteConfirm', {
+              symbol: deletingEvent?.symbol ?? '',
+              kind: deletingEvent ? t(`alerts.kinds.${deletingEvent.kind}`) : '',
+            })}
+          </p>
+          {eventDeleteError ? (
+            <p role="alert" className="text-sm text-error">
+              {eventDeleteError}
+            </p>
+          ) : null}
+        </div>
       </Sheet>
     </ViewportPage>
   )

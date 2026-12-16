@@ -224,3 +224,19 @@ describe('coingecko.fetchSymbols', () => {
     })
   })
 })
+
+describe('coingecko.fetchPrices fan-out', () => {
+  it('returns a price for every ref sharing the same coingecko id', async () => {
+    const fetchImpl = vi.fn<FetchLike>(
+      async () => new Response(JSON.stringify({ bitcoin: { usd: 68000 } }), { status: 200 }),
+    )
+    const provider = createCoinGeckoProvider({ fetchImpl, now: () => 123 })
+    const refs = [
+      { key: 'coingecko:bitcoin', symbol: 'BTC', binanceSymbol: null, coingeckoId: 'bitcoin' },
+      { key: 'asset:btc', symbol: 'WBTC', binanceSymbol: null, coingeckoId: 'bitcoin' },
+    ]
+    const prices = await provider.fetchPrices(refs)
+    expect(prices.map((price) => price.key).sort()).toEqual(['asset:btc', 'coingecko:bitcoin'])
+    expect(prices.every((price) => price.price === 68000)).toBe(true)
+  })
+})

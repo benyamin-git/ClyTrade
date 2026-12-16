@@ -68,10 +68,11 @@ export function RangeField({
 
   return (
     <Field label={label} hint={hintText} className={className}>
-      {({ labelId }) => (
+      {({ labelId, describedBy }) => (
         <div
           role="group"
           aria-labelledby={labelId}
+          aria-describedby={describedBy}
           className={cn('flex gap-2', isDisabled && 'opacity-[0.38]')}
         >
           <NumberField

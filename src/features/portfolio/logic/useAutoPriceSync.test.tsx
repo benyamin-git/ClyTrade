@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssetDraft } from '@/data/models/asset'
 import { clearAssets, createAsset, updateAsset } from '@/data/repositories/assets.repo'
@@ -78,9 +78,15 @@ describe('useAutoPriceSync', () => {
     renderHook(() => useAutoPriceSync())
 
     await waitFor(() => expect(vi.mocked(updateAsset)).toHaveBeenCalledTimes(1))
-    expect(vi.mocked(updateAsset)).toHaveBeenCalledWith(expect.any(String), {
-      currentPrice: 68000,
-    })
+    expect(vi.mocked(updateAsset)).toHaveBeenCalledWith(
+      expect.any(String),
+      { currentPrice: 68000, priceUpdatedAt: fetchedAt },
+      expect.objectContaining({
+        generation: 1,
+        expectedMarket: 'crypto',
+        expectedAutoPrice: true,
+      }),
+    )
   })
 
   it('ignores manual, non-crypto and stale prices', async () => {
@@ -109,7 +115,9 @@ describe('useAutoPriceSync', () => {
 
     renderHook(() => useAutoPriceSync())
 
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await act(async () => {
+      await Promise.resolve()
+    })
     expect(vi.mocked(updateAsset)).not.toHaveBeenCalled()
   })
 })

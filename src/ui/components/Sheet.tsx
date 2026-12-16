@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { useI18n } from '@/i18n/I18nContext'
@@ -15,32 +15,10 @@ export interface SheetProps {
   className?: string
 }
 
-let openSheetCount = 0
-let previousBodyOverflow = ''
-
 export function Sheet({ open, onClose, title, children, footer, className }: SheetProps) {
   const { t } = useI18n()
   const panelRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const appRoot = document.getElementById('root')
-    if (openSheetCount === 0) {
-      previousBodyOverflow = document.body.style.overflow
-      document.body.style.overflow = 'hidden'
-      appRoot?.setAttribute('inert', '')
-    }
-    openSheetCount += 1
-    return () => {
-      openSheetCount -= 1
-      if (openSheetCount === 0) {
-        document.body.style.overflow = previousBodyOverflow
-        document.getElementById('root')?.removeAttribute('inert')
-      }
-    }
-  }, [open])
-
-  useFocusTrap(open, panelRef, onClose)
+  const isTop = useFocusTrap(open, panelRef, onClose)
 
   if (!open) return null
 
@@ -49,6 +27,8 @@ export function Sheet({ open, onClose, title, children, footer, className }: She
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      aria-hidden={isTop ? undefined : true}
+      inert={!isTop}
       className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
     >
       <button
@@ -75,7 +55,9 @@ export function Sheet({ open, onClose, title, children, footer, className }: She
             <X />
           </IconButton>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+        <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto p-4">
+          {children}
+        </div>
         {footer ? (
           <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-outline-soft p-4">
             {footer}

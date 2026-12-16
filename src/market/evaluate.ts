@@ -1,5 +1,12 @@
 import type { AlertEventDraft, PriceAlert } from '@/data/models/price'
 import type { Trade } from '@/data/models/trade'
+import {
+  ruleConfigKey,
+  ruleDedupeKey,
+  ruleEventLevel,
+  tradeConfigKey,
+  tradeDedupeKey,
+} from './dedupe'
 import { priceKeyFor, type ProviderPrice } from './types'
 
 export interface EvaluationInput {
@@ -47,6 +54,11 @@ interface EventFields {
   stopPrice: number | null
   at: number
   provider: ProviderPrice['provider']
+  note?: string | null
+  direction?: 'long' | 'short'
+  dedupeKey?: string | null
+  configKey?: string | null
+  ruleUpdatedAt?: number | null
 }
 
 interface RuleDecision {
@@ -69,6 +81,11 @@ function makeEvent(fields: EventFields): AlertEventDraft {
     status: 'unread',
     resolution: null,
     readAt: null,
+    ...(fields.note !== undefined ? { note: fields.note } : {}),
+    ...(fields.direction !== undefined ? { direction: fields.direction } : {}),
+    ...(fields.dedupeKey !== undefined ? { dedupeKey: fields.dedupeKey } : {}),
+    ...(fields.configKey !== undefined ? { configKey: fields.configKey } : {}),
+    ...(fields.ruleUpdatedAt !== undefined ? { ruleUpdatedAt: fields.ruleUpdatedAt } : {}),
   }
 }
 
@@ -85,23 +102,29 @@ function crossedStop(trade: Trade, price: number): number | null {
 }
 
 function tradeEvent(
-  kind: 'target' | 'stop' | 'gap' | 'stale',
+  kind: 'target' | 'stop' | 'gap' | 'stale' | 'conflict',
   trade: Trade,
   price: ProviderPrice,
   at: number,
   level: number | null,
 ): AlertEventDraft {
+  const configKey = tradeConfigKey(trade)
+  const eventLevel = kind === 'stale' ? null : level
+  const dedupeKey = tradeDedupeKey(trade, kind, level, price.price)
   return makeEvent({
     kind,
     tradeId: trade.id,
     ruleId: null,
     symbol: trade.symbol,
     price: price.price,
-    level: kind === 'stale' ? null : level,
+    level: eventLevel,
     targetPrice: trade.targetPrice,
     stopPrice: trade.stopPrice,
     at,
     provider: price.provider,
+    direction: trade.direction,
+    dedupeKey,
+    configKey,
   })
 }
 
@@ -115,18 +138,58 @@ function isRuleEvaluable(rule: PriceAlert): boolean {
   const mode = ruleMode(rule)
   if (mode === null) return false
   if (mode === 'percent') {
-    return (
-      rule.percent !== null &&
-      rule.percent > 0 &&
-      rule.percentDirection !== null &&
-      rule.referencePrice !== null &&
-      rule.referencePrice !== 0
-    )
+    if (
+      rule.percent === null ||
+      !Number.isFinite(rule.percent) ||
+      rule.percent <= 0 ||
+      rule.percentDirection === null ||
+      rule.referencePrice === null ||
+      !Number.isFinite(rule.referencePrice) ||
+      rule.referencePrice <= 0
+    ) {
+      return false
+    }
+    if (
+      (rule.percentDirection === 'down' || rule.percentDirection === 'both') &&
+      rule.percent >= 100
+    ) {
+      return false
+    }
+    return true
   }
   if (mode === 'range') {
-    return rule.rangeLow !== null && rule.rangeHigh !== null
+    return (
+      rule.rangeLow !== null &&
+      rule.rangeHigh !== null &&
+      Number.isFinite(rule.rangeLow) &&
+      Number.isFinite(rule.rangeHigh) &&
+      rule.rangeLow > 0 &&
+      rule.rangeLow < rule.rangeHigh
+    )
   }
-  return rule.level !== null
+  return rule.level !== null && Number.isFinite(rule.level) && rule.level > 0
+}
+
+function validTradeGeometry(trade: Trade): boolean {
+  if (trade.stopPrice !== null) {
+    if (
+      trade.direction === 'long'
+        ? trade.stopPrice >= trade.entryPrice
+        : trade.stopPrice <= trade.entryPrice
+    ) {
+      return false
+    }
+  }
+  if (trade.targetPrice !== null) {
+    if (
+      trade.direction === 'long'
+        ? trade.targetPrice <= trade.entryPrice
+        : trade.targetPrice >= trade.entryPrice
+    ) {
+      return false
+    }
+  }
+  return true
 }
 
 function percentActive(rule: PriceAlert, price: number): boolean {
@@ -205,29 +268,29 @@ function cooldownElapsed(rule: PriceAlert, now: number): boolean {
   return now - rule.lastFiredAt >= rule.cooldownMinutes * 60_000
 }
 
-function ruleEventLevel(rule: PriceAlert): number | null {
-  if (rule.kind !== 'price') return null
-  if (rule.priceMode === 'range') return null
-  return rule.level
-}
-
 function ruleEvent(
   kind: 'level' | 'percent' | 'stale',
   rule: PriceAlert,
   price: ProviderPrice,
   at: number,
 ): AlertEventDraft {
+  const level = kind === 'stale' ? null : ruleEventLevel(rule)
+  const configKey = ruleConfigKey(rule)
   return makeEvent({
     kind,
     tradeId: null,
     ruleId: rule.id,
     symbol: rule.symbol,
     price: price.price,
-    level: kind === 'stale' ? null : ruleEventLevel(rule),
+    level,
     targetPrice: null,
     stopPrice: null,
     at,
     provider: price.provider,
+    note: rule.note,
+    dedupeKey: ruleDedupeKey(rule, kind, level),
+    configKey,
+    ruleUpdatedAt: rule.updatedAt,
   })
 }
 
@@ -238,6 +301,7 @@ export function evaluatePrices(input: EvaluationInput): EvaluationResult {
   const ruleUpdates: AlertRuleUpdate[] = []
 
   for (const trade of input.trades) {
+    if (trade.isSample === true) continue
     if (trade.market !== 'crypto' || trade.status !== 'open') continue
     if (trade.binanceSymbol === null && trade.coingeckoId === null) continue
 
@@ -252,6 +316,15 @@ export function evaluatePrices(input: EvaluationInput): EvaluationResult {
 
     if (!fresh) {
       reviews.push(tradeEvent('stale', trade, price, input.now, null))
+      continue
+    }
+
+    if (!validTradeGeometry(trade)) {
+      if (target !== null && stop !== null) {
+        reviews.push(tradeEvent('gap', trade, price, input.now, null))
+      } else if (target !== null || stop !== null) {
+        reviews.push(tradeEvent('conflict', trade, price, input.now, null))
+      }
       continue
     }
 

@@ -253,3 +253,68 @@ describe('calculatePosition', () => {
     expect(calculatePosition(input)).toBeNull()
   })
 })
+
+describe('calculatePosition risk fallbacks and fee unknown', () => {
+  it('uses risk input, then account risk percent, then Kelly', () => {
+    const input = { ...base, riskPercent: 2, winRatePercent: 50 }
+    const byInput = calculatePosition({ ...input, risk: 100 })
+    expect(byInput).toMatchObject({ riskAmount: 100, riskSource: 'input' })
+
+    const byPreference = calculatePosition({ ...input, risk: null })
+    expect(byPreference?.riskAmount).toBeCloseTo(20, 6)
+    expect(byPreference?.riskSource).toBe('preference')
+
+    const byKelly = calculatePosition({ ...input, risk: null, riskPercent: null })
+    expect(byKelly?.riskAmount).toBeCloseTo(40.539398, 5)
+    expect(byKelly?.riskSource).toBe('kelly')
+
+    const unavailable = calculatePosition({ ...input, risk: null, accountSize: null })
+    expect(unavailable?.riskAmount).toBeNull()
+    expect(unavailable?.riskSource).toBeNull()
+  })
+
+  it('hides fee-dependent outputs when fee is null', () => {
+    const result = calculatePosition({ ...base, feePercent: null })
+    expect(result?.direction).toBe('long')
+    expect(result?.stopDistance).toBe(5)
+    expect(result?.targetDistance).toBe(15)
+    expect(result?.maximumLeverage).toBe(15)
+    expect(result?.liquidationPrice).toBe(90.5)
+    expect(result?.rr).toBeNull()
+    expect(result?.pnl).toBeNull()
+    expect(result?.unitSize).toBeNull()
+    expect(result?.notional).toBeNull()
+    expect(result?.requiredMargin).toBeNull()
+    expect(result?.requiredMarginPercent).toBeNull()
+    expect(result?.recommendedRiskPercent).toBeNull()
+    expect(result?.recommendedRiskAmount).toBeNull()
+    expect(result?.breakEvenWinRatePercent).toBeNull()
+    expect(result?.expectancyR).toBeNull()
+  })
+
+  it('returns no distance for an equal-entry stop', () => {
+    const result = calculatePosition({ ...base, targetPrice: 120, stopPrice: 100 })
+    expect(result?.direction).toBe('long')
+    expect(result?.stopDistance).toBeNull()
+    expect(result?.stopDistancePercent).toBeNull()
+    expect(result?.maximumLeverage).toBeNull()
+    expect(result?.rr).toBeNull()
+    expect(result?.targetDistance).toBe(20)
+  })
+
+  it('keeps all outputs finite or null', () => {
+    const result = calculatePosition({
+      ...base,
+      risk: null,
+      accountSize: null,
+      riskPercent: null,
+      feePercent: null,
+      maintenanceMarginPercent: null,
+      targetPrice: 90,
+      stopPrice: 105,
+    })
+    for (const value of Object.values(result ?? {})) {
+      if (typeof value === 'number') expect(Number.isFinite(value)).toBe(true)
+    }
+  })
+})

@@ -31,9 +31,13 @@ class MarketWorker(
         if (refs.isEmpty()) return Result.success()
 
         val now = System.currentTimeMillis()
+        val usageFile = MarketQuota.path(applicationContext)
+        val usage = MarketQuota.read(usageFile, now)
+        val keyed = !snapshot.coingeckoKey.isNullOrBlank()
+        val allowCoinGecko = MarketQuota.shouldFetchCoinGecko(snapshot, usage, now, keyed)
         val outcome =
             try {
-                MarketApi().fetchPrices(snapshot, refs, now)
+                MarketApi().fetchPrices(snapshot, refs, now, allowCoinGecko)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -41,33 +45,66 @@ class MarketWorker(
                 return Result.retry()
             }
 
+        if (outcome.coingeckoRequests > 0) {
+            MarketQuota.increment(applicationContext, now, outcome.coingeckoRequests.toLong())
+        }
+
         if (isStopped) throw CancellationException("worker stopped")
         currentCoroutineContext().ensureActive()
+        if (shouldSkipForForeground(ProcessLifecycleOwner.get().lifecycle.currentState)) {
+            return Result.success()
+        }
 
         if (outcome.prices.isEmpty()) {
             return if (outcome.transientFailure) Result.retry() else Result.success()
         }
 
-        val existing = MarketQueue.read(applicationContext)
+        val ruleFile = MarketRuleStateStore.path(applicationContext)
+        val tradeFile = MarketTradeStateStore.path(applicationContext)
+        MarketRuleStateStore.resetIfStale(ruleFile, snapshot)
+        MarketTradeStateStore.resetIfStale(tradeFile, snapshot)
         val cache = RuleStateCache()
-        MarketRuleStateStore.seed(applicationContext, snapshot, cache, existing)
-        val run = runSnapshot(snapshot, outcome.prices, existing, now, cache)
+        val tradeKeys = MarketTradeStateStore.read(tradeFile, snapshot)
+        val loadedTradeKeys = tradeKeys.toSet()
+        var run: SnapshotRun? = null
+        var queueWriteFailed = false
+        var ruleStateChanged = false
 
-        if (isStopped) throw CancellationException("worker stopped")
-        currentCoroutineContext().ensureActive()
-
-        if (run.queued.isNotEmpty()) {
-            if (!MarketQueue.write(applicationContext, run.queueJson)) {
-                Log.w(TAG, "failed to write background events")
-                return Result.retry()
+        MarketQueue.withLock {
+            val existing = MarketQueue.read(applicationContext)
+            ruleStateChanged =
+                MarketRuleStateStore.seed(applicationContext, snapshot, cache, existing)
+            val result = runSnapshot(snapshot, outcome.prices, existing, now, cache, tradeKeys)
+            if (result.queued.isNotEmpty() &&
+                !MarketQueue.writeUnlocked(applicationContext, result.queueJson)
+            ) {
+                queueWriteFailed = true
+            } else {
+                run = result
             }
-            if (!MarketNotifications.show(applicationContext, snapshot, run.queued)) {
+        }
+
+        if (queueWriteFailed) {
+            Log.w(TAG, "failed to write background events")
+            return Result.retry()
+        }
+        val result = run ?: return Result.retry()
+
+        if (result.queued.isNotEmpty()) {
+            if (!MarketNotifications.show(applicationContext, snapshot, result.queued)) {
                 Log.i(TAG, "background notification not shown")
             }
         }
 
-        if (run.ruleUpdates.isNotEmpty()) {
-            if (!MarketRuleStateStore.write(applicationContext, snapshot, cache, now)) {
+        if (tradeKeys != loadedTradeKeys) {
+            if (!MarketTradeStateStore.write(tradeFile, snapshot, tradeKeys, now)) {
+                Log.w(TAG, "failed to write background trade state")
+                return Result.retry()
+            }
+        }
+
+        if (result.ruleUpdates.isNotEmpty() || ruleStateChanged) {
+            if (!MarketRuleStateStore.write(ruleFile, snapshot, cache, now)) {
                 Log.w(TAG, "failed to write background rule state")
                 return Result.retry()
             }
@@ -87,26 +124,31 @@ class MarketWorker(
         fun setMonitoring(
             context: Context,
             enabled: Boolean,
-        ) {
-            val workManager = WorkManager.getInstance(context)
-            if (!enabled) {
-                workManager.cancelUniqueWork(WORK_NAME)
-                return
-            }
-            val request =
-                PeriodicWorkRequestBuilder<MarketWorker>(INTERVAL_MINUTES, TimeUnit.MINUTES)
-                    .setConstraints(
-                        Constraints
-                            .Builder()
-                            .setRequiredNetworkType(NetworkType.CONNECTED)
-                            .build(),
+        ): Boolean =
+            try {
+                val workManager = WorkManager.getInstance(context)
+                if (!enabled) {
+                    workManager.cancelUniqueWork(WORK_NAME)
+                    true
+                } else {
+                    val request =
+                        PeriodicWorkRequestBuilder<MarketWorker>(INTERVAL_MINUTES, TimeUnit.MINUTES)
+                            .setConstraints(
+                                Constraints
+                                    .Builder()
+                                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                                    .build(),
+                            )
+                            .build()
+                    workManager.enqueueUniquePeriodicWork(
+                        WORK_NAME,
+                        ExistingPeriodicWorkPolicy.UPDATE,
+                        request,
                     )
-                    .build()
-            workManager.enqueueUniquePeriodicWork(
-                WORK_NAME,
-                ExistingPeriodicWorkPolicy.UPDATE,
-                request,
-            )
-        }
+                    true
+                }
+            } catch (_: Exception) {
+                false
+            }
     }
 }

@@ -1,27 +1,27 @@
-import { useId, useState } from 'react'
+import { useId, useState, useSyncExternalStore } from 'react'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
 import type { Translator } from '@/i18n/translate'
 import { cn } from '@/lib/cn'
 import { isBackgroundPlatform, setNativeBackgroundMonitoring } from '@/lib/native'
 import { APP_PLATFORM } from '@/lib/version'
-import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import {
-  useNotificationPermission,
-  type NotificationPermissionState,
-} from '../logic/useNotificationPermission'
-
-function permissionStatus(permission: NotificationPermissionState, t: Translator): string {
-  if (permission === 'granted') return t('notifications.permission.granted')
-  if (permission === 'denied') return t('notifications.permission.denied')
-  if (permission === 'unsupported') return t('notifications.permission.unsupported')
-  return t('notifications.permission.default')
-}
+  flushBackgroundSnapshot,
+  getBackgroundSyncError,
+  subscribeBackgroundSyncError,
+} from '../logic/useBackgroundSync'
+import { useNotificationPermission } from '../logic/useNotificationPermission'
 
 function cadenceLabel(t: Translator): string {
   if (APP_PLATFORM === 'windows') return t('alerts.background.cadenceWindows')
   return t('alerts.background.cadenceAndroid')
+}
+
+function blockedMessage(openSettings: (() => void) | null, t: Translator): string {
+  if (APP_PLATFORM === 'windows') return t('notifications.permission.blockedWindows')
+  if (openSettings) return t('notifications.permission.blockedSettings')
+  return t('alerts.background.permissionRequired')
 }
 
 export function BackgroundMonitoringCard() {
@@ -29,7 +29,12 @@ export function BackgroundMonitoringCard() {
   const { t } = useI18n()
   const { permission, request, openSettings } = useNotificationPermission()
   const [busy, setBusy] = useState(false)
-  const [permissionFailed, setPermissionFailed] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const syncError = useSyncExternalStore(
+    subscribeBackgroundSyncError,
+    getBackgroundSyncError,
+    () => null,
+  )
   const descriptionId = useId()
   const available = isBackgroundPlatform()
   const enabled = available && preferences.backgroundMonitoring
@@ -38,38 +43,34 @@ export function BackgroundMonitoringCard() {
     APP_PLATFORM === 'ios'
       ? t('alerts.background.unavailableIos')
       : t('alerts.background.unavailable')
-  const blockedHint = openSettings
-    ? t('notifications.permission.blockedSettings')
-    : t('notifications.permission.blockedBrowser')
 
-  async function enable() {
+  async function applyMonitoring(next: boolean) {
     setBusy(true)
-    setPermissionFailed(false)
+    setError(null)
+    const previous = preferences.backgroundMonitoring
     try {
-      const granted = await request()
-      if (!granted) {
-        setPermissionFailed(true)
-        return
+      if (next && permission !== 'granted') {
+        const granted = await request()
+        if (!granted) {
+          setError(blockedMessage(openSettings, t))
+          return
+        }
       }
-      updatePreferences({ backgroundMonitoring: true })
-      setNativeBackgroundMonitoring(true)
+      if (!(await flushBackgroundSnapshot({ backgroundMonitoring: next }))) {
+        throw new Error('snapshot')
+      }
+      if ((await setNativeBackgroundMonitoring(next)) === false) {
+        throw new Error('schedule')
+      }
+      await updatePreferences({ backgroundMonitoring: next })
+    } catch {
+      await flushBackgroundSnapshot({ backgroundMonitoring: previous }).catch(() => false)
+      await setNativeBackgroundMonitoring(previous)
+      await updatePreferences({ backgroundMonitoring: previous }).catch(() => undefined)
+      setError(t('alerts.background.saveFailed'))
     } finally {
       setBusy(false)
     }
-  }
-
-  function disable() {
-    updatePreferences({ backgroundMonitoring: false })
-    setNativeBackgroundMonitoring(false)
-    setPermissionFailed(false)
-  }
-
-  function handleToggle() {
-    if (enabled) {
-      disable()
-      return
-    }
-    void enable()
   }
 
   return (
@@ -83,7 +84,7 @@ export function BackgroundMonitoringCard() {
             aria-label={t('alerts.background.toggle')}
             aria-describedby={descriptionId}
             disabled={!available || busy}
-            onClick={handleToggle}
+            onClick={() => void applyMonitoring(!enabled)}
             className="inline-flex h-control w-14 shrink-0 items-center justify-center rounded-app-full disabled:cursor-not-allowed disabled:opacity-40"
           >
             <span
@@ -109,30 +110,13 @@ export function BackgroundMonitoringCard() {
           <span className="rounded-app-xs border border-outline-variant glass-tint px-2 py-0.5 text-2xs font-medium text-on-surface-variant">
             {enabled ? t('alerts.background.on') : t('alerts.background.off')}
           </span>
-          <span role="status" className="ms-auto text-xs text-on-surface-variant">
-            {t('notifications.permission.label')}: {permissionStatus(permission, t)}
-          </span>
-          {permission === 'default' || (permission === 'denied' && openSettings) ? (
-            <Button size="sm" variant="outlined" disabled={busy} onClick={() => void request()}>
-              {t('notifications.permission.request')}
-            </Button>
-          ) : null}
-          {permission === 'denied' && openSettings ? (
-            <Button size="sm" variant="outlined" onClick={openSettings}>
-              {t('notifications.permission.openSettings')}
-            </Button>
-          ) : null}
         </div>
         <p id={descriptionId} className="text-xs text-on-surface-variant">
-          {available ? cadenceLabel(t) : unavailable}
+          {available ? `${t('alerts.background.extraNative')} ${cadenceLabel(t)}` : unavailable}
         </p>
-        {permission === 'denied' ? (
+        {(error ?? (syncError !== null ? t('alerts.background.saveFailed') : null)) ? (
           <p role="alert" className="text-xs text-error">
-            {blockedHint}
-          </p>
-        ) : permissionFailed ? (
-          <p role="alert" className="text-xs text-error">
-            {t('alerts.background.permissionRequired')}
+            {error ?? t('alerts.background.saveFailed')}
           </p>
         ) : null}
       </div>

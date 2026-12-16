@@ -1,5 +1,7 @@
-import { act, render, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ThemeProvider } from '@/theme/ThemeProvider'
 import { AppRoot } from './AppRoot'
 import { router } from './router'
 
@@ -18,6 +20,7 @@ vi.mock('@/lib/version', async (importOriginal) => {
 interface NotificationAction {
   title?: string
   extra?: Record<string, unknown>
+  notification?: { extra?: Record<string, unknown> }
 }
 
 const notificationPlugin = vi.hoisted(() => ({
@@ -27,6 +30,18 @@ const notificationPlugin = vi.hoisted(() => ({
 }))
 
 vi.mock('@tauri-apps/plugin-notification', () => notificationPlugin)
+
+const eventPlugin = vi.hoisted(() => ({
+  handlers: new Map<string, (event: { payload: unknown }) => void>(),
+  listen: vi.fn<
+    (event: string, handler: (event: { payload: unknown }) => void) => Promise<() => void>
+  >(async (event, handler) => {
+    eventPlugin.handlers.set(event, handler)
+    return () => eventPlugin.handlers.delete(event)
+  }),
+}))
+
+vi.mock('@tauri-apps/api/event', () => ({ listen: eventPlugin.listen }))
 
 const calls = vi.hoisted(() => ({
   background: 0,
@@ -113,6 +128,7 @@ const navigate = vi.spyOn(router, 'navigate')
 
 beforeEach(() => {
   platform.current = 'web'
+  localStorage.setItem('clytrade.onboarding.v1', '1')
   calls.background = 0
   calls.foreground = 0
   calls.autoPrice = 0
@@ -121,6 +137,8 @@ beforeEach(() => {
   native.consumeNativePendingRoute.mockReset()
   native.consumeNativePendingRoute.mockReturnValue(null)
   notificationPlugin.onAction.mockClear()
+  eventPlugin.handlers.clear()
+  eventPlugin.listen.mockClear()
   navigate.mockClear()
 })
 
@@ -154,6 +172,46 @@ describe('AppRoot', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/alerts/overview'))
   })
 
+  it('opens Alerts when a nested notification payload carries the route', async () => {
+    platform.current = 'windows'
+    render(<AppRoot />)
+
+    await waitFor(() => expect(notificationPlugin.onAction).toHaveBeenCalledOnce())
+    const handler = notificationPlugin.onAction.mock.calls[0]?.[0]
+    if (!handler) throw new Error('missing action handler')
+    await act(async () => {
+      handler({ notification: { extra: { route: '/alerts/overview' } } })
+    })
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/alerts/overview'))
+  })
+
+  it('opens Alerts when a Windows toast route event arrives', async () => {
+    platform.current = 'windows'
+    render(<AppRoot />)
+
+    await waitFor(() => expect(eventPlugin.handlers.has('notification-route')).toBe(true))
+    await act(async () => {
+      eventPlugin.handlers.get('notification-route')?.({ payload: '/alerts/overview' })
+    })
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/alerts/overview'))
+  })
+
+  it('ignores notification routes outside the allowlist', async () => {
+    platform.current = 'android'
+    render(<AppRoot />)
+
+    await waitFor(() => expect(notificationPlugin.onAction).toHaveBeenCalledOnce())
+    const handler = notificationPlugin.onAction.mock.calls[0]?.[0]
+    if (!handler) throw new Error('missing action handler')
+    await act(async () => {
+      handler({ extra: { route: '/settings' } })
+    })
+
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it('opens Alerts when the native shell has a pending route', async () => {
     native.consumeNativePendingRoute.mockReturnValueOnce('/alerts/overview')
 
@@ -168,6 +226,25 @@ describe('AppRoot', () => {
     await waitFor(() => expect(calls.background).toBe(1))
     expect(native.consumeNativePendingRoute).toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('shows first-run onboarding and navigates to Calculations after skip', async () => {
+    localStorage.removeItem('clytrade.onboarding.v1')
+    const user = userEvent.setup()
+    render(
+      <ThemeProvider>
+        <AppRoot />
+      </ThemeProvider>,
+    )
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Welcome to ClyTrade' }),
+    ).toBeInTheDocument()
+    expect(calls.background).toBe(0)
+    await user.click(screen.getByRole('button', { name: 'Skip setup' }))
+
+    await waitFor(() => expect(calls.background).toBe(1))
+    expect(navigate).toHaveBeenCalledWith('/calculations/overview', { replace: true })
   })
 
   it('consumes a route that arrives while the app is already visible', async () => {

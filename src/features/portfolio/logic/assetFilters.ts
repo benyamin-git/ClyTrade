@@ -1,7 +1,9 @@
 import { calculateAssetMetrics, type PortfolioAssetInput } from '@/calculations/portfolioMetrics'
 import type { Asset } from '@/data/models/asset'
+import type { ProviderPrice } from '@/market/types'
 import type { Market } from '@/data/models/market'
 import type { FilterGroupDescriptor, Range, TriState } from '@/features/filters/filterTypes'
+import { buildEffectivePriceMap, type EffectivePrice } from './portfolioDisplay'
 import {
   EMPTY_RANGE,
   inRange,
@@ -15,6 +17,7 @@ export type AssetOutcomeFilter = 'all' | 'gain' | 'loss' | 'breakeven'
 export interface AssetRow {
   asset: Asset
   metrics: ReturnType<typeof calculateAssetMetrics>
+  effectivePrice: EffectivePrice
 }
 
 export type PortfolioInput = PortfolioAssetInput & { id: string; symbol: string }
@@ -56,27 +59,42 @@ export const DEFAULT_ASSET_FILTERS: AssetFilters = {
   hasNotes: 'any',
 }
 
-export function toAssetRows(assets: readonly Asset[]): AssetRow[] {
-  return assets.map((asset) => ({
-    asset,
-    metrics: calculateAssetMetrics({
-      quantity: asset.quantity,
-      averageCost: asset.averageCost,
-      currentPrice: asset.currentPrice,
-    }),
-  }))
+export function toAssetRows(
+  assets: readonly Asset[],
+  prices: ReadonlyMap<string, ProviderPrice> = new Map(),
+  now = Date.now(),
+): AssetRow[] {
+  const effective = buildEffectivePriceMap(assets, prices, now)
+  return assets.map((asset) => {
+    const effectivePrice = effective.get(asset.id) ?? {
+      price: asset.currentPrice,
+      updatedAt: asset.priceUpdatedAt ?? null,
+      source: asset.currentPrice !== null ? 'persisted' : null,
+      stale: false,
+      autoPriced: false,
+    }
+    return {
+      asset,
+      effectivePrice,
+      metrics: calculateAssetMetrics({
+        quantity: asset.quantity,
+        averageCost: asset.averageCost,
+        currentPrice: effectivePrice.price,
+      }),
+    }
+  })
 }
 
 export function toPortfolioInputs(rows: readonly AssetRow[]): PortfolioInput[] {
   const inputs: PortfolioInput[] = []
-  for (const { asset, metrics } of rows) {
+  for (const { asset, metrics, effectivePrice } of rows) {
     if (!metrics) continue
     inputs.push({
       id: asset.id,
       symbol: asset.symbol,
       quantity: asset.quantity,
       averageCost: asset.averageCost,
-      currentPrice: asset.currentPrice,
+      currentPrice: effectivePrice.price,
     })
   }
   return inputs
@@ -95,7 +113,7 @@ function matchesAsset(row: AssetRow, filters: AssetFilters): boolean {
   if (isRangeActive(filters.quantity) && !inRange(asset.quantity, filters.quantity)) return false
   if (isRangeActive(filters.avgCost) && !inRange(asset.averageCost, filters.avgCost)) return false
 
-  const currentPrice = asset.currentPrice
+  const currentPrice = row.effectivePrice.price
   if (isRangeActive(filters.currentPrice)) {
     if (currentPrice === null || !inRange(currentPrice, filters.currentPrice)) return false
   }
@@ -122,7 +140,7 @@ function matchesAsset(row: AssetRow, filters: AssetFilters): boolean {
     if (filters.outcome === 'breakeven' && pnl !== 0) return false
   }
 
-  if (!matchesTriState(asset.currentPrice !== null, filters.hasPrice)) return false
+  if (!matchesTriState(row.effectivePrice.price !== null, filters.hasPrice)) return false
   if (!matchesTriState(asset.notes !== null && asset.notes.trim() !== '', filters.hasNotes)) {
     return false
   }
@@ -156,10 +174,10 @@ export function assetNumericBounds(rows: readonly AssetRow[]): AssetNumericBound
   const pnl: number[] = []
   const pnlPercent: number[] = []
 
-  for (const { asset, metrics } of rows) {
+  for (const { asset, metrics, effectivePrice } of rows) {
     quantity.push(asset.quantity)
     avgCost.push(asset.averageCost)
-    if (asset.currentPrice !== null) currentPrice.push(asset.currentPrice)
+    if (effectivePrice.price !== null) currentPrice.push(effectivePrice.price)
 
     const assetValue = metrics?.value ?? null
     if (assetValue !== null) value.push(assetValue)

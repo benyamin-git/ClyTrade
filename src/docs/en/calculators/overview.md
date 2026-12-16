@@ -13,9 +13,10 @@ below hold the rest.
 1. Open **Calculations** and fill in whatever you have. Nothing is required
    except an entry price.
 2. Leave the fields you do not know blank. A blank input only hides the results
-   that depend on it — the rest still calculate. A blank **Risk** is filled with
-   the recommended risk, and a blank **Leverage** is filled with the calculated
-   maximum leverage.
+   that depend on it — the rest still calculate. A blank **Risk** uses the
+   account risk percent from **Preferences**, or one-eighth Kelly when that is
+   blank too. A blank **Fee** hides fee-dependent results, and a blank
+   **Leverage** is filled with the calculated maximum leverage.
 3. Read the answer hero and the **Position**, **Levels** and **Edge** groups as
    you type; there is no Calculate button. Long distances wrap rather than
    truncate.
@@ -31,16 +32,21 @@ below hold the rest.
   level and edge details stay below in fixed groups instead of a single wall of
   results.
 - **Partial answers beat empty pages.** If you only know entry, stop and risk,
-  you still get size and notional. Add a target and R/R, P&L and expectancy
+  you still get size and notional. Add a target and R/R, PnL and expectancy
   appear.
 - **Risk includes fees.** The position is sized so that the stop loss plus the
   fees on both sides equals the risk amount. The maximum loss you typed stays the
   maximum loss.
-- **Empty risk falls back to the recommendation.** Without a risk budget, the
-  recommended risk (eighth Kelly) is applied to the account size from
-  **Preferences**, so the calculator can size the position anyway; the dollar
-  amount appears in the Risk field. The hero then also shows required margin as
-  a share of the account, not just in currency.
+- **Empty risk falls back in order.** A blank Risk uses the currency risk
+  input first, then account size × Preferences risk percent, then one-eighth
+  Kelly when both account size and win rate/R/R are available. Without an
+  account size the account-based fallbacks and the "% of account" hint stay
+  hidden, while a typed currency risk still sizes the position. The account
+  risk fallback also appears in the Risk placeholder and hero margin share.
+- **A blank fee is unknown.** Clearing the fee hides R/R, position size,
+  margin, PnL, break-even and expectancy with a hint, while levels, leverage and
+  liquidation still calculate. **Clear** restores the current Preferences fee
+  and maintenance margin defaults and leaves Risk blank.
 - **Leverage starts from the stop.** Leaving the leverage field blank uses the
   calculated maximum leverage: the highest multiple of 5 whose isolated
   liquidation distance stays at least 20% beyond the stop. A leverage you type
@@ -67,7 +73,9 @@ winRate         = winRatePercent / 100
 kellyFraction   = winRate − (1 − winRate) / rr
 recommendedRisk = max(0, kellyFraction) / 8 × 100
 
-riskAmount      = risk, else accountSize × recommendedRisk / 100
+riskAmount      = risk,
+                  else accountSize × riskPercent / 100,
+                  else accountSize × recommendedRisk / 100
 unitSize        = riskAmount / lossPerUnit
 notional        = unitSize × entry
 
@@ -98,6 +106,13 @@ expectancyR     = winRate × rr − (1 − winRate)
 - The account size comes from **Preferences**; margin as a share of the account
   is hidden when it is zero.
 - Distances and percentages are measured against the entry price.
-- R/R and P&L need a target.
+- R/R and PnL need a target and a fee percentage; wrong-side stop/target
+  levels produce no distance or reward for that side.
+- Risk fallbacks need a positive account size; account-based margin share is
+  hidden when no account size is set.
 - Recommended risk assumes the win rate and R/R are stable estimates; Kelly is
   sensitive to both.
+
+## Fees in risk
+
+The calculator always includes both per-side fees in its R denominator once a fee is entered. The Preferences **Include fees in risk** switch controls the Journal R metric for closed trades, not the calculator formula.

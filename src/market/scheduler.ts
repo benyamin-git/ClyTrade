@@ -1,9 +1,9 @@
 import type { PriceCacheEntry, PriceProviderChoice, PriceProviderId } from '@/data/models/price'
-import { COINGECKO_MONTHLY_LIMIT, type MarketUsage } from '@/data/models/settings'
+import { COINGECKO_MONTHLY_LIMIT, monthKey, type MarketUsage } from '@/data/models/settings'
 import { getPriceCache, putPriceCache } from '@/data/repositories/prices.repo'
 import { getMarketUsage, recordMarketUsage } from '@/data/repositories/settings.repo'
 import { createTokenBucket, type BudgetConfig, type TokenBucket } from './budget'
-import { ProviderError } from './providers/errors'
+import { ProviderError, isAbortError } from './providers/errors'
 import type { MarketProvider, MarketRef, ProviderPrice } from './types'
 
 const FIVE_MINUTES = 5 * 60_000
@@ -39,6 +39,8 @@ export interface SchedulerStatus {
   nextAllowedAt: number | null
   error: string | null
   monthlyUsage: MonthlyUsageStatus | null
+  priceSource: 'live' | 'cache' | null
+  unmappedCount: number
 }
 
 export interface PriceScheduler {
@@ -61,6 +63,14 @@ export interface SchedulerOptions {
   fetchTimeoutMs?: number
   readUsage?: (now: number) => Promise<MarketUsage>
   recordUsage?: (count: number, now: number) => Promise<MarketUsage>
+}
+
+type Reservation = 'ok' | 'budget' | 'monthly'
+
+interface FetchOutcome {
+  status: 'ok' | 'blocked'
+  prices: ProviderPrice[]
+  reason?: Exclude<Reservation, 'ok'>
 }
 
 export function createPriceScheduler(options: SchedulerOptions): PriceScheduler {
@@ -90,9 +100,11 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
   }
 
   const inFlight = new Map<PriceProviderId, Promise<ProviderPrice[]>>()
+  const providerLocks = new Map<PriceProviderId, Promise<void>>()
   const failures = new Map<PriceProviderId, number>()
   const unavailableUntil = new Map<PriceProviderId, number>()
   const lastErrors = new Map<PriceProviderId, ProviderError>()
+  const lastWeights = new Map<PriceProviderId, number>()
   const listeners = new Set<(status: SchedulerStatus) => void>()
 
   let disposed = false
@@ -105,11 +117,16 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
     nextAllowedAt: null,
     error: null,
     monthlyUsage: null,
+    priceSource: null,
+    unmappedCount: 0,
   }
 
   function monthlyUsageStatus(): MonthlyUsageStatus | null {
     if (usage === null) return null
-    return { used: usage.coingeckoRequests, limit: COINGECKO_MONTHLY_LIMIT }
+    return {
+      used: usage.coingeckoRequests + usage.nativeCoingeckoRequests,
+      limit: COINGECKO_MONTHLY_LIMIT,
+    }
   }
 
   function emit(patch: Partial<SchedulerStatus>): void {
@@ -125,10 +142,79 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
     for (const id of order) {
       const bucket = buckets.get(id)
       if (!bucket) continue
-      const candidate = Math.max(bucket.nextAvailableAt(1, current), unavailableUntil.get(id) ?? 0)
+      const weight = lastWeights.get(id) ?? 1
+      const candidate = Math.max(
+        bucket.nextAvailableAt(weight, current),
+        unavailableUntil.get(id) ?? 0,
+      )
       next = next === null ? candidate : Math.min(next, candidate)
     }
     return next
+  }
+
+  async function syncUsage(current: number): Promise<MarketUsage | null> {
+    if (!options.coingeckoKey) return null
+    const month = monthKey(current)
+    const loaded = await readUsage(current).catch(() => null)
+    const next =
+      loaded !== null && loaded.month === month
+        ? {
+            month,
+            coingeckoRequests: loaded.coingeckoRequests,
+            nativeCoingeckoRequests: loaded.nativeCoingeckoRequests ?? 0,
+          }
+        : usage !== null && usage.month === month
+          ? usage
+          : { month, coingeckoRequests: 0, nativeCoingeckoRequests: 0 }
+    if (
+      usage === null ||
+      usage.month !== next.month ||
+      usage.coingeckoRequests !== next.coingeckoRequests ||
+      usage.nativeCoingeckoRequests !== next.nativeCoingeckoRequests
+    ) {
+      usage = next
+      emit({ monthlyUsage: monthlyUsageStatus() })
+    }
+    return usage
+  }
+
+  async function reserveProvider(
+    id: PriceProviderId,
+    requestCount: number,
+    current: number,
+  ): Promise<Reservation> {
+    const bucket = buckets.get(id)
+    if (!bucket) return 'budget'
+    const weight = Math.max(1, requestWeight(id, requestCount))
+    lastWeights.set(id, weight)
+    if (id === 'coingecko' && options.coingeckoKey) {
+      const currentUsage = await syncUsage(current)
+      if (
+        currentUsage !== null &&
+        currentUsage.coingeckoRequests + currentUsage.nativeCoingeckoRequests + weight >
+          COINGECKO_MONTHLY_LIMIT
+      ) {
+        return 'monthly'
+      }
+    }
+    if (!bucket.canSpend(weight, current)) return 'budget'
+    bucket.spend(weight, current)
+    if (id === 'coingecko' && options.coingeckoKey) {
+      const next = await recordUsage(weight, current).catch(() => null)
+      if (next !== null && next.month === monthKey(current)) {
+        usage = {
+          ...next,
+          nativeCoingeckoRequests: next.nativeCoingeckoRequests ?? 0,
+        }
+      } else if (usage !== null) {
+        usage = {
+          ...usage,
+          coingeckoRequests: usage.coingeckoRequests + weight,
+        }
+      }
+      emit({ monthlyUsage: monthlyUsageStatus() })
+    }
+    return 'ok'
   }
 
   async function readCached(refs: readonly MarketRef[]): Promise<Map<string, PriceCacheEntry>> {
@@ -146,58 +232,159 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
     return entry !== undefined && current - entry.fetchedAt < ttl
   }
 
-  async function fetchWithProvider(
+  async function withProviderLock<T>(id: PriceProviderId, fn: () => Promise<T>): Promise<T> {
+    const previous = providerLocks.get(id) ?? Promise.resolve()
+    const result = previous.then(fn, fn)
+    const settled = result.then(
+      () => undefined,
+      () => undefined,
+    )
+    providerLocks.set(id, settled)
+    try {
+      return await result
+    } finally {
+      if (providerLocks.get(id) === settled) providerLocks.delete(id)
+    }
+  }
+
+  function startProviderFetch(
     provider: MarketProvider,
     refs: readonly MarketRef[],
   ): Promise<ProviderPrice[]> {
-    const existing = inFlight.get(provider.id)
-    if (existing) {
-      const first = await existing
-      const covered = new Set(first.map((price) => price.key))
-      const missing = refs.filter((ref) => !covered.has(ref.key))
-      if (missing.length === 0) return first
-      return [...first, ...(await fetchWithProvider(provider, missing))]
-    }
-
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | null = null
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         controller.abort()
-        reject(new ProviderError('network', provider.id, 'request timed out'))
+        reject(new ProviderError('timeout', provider.id, 'request timed out'))
       }, fetchTimeoutMs)
     })
-    const promise = Promise.race([provider.fetchPrices([...refs], controller.signal), timeout])
-    inFlight.set(provider.id, promise)
-    try {
-      return await promise
-    } finally {
+    const promise = Promise.race([
+      provider.fetchPrices([...refs], controller.signal),
+      timeout,
+    ]).finally(() => {
       if (timer !== null) clearTimeout(timer)
-      if (inFlight.get(provider.id) === promise) {
-        inFlight.delete(provider.id)
+      if (inFlight.get(provider.id) === promise) inFlight.delete(provider.id)
+    })
+    inFlight.set(provider.id, promise)
+    return promise
+  }
+
+  async function fetchWithProvider(
+    provider: MarketProvider,
+    refs: readonly MarketRef[],
+  ): Promise<FetchOutcome> {
+    const state: {
+      joined: Promise<ProviderPrice[]> | null
+      started: boolean
+      blocked: Exclude<Reservation, 'ok'> | null
+    } = { joined: null, started: false, blocked: null }
+
+    await withProviderLock(provider.id, async () => {
+      const existing = inFlight.get(provider.id)
+      if (existing) {
+        state.joined = existing
+        return
       }
+      const reservation = await reserveProvider(provider.id, refs.length, now())
+      if (reservation !== 'ok') {
+        state.blocked = reservation
+        return
+      }
+      state.started = true
+      state.joined = startProviderFetch(provider, refs)
+    })
+
+    if (state.blocked !== null) {
+      return { status: 'blocked', prices: [], reason: state.blocked }
     }
+    if (state.joined === null) return { status: 'blocked', prices: [], reason: 'budget' }
+    const first = await state.joined
+    if (state.started) return { status: 'ok', prices: first }
+    const covered = new Set(first.map((price) => price.key))
+    const missing = refs.filter((ref) => !covered.has(ref.key))
+    if (missing.length === 0) return { status: 'ok', prices: first }
+    const supplemental = await fetchWithProvider(provider, missing)
+    if (supplemental.status === 'ok') {
+      return { status: 'ok', prices: [...first, ...supplemental.prices] }
+    }
+    return { status: 'blocked', prices: first, reason: supplemental.reason }
   }
 
   async function run(
     refs: readonly MarketRef[],
     reason: PriceRequestReason,
     force: boolean,
+    manual = false,
   ): Promise<ProviderPrice[]> {
     if (disposed) throw new Error('scheduler disposed')
 
-    const current = now()
-    if (options.coingeckoKey && usage === null) {
-      usage = await readUsage(current).catch(() => null)
-      emit({ monthlyUsage: monthlyUsageStatus() })
+    if (refs.length === 0) {
+      emit({
+        activeProvider: null,
+        lastSuccessAt: null,
+        error: null,
+        priceSource: null,
+        unmappedCount: 0,
+        nextAllowedAt: null,
+      })
+      return []
     }
+
+    const current = now()
+    if (options.coingeckoKey) await syncUsage(current)
+
+    const trulyUnmapped = refs.filter(
+      (ref) => ref.binanceSymbol === null && ref.coingeckoId === null,
+    ).length
+    const servableRefs = refs.filter((ref) =>
+      order.some((id) =>
+        id === 'binance' ? ref.binanceSymbol !== null : ref.coingeckoId !== null,
+      ),
+    )
+    const pinnedUnsupported = refs.length - trulyUnmapped - servableRefs.length
+    const unmappedCount = trulyUnmapped + pinnedUnsupported
+
     const cached = await readCached(refs)
     const ttl = TTL[reason]
-    let needed = refs.filter((ref) => force || !isFresh(cached.get(ref.key), current, ttl))
-    needed = needed.filter((ref) => ref.binanceSymbol !== null || ref.coingeckoId !== null)
+    let needed = servableRefs.filter((ref) => force || !isFresh(cached.get(ref.key), current, ttl))
 
     if (needed.length === 0) {
-      emit({ error: null, nextAllowedAt: nextAllowedAt(current) })
+      const cachedEntries = [...cached.values()]
+      if (cachedEntries.length > 0) {
+        const newest = cachedEntries.reduce((latest, entry) =>
+          entry.fetchedAt > latest.fetchedAt ? entry : latest,
+        )
+        emit({
+          activeProvider: newest.provider,
+          lastSuccessAt: newest.fetchedAt,
+          error: pinnedUnsupported > 0 && servableRefs.length === 0 ? 'unmapped' : null,
+          priceSource: 'cache',
+          unmappedCount,
+          nextAllowedAt: nextAllowedAt(current),
+        })
+        return cachedEntries
+      }
+      emit({
+        activeProvider: null,
+        lastSuccessAt: null,
+        error: pinnedUnsupported > 0 ? 'unmapped' : null,
+        priceSource: null,
+        unmappedCount,
+        nextAllowedAt: nextAllowedAt(current),
+      })
+      return []
+    }
+
+    if (servableRefs.length === 0) {
+      emit({
+        activeProvider: null,
+        lastSuccessAt: null,
+        error: pinnedUnsupported > 0 ? 'unmapped' : null,
+        priceSource: null,
+        unmappedCount,
+        nextAllowedAt: nextAllowedAt(current),
+      })
       return [...cached.values()]
     }
 
@@ -222,45 +409,10 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
         continue
       }
 
-      const bucket = buckets.get(id)
-      if (!bucket) continue
-      const weight = requestWeight(id, providerNeeded.length)
-
-      if (id === 'coingecko' && options.coingeckoKey) {
-        if (usage === null) {
-          usage = await readUsage(current).catch(() => null)
-          emit({ monthlyUsage: monthlyUsageStatus() })
-        }
-        if (usage !== null && usage.coingeckoRequests + weight > COINGECKO_MONTHLY_LIMIT) {
-          monthlyBlocked = true
-          continue
-        }
-      }
-
-      if (!inFlight.has(id)) {
-        if (!bucket.canSpend(weight, current)) {
-          budgetBlocked = true
-          continue
-        }
-        bucket.spend(weight, current)
-        if (id === 'coingecko' && options.coingeckoKey) {
-          const next = await recordUsage(weight, current).catch(() => null)
-          usage =
-            next ??
-            (usage === null
-              ? null
-              : { ...usage, coingeckoRequests: usage.coingeckoRequests + weight })
-          emit({ monthlyUsage: monthlyUsageStatus() })
-        }
-      }
-
       try {
-        const fetched = await fetchWithProvider(provider, providerNeeded)
-        failures.delete(id)
-        unavailableUntil.delete(id)
-        lastErrors.delete(id)
-        if (fetched.length > 0) {
-          const entries = fetched.map(toCacheEntry)
+        const outcome = await fetchWithProvider(provider, providerNeeded)
+        if (outcome.prices.length > 0) {
+          const entries = outcome.prices.map(toCacheEntry)
           await writeCache(entries)
           for (const entry of entries) {
             cached.set(entry.key, entry)
@@ -268,18 +420,27 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
           }
           servedProvider = id
           servedAt = now()
+          if (manual) lastManualAt = servedAt
+          failures.delete(id)
+          unavailableUntil.delete(id)
+          lastErrors.delete(id)
         }
-
         needed = needed.filter((ref) => !covered.has(ref.key))
         if (needed.length === 0) {
           const finishedAt = now()
           emit({
             activeProvider: id,
-            lastSuccessAt: finishedAt,
+            lastSuccessAt: servedAt ?? finishedAt,
             error: null,
+            priceSource: 'live',
+            unmappedCount,
             nextAllowedAt: nextAllowedAt(finishedAt),
           })
           return [...cached.values()]
+        }
+        if (outcome.status === 'blocked') {
+          if (outcome.reason === 'monthly') monthlyBlocked = true
+          else budgetBlocked = true
         }
       } catch (cause) {
         const error = toProviderError(cause, id)
@@ -291,6 +452,8 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
         emit({
           activeProvider: null,
           error: error.kind,
+          priceSource: servedProvider === null ? null : 'live',
+          unmappedCount,
           nextAllowedAt: nextAllowedAt(now()),
         })
         if (options.providerChoice !== 'auto') {
@@ -299,24 +462,43 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
       }
     }
 
-    if (options.providerChoice !== 'auto' && errors.length > 0 && !budgetBlocked) {
+    if (
+      options.providerChoice !== 'auto' &&
+      errors.length > 0 &&
+      !budgetBlocked &&
+      !monthlyBlocked
+    ) {
       throw errors[errors.length - 1]
     }
 
     if (monthlyBlocked && !budgetBlocked && errors.length === 0) {
-      emit({ error: 'budget', nextAllowedAt: nextMonthAt(current) })
+      emit({
+        error: 'budget',
+        priceSource: servedProvider === null ? null : 'live',
+        unmappedCount,
+        nextAllowedAt: nextMonthAt(current),
+      })
     } else if (budgetBlocked) {
-      emit({ error: 'budget', nextAllowedAt: nextAllowedAt(current) })
+      emit({
+        error: 'budget',
+        priceSource: servedProvider === null ? null : 'live',
+        unmappedCount,
+        nextAllowedAt: nextAllowedAt(current),
+      })
     } else if (errors.length > 0) {
       emit({
         error: errors[errors.length - 1]?.kind ?? 'network',
+        priceSource: servedProvider === null ? null : 'live',
+        unmappedCount,
         nextAllowedAt: nextAllowedAt(current),
       })
     } else if (needed.length > 0) {
       emit({
         activeProvider: servedProvider,
         lastSuccessAt: servedAt,
-        error: 'invalid',
+        error: pinnedUnsupported > 0 && servedProvider === null ? 'unmapped' : 'invalid',
+        priceSource: servedProvider === null ? null : 'live',
+        unmappedCount,
         nextAllowedAt: nextAllowedAt(now()),
       })
     }
@@ -340,8 +522,7 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
         })
         return [...cached.values()]
       }
-      lastManualAt = current
-      return run(unique, 'manual', true)
+      return run(unique, 'manual', true, true)
     },
 
     getStatus() {
@@ -401,6 +582,7 @@ function toCacheEntry(price: ProviderPrice): PriceCacheEntry {
 
 function toProviderError(error: unknown, provider: PriceProviderId): ProviderError {
   if (error instanceof ProviderError) return error
+  if (isAbortError(error)) return new ProviderError('timeout', provider, 'request aborted')
   return new ProviderError(
     'network',
     provider,

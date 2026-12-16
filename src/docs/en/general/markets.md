@@ -2,38 +2,17 @@
 
 ## What it is for
 
-Every trade and every holding carries a market: Crypto, Forex, Stocks, Futures,
-Commodities, Indices, Bonds or Options. The market is a label you choose, and it
-is the one filter axis the Journal and Portfolio share.
+Every trade and holding carries one of nine markets: Crypto, Forex, Stocks, Futures, Commodities, Indices, Bonds or Options. Market is the shared filter axis across Journal and Portfolio.
 
 ## How it works
 
-- **New entries are prefilled.** The form opens on your default market from
-  Settings → Preferences, so the common case needs no extra tap.
-- **Market is one filter among many.** The Journal and Portfolio overviews and
-  stats views all open their filters from a **Filters** button, and market is the
-  shared axis: it starts on **All markets** and is not remembered between visits.
-  Market is far from the only thing you can filter by — dates, prices,
-  performance, outcome and presence are all available. See **Filtering** under
-  Features.
-- **Unspecified is a real choice.** Records made before markets existed are
-  marked Unspecified, and it is the default for a fresh install. It means "no
-  market recorded", not "unknown asset". While it is selected, the market-symbol
-  picker still works: choosing a symbol records its market (Crypto today).
-- **A fixed list, on purpose.** The nine markets are built in and translated
-  like the rest of the interface.
+- New entries prefill the default market from Settings → Preferences. Market is one filter among many in the **Filters** sheet, starts on All markets and resets when leaving the page.
+- Unspecified is a real choice for records without a recorded market; while selected, choosing a market symbol records it as Crypto and enables automatic pricing for assets.
+- Trades and assets with a mapping can be auto-priced only in Crypto. The symbol picker always remains available for confirmation or override; ambiguous symbols require an explicit choice.
+- Provider requests: Binance budget 60 requests / 1,200 weight per minute; CoinGecko 6 requests/minute keyless or 30/minute with a Demo key (2-second spacing). Scheduler state, in-flight deduplication and token buckets are **per tab**, not shared across tabs; the IndexedDB price cache is shared, so a fresh cached quote can still serve another tab. CoinGecko month usage stored in Dexie merges web and native counters, and the native snapshot enforces combined quota.
+- Auto provider tries Binance first then CoinGecko with backoff for transient failures; a pinned provider shows its error instead of silently switching. Equivalent provider IDs fan out to all matching ref keys.
+- Network errors and budget/rate-limit states are shown instead of an endless loading state; manual refresh uses a 60-second cooldown only after success.
 
 ## Why it works this way
 
-- **One shared axis across tabs.** A book that mixes crypto, forex and stocks
-  is common, but per-market analysis is what makes the mix useful. Using market
-  as a common filter on top of the other conditions — dates, performance,
-  outcome and the rest — keeps the Journal and the Portfolio comparable without
-  making market the only way to narrow them.
-- **Unspecified beats a guess.** Backfilling old data with a plausible market
-  would corrupt every per-market statistic after it. Unspecified keeps the data
-  honest, and you can reclassify a record by editing it.
-- **The default market is not a filter.** It pre-fills new entries only. Views
-  stay on All markets so a forgotten preference never hides your records.
-- **A fixed list keeps stats clean.** Free-text markets invite "crypto",
-  "Crypto" and "CRYPTO" as three separate buckets.
+A shared filter axis makes mixed books comparable without losing per-market analysis. Unspecified beats guessing a market and corrupting statistics. A fixed translated list avoids duplicate free-text buckets. Per-tab budgets are documented honestly rather than claiming cross-tab enforcement; see **Filtering** and **Alerts** for details.

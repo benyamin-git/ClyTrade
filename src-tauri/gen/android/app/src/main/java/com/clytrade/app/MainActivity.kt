@@ -43,22 +43,38 @@ class MainActivity : TauriActivity() {
         }
 
         @JavascriptInterface
-        fun setBackgroundMonitoring(enabled: Boolean) {
+        fun setBackgroundMonitoring(enabled: Boolean): Boolean =
           MarketWorker.setMonitoring(applicationContext, enabled)
-        }
 
         @JavascriptInterface
-        fun writeBackgroundSnapshot(json: String) {
+        fun writeBackgroundSnapshot(json: String): Boolean =
           MarketSnapshotStore.write(applicationContext, json)
-        }
 
         @JavascriptInterface
         fun readBackgroundEvents(): String = MarketQueue.read(applicationContext)
 
         @JavascriptInterface
-        fun clearBackgroundEvents() {
-          MarketQueue.clear(applicationContext)
+        fun ackBackgroundEvents(idsJson: String) {
+          MarketQueue.ack(applicationContext, idsJson)
         }
+
+        @JavascriptInterface
+        fun resetBackgroundState() {
+          MarketQueue.withLock {
+            MarketQueue.clear(applicationContext)
+            MarketRuleStateStore.reset(applicationContext)
+            MarketTradeStateStore.reset(applicationContext)
+            MarketQuota.reset(applicationContext)
+            MarketSnapshotStore.path(applicationContext).delete()
+          }
+        }
+
+        @JavascriptInterface
+        fun readBackgroundStatus(): String = MarketQuota.statusJson(applicationContext)
+
+        @JavascriptInterface
+        fun showAlertNotification(payloadJson: String): Boolean =
+          MarketNotifications.showAlert(applicationContext, payloadJson)
 
         @JavascriptInterface
         fun consumePendingRoute(): String = takePendingRoute()
@@ -82,6 +98,23 @@ class MainActivity : TauriActivity() {
       },
       "ClyTradeNative"
     )
+    webView.post {
+      val existing = webView.webViewClient
+      if (existing !is GuardedWebViewClient) {
+        webView.webViewClient =
+          GuardedWebViewClient(
+            delegate = existing,
+            debug = BuildConfig.DEBUG,
+            openExternal = { url ->
+              try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+              } catch (_: Exception) {
+              }
+            },
+            onTrustedOrigin = {},
+          )
+      }
+    }
   }
 
   override fun onResume() {

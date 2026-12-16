@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { injectSplashLinks } from './src/pwa/splashScreens.ts'
 import { injectThemeInit } from './src/theme/themeInit.ts'
+import { injectWebCsp } from './src/app/csp.ts'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string
@@ -57,7 +58,7 @@ function fontPreloadPlugin(base: string) {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   base: process.env.VITE_BASE ?? '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
@@ -84,15 +85,27 @@ export default defineConfig({
         },
       },
     },
+    {
+      name: 'clytrade-web-csp',
+      transformIndexHtml: {
+        order: 'post',
+        handler(html: string) {
+          if (isNativeBuild) return html
+          return injectWebCsp(html, { dev: command === 'serve' })
+        },
+      },
+    },
     fontPreloadPlugin(process.env.VITE_BASE ?? '/'),
     VitePWA({
       disable: isNativeBuild,
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['logo.svg', 'icons/*.png'],
+      includeManifestIcons: false,
       manifest: {
+        id: '.',
         name: 'ClyTrade',
         short_name: 'ClyTrade',
+        lang: 'en',
         description: 'Fast, local-first trading journal, portfolio and calculators.',
         start_url: '.',
         scope: '.',
@@ -122,6 +135,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['splash/**'],
+        importScripts: ['notification-click.js'],
       },
       devOptions: {
         enabled: false,
@@ -138,6 +153,24 @@ export default defineConfig({
     globals: true,
     setupFiles: './src/test/setup.ts',
     css: false,
-    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/**/*.test.mjs'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'lcov'],
+      reportsDirectory: './coverage',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'src/**/*.{test,spec}.{ts,tsx}',
+        'src/test/**',
+        'src/**/*.d.ts',
+        'src/market/fixtures/**',
+      ],
+      thresholds: {
+        lines: 91,
+        statements: 88,
+        branches: 84,
+        functions: 88,
+      },
+    },
   },
-})
+}))

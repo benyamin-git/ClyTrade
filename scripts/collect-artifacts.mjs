@@ -1,66 +1,100 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { basename, dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const platform = process.argv[2]
-const tag = `v${JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version}`
-const outDir = join(root, 'release')
-
-if (platform !== 'windows' && platform !== 'android') {
-  console.error('Usage: node scripts/collect-artifacts.mjs <windows|android>')
-  process.exit(1)
-}
-
-mkdirSync(outDir, { recursive: true })
-
-function collect(from, name) {
-  if (!existsSync(from)) {
-    console.error(`collect-artifacts: missing ${from}`)
-    process.exit(1)
-  }
-  copyFileSync(from, join(outDir, name))
-  console.log(`collected release/${name}`)
-}
 
 function walk(dir) {
   if (!existsSync(dir)) return []
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name)
-    return entry.isDirectory() ? walk(path) : [path]
+    const entryPath = join(dir, entry.name)
+    return entry.isDirectory() ? walk(entryPath) : [entryPath]
   })
 }
 
-if (platform === 'windows') {
-  collect(
-    join(root, 'src-tauri', 'target', 'release', 'ClyTrade.exe'),
-    `ClyTrade-${tag}-windows-x64.exe`,
-  )
-
-  const setup = walk(join(root, 'src-tauri', 'target', 'release', 'bundle', 'nsis')).find((path) =>
-    path.endsWith('-setup.exe'),
-  )
-  if (!setup) {
-    console.error('collect-artifacts: no NSIS setup executable found')
-    process.exit(1)
+export function collectArtifacts({ projectRoot = root, platform, tag, outDir } = {}) {
+  if (platform !== 'windows' && platform !== 'android') {
+    throw new Error('Usage: node scripts/collect-artifacts.mjs <windows|android>')
   }
-  collect(setup, `ClyTrade-${tag}-windows-x64-setup.exe`)
+  const explicitOutDir = outDir !== undefined
+  const destinationDir = outDir ?? join(projectRoot, 'release')
+  const pkg = JSON.parse(readFileSync(join(projectRoot, 'package.json'), 'utf8'))
+  const version = pkg.version
+  const expectedTag = `v${version}`
+  const githubTag = process.env.GITHUB_REF_NAME?.startsWith('v')
+    ? process.env.GITHUB_REF_NAME
+    : undefined
+  const effectiveTag = tag ?? process.env.RELEASE_TAG ?? githubTag ?? expectedTag
+  if (effectiveTag !== expectedTag) {
+    throw new Error(
+      `expected tag ${expectedTag} to match package.json version, got ${effectiveTag}`,
+    )
+  }
+  mkdirSync(destinationDir, { recursive: true })
+
+  function collect(from, name) {
+    if (!existsSync(from)) throw new Error(`missing ${from}`)
+    const destination = join(destinationDir, name)
+    copyFileSync(from, destination)
+    return explicitOutDir ? destination : `release/${name}`
+  }
+
+  if (platform === 'windows') {
+    const portableSource = join(projectRoot, 'src-tauri', 'target', 'release', 'ClyTrade.exe')
+    const portableName = `ClyTrade-${effectiveTag}-windows-x64.exe`
+    const portable = collect(portableSource, portableName)
+
+    const nsisDir = join(projectRoot, 'src-tauri', 'target', 'release', 'bundle', 'nsis')
+    const setups = walk(nsisDir).filter((entry) => entry.toLowerCase().endsWith('-setup.exe'))
+    if (setups.length === 0) {
+      throw new Error('no NSIS setup executable found')
+    }
+    if (setups.length > 1) {
+      throw new Error(`expected one NSIS setup executable, found ${setups.length}`)
+    }
+    const setupSource = setups[0]
+    const expectedSetup = `ClyTrade_${version}_x64-setup.exe`
+    if (!setupSource || basename(setupSource) !== expectedSetup) {
+      throw new Error(
+        `expected NSIS setup ${expectedSetup}, found ${setupSource ? basename(setupSource) : 'none'}`,
+      )
+    }
+    const setupName = `ClyTrade-${effectiveTag}-windows-x64-setup.exe`
+    const setup = collect(setupSource, setupName)
+    return [portable, setup]
+  }
+
+  const apkDir = join(projectRoot, 'src-tauri', 'gen', 'android', 'app', 'build', 'outputs', 'apk')
+  const releaseUniversal = walk(apkDir).filter((entry) => {
+    const parts = entry.split(/[\\/]/)
+    return parts[parts.length - 1] === 'app-universal-release.apk' && parts.includes('release')
+  })
+  if (releaseUniversal.length === 0) {
+    throw new Error('no release universal APK found')
+  }
+  if (releaseUniversal.length > 1) {
+    throw new Error(`expected one release universal APK, found ${releaseUniversal.length}`)
+  }
+  const apkSource = releaseUniversal[0]
+  if (!apkSource) throw new Error('no release universal APK found')
+  const apkName = `ClyTrade-${effectiveTag}-android-universal.apk`
+  return [collect(apkSource, apkName)]
 }
 
-if (platform === 'android') {
-  const apks = walk(join(root, 'src-tauri', 'gen', 'android', 'app', 'build', 'outputs', 'apk'))
-    .filter((path) => path.endsWith('.apk'))
-    .sort()
+function main() {
+  const platform = process.argv[2]
+  const tag = process.argv[3] ?? process.env.RELEASE_TAG
+  const collected = collectArtifacts({ platform, tag })
+  for (const file of collected) console.log(`collected ${file}`)
+}
 
-  if (apks.length === 0) {
-    console.error('collect-artifacts: no APK found')
+const isMain = process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url
+
+if (isMain) {
+  try {
+    main()
+  } catch (error) {
+    console.error(`collect-artifacts: ${error instanceof Error ? error.message : String(error)}`)
     process.exit(1)
-  }
-
-  for (const apk of apks) {
-    const universal = apk.includes('universal')
-    const abi = apk.match(/app-(.+?)-release\.apk$/)?.[1]
-    const suffix = universal ? 'universal' : (abi ?? 'release')
-    collect(apk, `ClyTrade-${tag}-android-${suffix}.apk`)
   }
 }

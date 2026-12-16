@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
+import { db } from '@/data/db'
 import { exportBackup } from '@/data/backup'
 import { DEFAULT_PREFERENCES, MARKET_API_KEY, PREFERENCES_KEY } from '@/data/models/settings'
 import {
@@ -113,7 +114,7 @@ describe('PreferencesPage', () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
     renderPage()
 
-    const note = await screen.findByText(/These defaults pre-fill/)
+    const note = await screen.findByText(/Changes are saved immediately/)
     const firstCard = (await screen.findByText('Trading defaults')).closest('section')
 
     expect(firstCard).not.toBeNull()
@@ -151,19 +152,83 @@ describe('PreferencesPage', () => {
     })
   })
 
-  it('clamps an above-maximum number before persisting', async () => {
+  it('shows an inline error for risk above 100 and does not persist it', async () => {
     const user = userEvent.setup()
-    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en', riskPercent: null })
     renderPage()
 
     const risk = await screen.findByLabelText('Risk per trade')
-    await user.clear(risk)
     await user.type(risk, '150')
+    expect(
+      await screen.findByText('Risk per trade must be greater than 0 and at most 100.'),
+    ).toBeInTheDocument()
+    expect(risk).toHaveAttribute('aria-invalid', 'true')
+    expect((await getPreferences()).riskPercent).toBeNull()
+  })
 
-    await waitFor(async () => {
-      const stored = await getSetting<{ riskPercent: number }>(PREFERENCES_KEY)
-      expect(stored?.riskPercent).toBe(100)
+  it('shows inline errors for zero and negative account and risk values', async () => {
+    const user = userEvent.setup()
+    await setPreferences({
+      ...DEFAULT_PREFERENCES,
+      language: 'en',
+      accountSize: null,
+      riskPercent: null,
     })
+    renderPage()
+
+    const account = await screen.findByLabelText('Account size')
+    await user.type(account, '0')
+    expect(await screen.findByText('Account size must be greater than 0.')).toBeInTheDocument()
+    expect((await getPreferences()).accountSize).toBeNull()
+
+    const risk = screen.getByLabelText('Risk per trade')
+    await user.type(risk, '-1')
+    expect(
+      await screen.findByText('Risk per trade must be greater than 0 and at most 100.'),
+    ).toBeInTheDocument()
+    expect((await getPreferences()).riskPercent).toBeNull()
+  })
+
+  it('saves blank account size and risk as null', async () => {
+    const user = userEvent.setup()
+    await setPreferences({
+      ...DEFAULT_PREFERENCES,
+      language: 'en',
+      accountSize: 1000,
+      riskPercent: 2,
+    })
+    renderPage()
+
+    const account = await screen.findByLabelText('Account size')
+    await user.clear(account)
+    const risk = screen.getByLabelText('Risk per trade')
+    await user.clear(risk)
+    await waitFor(async () => {
+      const stored = await getPreferences()
+      expect(stored.accountSize).toBeNull()
+      expect(stored.riskPercent).toBeNull()
+    })
+  })
+
+  it('persists valid nullable values on blur', async () => {
+    const user = userEvent.setup()
+    await setPreferences({
+      ...DEFAULT_PREFERENCES,
+      language: 'en',
+      accountSize: null,
+      riskPercent: null,
+    })
+    renderPage()
+
+    const account = await screen.findByLabelText('Account size')
+    await user.type(account, '5000')
+    await user.tab()
+    await waitFor(async () => expect((await getPreferences()).accountSize).toBe(5000))
+
+    const risk = screen.getByLabelText('Risk per trade')
+    await user.type(risk, '2')
+    await user.tab()
+    await waitFor(async () => expect((await getPreferences()).riskPercent).toBe(2))
   })
 
   it('persists the provider, auto-close default and key without exporting the key', async () => {
@@ -281,5 +346,92 @@ describe('PreferencesPage', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('CoinGecko API key')).toHaveAttribute('type', 'text')
     })
+  })
+})
+
+describe('PreferencesPage persistence feedback', () => {
+  beforeEach(async () => {
+    platform.current = 'web'
+    notificationPlugin.isPermissionGranted.mockReset()
+    notificationPlugin.isPermissionGranted.mockResolvedValue(true)
+    notificationPlugin.requestPermission.mockReset()
+    notificationPlugin.requestPermission.mockResolvedValue('granted')
+    await clearSettings()
+  })
+
+  it('saves the CoinGecko key explicitly with success feedback without remounting the field', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    const user = userEvent.setup()
+    renderPage()
+
+    const key = await screen.findByLabelText('CoinGecko API key')
+    await waitFor(() => expect(key).toHaveValue(''))
+    await user.type(key, 'demo-key')
+    await user.click(screen.getByRole('button', { name: 'Save key' }))
+
+    expect(await screen.findByText('CoinGecko key saved.')).toBeInTheDocument()
+    await waitFor(async () => expect(await getMarketApiKey()).toBe('demo-key'))
+    expect(screen.getByLabelText('CoinGecko API key')).toBe(key)
+    expect(key).toHaveValue('demo-key')
+  })
+
+  it('keeps the typed key and reports a failed key save', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    const user = userEvent.setup()
+    renderPage()
+
+    const key = await screen.findByLabelText('CoinGecko API key')
+    await waitFor(() => expect(key).toHaveValue(''))
+    await user.type(key, 'demo-key')
+    const spy = vi.spyOn(db.settings, 'put').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await user.click(screen.getByRole('button', { name: 'Save key' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not save the CoinGecko key. Try again.',
+      )
+      expect(key).toHaveValue('demo-key')
+      expect(await getMarketApiKey()).toBeNull()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('keeps the saved key when clearing fails', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    await setMarketApiKey('saved-key')
+    const user = userEvent.setup()
+    renderPage()
+
+    const key = await screen.findByLabelText('CoinGecko API key')
+    await waitFor(() => expect(key).toHaveValue('saved-key'))
+    const spy = vi.spyOn(db.settings, 'delete').mockRejectedValueOnce(new Error('delete failed'))
+    try {
+      await user.click(screen.getByRole('button', { name: 'Clear key' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not save the CoinGecko key. Try again.',
+      )
+      expect(key).toHaveValue('saved-key')
+      expect(await getMarketApiKey()).toBe('saved-key')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('reports a failed preference update', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByLabelText('Default market')
+    const spy = vi.spyOn(db.settings, 'put').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await chooseOption(user, screen.getByLabelText('Default market'), 'Forex')
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not save preferences. Try again.',
+      )
+      expect((await getPreferences()).defaultMarket).toBe('unspecified')
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

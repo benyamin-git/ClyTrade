@@ -98,6 +98,61 @@ class MarketSnapshotTest {
     }
 
     @Test
+    fun parses_the_v2_notification_quota_and_rule_contract() {
+        val raw =
+            JSONObject()
+                .put("version", 2)
+                .put("generation", 4)
+                .put(
+                    "quota",
+                    JSONObject()
+                        .put("month", "2025-01")
+                        .put("webCoingeckoRequests", 12)
+                        .put("limit", 10_000),
+                )
+                .put(
+                    "notification",
+                    JSONObject()
+                        .put("title", "ClyTrade alerts")
+                        .put("fallbackTitle", "Fallback title")
+                        .put("body", "Background hit")
+                        .put("item", "{{symbol}} · {{kind}} · {{level}}")
+                        .put("itemNote", "{{item}} · {{note}}")
+                        .put("more", "+{{count}} more")
+                        .put("kinds", JSONObject().put("target", "Target hit")),
+                )
+                .put(
+                    "trades",
+                    org.json.JSONArray().put(
+                        JSONObject()
+                            .put("id", "t1")
+                            .put("symbol", "BTC")
+                            .put("configKey", "long|100|90"),
+                    ),
+                )
+                .put(
+                    "rules",
+                    org.json.JSONArray().put(
+                        JSONObject()
+                            .put("id", "r1")
+                            .put("symbol", "BTC")
+                            .put("note", "Watch breakout"),
+                    ),
+                )
+        val snapshot = Snapshot.parse(raw.toString())!!
+        assertEquals(2, snapshot.version)
+        assertEquals(4L, snapshot.generation)
+        assertEquals("2025-01", snapshot.quota.month)
+        assertEquals(12L, snapshot.quota.webCoingeckoRequests)
+        assertEquals("Fallback title", snapshot.notification.fallbackTitle)
+        assertEquals("{{symbol}} · {{kind}} · {{level}}", snapshot.notification.item)
+        assertEquals("{{item}} · {{note}}", snapshot.notification.itemNote)
+        assertEquals("Target hit", snapshot.notification.kinds["target"])
+        assertEquals("long|100|90", snapshot.trades[0].configKey)
+        assertEquals("Watch breakout", snapshot.rules[0].note)
+    }
+
+    @Test
     fun invalid_json_returns_null() {
         assertNull(Snapshot.parse("not json"))
         assertNull(Snapshot.parse(""))

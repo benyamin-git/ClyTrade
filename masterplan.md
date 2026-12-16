@@ -1,5 +1,7 @@
 # 1. What Is It?
 
+> **Historical document — superseded for v1.0.0.** The sections below record the original pre-1.0 product direction and are kept for context only. Current behavior, architecture, onboarding, reverse-engineered decisions and release process live in `README.md`, `AGENTS.md` and the in-app documentation under `src/docs/`. Where this document still says "V1" or older theme/tab names, treat it as historical.
+
 ## Purpose
 
 An opinionated solution for managing a large number of small trading tools and apps, including tools that are unnecessarily paid when they can be run for free on your own hardware.
@@ -61,12 +63,13 @@ A working journal, portfolio, calculations, and settings system.
 
 ## Main Navigation
 
-There will be four tabs in V1:
+The current app has five tabs (Alerts joined the original four in 0.5):
 
 1. Journal
 2. Portfolio
-3. Calculations
-4. Settings
+3. Alerts
+4. Calculations
+5. Settings
 
 They will be accessed through a collapsible hamburger menu.
 
@@ -95,17 +98,13 @@ Find a trading opportunity (not in the app)
 
 **Fast and sleek. Opinionated but customizable.**
 
-V1 should include three themes:
-
-- Material Design 3 Light
-- Material Design 3 Dark
-- Black Night
+The three themes are now Light, Dark and OLED (the original names were Material Design 3 Light, Material Design 3 Dark and Black Night, migrated automatically).
 
 ---
 
 # 4. Core Data
 
-Of the four tabs, three require persistent data:
+Of the five tabs, three require persistent data:
 
 - Journal
 - Portfolio

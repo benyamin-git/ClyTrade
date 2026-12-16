@@ -32,14 +32,14 @@ function eventDraft(at: number, status: AlertEventStatus = 'unread'): AlertEvent
 }
 
 function renderDrawer(open: boolean, onClose = () => {}, initialPath = '/') {
-  const { container } = render(
+  render(
     <MemoryRouter initialEntries={[initialPath]}>
       <NavDrawer open={open} onClose={onClose} />
     </MemoryRouter>,
     { wrapper: I18nProvider },
   )
-  const root = container.firstElementChild
-  if (!(root instanceof HTMLElement)) throw new Error('drawer root not rendered')
+  const root = document.querySelector<HTMLElement>('[data-testid="nav-drawer-root"]')
+  if (!root) throw new Error('drawer root not rendered')
   return { root }
 }
 
@@ -53,6 +53,35 @@ describe('NavDrawer', () => {
 
     expect(root).toHaveAttribute('aria-hidden', 'true')
     expect(root).toHaveAttribute('inert')
+  })
+
+  it('renders a portal modal dialog and makes the app root inert while open', async () => {
+    const appRoot = document.createElement('div')
+    appRoot.id = 'root'
+    document.body.append(appRoot)
+    try {
+      const { rerender } = render(
+        <MemoryRouter>
+          <NavDrawer open onClose={() => {}} />
+        </MemoryRouter>,
+        { container: appRoot, wrapper: I18nProvider },
+      )
+
+      expect(screen.getByRole('dialog', { name: 'Main navigation' })).toHaveAttribute(
+        'aria-modal',
+        'true',
+      )
+      expect(appRoot).toHaveAttribute('inert')
+
+      rerender(
+        <MemoryRouter>
+          <NavDrawer open={false} onClose={() => {}} />
+        </MemoryRouter>,
+      )
+      expect(appRoot).not.toHaveAttribute('inert')
+    } finally {
+      appRoot.remove()
+    }
   })
 
   it('exposes the navigation and its links when open', () => {

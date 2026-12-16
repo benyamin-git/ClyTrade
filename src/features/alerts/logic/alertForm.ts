@@ -28,11 +28,16 @@ const PERCENT_MAX = 1000
 
 export const DEFAULT_COOLDOWN_MINUTES = 60
 
+export function alertSubmissionNow(): number {
+  return Date.now()
+}
+
 function isPositive(value: number | null): value is number {
   return value !== null && Number.isFinite(value) && value > 0
 }
 
-export function validateAlertForm(values: AlertFormValues): string | null {
+export function validateAlertForm(values: AlertFormValues, now = Date.now()): string | null {
+  void now
   if (values.symbol.trim() === '' || values.candidate === null) {
     return 'alerts.form.validation.symbolRequired'
   }
@@ -69,11 +74,17 @@ export function validateAlertForm(values: AlertFormValues): string | null {
   if (!isPositive(values.percent)) {
     return 'alerts.form.validation.percentPositive'
   }
-  if (values.percent > PERCENT_MAX) {
-    return 'alerts.form.validation.percentTooLarge'
-  }
   if (values.percentDirection === null) {
     return 'alerts.form.validation.percentDirectionRequired'
+  }
+  if (
+    (values.percentDirection === 'down' || values.percentDirection === 'both') &&
+    values.percent >= 100
+  ) {
+    return 'alerts.form.validation.percentBelow100'
+  }
+  if (values.percent > PERCENT_MAX) {
+    return 'alerts.form.validation.percentTooLarge'
   }
   if (!isPositive(values.referencePrice)) {
     return 'alerts.form.validation.referenceUnavailable'

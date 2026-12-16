@@ -1,7 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
+import { DEFAULT_PREFERENCES } from '@/data/models/settings'
+import { setPreferences } from '@/data/repositories/settings.repo'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import {
@@ -100,11 +102,11 @@ describe('CalculatorPage', () => {
     expect(within(position).getByText('Unit size')).toBeInTheDocument()
     expect(within(levels).getByText('Stop distance')).toBeInTheDocument()
     expect(within(levels).getByText('Liquidation price')).toBeInTheDocument()
-    expect(within(edge).getByText('P&L')).toBeInTheDocument()
+    expect(within(edge).getByText('PnL')).toBeInTheDocument()
     expect(within(edge).getByText('Recommended risk')).toBeInTheDocument()
 
     const hero = screen.getByText('Results').closest('section') as HTMLElement
-    expect(within(hero).queryByText('P&L')).not.toBeInTheDocument()
+    expect(within(hero).queryByText('PnL')).not.toBeInTheDocument()
   })
 
   it('lets the combined distance values wrap', async () => {
@@ -121,6 +123,25 @@ describe('CalculatorPage', () => {
     renderPage()
 
     expect(await screen.findByText('Short')).toBeInTheDocument()
+  })
+
+  it('shows the empty state when only a risk fallback is derivable', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, accountSize: 1000, riskPercent: 1 })
+    setInputs({
+      risk: null,
+      entryPrice: 100,
+      targetPrice: null,
+      stopPrice: null,
+      feePercent: 0.1,
+      leverage: null,
+      maintenanceMarginPercent: 0.5,
+      winRatePercent: null,
+    })
+    renderPage()
+
+    await waitFor(() => expect(screen.getByLabelText('Risk')).toHaveAttribute('placeholder', '10'))
+    expect(screen.getByText('Not enough inputs yet')).toBeInTheDocument()
+    expect(screen.queryByText('Position')).not.toBeInTheDocument()
   })
 
   it('shows the empty state when nothing can be calculated', async () => {
@@ -151,13 +172,16 @@ describe('CalculatorPage', () => {
   })
 
   it('uses the calculated maximum leverage when empty and warns on a riskier one', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, accountSize: 1000, riskPercent: null })
     setInputs({ ...fullInputs, risk: null, leverage: null })
     const user = userEvent.setup()
     renderPage()
 
     const leverage = await screen.findByLabelText('Leverage')
     expect(leverage).toHaveAttribute('placeholder', '15')
-    expect(screen.getByLabelText('Risk')).toHaveAttribute('placeholder', '40.54')
+    await waitFor(() =>
+      expect(screen.getByLabelText('Risk')).toHaveAttribute('placeholder', '40.54'),
+    )
     expect(screen.getByText('Maximum: 15×')).toBeInTheDocument()
     expect(screen.getByText('Using recommended 4.05%')).toBeInTheDocument()
     expect(screen.getByText('5.2% of account')).toBeInTheDocument()
@@ -185,5 +209,53 @@ describe('CalculatorPage', () => {
     await user.keyboard('{Enter}')
 
     expect(screen.getByLabelText('Target price')).toHaveFocus()
+  })
+})
+
+describe('CalculatorPage risk fallbacks and unknown fee', () => {
+  it('uses the account risk preference before Kelly and shows its hint', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, accountSize: 1000, riskPercent: 1 })
+    setInputs({ ...fullInputs, risk: null, leverage: null })
+    renderPage()
+    await waitFor(() => expect(screen.getByLabelText('Risk')).toHaveAttribute('placeholder', '10'))
+    expect(screen.getByText('Using account risk 1%')).toBeInTheDocument()
+    expect(screen.getByText('1.28% of account')).toBeInTheDocument()
+  })
+
+  it('hides account fallbacks and margin share without an account size while currency risk sizes', async () => {
+    setInputs({ ...fullInputs, risk: null })
+    renderPage()
+    expect(await screen.findByText('2.85R')).toBeInTheDocument()
+    expect(screen.getByLabelText('Risk')).not.toHaveAttribute('placeholder')
+    expect(screen.queryByText(/of account/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Using recommended|Using account risk/)).not.toBeInTheDocument()
+  })
+
+  it('hides fee-dependent results when the fee is blank and Clear restores defaults', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, accountSize: 1000, riskPercent: 1 })
+    setInputs({ ...fullInputs, feePercent: null, risk: null, leverage: null })
+    const user = userEvent.setup()
+    renderPage()
+    expect(
+      await screen.findByText('Enter a fee to see R/R, position size, margin and PnL.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Maximum: 15×')).toBeInTheDocument()
+    expect(screen.queryByText('2.85R')).not.toBeInTheDocument()
+    expect(screen.queryByText('Required margin')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Risk')).toHaveValue('')
+    expect(screen.getByLabelText('Fee per side')).toHaveValue('')
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(await screen.findByDisplayValue('0.05')).toBeInTheDocument()
+    expect(screen.getByLabelText('Risk')).toHaveValue('')
+    expect(screen.getByLabelText('Maintenance margin')).toHaveValue('0.5')
+  })
+
+  it('shows no target distance for a wrong-side target', async () => {
+    setInputs({ ...fullInputs, risk: 100, targetPrice: 90 })
+    renderPage()
+    expect(await screen.findByText('Long')).toBeInTheDocument()
+    expect(screen.queryByText('Target distance')).not.toBeInTheDocument()
+    expect(screen.queryByText('R/R')).not.toBeInTheDocument()
   })
 })

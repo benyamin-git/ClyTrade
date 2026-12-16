@@ -114,3 +114,58 @@ describe('CollapsibleSection', () => {
     )
   })
 })
+
+describe('CollapsibleSection accessibility state', () => {
+  it('omits aria-controls when collapsed and keeps one panel id across toggles', async () => {
+    const user = userEvent.setup()
+    render(
+      <CollapsibleSection title="Asset types">
+        <p>Body content</p>
+      </CollapsibleSection>,
+    )
+
+    const button = screen.getByRole('button', { name: /Asset types/ })
+    const panelId = button.getAttribute('aria-controls')
+    expect(panelId).toBeTruthy()
+    expect(document.getElementById(panelId ?? '')).toContainElement(
+      screen.getByText('Body content'),
+    )
+
+    await user.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).not.toHaveAttribute('aria-controls')
+
+    await user.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(button).toHaveAttribute('aria-controls', panelId)
+    expect(document.getElementById(panelId ?? '')).toContainElement(
+      screen.getByText('Body content'),
+    )
+  })
+
+  it('syncs autoOpen changes while uncontrolled', () => {
+    const { rerender } = render(
+      <CollapsibleSection title="Asset types" defaultOpen={false} autoOpen={false}>
+        <p>Body content</p>
+      </CollapsibleSection>,
+    )
+    const button = screen.getByRole('button', { name: /Asset types/ })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+
+    rerender(
+      <CollapsibleSection title="Asset types" defaultOpen={false} autoOpen>
+        <p>Body content</p>
+      </CollapsibleSection>,
+    )
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Body content')).toBeInTheDocument()
+
+    rerender(
+      <CollapsibleSection title="Asset types" defaultOpen={false} autoOpen={false}>
+        <p>Body content</p>
+      </CollapsibleSection>,
+    )
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('Body content')).not.toBeInTheDocument()
+  })
+})

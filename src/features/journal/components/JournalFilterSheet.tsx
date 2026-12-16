@@ -16,6 +16,7 @@ import { MultiSelectField } from '@/ui/components/MultiSelectField'
 import { RangeField } from '@/ui/components/RangeField'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { TextField } from '@/ui/components/TextField'
+import { daysToMs, msToDays } from '../logic/durationUnit'
 import {
   TRADE_FILTER_GROUPS,
   type TradeFilters,
@@ -294,12 +295,23 @@ export function JournalFilterSheet({
               format={formatNumber}
             />
             <RangeField
-              label={t('filters.duration')}
-              value={filters.duration}
-              onChange={(duration) => onChange({ duration })}
-              min={bounds.duration.min}
-              max={bounds.duration.max}
-              format={(value) => formatNumber(value, { maximumFractionDigits: 0 })}
+              label={t('filters.durationDays')}
+              hint={t('filters.durationHint')}
+              value={{
+                min: filters.duration.min === null ? null : msToDays(filters.duration.min),
+                max: filters.duration.max === null ? null : msToDays(filters.duration.max),
+              }}
+              onChange={(duration) =>
+                onChange({
+                  duration: {
+                    min: duration.min === null ? null : daysToMs(duration.min),
+                    max: duration.max === null ? null : daysToMs(duration.max),
+                  },
+                })
+              }
+              min={msToDays(bounds.duration.min)}
+              max={msToDays(bounds.duration.max)}
+              format={(value) => formatNumber(value, { maximumFractionDigits: 2 })}
             />
           </div>
         )

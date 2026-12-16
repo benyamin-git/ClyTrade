@@ -7,16 +7,20 @@ import {
   getAlert,
   getAlertEvent,
   importAlertEvent,
+  listAlertDedupe,
   listAlertEvents,
 } from '@/data/repositories/alerts.repo'
+import { clearPriceCache, putPriceCache } from '@/data/repositories/prices.repo'
 import {
   AUTO_CLOSED_TAG,
   createTrade,
   getTrade,
   replaceAllTrades,
 } from '@/data/repositories/trades.repo'
+import { setDataGeneration } from '@/data/coordinator'
 import type { BackgroundEvent } from './background'
 import { importBackgroundEvents, QUEUED_EVENT_MAX_AGE_MS } from './backgroundImport'
+import { runAlertEvaluation } from './engine'
 
 const NOW = 1_700_000_000_000
 const NOTE = 'Auto-closed BTC at 120 (Target hit).'
@@ -115,11 +119,13 @@ function noteMock() {
 
 beforeEach(async () => {
   await clearAlertEvents()
+  await clearPriceCache()
   await replaceAllTrades([])
 })
 
 afterEach(async () => {
   await clearAlertEvents()
+  await clearPriceCache()
   await replaceAllTrades([])
 })
 
@@ -188,10 +194,13 @@ describe('importBackgroundEvents', () => {
   })
 
   it('skips a malformed event and still imports the valid events around it', async () => {
+    const firstRule = await createAlert(alertDraft({ level: 100 }))
+    const secondRule = await createAlert(alertDraft({ level: 200 }))
     const before = event({
       id: 'before',
       kind: 'level',
       tradeId: null,
+      ruleId: firstRule.id,
       level: 100,
       targetPrice: null,
       stopPrice: null,
@@ -200,6 +209,7 @@ describe('importBackgroundEvents', () => {
       id: 'after',
       kind: 'level',
       tradeId: null,
+      ruleId: secondRule.id,
       level: 200,
       targetPrice: null,
       stopPrice: null,
@@ -275,7 +285,7 @@ describe('importBackgroundEvents', () => {
   })
 
   it('still imports a hit that is one millisecond under 24 hours old', async () => {
-    const trade = await createTrade(tradeDraft())
+    const trade = await createTrade(tradeDraft({ openedAt: NOW - 2 * QUEUED_EVENT_MAX_AGE_MS }))
     const queued = event({
       tradeId: trade.id,
       at: NOW - QUEUED_EVENT_MAX_AGE_MS + 1,
@@ -289,7 +299,7 @@ describe('importBackgroundEvents', () => {
   it.each([
     ['target', { targetPrice: 121 }],
     ['stop', { stopPrice: 89 }],
-    ['direction', { direction: 'short' as const }],
+    ['direction', { direction: 'short' as const, stopPrice: 110, targetPrice: 90 }],
     ['status', { status: 'closed' as const, exitPrice: 110, closedAt: NOW - 500 }],
   ])('creates a conflict when the trade %s changed', async (_label, patch) => {
     const trade = await createTrade(tradeDraft(patch))
@@ -315,16 +325,17 @@ describe('importBackgroundEvents', () => {
   })
 
   it('imports non-target and non-stop events as normal events', async () => {
+    const rule = await createAlert(alertDraft({ level: 100 }))
     const queued = event({
       id: 'native-level',
       kind: 'level',
       tradeId: null,
-      ruleId: 'rule-1',
+      ruleId: rule.id,
       level: 100,
       targetPrice: null,
       stopPrice: null,
       direction: 'long',
-      at: NOW - 48 * 60 * 60_000,
+      at: NOW - 1_000,
     })
 
     const summary = await importBackgroundEvents([queued], NOW, noteMock())
@@ -333,7 +344,7 @@ describe('importBackgroundEvents', () => {
     expect(await getAlertEvent(queued.id)).toMatchObject({
       id: queued.id,
       kind: 'level',
-      ruleId: 'rule-1',
+      ruleId: rule.id,
       level: 100,
       at: queued.at,
     })
@@ -360,6 +371,7 @@ describe('importBackgroundEvents', () => {
         lastFiredAt: at,
         referencePrice: null,
         enabled: false,
+        ruleUpdatedAt: rule.updatedAt,
       },
     })
 
@@ -452,12 +464,93 @@ describe('importBackgroundEvents', () => {
     expect((await listAlertEvents()).filter((row) => row.kind === 'conflict')).toHaveLength(1)
   })
 
+  it('records dedupe claims for imported trade events so cleared history is not recreated', async () => {
+    const trade = await createTrade(tradeDraft({ autoClose: false, targetPrice: 120 }))
+    await putPriceCache([
+      {
+        key: 'binance:BTCUSDT',
+        symbol: 'BTC',
+        provider: 'binance',
+        price: 130,
+        fetchedAt: NOW,
+        sourceTimestamp: null,
+      },
+    ])
+    const queued = event({ tradeId: trade.id })
+    await importBackgroundEvents([queued], NOW, noteMock())
+    expect((await listAlertDedupe()).length).toBeGreaterThan(0)
+
+    await clearAlertEvents()
+    const summary = await runAlertEvaluation({ now: NOW, note: noteMock() })
+    expect(summary).toEqual({ events: 0, closes: 0, reviews: 0 })
+    expect(await listAlertEvents()).toEqual([])
+  })
+
+  it('imports a native trade stale review as stale instead of a conflict', async () => {
+    const trade = await createTrade(tradeDraft())
+    const queued = event({
+      id: 'native-trade-stale',
+      kind: 'stale',
+      tradeId: trade.id,
+      level: null,
+      price: 130,
+      targetPrice: 120,
+      stopPrice: 90,
+      at: NOW - 1_000,
+    })
+
+    const summary = await importBackgroundEvents([queued], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 1, closed: 0, reviews: 0 })
+    expect(await getAlertEvent(queued.id)).toMatchObject({
+      kind: 'stale',
+      tradeId: trade.id,
+      direction: 'long',
+    })
+    expect(await getAlertEvent(`conflict:${queued.id}`)).toBeUndefined()
+  })
+
+  it('bounds oversized native event ids and skips invalid events without aborting the batch', async () => {
+    const trade = await createTrade(tradeDraft())
+    const longId = `native-${'x'.repeat(200)}`
+    const invalid = event({ id: 'too-long-symbol', tradeId: trade.id, symbol: 'S'.repeat(80) })
+    const valid = event({ id: longId, tradeId: trade.id })
+
+    const summary = await importBackgroundEvents([invalid, valid], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 1, closed: 1, reviews: 0 })
+    const imported = (await listAlertEvents()).filter((row) => row.kind === 'target')
+    expect(imported).toHaveLength(1)
+    expect(imported[0]?.id.length).toBeLessThanOrEqual(128)
+  })
+
+  it('skips imports when the data generation changed', async () => {
+    await setDataGeneration(5)
+    const trade = await createTrade(tradeDraft())
+    const queued = event({ tradeId: trade.id })
+
+    const summary = await importBackgroundEvents([queued], NOW, noteMock(), 4)
+
+    expect(summary).toEqual({ imported: 0, closed: 0, reviews: 0 })
+    expect(await getAlertEvent(queued.id)).toBeUndefined()
+    expect(await getTrade(trade.id)).toMatchObject({ status: 'open' })
+  })
+
   it('counts imported events, applied closes and conflict reviews separately', async () => {
     const trade = await createTrade(tradeDraft())
     const changed = await createTrade(tradeDraft({ targetPrice: 121 }))
+    const rule = await createAlert(alertDraft({ level: 100 }))
     const events = [
       event({ id: 'close', tradeId: trade.id }),
-      event({ id: 'level', kind: 'level', tradeId: null, targetPrice: null, stopPrice: null }),
+      event({
+        id: 'level',
+        kind: 'level',
+        tradeId: null,
+        ruleId: rule.id,
+        level: 100,
+        targetPrice: null,
+        stopPrice: null,
+      }),
       event({ id: 'conflict', tradeId: changed.id }),
     ]
 

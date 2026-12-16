@@ -6,10 +6,13 @@ declare const __APP_PLATFORM__: string
 
 interface ClyTradeNativeBridge {
   setDarkTheme(dark: boolean): void
-  setBackgroundMonitoring?: (enabled: boolean) => void
-  writeBackgroundSnapshot?: (json: string) => void
+  setBackgroundMonitoring?: (enabled: boolean) => boolean | void
+  writeBackgroundSnapshot?: (json: string) => boolean | void
   readBackgroundEvents?: () => string
-  clearBackgroundEvents?: () => void
+  ackBackgroundEvents?: (idsJson: string) => void
+  resetBackgroundState?: () => void
+  readBackgroundStatus?: () => string
+  showAlertNotification?: (payloadJson: string) => boolean | void
   consumePendingRoute?: () => string
   openNotificationSettings?: () => void
 }
