@@ -100,10 +100,12 @@ export default defineConfig(({ command }) => ({
       disable: isNativeBuild,
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['logo.svg', 'icons/*.png'],
+      includeManifestIcons: false,
       manifest: {
+        id: '.',
         name: 'ClyTrade',
         short_name: 'ClyTrade',
+        lang: 'en',
         description: 'Fast, local-first trading journal, portfolio and calculators.',
         start_url: '.',
         scope: '.',
@@ -133,6 +135,7 @@ export default defineConfig(({ command }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['splash/**'],
       },
       devOptions: {
         enabled: false,
@@ -149,6 +152,6 @@ export default defineConfig(({ command }) => ({
     globals: true,
     setupFiles: './src/test/setup.ts',
     css: false,
-    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/**/*.test.mjs'],
   },
 }))

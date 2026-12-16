@@ -95,6 +95,7 @@ export const en = {
       'file-too-large': 'This backup file is too large to import.',
     },
     dangerZone: 'Danger zone',
+    thirdPartyNotices: 'Third-party notices',
     lastBackup: {
       never: 'Never exported',
       last: 'Last backup: {{date}}',

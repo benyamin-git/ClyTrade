@@ -90,6 +90,7 @@ export const fa = {
   },
   data: {
     dangerZone: 'منطقهٔ خطر',
+    thirdPartyNotices: 'اعلان‌های شخص ثالث',
     pageNote: 'همهٔ داده‌ها روی این دستگاه ذخیره می‌شوند. پیش از بازنشانی، پشتیبان بگیرید.',
     lastBackup: {
       never: 'هنوز پشتیبانی گرفته نشده',

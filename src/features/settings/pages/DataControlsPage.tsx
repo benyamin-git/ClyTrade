@@ -351,6 +351,17 @@ export function DataControlsPage() {
           </div>
         </section>
 
+        <p className="text-xs text-on-surface-variant">
+          <a
+            href="third-party-notices.txt"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary underline underline-offset-2"
+          >
+            {t('data.thirdPartyNotices')}
+          </a>
+        </p>
+
         {message ? (
           <div
             role={message.tone === 'error' ? 'alert' : 'status'}

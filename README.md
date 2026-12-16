@@ -157,5 +157,6 @@ app under **Settings → Documentation → AI Usage**.
 
 Copyright (C) 2026 benyamin-git. ClyTrade is free software, licensed under the
 **GNU General Public License v3.0**; see [`LICENSE`](./LICENSE) for the full
-text. It is distributed without any warranty, without even the implied warranty
+text. Third-party font and dependency notices are in
+[`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md). It is distributed without any warranty, without even the implied warranty
 of merchantability or fitness for a particular purpose.
