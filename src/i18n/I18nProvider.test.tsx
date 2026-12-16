@@ -1,8 +1,8 @@
 import { render } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { getIntlContext } from '@/lib/intl'
 import { I18nProvider } from './I18nProvider'
-import { LANGUAGE_STORAGE_KEY } from './locales'
+import { clearStoredLanguage, LANGUAGE_STORAGE_KEY } from './locales'
 import { useI18n } from './I18nContext'
 
 function Probe() {
@@ -52,7 +52,7 @@ describe('I18nProvider', () => {
     expect(getByText('en|ltr|Journal')).toBeInTheDocument()
   })
 
-  it('updates the shared intl context after render, never during it', () => {
+  it('sets the shared intl context synchronously before children render', () => {
     const seen: string[] = []
     render(
       <I18nProvider preference="fa">
@@ -60,8 +60,8 @@ describe('I18nProvider', () => {
       </I18nProvider>,
     )
 
-    expect(seen[0]).toBe('en-US')
-    expect(seen[seen.length - 1]).toBe('fa-IR-u-nu-latn')
+    expect(seen[0]).toBe('fa-IR-u-nu-latn')
+    expect(seen.every((locale) => locale === 'fa-IR-u-nu-latn')).toBe(true)
     expect(getIntlContext()).toEqual({ locale: 'fa-IR-u-nu-latn', calendar: 'gregory' })
   })
 
@@ -76,5 +76,43 @@ describe('I18nProvider', () => {
     unmount()
 
     expect(getIntlContext()).toEqual({ locale: 'en-US' })
+  })
+})
+
+describe('I18nProvider fresh language detection', () => {
+  const originalLanguages = navigator.languages
+  afterEach(() => {
+    Object.defineProperty(navigator, 'languages', {
+      value: originalLanguages,
+      configurable: true,
+    })
+  })
+
+  it('follows fresh detection whenever the preference is null, even with a stale mirror', () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'fa')
+    Object.defineProperty(navigator, 'languages', { value: ['en-US'], configurable: true })
+    const { getByText, rerender } = render(
+      <I18nProvider preference={null}>
+        <Probe />
+      </I18nProvider>,
+    )
+    expect(getByText('en|ltr|Journal')).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('en')
+    expect(document.documentElement.dir).toBe('ltr')
+
+    Object.defineProperty(navigator, 'languages', { value: ['fa-IR'], configurable: true })
+    rerender(
+      <I18nProvider preference={null}>
+        <Probe />
+      </I18nProvider>,
+    )
+    expect(getByText('fa|rtl|ژورنال')).toBeInTheDocument()
+    expect(document.documentElement.dir).toBe('rtl')
+  })
+
+  it('clears the stored language mirror explicitly', () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'fa')
+    clearStoredLanguage()
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull()
   })
 })

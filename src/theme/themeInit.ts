@@ -1,3 +1,4 @@
+import { injectLocaleInit } from '../i18n/localeInit.ts'
 import { ACCENTS, DEFAULT_ACCENT, LEGACY_ACCENT_MIGRATIONS } from './accents.ts'
 import { DEFAULT_FONT, FONTS } from './fonts.ts'
 import { DEFAULT_GLASS, GLASS_MODES } from './glass.ts'
@@ -28,5 +29,5 @@ export function injectThemeInit(html: string): string {
     glassModes: GLASS_MODES,
     defaultGlass: DEFAULT_GLASS,
   }
-  return html.replace(THEME_INIT_PLACEHOLDER, JSON.stringify(config))
+  return injectLocaleInit(html.replace(THEME_INIT_PLACEHOLDER, JSON.stringify(config)))
 }

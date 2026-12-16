@@ -1,12 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react'
-import { getIntlContext, resetIntlContext, setIntlContext, subscribeIntlContext } from '@/lib/intl'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { resetIntlContext, setIntlContext } from '@/lib/intl'
 import { I18nContext, type I18nContextValue } from './I18nContext'
 import {
   DICTIONARIES,
@@ -27,14 +20,18 @@ export interface I18nProviderProps {
 
 export function I18nProvider({ children, preference, onPreferenceChange }: I18nProviderProps) {
   const [autoLocale, setAutoLocale] = useState<Locale>(() => readStoredLanguage() ?? detectLocale())
-  const locale = preference ?? autoLocale
+  const resolvedAuto = preference === undefined ? autoLocale : detectLocale()
+  const locale = preference ?? resolvedAuto
   const def = localeDef(locale)
-  useSyncExternalStore(subscribeIntlContext, getIntlContext)
+  const intlContext = useMemo(
+    () => ({ locale: def.intlLocale, calendar: def.calendar }),
+    [def.intlLocale, def.calendar],
+  )
+  setIntlContext(intlContext)
 
   useEffect(() => {
-    setIntlContext({ locale: def.intlLocale, calendar: def.calendar })
     return () => resetIntlContext()
-  }, [def.intlLocale, def.calendar])
+  }, [])
 
   useEffect(() => {
     document.documentElement.lang = locale

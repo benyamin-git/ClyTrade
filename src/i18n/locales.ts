@@ -39,14 +39,18 @@ export function localeDef(locale: Locale): LocaleDef {
   return LOCALE_DEFS[locale]
 }
 
+export function detectLocaleFromLanguages(languages: readonly string[]): Locale {
+  const primary = languages.map((candidate) => candidate.toLowerCase().split('-')[0])
+  if (primary.includes('fa')) return 'fa'
+  if (primary.includes('en')) return 'en'
+  return DEFAULT_LOCALE
+}
+
 export function detectLocale(languages?: readonly string[]): Locale {
   const candidates =
     languages ??
     (typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language]))
-  const primary = candidates.map((candidate) => candidate.toLowerCase().split('-')[0])
-  if (primary.includes('fa')) return 'fa'
-  if (primary.includes('en')) return 'en'
-  return DEFAULT_LOCALE
+  return detectLocaleFromLanguages(candidates)
 }
 
 export function readStoredLanguage(): Locale | null {
@@ -63,5 +67,13 @@ export function writeStoredLanguage(locale: Locale): void {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, locale)
   } catch {
     return
+  }
+}
+
+export function clearStoredLanguage(): void {
+  try {
+    localStorage.removeItem(LANGUAGE_STORAGE_KEY)
+  } catch {
+    // storage unavailable
   }
 }
