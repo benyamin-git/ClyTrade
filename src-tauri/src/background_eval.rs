@@ -921,6 +921,9 @@ pub fn seed_rule_cache_from_queue(
     if event.at < rule.updated_at {
       continue;
     }
+    if state.rule_updated_at != Some(rule.updated_at) {
+      continue;
+    }
     if let Some(existing) = cache.states.get(rule_id) {
       if existing.updated_at == rule.updated_at
         && existing.last_fired_at.unwrap_or(i64::MIN) > event.at
@@ -1253,6 +1256,7 @@ fn rule_state_after(rule: &Rule, update: Option<&RuleUpdate>) -> RuleState {
     last_fired_at: rule.last_fired_at,
     reference_price: rule.reference_price,
     enabled: rule.enabled,
+    rule_updated_at: Some(rule.updated_at),
   };
   if let Some(update) = update {
     if let Some(armed) = update.patch.armed {

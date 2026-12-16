@@ -492,9 +492,6 @@ dependencies = [
 name = "clytrade"
 version = "1.0.0"
 dependencies = [
- "objc2",
- "objc2-foundation",
- "objc2-ui-kit",
  "reqwest 0.12.28",
  "serde",
  "serde_json",

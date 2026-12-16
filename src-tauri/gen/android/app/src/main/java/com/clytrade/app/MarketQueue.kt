@@ -16,6 +16,7 @@ data class RuleState(
     val lastFiredAt: Long? = null,
     val referencePrice: Double? = null,
     val enabled: Boolean = false,
+    val ruleUpdatedAt: Long? = null,
 ) {
     fun toJson(): JSONObject =
         JSONObject().apply {
@@ -24,6 +25,7 @@ data class RuleState(
             put("lastFiredAt", lastFiredAt ?: JSONObject.NULL)
             put("referencePrice", referencePrice ?: JSONObject.NULL)
             put("enabled", enabled)
+            put("ruleUpdatedAt", ruleUpdatedAt ?: JSONObject.NULL)
         }
 
     companion object {
@@ -34,6 +36,7 @@ data class RuleState(
                 lastFiredAt = json.longField("lastFiredAt"),
                 referencePrice = json.numberField("referencePrice"),
                 enabled = json.booleanField("enabled"),
+                ruleUpdatedAt = json.longField("ruleUpdatedAt"),
             )
     }
 }

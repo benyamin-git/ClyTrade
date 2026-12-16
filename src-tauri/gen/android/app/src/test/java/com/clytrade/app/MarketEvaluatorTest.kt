@@ -390,5 +390,6 @@ class MarketEvaluatorTest {
         assertEquals(true, event.ruleState!!.armed)
         assertEquals(2_000L, event.ruleState!!.lastFiredAt)
         assertEquals(105.0, event.ruleState!!.lastPrice)
+        assertEquals(1L, event.ruleState!!.ruleUpdatedAt)
     }
 }

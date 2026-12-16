@@ -535,6 +535,7 @@ fun seedRuleCacheFromQueue(
         val state = event.ruleState ?: continue
         val rule = snapshot.rules.firstOrNull { it.id == ruleId } ?: continue
         if (event.at < rule.updatedAt) continue
+        if (state.ruleUpdatedAt != rule.updatedAt) continue
         val savedAt = savedAtByRule[ruleId]
         if (savedAt != null && event.at <= savedAt) continue
         val existing = cache.states[ruleId]
@@ -632,6 +633,7 @@ private fun ruleStateAfter(rule: Rule, update: RuleUpdate?): RuleState {
         lastFiredAt = lastFiredAt,
         referencePrice = referencePrice,
         enabled = enabled,
+        ruleUpdatedAt = rule.updatedAt,
     )
 }
 

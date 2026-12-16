@@ -250,6 +250,7 @@ fn queued_events_carry_the_task_eighteen_event_contract() {
   assert_eq!(state.last_price, Some(55.0));
   assert_eq!(state.last_fired_at, Some(2_000));
   assert_eq!(state.reference_price, None);
+  assert_eq!(state.rule_updated_at, Some(1));
 
   let stored: serde_json::Value = serde_json::from_str(&run.queue_json).unwrap();
   let first = &stored[0];
@@ -379,6 +380,7 @@ fn queued_rule_state_seeds_the_cache_after_a_restart() {
     last_fired_at: Some(2_000),
     reference_price: None,
     enabled: false,
+    rule_updated_at: Some(1),
   };
   let queue = serde_json::to_string(&[queued_rule_event("r1", 2_000, state)]).unwrap();
   let mut cache = RuleStateCache::default();
@@ -426,6 +428,7 @@ fn queued_rule_state_is_ignored_when_the_rule_changed_after_the_event() {
     last_fired_at: Some(2_000),
     reference_price: None,
     enabled: false,
+    rule_updated_at: Some(1),
   };
   let queue = serde_json::to_string(&[queued_rule_event("r1", 2_000, state)]).unwrap();
   let mut cache = RuleStateCache::default();

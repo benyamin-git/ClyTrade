@@ -171,6 +171,7 @@ class MarketRuleStateTest {
                         lastFiredAt = 2_000,
                         referencePrice = null,
                         enabled = true,
+                        ruleUpdatedAt = 1L,
                     ),
             )
         val loaded = RuleStateCache()

@@ -159,6 +159,7 @@ class MarketQueueTest {
                         lastFiredAt = 2_000,
                         referencePrice = 105.0,
                         enabled = false,
+                        ruleUpdatedAt = 1_000L,
                     ),
             )
         val parsed = MarketQueue.parseEvents(JSONArray().put(event.toJson()).toString())
@@ -171,6 +172,7 @@ class MarketQueueTest {
         assertTrue(json.has("ruleState"))
         assertEquals(false, json.getJSONObject("ruleState").getBoolean("enabled"))
         assertEquals(true, json.getJSONObject("ruleState").isNull("referencePrice").not())
+        assertEquals(1_000L, json.getJSONObject("ruleState").getLong("ruleUpdatedAt"))
     }
 
     @Test
