@@ -31,6 +31,18 @@ const notificationPlugin = vi.hoisted(() => ({
 
 vi.mock('@tauri-apps/plugin-notification', () => notificationPlugin)
 
+const eventPlugin = vi.hoisted(() => ({
+  handlers: new Map<string, (event: { payload: unknown }) => void>(),
+  listen: vi.fn<
+    (event: string, handler: (event: { payload: unknown }) => void) => Promise<() => void>
+  >(async (event, handler) => {
+    eventPlugin.handlers.set(event, handler)
+    return () => eventPlugin.handlers.delete(event)
+  }),
+}))
+
+vi.mock('@tauri-apps/api/event', () => ({ listen: eventPlugin.listen }))
+
 const calls = vi.hoisted(() => ({
   background: 0,
   foreground: 0,
@@ -125,6 +137,8 @@ beforeEach(() => {
   native.consumeNativePendingRoute.mockReset()
   native.consumeNativePendingRoute.mockReturnValue(null)
   notificationPlugin.onAction.mockClear()
+  eventPlugin.handlers.clear()
+  eventPlugin.listen.mockClear()
   navigate.mockClear()
 })
 
@@ -167,6 +181,18 @@ describe('AppRoot', () => {
     if (!handler) throw new Error('missing action handler')
     await act(async () => {
       handler({ notification: { extra: { route: '/alerts/overview' } } })
+    })
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/alerts/overview'))
+  })
+
+  it('opens Alerts when a Windows toast route event arrives', async () => {
+    platform.current = 'windows'
+    render(<AppRoot />)
+
+    await waitFor(() => expect(eventPlugin.handlers.has('notification-route')).toBe(true))
+    await act(async () => {
+      eventPlugin.handlers.get('notification-route')?.({ payload: '/alerts/overview' })
     })
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/alerts/overview'))

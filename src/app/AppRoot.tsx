@@ -83,6 +83,7 @@ export function AppRoot() {
     if (APP_PLATFORM === 'web') return
     let active = true
     let unlisten: (() => void) | null = null
+    let unlistenRoute: (() => void) | null = null
 
     void import('@tauri-apps/plugin-notification')
       .then(({ onAction }) =>
@@ -100,9 +101,25 @@ export function AppRoot() {
       })
       .catch(() => undefined)
 
+    void import('@tauri-apps/api/event')
+      .then(({ listen }) =>
+        listen<string>('notification-route', (event) => {
+          if (event.payload === '/alerts/overview') void router.navigate(event.payload)
+        }),
+      )
+      .then((stop) => {
+        if (!active) {
+          stop()
+          return
+        }
+        unlistenRoute = stop
+      })
+      .catch(() => undefined)
+
     return () => {
       active = false
       unlisten?.()
+      unlistenRoute?.()
     }
   }, [])
 

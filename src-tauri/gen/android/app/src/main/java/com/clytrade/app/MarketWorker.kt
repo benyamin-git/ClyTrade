@@ -120,26 +120,31 @@ class MarketWorker(
         fun setMonitoring(
             context: Context,
             enabled: Boolean,
-        ) {
-            val workManager = WorkManager.getInstance(context)
-            if (!enabled) {
-                workManager.cancelUniqueWork(WORK_NAME)
-                return
-            }
-            val request =
-                PeriodicWorkRequestBuilder<MarketWorker>(INTERVAL_MINUTES, TimeUnit.MINUTES)
-                    .setConstraints(
-                        Constraints
-                            .Builder()
-                            .setRequiredNetworkType(NetworkType.CONNECTED)
-                            .build(),
+        ): Boolean =
+            try {
+                val workManager = WorkManager.getInstance(context)
+                if (!enabled) {
+                    workManager.cancelUniqueWork(WORK_NAME)
+                    true
+                } else {
+                    val request =
+                        PeriodicWorkRequestBuilder<MarketWorker>(INTERVAL_MINUTES, TimeUnit.MINUTES)
+                            .setConstraints(
+                                Constraints
+                                    .Builder()
+                                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                                    .build(),
+                            )
+                            .build()
+                    workManager.enqueueUniquePeriodicWork(
+                        WORK_NAME,
+                        ExistingPeriodicWorkPolicy.UPDATE,
+                        request,
                     )
-                    .build()
-            workManager.enqueueUniquePeriodicWork(
-                WORK_NAME,
-                ExistingPeriodicWorkPolicy.UPDATE,
-                request,
-            )
-        }
+                    true
+                }
+            } catch (_: Exception) {
+                false
+            }
     }
 }

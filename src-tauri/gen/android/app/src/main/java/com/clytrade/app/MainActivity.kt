@@ -43,14 +43,12 @@ class MainActivity : TauriActivity() {
         }
 
         @JavascriptInterface
-        fun setBackgroundMonitoring(enabled: Boolean) {
+        fun setBackgroundMonitoring(enabled: Boolean): Boolean =
           MarketWorker.setMonitoring(applicationContext, enabled)
-        }
 
         @JavascriptInterface
-        fun writeBackgroundSnapshot(json: String) {
+        fun writeBackgroundSnapshot(json: String): Boolean =
           MarketSnapshotStore.write(applicationContext, json)
-        }
 
         @JavascriptInterface
         fun readBackgroundEvents(): String = MarketQueue.read(applicationContext)

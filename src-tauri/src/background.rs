@@ -530,24 +530,58 @@ async fn fetch_prices(
   }
 }
 
-fn notify(app: &AppHandle, payload: &NotificationPayload) {
-  let granted = app
-    .notification()
-    .permission_state()
-    .map(|state| state == PermissionState::Granted)
-    .unwrap_or(false);
-  if !granted {
-    return;
+#[cfg(target_os = "windows")]
+fn notify_windows(app: &AppHandle, payload: &NotificationPayload) {
+  use notify_rust::Notification;
+  use tauri::Emitter;
+
+  let mut notification = Notification::new();
+  notification
+    .summary(&payload.title)
+    .body(&payload.body)
+    .app_id(&app.config().identifier);
+  match notification.show() {
+    Ok(handle) => {
+      let app_handle = app.clone();
+      let route = payload.route.clone();
+      std::thread::spawn(move || {
+        handle.wait_for_response(|response: &notify_rust::NotificationResponse| {
+          if response.is_default_action() {
+            crate::tray::show_main(&app_handle);
+            let _ = app_handle.emit("notification-route", route.clone());
+          }
+        });
+      });
+    }
+    Err(error) => eprintln!("background notification failed: {error}"),
   }
-  if let Err(error) = app
-    .notification()
-    .builder()
-    .title(payload.title.clone())
-    .body(payload.body.clone())
-    .extra("route", payload.route.clone())
-    .show()
+}
+
+fn notify(app: &AppHandle, payload: &NotificationPayload) {
+  #[cfg(target_os = "windows")]
   {
-    eprintln!("background notification failed: {error}");
+    notify_windows(app, payload);
+  }
+  #[cfg(not(target_os = "windows"))]
+  {
+    let granted = app
+      .notification()
+      .permission_state()
+      .map(|state| state == PermissionState::Granted)
+      .unwrap_or(false);
+    if !granted {
+      return;
+    }
+    if let Err(error) = app
+      .notification()
+      .builder()
+      .title(payload.title.clone())
+      .body(payload.body.clone())
+      .extra("route", payload.route.clone())
+      .show()
+    {
+      eprintln!("background notification failed: {error}");
+    }
   }
 }
 
@@ -622,6 +656,7 @@ pub async fn poll_once(
   let mut next_cache = cache.clone();
   if next_cache.generation == 0 {
     next_cache.generation = snapshot.generation;
+    reset_state_if_generation_changed(&rule_file, &trade_file, &snapshot);
   } else if next_cache.generation != snapshot.generation {
     next_cache.clear();
     next_cache.generation = snapshot.generation;
