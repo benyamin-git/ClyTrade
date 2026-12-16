@@ -543,7 +543,13 @@ describe('TradeFormSheet symbol mapping and entry prefill', () => {
     renderForm(null)
 
     await user.type(await screen.findByLabelText('Symbol'), 'BTC')
-    await waitFor(() => expect(screen.getByLabelText('Market')).toHaveTextContent('Crypto'))
+    expect(screen.getByLabelText('Market')).toHaveTextContent('Unspecified')
+    await chooseOption(
+      user,
+      await screen.findByLabelText('Market symbol'),
+      'BTCUSDT — BTCUSDT (Binance)',
+    )
+    expect(screen.getByLabelText('Market')).toHaveTextContent('Crypto')
     await waitFor(() => expect(screen.getByLabelText('Entry price')).toHaveValue('68000'))
 
     await user.type(screen.getByLabelText('Size'), '1')
@@ -577,7 +583,7 @@ describe('TradeFormSheet symbol mapping and entry prefill', () => {
 
     await user.type(await screen.findByLabelText('Symbol'), 'BTC')
     await waitFor(() => expect(priceState.keys.has('binance:BTCUSDT')).toBe(true))
-    expect(screen.queryByLabelText('Market symbol')).not.toBeInTheDocument()
+    expect(await screen.findByLabelText('Market symbol')).toBeInTheDocument()
 
     await user.type(screen.getByLabelText('Entry price'), '100')
     await user.type(screen.getByLabelText('Size'), '1')
@@ -839,6 +845,29 @@ describe('TradeFormSheet onSaved', () => {
 
     expect(await screen.findByText('Entry price must be greater than 0.')).toBeInTheDocument()
     expect(onSaved).not.toHaveBeenCalled()
+  })
+})
+
+describe('TradeFormSheet mapping clearing', () => {
+  beforeEach(async () => {
+    await clearSettings()
+    await clearTrades()
+  })
+
+  it('clears both provider mappings when the picker selection is cleared', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const user = userEvent.setup()
+    renderForm(null)
+
+    await user.type(await screen.findByLabelText('Symbol'), 'BTC')
+    const picker = await screen.findByLabelText('Market symbol')
+    await waitFor(() => expect(picker).toBeInTheDocument())
+    await chooseOption(user, picker, 'Select a symbol')
+    await user.type(screen.getByLabelText('Entry price'), '100')
+    await user.type(screen.getByLabelText('Size'), '1')
+    const [trade] = await saveNewTrade(user)
+    expect(trade).toMatchObject({ binanceSymbol: null, coingeckoId: null })
   })
 })
 

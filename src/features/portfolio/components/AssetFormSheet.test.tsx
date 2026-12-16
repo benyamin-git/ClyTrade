@@ -214,6 +214,7 @@ describe('AssetFormSheet automatic prices', () => {
     expect(autoPrice).toHaveAttribute('aria-checked', 'true')
 
     await fillNewAsset(user)
+    await waitFor(() => expect(priceState.keys.has('binance:BTCUSDT')).toBe(true))
     const [asset] = await saveNewAsset(user)
     expect(asset).toMatchObject({ autoPrice: true, binanceSymbol: 'BTCUSDT', coingeckoId: null })
   })
@@ -261,8 +262,13 @@ describe('AssetFormSheet automatic prices', () => {
     await renderForm(null)
 
     await user.type(screen.getByLabelText('Symbol'), 'BTC')
-    await waitFor(() => expect(screen.getByLabelText('Market')).toHaveTextContent('Crypto'))
-    expect(screen.queryByLabelText('Market symbol')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Market')).toHaveTextContent('Unspecified')
+    await chooseOption(
+      user,
+      await screen.findByLabelText('Market symbol'),
+      'BTCUSDT — BTCUSDT (Binance)',
+    )
+    expect(screen.getByLabelText('Market')).toHaveTextContent('Crypto')
     await waitFor(() => expect(priceState.keys.has('binance:BTCUSDT')).toBe(true))
 
     await user.type(screen.getByLabelText('Quantity'), '1')
@@ -341,7 +347,7 @@ describe('AssetFormSheet automatic prices', () => {
 
     await fillNewAsset(user)
     await waitFor(() => expect(priceState.keys.has('binance:BTCUSDT')).toBe(true))
-    expect(screen.queryByLabelText('Market symbol')).not.toBeInTheDocument()
+    expect(await screen.findByLabelText('Market symbol')).toBeInTheDocument()
 
     const [asset] = await saveNewAsset(user)
     expect(asset).toMatchObject({ autoPrice: true, binanceSymbol: 'BTCUSDT', coingeckoId: null })

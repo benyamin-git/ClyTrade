@@ -96,6 +96,7 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
   const [candidate, setCandidate] = useState<SymbolCandidate | null>(() =>
     alert ? candidateFromAlert(alert) : null,
   )
+  const [mappingTouched, setMappingTouched] = useState(false)
   const [priceMode, setPriceMode] = useState<AlertPriceMode>(alert?.priceMode ?? 'above')
   const [level, setLevel] = useState<number | null>(alert?.level ?? null)
   const [rangeLow, setRangeLow] = useState<number | null>(alert?.rangeLow ?? null)
@@ -121,7 +122,7 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
     preferred !== null && (preferred.binanceSymbol !== null || preferred.coingeckoId !== null)
       ? preferred
       : null
-  const selectedCandidate = candidate ?? preferredCandidate
+  const selectedCandidate = mappingTouched ? candidate : (candidate ?? preferredCandidate)
 
   const priceRef = useMemo<MarketRef | null>(() => {
     if (selectedCandidate === null) return null
@@ -174,6 +175,7 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
   function handleSymbolChange(next: string) {
     if (next.trim().toUpperCase() !== normalizedSymbol) {
       setCandidate(null)
+      setMappingTouched(false)
     }
     setSymbol(next)
   }
@@ -265,13 +267,16 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
           className="col-span-2 sm:col-span-1"
         />
 
-        {pickerCandidates.length > 0 ? (
+        {!loading && pickerCandidates.length > 0 ? (
           <div className="col-span-2">
             <SymbolPicker
               label={t('alerts.form.symbolMapping')}
               candidates={pickerCandidates}
               value={selectedCandidate}
-              onChange={setCandidate}
+              onChange={(next) => {
+                setMappingTouched(true)
+                setCandidate(next)
+              }}
             />
           </div>
         ) : null}

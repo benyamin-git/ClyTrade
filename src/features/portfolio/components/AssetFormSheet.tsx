@@ -72,17 +72,16 @@ function AssetSymbolMapping({
   const { candidates, loading, error } = useSymbolCandidates(symbol, providers)
   const preferred = pickPreferredCandidate(candidates)
   const hasMapping = binanceSymbol !== null || coingeckoId !== null
+  const touchedRef = useRef(false)
 
   useEffect(() => {
-    if (!autoSelect) return
+    if (!autoSelect || touchedRef.current) return
     if (preferred === null || hasMapping) return
     if (preferred.binanceSymbol === null && preferred.coingeckoId === null) return
     onSelect(preferred)
   }, [autoSelect, preferred, hasMapping, onSelect])
 
   if (loading) return null
-  if (autoSelect && preferred !== null) return null
-
   if (!hasMapping && (error !== null || candidates.length === 0)) {
     return (
       <p role="status" className="text-xs text-on-surface-variant">
@@ -98,7 +97,10 @@ function AssetSymbolMapping({
       label={t('portfolio.symbolMapping')}
       candidates={candidates}
       value={findSelectedCandidate(candidates, binanceSymbol, coingeckoId)}
-      onChange={onSelect}
+      onChange={(candidate) => {
+        touchedRef.current = true
+        onSelect(candidate)
+      }}
     />
   )
 }
@@ -370,7 +372,7 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
               providers={providers}
               binanceSymbol={effectiveBinanceSymbol}
               coingeckoId={effectiveCoingeckoId}
-              autoSelect={market !== 'unspecified' || asset === null}
+              autoSelect={market === 'crypto'}
               onSelect={handleSelectMapping}
             />
           </div>
