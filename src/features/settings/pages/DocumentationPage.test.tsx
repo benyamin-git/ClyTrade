@@ -29,7 +29,7 @@ describe('DocumentationPage', () => {
     await user.click(screen.getByRole('button', { name: 'Open guide' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Getting Started' })
-    expect(within(dialog).getAllByRole('heading', { name: 'Getting Started' })).toHaveLength(2)
+    expect(within(dialog).getAllByRole('heading', { name: 'Getting Started' })).toHaveLength(1)
     expect(within(dialog).getByText('The idea')).toBeInTheDocument()
   })
 

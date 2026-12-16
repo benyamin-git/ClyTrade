@@ -426,6 +426,7 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
           <span className="type-label text-on-surface-variant">{t('fields.direction')}</span>
           <SegmentedControl
             value={direction}
+            ariaLabel={t('fields.direction')}
             onChange={(next) => {
               setDirection(next)
               clearFieldError('stopPrice')

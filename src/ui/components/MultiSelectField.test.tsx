@@ -66,6 +66,23 @@ describe('MultiSelectField', () => {
     expect(onChange).toHaveBeenCalledWith(['crypto'])
   })
 
+  it('describes the group with the hint', () => {
+    render(
+      <MultiSelectField
+        label="Market"
+        value={[]}
+        options={options}
+        onChange={() => {}}
+        hint="Pick every market you trade"
+      />,
+      { wrapper: I18nProvider },
+    )
+
+    expect(screen.getByRole('group', { name: 'Market' })).toHaveAccessibleDescription(
+      'Pick every market you trade',
+    )
+  })
+
   it('sizes the option toggles to the control token', () => {
     render(<MultiSelectField label="Market" value={[]} options={options} onChange={() => {}} />, {
       wrapper: I18nProvider,

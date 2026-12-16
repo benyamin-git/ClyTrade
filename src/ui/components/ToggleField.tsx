@@ -52,7 +52,7 @@ export function ToggleField({
           'mt-0.5 flex h-7 w-12 shrink-0 items-center rounded-app-full border p-0.5 transition-colors duration-150 motion-reduce:transition-none group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary',
           checked
             ? 'border-primary bg-primary'
-            : 'border-outline-variant bg-surface-container-highest',
+            : 'border-control-outline bg-surface-container-highest',
         )}
       >
         <span

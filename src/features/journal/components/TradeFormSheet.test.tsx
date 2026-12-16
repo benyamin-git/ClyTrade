@@ -962,3 +962,11 @@ function toDateInput(timestamp: number): string {
   const date = new Date(timestamp)
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
+
+describe('TradeFormSheet direction control', () => {
+  it('gives the direction radiogroup an accessible name', async () => {
+    renderForm(null)
+
+    expect(await screen.findByRole('radiogroup', { name: /Direction/ })).toBeInTheDocument()
+  })
+})

@@ -57,6 +57,19 @@ describe('NumberField', () => {
     expect(input).toHaveAccessibleDescription('Must be at least 10')
   })
 
+  it('keeps numeric values left-to-right in RTL layouts', () => {
+    render(
+      <div dir="rtl" lang="fa">
+        <NumberField label="ریسک" value={1234.5} onChange={() => {}} unit="%" />
+      </div>,
+      { wrapper: I18nProvider },
+    )
+
+    const input = screen.getByLabelText('ریسک')
+    expect(input).toHaveAttribute('dir', 'ltr')
+    expect(input).toHaveValue('1234.5')
+  })
+
   it('reports the selected unit', async () => {
     const user = userEvent.setup()
     const onUnitChange = vi.fn()

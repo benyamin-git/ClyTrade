@@ -37,6 +37,7 @@
   --app-duration: 160ms;
 
   --app-glass-blur: 9px;
+  --app-color-control-outline: var(--md-sys-color-outline-variant);
 
   /* Static 1 px grain over the quiet field: the wide, low-alpha pool is a
      1-level step every few dozen pixels in 8-bit output, and the grain
@@ -55,6 +56,10 @@
   :root {
     --app-control-h: 3rem;
   }
+}
+
+:root[data-glass='off'] {
+  --app-color-control-outline: var(--app-control-outline);
 }
 
 :root[data-font='system'] {
@@ -118,6 +123,7 @@
   --color-on-surface-variant: var(--md-sys-color-on-surface-variant);
   --color-outline: var(--md-sys-color-outline);
   --color-outline-variant: var(--md-sys-color-outline-variant);
+  --color-control-outline: var(--app-color-control-outline);
   --color-outline-soft: var(--md-sys-color-outline-soft);
   --color-inverse-surface: var(--md-sys-color-inverse-surface);
   --color-inverse-on-surface: var(--md-sys-color-inverse-on-surface);

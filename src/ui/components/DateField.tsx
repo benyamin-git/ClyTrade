@@ -18,11 +18,12 @@ export function DateField({ label, value, onChange, hint, error, className }: Da
         <input
           id={id}
           type="date"
+          dir="ltr"
           value={value}
           aria-describedby={describedBy}
           aria-invalid={invalid ? true : undefined}
           onChange={(event) => onChange(event.target.value)}
-          className="h-control w-full rounded-app-xs border border-outline-variant glass-field px-3 text-sm transition-colors outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
+          className="h-control w-full rounded-app-xs border border-control-outline glass-field px-3 text-sm transition-colors outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
         />
       )}
     </Field>

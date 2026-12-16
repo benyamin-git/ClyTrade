@@ -100,7 +100,7 @@ export function NumberField({
       {({ describedBy, invalid }) => (
         <div
           className={cn(
-            'relative flex h-control items-center gap-2 rounded-app-xs border border-outline-variant glass-field transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30',
+            'relative flex h-control items-center gap-2 rounded-app-xs border border-control-outline glass-field transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30',
             !unitToggle && 'px-3',
             invalid && 'border-error focus-within:border-error focus-within:ring-error',
             disabled && 'opacity-[0.38]',
@@ -109,6 +109,7 @@ export function NumberField({
           <input
             id={id}
             type="text"
+            dir="ltr"
             inputMode="decimal"
             autoComplete="off"
             spellCheck={false}
@@ -147,7 +148,7 @@ export function NumberField({
               options={unitOptions}
               onChange={onUnitChange}
               size="sm"
-              ariaLabel={unitToggleLabel}
+              ariaLabel={unitToggleLabel ?? label}
             />
           ) : unit ? (
             <span className="shrink-0 text-xs text-on-surface-variant">{unit}</span>

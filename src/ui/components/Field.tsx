@@ -17,6 +17,7 @@ export interface FieldProps {
   children: ReactNode | ((control: FieldControlProps) => ReactNode)
 }
 
+/** Wires label, hint/error ids and invalid state; render-prop controls can forward describedBy to group roles. */
 export function Field({ label, htmlFor, hint, error, hideLabel, className, children }: FieldProps) {
   const id = useId()
   const labelId = `${id}-label`

@@ -91,6 +91,14 @@ describe('RangeField', () => {
     expect(screen.getByText('No range available')).toBeInTheDocument()
   })
 
+  it('describes the group with the hint', () => {
+    renderField({ ...base, hint: 'Enter a price range' })
+
+    expect(screen.getByRole('group', { name: 'Price' })).toHaveAccessibleDescription(
+      'Enter a price range',
+    )
+  })
+
   it('uses the formatter for the input placeholders', () => {
     renderField({ ...base, min: 10, max: 90, format: (value) => `$${value}` })
 

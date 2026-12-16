@@ -42,39 +42,42 @@ export function MultiSelectField({
 
   return (
     <Field label={label} hint={hint} hideLabel={hideLabel} className={className}>
-      <div
-        role="group"
-        aria-label={label}
-        className={cn('flex flex-wrap gap-2', disabled && 'opacity-[0.38]')}
-      >
-        {options.length === 0 ? (
-          <p aria-disabled="true" className="text-sm text-on-surface-variant">
-            {t('filters.noOptions')}
-          </p>
-        ) : (
-          options.map((option) => {
-            const active = value.includes(option.value)
-            return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={active}
-                disabled={disabled}
-                onClick={() => toggle(option.value)}
-                className={cn(
-                  'state-layer inline-flex shrink-0 items-center justify-center rounded-app-xs border font-medium whitespace-nowrap transition-colors',
-                  'h-control px-4 text-sm',
-                  active
-                    ? 'border-primary bg-primary text-on-primary'
-                    : 'border-outline-variant glass-tint text-on-surface-variant',
-                )}
-              >
-                {option.label}
-              </button>
-            )
-          })
-        )}
-      </div>
+      {({ labelId, describedBy }) => (
+        <div
+          role="group"
+          aria-labelledby={labelId}
+          aria-describedby={describedBy}
+          className={cn('flex flex-wrap gap-2', disabled && 'opacity-[0.38]')}
+        >
+          {options.length === 0 ? (
+            <p aria-disabled="true" className="text-sm text-on-surface-variant">
+              {t('filters.noOptions')}
+            </p>
+          ) : (
+            options.map((option) => {
+              const active = value.includes(option.value)
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={disabled}
+                  onClick={() => toggle(option.value)}
+                  className={cn(
+                    'state-layer inline-flex shrink-0 items-center justify-center rounded-app-xs border font-medium whitespace-nowrap transition-colors',
+                    'h-control px-4 text-sm',
+                    active
+                      ? 'border-primary bg-primary text-on-primary'
+                      : 'border-control-outline glass-tint text-on-surface-variant',
+                  )}
+                >
+                  {option.label}
+                </button>
+              )
+            })
+          )}
+        </div>
+      )}
     </Field>
   )
 }
