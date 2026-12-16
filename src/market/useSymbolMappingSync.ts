@@ -79,6 +79,6 @@ export function useSymbolMappingSync(): void {
       } finally {
         running.current = false
       }
-    })()
+    })().catch(() => undefined)
   }, [assets, trades, providers])
 }

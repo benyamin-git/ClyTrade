@@ -676,6 +676,30 @@ export const en = {
     },
   },
   portfolio: {
+    priceStatus: {
+      live: 'Live prices · {{provider}}',
+      cache: 'Cached prices · {{provider}}',
+      none: 'No prices loaded yet',
+      lastSuccess: 'Last updated {{time}}',
+      unmapped: {
+        one: '{{count}} holding has no price mapping',
+        other: '{{count}} holdings have no price mapping',
+      },
+      refresh: 'Refresh prices',
+      refreshing: 'Refreshing prices…',
+      cooldown: 'Refresh is on cooldown until {{time}}.',
+      errors: {
+        rateLimit: 'Rate limit reached. Try again later.',
+        blocked: 'Market data provider blocked this request.',
+        network: 'Network error while refreshing prices.',
+        timeout: 'Price refresh timed out.',
+        invalid: 'The provider returned invalid price data.',
+        budget: 'Price request budget reached. Try again later.',
+        manualCooldown: 'Refresh is on cooldown.',
+        unmapped: 'Some holdings have no price mapping.',
+        unknown: 'Could not refresh prices.',
+      },
+    },
     addAsset: 'Add asset',
     holdings: 'Holdings',
     largestFirst: 'Largest first',
@@ -713,7 +737,10 @@ export const en = {
     validation: {
       symbolRequired: 'Symbol is required.',
       quantityRequired: 'Quantity is required.',
+      quantityPositive: 'Quantity must be greater than 0.',
+      avgCostRequired: 'Average cost is required.',
       avgCostNegative: 'Average cost cannot be negative.',
+      currentPricePositive: 'Current price must be greater than 0.',
       saveFailed: 'Could not save this asset. Check the values and try again.',
     },
     stats: {

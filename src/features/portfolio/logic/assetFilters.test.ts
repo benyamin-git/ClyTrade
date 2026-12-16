@@ -34,10 +34,10 @@ function makeAsset(overrides: Partial<Asset> = {}): Asset {
 
 function makeRow(overrides: Partial<Asset> = {}, metrics?: AssetMetrics | null): AssetRow {
   const asset = makeAsset(overrides)
-  if (metrics !== undefined) return { asset, metrics }
   const rows = toAssetRows([asset])
   const row = rows[0]
   if (!row) throw new Error('expected an asset row')
+  if (metrics !== undefined) return { ...row, metrics }
   return row
 }
 
@@ -234,7 +234,7 @@ describe('filterAssets', () => {
   })
 
   it('excludes null metrics from metric filters and outcome', () => {
-    const nullMetrics: AssetRow = { asset: makeAsset({ id: 'null' }), metrics: null }
+    const nullMetrics: AssetRow = makeRow({ id: 'null' }, null)
     const rows = [nullMetrics]
     expect(ids(filterAssets(rows, withFilters({ value: { min: 0, max: null } })))).toEqual([])
     expect(ids(filterAssets(rows, withFilters({ pnl: { min: 0, max: null } })))).toEqual([])
@@ -361,7 +361,7 @@ describe('assetNumericBounds', () => {
     const rows = [
       makeRow({ id: 'no-price', currentPrice: null }),
       makeRow({ id: 'zero-cost', quantity: 1, averageCost: 0, currentPrice: 10 }),
-      { asset: makeAsset({ id: 'null' }), metrics: null },
+      makeRow({ id: 'null' }, null),
     ]
     const bounds = assetNumericBounds(rows)
     expect(bounds.currentPrice).toEqual({ min: 10, max: 110 })

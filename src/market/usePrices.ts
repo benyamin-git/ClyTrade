@@ -168,10 +168,7 @@ export function usePrices(refs: readonly MarketRef[], reason: PriceRequestReason
   const [prices, setPrices] = useState<ReadonlyMap<string, ProviderPrice>>(EMPTY_PRICES)
   const [schedulerStatus, setSchedulerStatus] = useState<SchedulerStatus | null>(null)
   const entryRef = useRef<SharedScheduler | null>(null)
-  const schedulableRefs = useMemo(
-    () => refs.filter((ref) => ref.binanceSymbol !== null || ref.coingeckoId !== null),
-    [refs],
-  )
+  const schedulableRefs = refs
   const refsRef = useRef(schedulableRefs)
 
   const refsKey = useMemo(() => serializeRefs(schedulableRefs), [schedulableRefs])

@@ -7,6 +7,7 @@ export function shouldWriteAutoPrice(
   now: number,
   staleMs: number,
 ): boolean {
+  if (asset.isSample === true) return false
   if (asset.market !== 'crypto' || !asset.autoPrice) return false
   if (price === undefined) return false
   if (now - price.fetchedAt >= staleMs) return false

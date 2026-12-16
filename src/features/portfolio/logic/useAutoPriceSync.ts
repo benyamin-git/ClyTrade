@@ -53,7 +53,7 @@ export function useAutoPriceSync(): void {
         ).catch(() => undefined)
       }
     }
-    void run()
+    void run().catch(() => undefined)
     return () => {
       cancelled = true
     }

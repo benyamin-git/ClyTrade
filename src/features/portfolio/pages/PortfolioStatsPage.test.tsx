@@ -9,6 +9,29 @@ import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { PortfolioStatsPage } from './PortfolioStatsPage'
 
+const marketState = vi.hoisted(() => ({
+  prices: new Map(),
+  status: {
+    provider: 'auto',
+    activeProvider: null,
+    lastSuccessAt: null,
+    nextAllowedAt: null,
+    monthlyUsage: null,
+    error: null,
+    priceSource: null,
+    unmappedCount: 0,
+  },
+  refresh: vi.fn(async () => undefined),
+}))
+
+vi.mock('@/market/usePrices', () => ({
+  usePrices: () => ({
+    prices: marketState.prices,
+    status: marketState.status,
+    refresh: marketState.refresh,
+  }),
+}))
+
 function draft(partial: Partial<AssetDraft> & Pick<AssetDraft, 'symbol'>): AssetDraft {
   return {
     market: 'crypto',

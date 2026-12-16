@@ -21,6 +21,7 @@ import { AssetFormSheet } from '../components/AssetFormSheet'
 import { PortfolioAllocationBar } from '../components/PortfolioAllocationBar'
 import { PortfolioFilterSheet } from '../components/PortfolioFilterSheet'
 import { PortfolioHoldings } from '../components/PortfolioHoldings'
+import { PortfolioPriceStatus } from '../components/PortfolioPriceStatus'
 import { portfolioColor } from '../components/portfolioColors'
 import {
   ASSET_FILTER_GROUPS,
@@ -43,12 +44,10 @@ export function PortfolioOverviewPage() {
   const { preferences } = usePreferences()
   const { t } = useI18n()
   const assets = useLiveQuery(() => listAssets(), [], undefined)
-  const rows = useMemo<AssetRow[]>(() => toAssetRows(assets ?? []), [assets])
-
   const refs = useMemo<MarketRef[]>(
     () =>
       (assets ?? [])
-        .filter((asset) => asset.market === 'crypto' && asset.autoPrice)
+        .filter((asset) => asset.isSample !== true && asset.market === 'crypto' && asset.autoPrice)
         .map((asset) => ({
           key: priceKeyFor(asset),
           symbol: asset.symbol,
@@ -57,8 +56,24 @@ export function PortfolioOverviewPage() {
         })),
     [assets],
   )
-  const { prices } = usePrices(refs, 'portfolio')
+  const { prices, status, refresh } = usePrices(refs, 'portfolio')
   const [now, setNow] = useState(() => Date.now())
+  const [refreshing, setRefreshing] = useState(false)
+  const rows = useMemo<AssetRow[]>(
+    () => toAssetRows(assets ?? [], prices, now),
+    [assets, prices, now],
+  )
+
+  async function handleRefresh() {
+    setRefreshing(true)
+    try {
+      await refresh()
+    } catch {
+      // status surfaces the failure
+    } finally {
+      setRefreshing(false)
+    }
+  }
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000)
@@ -107,6 +122,12 @@ export function PortfolioOverviewPage() {
             {t('portfolio.addAsset')}
           </Button>
         }
+      />
+      <PortfolioPriceStatus
+        status={status}
+        refreshing={refreshing}
+        now={now}
+        onRefresh={() => void handleRefresh()}
       />
 
       <section data-testid="portfolio-hero" className="glass-panel shrink-0 p-3 sm:p-4">

@@ -601,3 +601,50 @@ describe('AssetFormSheet automatic prices', () => {
     })
   })
 })
+
+describe('AssetFormSheet validation and mapping clearing', () => {
+  beforeEach(async () => {
+    await clearSettings()
+    await clearAssets()
+    symbolState.bySymbol.clear()
+    priceState.prices.clear()
+    priceState.keys.clear()
+    priceState.reasons.clear()
+  })
+
+  it('shows inline errors for non-positive quantity and price and does not save', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'forex' })
+    const user = userEvent.setup()
+    await renderForm(null)
+    await user.type(screen.getByLabelText('Symbol'), 'EURUSD')
+    await user.type(screen.getByLabelText('Quantity'), '0')
+    await user.type(screen.getByLabelText('Average cost'), '100')
+    await user.type(screen.getByLabelText('Current price'), '0')
+    await user.click(screen.getByRole('button', { name: 'Add asset' }))
+    expect(await screen.findByText('Quantity must be greater than 0.')).toBeInTheDocument()
+    expect(screen.getByText('Current price must be greater than 0.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Quantity')).toHaveAttribute('aria-invalid', 'true')
+    expect(await listAssets()).toEqual([])
+  })
+
+  it('clears provider mappings in the saved draft when switching away from crypto', async () => {
+    const seeded = await seedAsset({
+      market: 'crypto',
+      autoPrice: true,
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: 'bitcoin',
+      currentPrice: 100,
+    })
+    const user = userEvent.setup()
+    await renderForm(seeded)
+    await chooseOption(user, screen.getByLabelText('Market'), 'Forex')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    const [saved] = await savedAssets()
+    expect(saved).toMatchObject({
+      market: 'forex',
+      autoPrice: false,
+      binanceSymbol: null,
+      coingeckoId: null,
+    })
+  })
+})
