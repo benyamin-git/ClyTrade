@@ -21,10 +21,13 @@ export function collectArtifacts({ projectRoot = root, platform, tag, outDir } =
   const pkg = JSON.parse(readFileSync(join(projectRoot, 'package.json'), 'utf8'))
   const version = pkg.version
   const expectedTag = `v${version}`
-  const githubTag = process.env.GITHUB_REF_NAME?.startsWith('v')
-    ? process.env.GITHUB_REF_NAME
-    : undefined
-  const effectiveTag = tag ?? process.env.RELEASE_TAG ?? githubTag ?? expectedTag
+  const useEnvironment = projectRoot === root
+  const githubTag =
+    useEnvironment && process.env.GITHUB_REF_NAME?.startsWith('v')
+      ? process.env.GITHUB_REF_NAME
+      : undefined
+  const envTag = useEnvironment ? process.env.RELEASE_TAG : undefined
+  const effectiveTag = tag ?? envTag ?? githubTag ?? expectedTag
   if (effectiveTag !== expectedTag) {
     throw new Error(
       `expected tag ${expectedTag} to match package.json version, got ${effectiveTag}`,

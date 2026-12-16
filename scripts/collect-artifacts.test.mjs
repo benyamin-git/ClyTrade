@@ -116,6 +116,26 @@ describe('collect-artifacts', () => {
     )
   })
 
+  it('ignores ambient release tag environment for fixture project roots', () => {
+    const root = fixture()
+    const output = join(root, 'src-tauri', 'gen', 'android', 'app', 'build', 'outputs', 'apk')
+    write(join(output, 'universal', 'release', 'app-universal-release.apk'))
+    const previousRef = process.env.GITHUB_REF_NAME
+    const previousTag = process.env.RELEASE_TAG
+    process.env.GITHUB_REF_NAME = 'v1.0.0'
+    process.env.RELEASE_TAG = 'v1.0.0'
+    try {
+      expect(collectArtifacts({ projectRoot: root, platform: 'android' })).toEqual([
+        'release/ClyTrade-v1.2.3-android-universal.apk',
+      ])
+    } finally {
+      if (previousRef === undefined) delete process.env.GITHUB_REF_NAME
+      else process.env.GITHUB_REF_NAME = previousRef
+      if (previousTag === undefined) delete process.env.RELEASE_TAG
+      else process.env.RELEASE_TAG = previousTag
+    }
+  })
+
   it('rejects a tag that does not match package.json', () => {
     const root = fixture()
     expect(() =>
