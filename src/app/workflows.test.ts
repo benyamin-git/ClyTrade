@@ -97,6 +97,9 @@ describe('CI and release workflows', () => {
     expect(release).toContain(
       'Tag ${GITHUB_REF_NAME} does not match package.json version ${expected}',
     )
+    expect(release).toContain('case "${GITHUB_REF}" in')
+    expect(release).toContain('refs/tags/v*) is_version_tag=true ;;')
+    expect(release).not.toContain('if [ "${GITHUB_REF}" != "refs/tags/"* ]; then')
     expect(release).toContain('concurrency:')
     expect(release).toContain('group: release-${{ github.ref }}')
     expect(release).toMatch(/windows:[\s\S]*?needs: \[preflight, checks\]/)

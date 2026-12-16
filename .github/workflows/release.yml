@@ -37,13 +37,17 @@ jobs:
         run: |
           set -euo pipefail
           expected="v$(node -p "require('./package.json').version")"
+          is_version_tag=false
+          case "${GITHUB_REF}" in
+            refs/tags/v*) is_version_tag=true ;;
+          esac
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            if [ "${GITHUB_REF}" != "refs/tags/v"* ] && [ "${GITHUB_REF}" != "refs/heads/${DEFAULT_BRANCH}" ]; then
+            if [ "${is_version_tag}" != "true" ] && [ "${GITHUB_REF}" != "refs/heads/${DEFAULT_BRANCH}" ]; then
               echo "Manual release runs are restricted to version tags or the default branch (${DEFAULT_BRANCH})." >&2
               exit 1
             fi
           fi
-          if [ "${GITHUB_REF}" != "refs/tags/"* ]; then
+          if [ "${is_version_tag}" != "true" ]; then
             echo "release_tag=" >> "$GITHUB_OUTPUT"
             echo "version_matches=false" >> "$GITHUB_OUTPUT"
             echo "Non-tag run on ${GITHUB_REF}: native builds allowed; release and Pages deploy skipped."
