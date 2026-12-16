@@ -188,10 +188,13 @@ describe('importBackgroundEvents', () => {
   })
 
   it('skips a malformed event and still imports the valid events around it', async () => {
+    const firstRule = await createAlert(alertDraft({ level: 100 }))
+    const secondRule = await createAlert(alertDraft({ level: 200 }))
     const before = event({
       id: 'before',
       kind: 'level',
       tradeId: null,
+      ruleId: firstRule.id,
       level: 100,
       targetPrice: null,
       stopPrice: null,
@@ -200,6 +203,7 @@ describe('importBackgroundEvents', () => {
       id: 'after',
       kind: 'level',
       tradeId: null,
+      ruleId: secondRule.id,
       level: 200,
       targetPrice: null,
       stopPrice: null,
@@ -315,16 +319,17 @@ describe('importBackgroundEvents', () => {
   })
 
   it('imports non-target and non-stop events as normal events', async () => {
+    const rule = await createAlert(alertDraft({ level: 100 }))
     const queued = event({
       id: 'native-level',
       kind: 'level',
       tradeId: null,
-      ruleId: 'rule-1',
+      ruleId: rule.id,
       level: 100,
       targetPrice: null,
       stopPrice: null,
       direction: 'long',
-      at: NOW - 48 * 60 * 60_000,
+      at: NOW - 1_000,
     })
 
     const summary = await importBackgroundEvents([queued], NOW, noteMock())
@@ -333,7 +338,7 @@ describe('importBackgroundEvents', () => {
     expect(await getAlertEvent(queued.id)).toMatchObject({
       id: queued.id,
       kind: 'level',
-      ruleId: 'rule-1',
+      ruleId: rule.id,
       level: 100,
       at: queued.at,
     })
@@ -360,6 +365,7 @@ describe('importBackgroundEvents', () => {
         lastFiredAt: at,
         referencePrice: null,
         enabled: false,
+        ruleUpdatedAt: rule.updatedAt,
       },
     })
 
@@ -455,9 +461,18 @@ describe('importBackgroundEvents', () => {
   it('counts imported events, applied closes and conflict reviews separately', async () => {
     const trade = await createTrade(tradeDraft())
     const changed = await createTrade(tradeDraft({ targetPrice: 121 }))
+    const rule = await createAlert(alertDraft({ level: 100 }))
     const events = [
       event({ id: 'close', tradeId: trade.id }),
-      event({ id: 'level', kind: 'level', tradeId: null, targetPrice: null, stopPrice: null }),
+      event({
+        id: 'level',
+        kind: 'level',
+        tradeId: null,
+        ruleId: rule.id,
+        level: 100,
+        targetPrice: null,
+        stopPrice: null,
+      }),
       event({ id: 'conflict', tradeId: changed.id }),
     ]
 

@@ -76,6 +76,7 @@ const backgroundRuleStateSchema = z.object({
   lastFiredAt: z.number().nullable(),
   referencePrice: backgroundPrice.nullable(),
   enabled: z.boolean(),
+  ruleUpdatedAt: z.number().nullable().optional(),
 })
 
 export const backgroundEventSchema = z.object({
@@ -92,6 +93,7 @@ export const backgroundEventSchema = z.object({
   at: z.number(),
   provider: priceProviderSchema,
   ruleState: backgroundRuleStateSchema.optional(),
+  note: z.string().nullable().optional(),
 })
 
 export type BackgroundEvent = z.infer<typeof backgroundEventSchema>

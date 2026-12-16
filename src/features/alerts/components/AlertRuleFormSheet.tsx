@@ -26,6 +26,7 @@ import { SymbolPicker } from '@/ui/components/SymbolPicker'
 import { TextField } from '@/ui/components/TextField'
 import {
   DEFAULT_COOLDOWN_MINUTES,
+  alertSubmissionNow,
   toAlertDraft,
   validateAlertForm,
   type AlertFormValues,
@@ -201,8 +202,24 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
   }
 
   async function handleSave() {
-    const values = formValues()
-    const validationKey = validateAlertForm(values)
+    const submittedNow = alertSubmissionNow()
+    const submittedReference =
+      quote !== undefined && quote.price > 0 && submittedNow - quote.fetchedAt < STALE_MS
+        ? quote.price
+        : null
+    const storedReference =
+      alert !== null &&
+      alert.kind === 'percent' &&
+      alert.referencePrice !== null &&
+      symbolUnchanged &&
+      mappingUnchanged
+        ? alert.referencePrice
+        : null
+    const values = {
+      ...formValues(),
+      referencePrice: kind === 'percent' ? (storedReference ?? submittedReference) : null,
+    }
+    const validationKey = validateAlertForm(values, submittedNow)
     if (validationKey !== null) {
       setError(t(validationKey as TranslationKey))
       return

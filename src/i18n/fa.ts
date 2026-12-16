@@ -427,6 +427,7 @@ export const fa = {
         rangeOrder: 'کف محدوده باید پایین‌تر از سقف باشد.',
         percentPositive: 'درصد تغییر باید بزرگ‌تر از 0 باشد.',
         percentTooLarge: 'درصد تغییر نمی‌تواند از 1000% بیشتر باشد.',
+        percentBelow100: 'درصد تغییر برای جهت پایین یا هر دو باید کمتر از 100% باشد.',
         percentDirectionRequired: 'جهت درصد را انتخاب کنید.',
         referenceUnavailable: 'قاعدهٔ درصدی به قیمت فعلی این رمزارز نیاز دارد.',
         cooldownRange: 'دورهٔ انتظار باید بین 15 و 1440 دقیقه باشد.',

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { getDataGeneration, isDataGenerationCurrent } from '@/data/coordinator'
 import type { Asset } from '@/data/models/asset'
 import type { PriceAlert } from '@/data/models/price'
 import type { Trade } from '@/data/models/trade'
@@ -38,6 +39,7 @@ function buildRefs(data: ForegroundData | undefined): MarketRef[] {
   const byKey = new Map<string, MarketRef>()
 
   for (const trade of data.trades) {
+    if (trade.isSample === true) continue
     if (trade.market !== 'crypto') continue
     if (trade.status !== 'open') continue
     if (trade.targetPrice === null && trade.stopPrice === null) continue
@@ -62,6 +64,7 @@ function buildRefs(data: ForegroundData | undefined): MarketRef[] {
   }
 
   for (const asset of data.assets) {
+    if (asset.isSample === true) continue
     if (asset.market !== 'crypto' || !asset.autoPrice) continue
     if (asset.binanceSymbol === null && asset.coingeckoId === null) continue
     addRef(byKey, {
@@ -75,6 +78,53 @@ function buildRefs(data: ForegroundData | undefined): MarketRef[] {
   return [...byKey.values()]
 }
 
+function evaluatedFingerprint(data: ForegroundData | undefined): string {
+  if (!data) return ''
+  return JSON.stringify({
+    trades: data.trades
+      .filter((trade) => trade.isSample !== true)
+      .map((trade) => [
+        trade.id,
+        trade.symbol,
+        trade.market,
+        trade.direction,
+        trade.status,
+        trade.targetPrice,
+        trade.stopPrice,
+        trade.autoClose,
+        trade.binanceSymbol,
+        trade.coingeckoId,
+      ]),
+    rules: data.rules.map((rule) => [
+      rule.id,
+      rule.kind,
+      rule.symbol,
+      rule.enabled,
+      rule.priceMode,
+      rule.level,
+      rule.rangeLow,
+      rule.rangeHigh,
+      rule.percent,
+      rule.percentDirection,
+      rule.repeat,
+      rule.cooldownMinutes,
+      rule.referencePrice,
+      rule.binanceSymbol,
+      rule.coingeckoId,
+    ]),
+    assets: data.assets
+      .filter((asset) => asset.isSample !== true)
+      .map((asset) => [
+        asset.id,
+        asset.symbol,
+        asset.market,
+        asset.autoPrice,
+        asset.binanceSymbol,
+        asset.coingeckoId,
+      ]),
+  })
+}
+
 export function useForegroundAlerts(): void {
   const { t } = useI18n()
   const stored = useLiveQuery<ForegroundData>(
@@ -86,25 +136,44 @@ export function useForegroundAlerts(): void {
     [],
   )
   const refs = useMemo(() => buildRefs(stored), [stored])
+  const inputKey = useMemo(() => evaluatedFingerprint(stored), [stored])
   const { prices } = usePrices(refs, 'timer')
   const runningRef = useRef(false)
+  const dirtyRef = useRef(false)
   const tRef = useRef(t)
+  const lastInputKeyRef = useRef(inputKey)
+  const aliveRef = useRef(true)
 
   useEffect(() => {
     tRef.current = t
   }, [t])
 
   useEffect(() => {
-    if (prices.size === 0 || runningRef.current) return
-    runningRef.current = true
+    aliveRef.current = true
+    return () => {
+      aliveRef.current = false
+    }
+  }, [])
 
-    void (async () => {
+  useEffect(() => {
+    if (prices.size === 0 && inputKey === lastInputKeyRef.current) return
+    lastInputKeyRef.current = inputKey
+
+    const evaluate = async () => {
+      if (runningRef.current) {
+        dirtyRef.current = true
+        return
+      }
+      runningRef.current = true
       try {
+        const generation = await getDataGeneration()
         await waitForNativeImport()
+        if (!(await isDataGenerationCurrent(generation))) return
         const before = new Set((await listAlertEvents()).map((event) => event.id))
         await runAlertEvaluation({
           note: (input) => buildAutoCloseNote(tRef.current, input),
         })
+        if (!(await isDataGenerationCurrent(generation))) return
 
         const created = (await listAlertEvents()).filter(
           (event) => event.status === 'unread' && !before.has(event.id),
@@ -117,7 +186,13 @@ export function useForegroundAlerts(): void {
         return
       } finally {
         runningRef.current = false
+        if (aliveRef.current && dirtyRef.current) {
+          dirtyRef.current = false
+          void evaluate()
+        }
       }
-    })()
-  }, [prices])
+    }
+
+    void evaluate()
+  }, [prices, inputKey])
 }

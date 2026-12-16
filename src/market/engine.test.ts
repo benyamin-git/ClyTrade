@@ -441,7 +441,7 @@ describe('runAlertEvaluation', () => {
     expect(events.filter((event) => event.tradeId === dismissedTrade.id)).toHaveLength(2)
   })
 
-  it('writes a new event after the previous one was resolved', async () => {
+  it('does not recreate a resolved event until the trade levels change', async () => {
     const trade = await seedTrade({ autoClose: false })
     await seedPrice(130)
     expect((await runAlertEvaluation({ now: NOW, note: noteMock() })).events).toBe(1)
@@ -449,9 +449,18 @@ describe('runAlertEvaluation', () => {
     if (!existing) throw new Error('missing event')
     await resolveAlertEvent(existing.id, 'target')
 
-    const summary = await runAlertEvaluation({ now: NOW + 1_000, note: noteMock() })
+    expect(await runAlertEvaluation({ now: NOW + 1_000, note: noteMock() })).toEqual({
+      events: 0,
+      closes: 0,
+      reviews: 0,
+    })
+    expect(await listAlertEvents()).toHaveLength(1)
 
-    expect(summary).toEqual({ events: 1, closes: 0, reviews: 0 })
+    await updateTrade(trade.id, { targetPrice: 125, stopPrice: 80 })
+    await seedPrice(130, NOW + 2_000 - 1_000)
+    expect(await runAlertEvaluation({ now: NOW + 2_000, note: noteMock() })).toMatchObject({
+      events: 1,
+    })
     expect(await listAlertEvents()).toHaveLength(2)
     expect(await getTrade(trade.id)).toMatchObject({ status: 'open' })
   })

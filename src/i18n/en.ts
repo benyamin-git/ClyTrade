@@ -422,6 +422,7 @@ export const en = {
         rangeOrder: 'The range low must be below the range high.',
         percentPositive: 'The percent change must be greater than 0.',
         percentTooLarge: 'The percent change cannot exceed 1000%.',
+        percentBelow100: 'Down or both direction percent change must be below 100%.',
         percentDirectionRequired: 'Choose a percent direction.',
         referenceUnavailable: 'A percent rule needs a current price for this symbol.',
         cooldownRange: 'The cooldown must be between 15 and 1440 minutes.',
