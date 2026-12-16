@@ -3,8 +3,8 @@ import type { Preferences } from '@/data/models/settings'
 
 export interface SettingsContextValue {
   preferences: Preferences
-  setPreferences: (preferences: Preferences) => void
-  updatePreferences: (patch: Partial<Preferences>) => void
+  setPreferences: (preferences: Preferences) => Promise<void>
+  updatePreferences: (patch: Partial<Preferences>) => Promise<void>
   ready: boolean
   error: Error | null
 }

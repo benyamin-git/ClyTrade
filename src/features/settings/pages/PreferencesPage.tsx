@@ -2,7 +2,11 @@ import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Info } from 'lucide-react'
 import { MARKET_IDS } from '@/data/models/market'
-import { PREFERENCE_LIMITS, type BoundedPreference } from '@/data/models/settings'
+import {
+  PREFERENCE_LIMITS,
+  validatePreferenceNumber,
+  type BoundedPreference,
+} from '@/data/models/settings'
 import { getMarketApiKey, setMarketApiKey } from '@/data/repositories/settings.repo'
 import {
   useNotificationPermission,
@@ -113,6 +117,8 @@ function MarketDataCard() {
 function PreferencesForm() {
   const { preferences, updatePreferences } = usePreferences()
   const { t, locale, setLocale } = useI18n()
+  const [accountError, setAccountError] = useState<string | null>(null)
+  const [riskError, setRiskError] = useState<string | null>(null)
 
   const currencyOptions = useMemo(() => {
     const options = CURRENCIES.map((currency) => ({
@@ -147,24 +153,57 @@ function PreferencesForm() {
               label={t('fields.accountSize')}
               unit={currencySymbol(preferences.currency)}
               value={preferences.accountSize}
+              hint={t('preferences.accountSizeHint')}
+              error={accountError}
               onChange={(value) => {
-                if (value !== null) {
-                  updatePreferences({ accountSize: clampPreference('accountSize', value) })
+                if (value === null) {
+                  setAccountError(null)
+                  void updatePreferences({ accountSize: null }).catch(() => undefined)
+                } else if (!validatePreferenceNumber('accountSize', value)) {
+                  setAccountError(t('preferences.accountSizeInvalid'))
+                } else {
+                  setAccountError(null)
                 }
               }}
-              min={PREFERENCE_LIMITS.accountSize.min}
+              onCommit={(value) => {
+                if (value === null) {
+                  setAccountError(null)
+                  void updatePreferences({ accountSize: null }).catch(() => undefined)
+                } else if (validatePreferenceNumber('accountSize', value)) {
+                  setAccountError(null)
+                  void updatePreferences({ accountSize: value }).catch(() => undefined)
+                } else {
+                  setAccountError(t('preferences.accountSizeInvalid'))
+                }
+              }}
             />
             <NumberField
               label={t('preferences.riskPerTrade')}
               unit="%"
               value={preferences.riskPercent}
+              hint={t('preferences.riskPerTradeHint')}
+              error={riskError}
               onChange={(value) => {
-                if (value !== null) {
-                  updatePreferences({ riskPercent: clampPreference('riskPercent', value) })
+                if (value === null) {
+                  setRiskError(null)
+                  void updatePreferences({ riskPercent: null }).catch(() => undefined)
+                } else if (!validatePreferenceNumber('riskPercent', value)) {
+                  setRiskError(t('preferences.riskPercentInvalid'))
+                } else {
+                  setRiskError(null)
                 }
               }}
-              min={PREFERENCE_LIMITS.riskPercent.min}
-              max={PREFERENCE_LIMITS.riskPercent.max}
+              onCommit={(value) => {
+                if (value === null) {
+                  setRiskError(null)
+                  void updatePreferences({ riskPercent: null }).catch(() => undefined)
+                } else if (validatePreferenceNumber('riskPercent', value)) {
+                  setRiskError(null)
+                  void updatePreferences({ riskPercent: value }).catch(() => undefined)
+                } else {
+                  setRiskError(t('preferences.riskPercentInvalid'))
+                }
+              }}
             />
             <NumberField
               label={t('fields.leverage')}

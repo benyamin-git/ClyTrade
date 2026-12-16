@@ -125,3 +125,18 @@ describe('NumberField', () => {
     expect(screen.getByLabelText('Risk')).toHaveValue('1.50')
   })
 })
+
+describe('NumberField nullable clearing', () => {
+  it('emits null when an empty field is blurred', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<NumberField label="Risk" value={5} onChange={onChange} />, {
+      wrapper: I18nProvider,
+    })
+    const input = screen.getByLabelText('Risk')
+    await user.clear(input)
+    onChange.mockClear()
+    await user.tab()
+    expect(onChange).toHaveBeenCalledWith(null)
+  })
+})

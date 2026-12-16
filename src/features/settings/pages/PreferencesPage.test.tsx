@@ -113,7 +113,7 @@ describe('PreferencesPage', () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
     renderPage()
 
-    const note = await screen.findByText(/These defaults pre-fill/)
+    const note = await screen.findByText(/Changes are saved immediately/)
     const firstCard = (await screen.findByText('Trading defaults')).closest('section')
 
     expect(firstCard).not.toBeNull()
@@ -151,19 +151,83 @@ describe('PreferencesPage', () => {
     })
   })
 
-  it('clamps an above-maximum number before persisting', async () => {
+  it('shows an inline error for risk above 100 and does not persist it', async () => {
     const user = userEvent.setup()
-    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en', riskPercent: null })
     renderPage()
 
     const risk = await screen.findByLabelText('Risk per trade')
-    await user.clear(risk)
     await user.type(risk, '150')
+    expect(
+      await screen.findByText('Risk per trade must be greater than 0 and at most 100.'),
+    ).toBeInTheDocument()
+    expect(risk).toHaveAttribute('aria-invalid', 'true')
+    expect((await getPreferences()).riskPercent).toBeNull()
+  })
 
-    await waitFor(async () => {
-      const stored = await getSetting<{ riskPercent: number }>(PREFERENCES_KEY)
-      expect(stored?.riskPercent).toBe(100)
+  it('shows inline errors for zero and negative account and risk values', async () => {
+    const user = userEvent.setup()
+    await setPreferences({
+      ...DEFAULT_PREFERENCES,
+      language: 'en',
+      accountSize: null,
+      riskPercent: null,
     })
+    renderPage()
+
+    const account = await screen.findByLabelText('Account size')
+    await user.type(account, '0')
+    expect(await screen.findByText('Account size must be greater than 0.')).toBeInTheDocument()
+    expect((await getPreferences()).accountSize).toBeNull()
+
+    const risk = screen.getByLabelText('Risk per trade')
+    await user.type(risk, '-1')
+    expect(
+      await screen.findByText('Risk per trade must be greater than 0 and at most 100.'),
+    ).toBeInTheDocument()
+    expect((await getPreferences()).riskPercent).toBeNull()
+  })
+
+  it('saves blank account size and risk as null', async () => {
+    const user = userEvent.setup()
+    await setPreferences({
+      ...DEFAULT_PREFERENCES,
+      language: 'en',
+      accountSize: 1000,
+      riskPercent: 2,
+    })
+    renderPage()
+
+    const account = await screen.findByLabelText('Account size')
+    await user.clear(account)
+    const risk = screen.getByLabelText('Risk per trade')
+    await user.clear(risk)
+    await waitFor(async () => {
+      const stored = await getPreferences()
+      expect(stored.accountSize).toBeNull()
+      expect(stored.riskPercent).toBeNull()
+    })
+  })
+
+  it('persists valid nullable values on blur', async () => {
+    const user = userEvent.setup()
+    await setPreferences({
+      ...DEFAULT_PREFERENCES,
+      language: 'en',
+      accountSize: null,
+      riskPercent: null,
+    })
+    renderPage()
+
+    const account = await screen.findByLabelText('Account size')
+    await user.type(account, '5000')
+    await user.tab()
+    await waitFor(async () => expect((await getPreferences()).accountSize).toBe(5000))
+
+    const risk = screen.getByLabelText('Risk per trade')
+    await user.type(risk, '2')
+    await user.tab()
+    await waitFor(async () => expect((await getPreferences()).riskPercent).toBe(2))
   })
 
   it('persists the provider, auto-close default and key without exporting the key', async () => {

@@ -15,6 +15,7 @@ export interface NumberFieldProps {
   label: string
   value: number | null
   onChange: (value: number | null) => void
+  onCommit?: (value: number | null) => void
   unit?: string
   unitOptions?: readonly NumberUnitOption[]
   unitValue?: string
@@ -36,6 +37,7 @@ export function NumberField({
   label,
   value,
   onChange,
+  onCommit,
   unit,
   unitOptions,
   unitValue,
@@ -77,12 +79,20 @@ export function NumberField({
   function handleBlur() {
     const parsed = parseNumberInput(raw)
     if (parsed === null) {
+      if (raw.trim() === '') {
+        setRaw('')
+        if (value !== null) onChange(null)
+        onCommit?.(null)
+        return
+      }
       setRaw(toRaw(value))
+      onCommit?.(value)
       return
     }
     const clamped = clamp(parsed, min ?? -Infinity, max ?? Infinity)
     setRaw(toRaw(clamped))
     if (clamped !== value) onChange(clamped)
+    onCommit?.(clamped)
   }
 
   return (
