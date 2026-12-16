@@ -74,6 +74,8 @@ describe('CI and release workflows', () => {
       'npm run a11y:ci',
       'npm run test:tz',
       'npm run test:fixtures',
+      'npm run test:coverage',
+      'actions/upload-artifact@',
       'npm run audit:prod',
       'npm audit --audit-level=high',
       'npx playwright install --with-deps chromium',

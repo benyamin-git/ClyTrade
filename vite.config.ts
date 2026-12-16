@@ -153,5 +153,23 @@ export default defineConfig(({ command }) => ({
     setupFiles: './src/test/setup.ts',
     css: false,
     include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/**/*.test.mjs'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'lcov'],
+      reportsDirectory: './coverage',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'src/**/*.{test,spec}.{ts,tsx}',
+        'src/test/**',
+        'src/**/*.d.ts',
+        'src/market/fixtures/**',
+      ],
+      thresholds: {
+        lines: 91,
+        statements: 88,
+        branches: 84,
+        functions: 88,
+      },
+    },
   },
 }))
