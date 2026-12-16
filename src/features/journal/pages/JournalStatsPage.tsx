@@ -303,6 +303,7 @@ export function JournalStatsPage() {
                     : `${formatNumber(stats.winRatePercent, { maximumFractionDigits: 1 })}%`
                 }
                 hint={t('journal.stats.winRateHint', {
+                  breakEven: stats.breakEven,
                   losses: stats.losses,
                   wins: stats.wins,
                 })}

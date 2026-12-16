@@ -6,6 +6,42 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-16
+
+ClyTrade's first stable release. Existing v0.12.0 installs are shown the new guided setup once with stored preferences preserved; fresh installs start with blank account size and risk defaults.
+
+### Added
+
+- Guided five-step onboarding (Welcome, Appearance, Preferences, Data, Calculations) with live language/theme changes, shared Settings panels, Skip setup, data sample/import choices, Replace confirmation, transactional Finish and a Preferences Setup card to reopen it. Completion is device-local; factory reset re-triggers it while Replace restore does not.
+- Truthful alerts: cache/live/no-checks/unmapped status, stale price labels and hidden distance, rule and event notes across rows/history/review/notifications, review refresh loading/success/cooldown/failure feedback, stale rule/trade copy, conflict guidance and confirmation for single-event deletion while keeping dedupe claims.
+- Platform-honest notification permission UX: desktop web uses Service Worker notifications with Notification fallback and failure messaging; mobile browsers/PWAs hide OS permission controls and use the Alerts Activity timeline as the in-app inbox; Windows denied guidance points to Windows Settings; Android foreground notifications use the alerts channel; Windows and Android notification taps open Alerts; foreground notifications and background monitoring are separate controls.
+- Safe v4 backups (`schemaVersion: 4`) with alert dedupe claims and appearance (`theme`, `accent`, `font`, `glass`, `followsSystem`), validated transactional restore, explicit Merge (keeps local preferences/appearance) and confirmed Replace (restores backup settings/appearance), local-only last-backup reminder, backend `isSample` flags with persistent removal and Undo banner, and full factory reset covering data, appearance, language mirror, caches, alert state, native state and onboarding.
+- Onboarding and Settings share extracted Appearance and Preferences panels (trading defaults, display, market data, interface, Windows close row, CoinGecko key explicit save with success/failure feedback, nullable defaults and inline validation).
+- Journal and Portfolio validation and truthfulness: preserved trade timestamps on edit, closed-before-opened and stop/target geometry validation, tag dedupe, duration filter in days with decimals, win-rate hint including break-even count (`2W · 1L · 1BE`), auto-close limited to eligible open crypto mapped trades with a level, portfolio quantity/effective-price rules and stale automatic-price handling.
+- Calculator refinements: risk fallback chain (input → Preferences risk per trade → 1/8 Kelly) with source hint, blank fee hides fee-dependent outputs with a hint, leverage falls back to liquidation-safe maximum leverage with warning, Clear restores Preferences fee/maintenance defaults, fees in risk affects the Journal R denominator.
+- Accessibility and shell work: route titles/focus announcements, skip link, lazy route error boundary, Suspense busy status, modal stack with top-only Escape/Tab and inert lower layers, portal modal drawer, named radiogroups and described group hints, forced-colors focus outlines, Markdown GFM tables and single-styled block code, LTR numeric inputs, opaque-mode 3:1 control outlines while keeping the approved glass look, and a blocking multilingual/theme/glass accessibility matrix with onboarding and forced-colors coverage.
+- Delivery and security: CSP for web PWA and Tauri IPC/provider origins, Android WebView navigation guard and background snapshot/queue v2 with per-event acknowledgements and durable native state/quota, least-privilege SHA-pinned workflows with web/Rust/Android JVM/Windows check/a11y CI jobs, consolidated single tag release workflow with Pages build/deploy, preflight/CHANGELOG/artifact assertions, strict artifact collection, validated version bumps with check/dry-run, Dependabot and SECURITY.md.
+- Third-party notices for JetBrains Mono and Vazirmatn (SIL OFL 1.1) and runtime dependencies in `THIRD_PARTY_NOTICES.md` and `public/third-party-notices.txt`, linked from Settings → Data Controls and README; AI Usage documentation refreshed. See also [AI Usage](src/docs/en/general/ai-usage.md) and [Third-party notices](THIRD_PARTY_NOTICES.md).
+
+### Changed
+
+- Notification permission, demo-key, preference, delete, toggle and review actions now surface failures instead of silently swallowing them; destructive sheets stay open with localized errors on failure.
+- Background monitoring toggle awaits snapshot publication and native scheduling success and rolls back with an error if either fails.
+- Documentation refreshed in English and Persian for the single live Position Calculator, alerts/notifications/background behavior, data and backup v4 semantics, themes/glass limitations, language/date caveats, PWA-only iOS scope, tap routing, onboarding and release workflow. Persian terminology standardized on تارگت and حد ضرر.
+- CI/release workflows: `pages.yml` removed; tag pushes run one `release.yml` workflow; branch pushes run CI without duplicate tag checks.
+
+### Fixed
+
+- Stale cached prices are no longer labeled Current; status no longer says Waiting when fresh cache or no active checks; unmapped/error states are visible and cooldown timers stop cleanly at expiry.
+- Windows close prompt flushes snapshot and preference, rolls back settings/snapshot and shows an inline alert if native resolve fails, and offers Cancel.
+- Install prompt is captured before React mount and prompt rejections are handled gracefully; PWA precache excludes splash images, avoids duplicate icon URLs and includes manifest `id`/`lang`.
+- Release artifact collection rejects missing, stale or multiple files and selects only the release universal Android APK; version bumps validate every manifest and reject dirty worktrees unless allowed.
+- Notification bodies include rule notes, foreground/background templates align across platforms, and all notification taps route to `/alerts/overview`.
+
+### Removed
+
+- Unused `DataTable` component and test; duplicated Pages workflow; unused Android `RECEIVE_BOOT_COMPLETED` permission; uncompiled iOS notification command/deps (iOS remains PWA-only).
+
 ## [0.12.0] - 2026-12-15
 
 ### Changed

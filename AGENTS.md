@@ -26,14 +26,20 @@ export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 | `npm run splash`                       | Regenerate Apple touch splash screens into `public/splash/`                                                                                                               |
 | `npm run icons:native`                 | Regenerate Tauri/Android icons from `public/icons/icon-512.png`                                                                                                           |
 | `npm run accents`                      | Regenerate accent palettes into `src/theme/accents.css`                                                                                                                   |
-| `npm run a11y`                         | Local axe audit: key pages × 3 themes × desktop and mobile (serious/critical; `A11Y_URL` reuses a running server)                                                         |
+| `npm run a11y`                         | Local axe matrix (routes × en/fa × themes × desktop/mobile × glass on/off + onboarding; `A11Y_URL` reuses a server)                                                       |
+| `npm run a11y:ci`                      | Blocking accessibility gate used by CI (same matrix with forced-colors focus check)                                                                                       |
+| `npm run test:tz`                      | Vitest under Asia/Tehran and America/New_York                                                                                                                             |
+| `npm run test:fixtures`                | Verify shared evaluator fixtures have no drift                                                                                                                            |
+| `npm run test:coverage`                | Vitest with coverage and global floors (T33)                                                                                                                              |
+| `npm run test:rust`                    | Rust unit tests (`cargo test --manifest-path src-tauri/Cargo.toml`)                                                                                                       |
+| `npm run test:android`                 | Android JVM unit tests (use in CI; local Android builds require owner approval)                                                                                           |
 | `npm run screenshots`                  | Capture desktop screenshots of the key pages into `screenshots/desktop/` (`SCREENSHOTS_URL` reuses a running server)                                                      |
 | `npm run screenshots:install`          | Fetch the Chromium build Playwright needs (first run only)                                                                                                                |
 | `npm run mockups`                      | Capture the v0.9 design-pass mockups into gitignored `screenshots/v0.9/`                                                                                                  |
 | `npm run tauri:build`                  | Windows desktop build (needs Windows + Rust)                                                                                                                              |
 | `npm run android:apk`                  | Android release APK (needs JDK 17, Android SDK/NDK, Rust)                                                                                                                 |
 | `./scripts/android-signing.sh --setup` | Create/verify the Android release keystore and set the four GitHub secrets                                                                                                |
-| `npm run version:set -- <version>`     | Bump the version in `package.json`, both lockfiles and `Cargo.toml`                                                                                                       |
+| `npm run version:set -- <version>`     | Bump and validate `package.json`, `package-lock.json`, `Cargo.toml` and `Cargo.lock` (`--check` / `--dry-run` supported)                                                  |
 
 Always run `npm run typecheck`, `npm run lint` and `npm test` before finishing work.
 
@@ -120,19 +126,27 @@ large changes.
   `generate-icons.mjs` keeps the mark inside the maskable safe zone.
 - Releases: the version lives in `package.json`; `src-tauri/tauri.conf.json`
   reads it from there and Tauri derives the Android `versionCode`. Use
-  `npm run version:set -- <version>`, add a `CHANGELOG.md` entry, then tag
-  `v<version>`. Artifact names are produced by `scripts/collect-artifacts.mjs`
-  in `.github/workflows/release.yml` and carry the tag
-  (`ClyTrade-v<version>-...`); do not rename builds by hand. The draft
-  release body is generated from the matching `## [<version>]` section in
-  `CHANGELOG.md` and prefixed with the badge download table; keep that heading
-  in sync with the tag. Tag pushes
-  also deploy the PWA to GitHub Pages via `.github/workflows/pages.yml` (base
-  `/ClyTrade/`); that base belongs in the workflow, never in `vite.config.ts`.
-  CI (`.github/workflows/ci.yml`) runs lint, typecheck, test, format:check and
-  build on every branch push and PR; `pages.yml` and `release.yml` reuse it, and
-  `release.yml` asserts the tag matches `package.json` before building. Node
-  setup and `npm ci` live in `.github/actions/setup/action.yml`.
+  `npm run version:set -- <version>`, add a `CHANGELOG.md` `## [<version>]`
+  entry, then tag `v<version>` from the main checkout. The version script
+  validates every manifest (`package.json`, `package-lock.json`, `Cargo.toml`,
+  `Cargo.lock`) and supports `--check`/`--dry-run`; release artifact names are
+  produced strictly by `scripts/collect-artifacts.mjs` and carry the tag
+  (`ClyTrade-v<version>-...`); do not rename builds by hand. The draft release
+  body requires the matching non-empty `CHANGELOG.md` section and links the
+  badge download table; release notes/artifact assertions fail rather than
+  silently falling back.
+- Workflows: branch pushes run `.github/workflows/ci.yml` (web checks, timezone
+  and fixture checks, production/audit gates, Rust tests, Android JVM tests,
+  Windows `cargo check`, accessibility matrix). A `v*` tag runs the single
+  consolidated `.github/workflows/release.yml`: preflight tag/version check,
+  shared CI checks once, native builds, strict artifact verification, draft
+  release and Pages build/deploy (`VITE_BASE=/ClyTrade/`, base belongs in the
+  workflow, never `vite.config.ts`). the old separate Pages workflow was removed. Manual dispatch is
+  restricted to version tags or the default branch; non-tag/mismatched runs do
+  not publish. Actions are SHA-pinned with least-privilege per-job permissions,
+  checkout credentials are not persisted, and Node setup/npm ci live in
+  `.github/actions/setup/action.yml`. Dependabot covers npm, GitHub Actions,
+  Cargo and Gradle; `SECURITY.md` documents private reporting.
 - Android release signing uses four repository secrets:
   `ANDROID_KEYSTORE_BASE64` (the base64-encoded PKCS#12 keystore),
   `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
@@ -170,7 +184,7 @@ large changes.
 | App shell     | `src/app/`          | Router (hash), providers, top bar, drawer, subtab bar, update banner                          |
 | Features      | `src/features/`     | UI + application logic per tab (`journal`, `portfolio`, `alerts`, `calculations`, `settings`) |
 | Calculations  | `src/calculations/` | Pure, protected math layer                                                                    |
-| Data          | `src/data/`         | Dexie schema (v3), zod models incl. `market.ts` and `price.ts`, repositories, backup          |
+| Data          | `src/data/`         | Dexie schema (v4), zod models incl. `market.ts` and `price.ts`, repositories, backup          |
 | Market        | `src/market/`       | Price providers, shared scheduler and cache, alert evaluation and native bridge               |
 | Design system | `src/ui/`           | Primitives and layout components                                                              |
 | Theme         | `src/theme/`        | MD3 CSS-variable tokens, theme switching and generated accent palettes                        |
@@ -187,24 +201,18 @@ Rules of dependency: features may import `ui`, `data`, `market`, `lib`, `theme`,
 `src/i18n` may import `src/lib`; `src/lib` must never import `src/i18n` (calculations
 depends on `lib`). Features, UI, theme and app layers may import `src/i18n`.
 
-Dexie v3 adds four tables: `priceCache` and `marketSymbols` are ephemeral and
-excluded from backups; `priceAlerts` and `alertEvents` hold alert rules and
-history and are backed up. `alertEvents` is pruned to the newest 500.
+Dexie schema v4 adds `alertDedupe` beside `priceCache`, `marketSymbols`,
+`priceAlerts` and `alertEvents`. `priceCache` and `marketSymbols` are ephemeral
+and excluded from backups; rules, events, dedupe claims, settings and records
+are backed up (schema v4 carries `alertDedupe` and `ui` appearance).
+`alertEvents` is pruned to the newest 500 after both foreground evaluation and
+background import. Sample records carry backend `isSample` flags (no visible
+tags), stay samples through edits, are excluded from background watching and
+can be removed persistently or undone from the landing banner.
 
 ## Calculations page
 
-The Calculations tab is one live page (`CalculatorPage`) with an Inputs card and
-a Results card; the registry has one entry, so `SubTabBar` hides itself. Inputs
-live in an in-memory module store (`logic/calculatorInputs.ts`): they survive tab
-navigation, clear on a full reload, and Clear empties them. Fee per side and
-maintenance margin are prefilled from Preferences only until the store is
-touched. Leverage stays blank and falls back to the calculated maximum leverage;
-an empty risk uses the recommended risk, shown in the account currency. The math
-is pure and lives in `logic/positionCalculator.ts`; the fee is per side and
-charged on entry and exit, recommended risk is one-eighth Kelly, and the maximum
-leverage is the highest multiple of 5 that keeps isolated liquidation 20% beyond
-the stop. A manual leverage above it triggers the liquidation warning. Do not
-move this math into `src/calculations/**` without owner approval.
+The Calculations tab is one live page (`CalculatorPage`, the canonical calculator) with an Inputs card and a Results card; the registry has one entry, so `SubTabBar` hides itself. Inputs live in an in-memory module store (`logic/calculatorInputs.ts`): they survive tab navigation, clear on a full reload, and Clear resets to current Preferences fee/maintenance defaults with Risk blank. Fresh/upgraded Preferences keep blank account size and risk per trade allowed; fee per side and maintenance margin are prefilled until the store is touched. Risk resolution is explicit input → Preferences risk per trade × account size → one-eighth Kelly when win rate and R/R exist, with source shown; a blank fee hides fee-dependent results with a hint; leverage stays blank and falls back to calculated maximum. The math is pure and lives in `logic/positionCalculator.ts`; fees are per side on entry and exit, recommended risk is one-eighth Kelly, and maximum leverage is the highest multiple of 5 keeping isolated liquidation 20% beyond the stop, warning when manual leverage liquidates first. Preferences **Include fees in risk** controls the Journal R denominator for closed trades. Do not move this math into `src/calculations/**` without owner approval.
 
 ## Market data and background
 
@@ -216,22 +224,37 @@ move this math into `src/calculations/**` without owner approval.
   CoinGecko coin. Forms use `pickPreferredCandidate` and leave the choice to the
   user. Choosing a symbol while the market is Unspecified records it as crypto
   (and turns automatic pricing on for assets).
-- One ref-counted scheduler exists per provider choice plus CoinGecko key, shared
-  by every tab and form. TTLs: list pages and the foreground timer 5 minutes,
-  detail forms 30 seconds, manual refresh a 60-second cooldown. Budgets: Binance
-  60 requests and 1,200 weight per minute, CoinGecko 6 requests per minute
-  keyless or 30 per minute with a key. The stale threshold is `STALE_MS` (15
+- One ref-counted scheduler exists per provider choice plus CoinGecko key within
+  a browser tab, shared by screens/forms in that tab. Scheduler state, in-flight
+  requests and token buckets are per-tab; only the IndexedDB price cache is
+  shared, and docs must not claim cross-tab budget sharing. TTLs: list pages and
+  the foreground timer 5 minutes, detail forms 30 seconds, manual refresh a
+  60-second cooldown (consumed only on success). Budgets: Binance 60 requests
+  and 1,200 weight per minute, CoinGecko 6 requests per minute keyless or 30 per
+  minute with a key (2-second spacing); monthly CoinGecko usage stores separate
+  web and native counters and merges native count exactly. Equivalent provider
+  IDs fan out to all matching ref keys. The stale threshold is `STALE_MS` (15
   minutes) in `src/market/types.ts`; import it, never duplicate it.
-- Background contract: the webview owns Dexie; native code only reads
+- Background contract v2: the webview owns Dexie; native code only reads
   `background-snapshot.json` and appends to `background-events.json` in the app
-  data directory. `buildBackgroundSnapshot` publishes the provider, optional key,
-  locale, notification templates, stale threshold, open trades with levels and
-  active rules; `useBackgroundSync` rewrites it (500 ms debounce) on data or
-  preference changes and on startup, then imports and clears the queue on startup
-  and visibility resume. A queued close applies only when the hit is under 24
-  hours old and the trade's direction, target, stop and status still match;
-  otherwise it becomes a `conflict` review event. Native code never writes
-  IndexedDB.
+  data directory. `buildBackgroundSnapshot` publishes protocol version 2 with
+  generation, quota (current UTC month + web-only CoinGecko count + limit),
+  locale, notification template v2 (`title`, `fallbackTitle`, `body`, `item`,
+  `itemNote`, `more`, localized kinds), `STALE_MS`, open non-sample trades with
+  `configKey`, active non-sample rules with `ruleUpdatedAt`, and `coingeckoKey`
+  only while background monitoring is on. `useBackgroundSync` requires
+  preferences ready, debounces normal writes, flushes on hide/pagehide/before
+  enabling monitoring or resolving Windows close, imports and acknowledges only
+  the event IDs read (new concurrent hits survive), reads native background
+  status and merges exact native usage, and resets native state/queue on data
+  generation changes. Native engines recheck foreground after fetch,
+  persist durable rule/trade state and a separate quota file not invalidated by
+  generation, ignore stale generations, and apply combined web+native quota.
+  A queued close applies only when the hit is under 24 hours old and direction,
+  target/stop/config and status still match; otherwise it becomes a `conflict`
+  review event. Taps on Windows and Android route to `/alerts/overview`;
+  foreground/mobile notification scope and separate foreground-notification vs
+  background-monitoring controls are required UX.
 - Windows: `src-tauri/src/background.rs` runs a Rust timer every 5 minutes while
   the app is tray-resident and skips a poll while the main window is visible;
   `src-tauri/src/tray.rs` owns the tray menu and the close decision
@@ -248,22 +271,32 @@ move this math into `src/calculations/**` without owner approval.
 
 ### Alerts page
 
-- `AlertsPage` renders a compact `AlertStatusLine` (health dot plus selected and
-  active provider and last/next refresh) and opens a details sheet containing the
-  full `AlertStatusStrip` and `BackgroundMonitoringCard`. The sheet is the only
-  place for monthly usage and background controls.
-- Active rules render above Activity as compact rows. Activity controls share
-  one labelled filter row (`Status` scope plus `Event type`), and `AlertActivity`
-  is the single timeline. It opens on `Needs review` when the loaded events
-  contain a review event, otherwise on `All`; the choice is initial and is not
-  forced again. Review events render as `AlertReviewItem` warning cards with their
-  actions and per-event delete; other events render as `AlertHistoryRow`.
-  `Mark all read` stays in the header, and `Clear history` is a subordinate text
-  action with the confirmation sheet.
+- `AlertsPage` renders a compact `AlertStatusLine` (truthful live/cache/stale/no-checks/error health, provider, last/next refresh, unmapped count) and opens a details sheet with `AlertStatusStrip`, the separate `AlertNotificationsCard` ("Alert notifications (while app is open)") and `BackgroundMonitoringCard`. The sheet is the only place for monthly usage and background controls; foreground notifications and background monitoring are separate actions.
+- Active rules render above Activity as a single-column list; cached quotes older than `STALE_MS` are labeled `Stale · last known` and hide misleading distance. Saved rule notes show on rule rows. Activity controls share one labelled filter row (`Status` scope plus `Event type`), and `AlertActivity` is the single timeline. It opens on `Needs review` when loaded events contain a review event, otherwise on `All`; the choice is initial and not forced again. Review events render as `AlertReviewItem` warning cards with actions and per-event delete confirmation; other events render as `AlertHistoryRow`. Event notes are snapshotted into history/review/notifications. `Mark all read` stays in the header, and `Clear history` is a subordinate text action with confirmation; single-event deletion also confirms and keeps dedupe claims.
+- Platform notification scope (D17): desktop browsers use permission + ServiceWorker `showNotification` with Notification fallback and failure surfacing; mobile browsers/PWAs hide OS notification controls and explain that Alerts Activity/review is the in-app inbox; Windows denied copy points to Windows Settings (never browser-site guidance); Android/iOS native flows remain. Background monitoring toggle awaits snapshot + native schedule success and rolls back with an error on failure.
 - `logic/status.ts` owns the provider and error labels; `logic/alertActivity.ts`
   owns review detection and activity filtering. `AlertHistory`,
   `AlertReviewList` and `logic/alertHistory.ts` are gone — do not reintroduce a
   separate history list.
+
+## Onboarding and data lifecycle
+
+- `src/features/onboarding/state.ts` stores device-local completion in `localStorage['clytrade.onboarding.v1']` (`isOnboardingComplete`, `completeOnboarding`, `resetOnboarding`, `subscribeOnboardingState`); backups never contain this flag.
+- `OnboardingProvider` owns `mode: 'first-run' | 'reopen' | null`, `reopen`, `finish`, `skip`; first-run/upgrade calls the AppRoot callback to navigate to `DEFAULT_CALCULATOR_PATH`. `OnboardingGate` waits for preferences `ready` while incomplete (neutral loading, no app flash), renders the full-screen five-step `OnboardingFlow` (Welcome → Appearance → Preferences → Data → Calculations) for incomplete installs, and overlays the flow for reopen while keeping the app runtime mounted and inert/aria-hidden behind it.
+- Shared `AppearanceSettings` and `PreferencesSettingsCards` panels are used by Themes/Preferences and onboarding. Preferences Continue is disabled with inline validation; Windows close row only on Windows. Welcome and Interface language changes apply live via `SettingsI18nBridge`.
+- Data step: fresh/empty defaults to **Start fresh**, existing data defaults to **Keep current data**; samples load/refresh only samples and show the landing Undo banner; import validates via `readBackupFile` size/shape checks. Empty-DB import behaves as replace and restores backup settings/appearance; existing-data import offers Merge (records only, keeps local pref/appearance) or Replace after confirmation (replaces and restores settings/appearance). Finish applies data transactionally; failures keep the flow on Data with a localized error. Skip keeps live changes and applies no data action.
+- Preferences Setup card (`Run setup again`) invokes `reopen()`; finish/skip closes the overlay back to Preferences. Full factory reset clears all data, appearance, language mirror, caches, alert/dedupe, last backup timestamp, native background state and completion (re-triggering onboarding); Replace restore does not reset onboarding.
+- Backup schema v4 includes `alertDedupe` and `ui` (theme, accent, font, glass, followsSystem). Local-only keys (`LAST_EXPORT_KEY`, data generation, onboarding flag, etc.) are excluded/kept through merge/replace; merge excludes the local `preferences` row; replace requires confirmation in Data Controls and onboarding. Samples carry backend `isSample` and stay samples through edits; removal/undo is available in Data Controls and landing banner.
+- User-facing docs live in `src/docs/{en,fa}/**`; every registered slug has distinct complete bodies; see `src/docs/registry.test.ts` and `src/docs/content.test.ts`.
+
+## Accessibility and testing
+
+- Primitive a11y floor: `SegmentedControl` requires `ariaLabel`/`ariaLabelledBy`; `RangeField`/`MultiSelectField` forward `aria-describedby`; `Field` documents render-prop describedBy; opaque mode (`data-glass='off'`) maps `--app-color-control-outline` to theme `--app-control-outline` with ≥3:1 contrast against opaque rungs while glass-on keeps `outline-variant`; `contrast.test.ts` asserts ratios and unchanged glass token baseline. `src/calculations/**` and glass token values/look are protected exceptions; H-12 zoom lock stays.
+- Shell: route changes update localized `document.title`, focus main and announce route in a live region (not initial load); skip link first; lazy route errors show a localized `role=alert` boundary with Reload/Go to Calculations; Suspense fallback is `role=status aria-busy`; modal stack ensures only the top sheet handles Escape/Tab and lower sheets are inert/aria-hidden; NavDrawer is a portal modal dialog and app root is inert; Windows close prompt flushes snapshot/preference then invokes native resolve, rolls back settings/snapshot and shows an inline alert on failure with Cancel.
+- Forced colors restore 2px `Highlight` outlines for inputs/selects/buttons (`@layer utilities`); Markdown renders GFM tables in overflow wrappers (numeric tables LTR), block code once inside `<pre><code>`, strips duplicate leading doc title; NumberField/DateField values are `dir="ltr"`; CollapsibleSection omits dangling `aria-controls` and syncs `autoOpen`.
+- `npm run a11y:ci` runs full axe WCAG 2.x A/AA rules (serious/critical/moderate) across all main routes/overlays × en/fa × Light/Dark/OLED × desktop/mobile × glass on/off, seeds onboarding complete for route runs, audits fresh onboarding separately, and includes a real Playwright forced-colors focus check. Allowlist is narrow: accepted H-12 `meta-viewport` (`meta[name="viewport"]`) and, only for glass-on light theme, documented M-39 glass colour contrast classes. Glass-off full contrast must pass with no color-contrast exclusions.
+- Tests: `npm test`, `npm run test:tz`, `npm run test:fixtures`, `npm run test:coverage`; native scripts `npm run test:rust` and `npm run test:android` (local Android/Gradle or emulator work requires explicit owner approval per global rules; CI runs them on ubuntu/windows). Release/artifact script tests live in `scripts/*.test.mjs` and workflow static tests in `src/app/workflows.test.ts`.
+- Deferred low/polish backlog is recorded in `docs/superpowers/plans/2026-12-15-v1.0.0-readiness.md` (top summary: e.g. L-01, L-02, L-04–L-10, L-48, L-53, L-58, L-64 JS splitting, P-01, P-05 checksums; do not fold into v1.0 work accidentally).
 
 ## Design
 
@@ -328,6 +361,7 @@ move this math into `src/calculations/**` without owner approval.
   replace the house status colors; Ban 2 (glass surfaces) — approved app-wide,
   including the first light-theme glass calibration and neutral glass heroes
   instead of `primary-surface` feature panels
+- Opaque-mode control borders use `--app-control-outline` only when `data-glass='off'`; glass-on keeps `outline-variant`. **M-39 glass contrast is a documented known limitation**: light-theme semantic PnL/accent text on translucent glass can fall slightly below AA; glass tokens/look are intentionally untouched. H-12 zoom lock remains accepted. See Themes doc and `src/theme/contrast.test.ts`.
 - Approved: 2026-10-08; v0.9 house-style pass 2026-12-04; app-wide glass
   2026-12-12; stats analytics tint and App/System font 2026-12-12; glass off
   switch and light/OLED field calibration 2026-12-12; glass chrome, cards and

@@ -201,7 +201,7 @@ describe('buildGroupedNotification', () => {
     const payload = buildGroupedNotification(events, createTranslator(fa))
 
     expect(payload?.title).toBe('هشدارهای ClyTrade')
-    expect(payload?.body.split('\n')[0]).toBe('S1 · برخورد با استاپ · 60,000')
+    expect(payload?.body.split('\n')[0]).toBe('S1 · برخورد با حد ضرر · 60,000')
     expect(payload?.body.split('\n')[5]).toBe('+1 مورد دیگر')
   })
 })

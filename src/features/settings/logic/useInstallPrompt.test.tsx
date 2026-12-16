@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetInstallPromptCaptureForTests, useInstallPrompt } from './useInstallPrompt'
 
 function installPromptEvent(
@@ -17,8 +17,28 @@ function installPromptEvent(
   return event as Event & { prompt: () => Promise<void> }
 }
 
+const originalMatchMedia = window.matchMedia
+
 beforeEach(() => {
   resetInstallPromptCaptureForTests()
+  window.matchMedia = vi.fn(
+    (query: string) =>
+      ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      }) as MediaQueryList,
+  )
+})
+
+afterEach(() => {
+  window.matchMedia = originalMatchMedia
+  vi.restoreAllMocks()
 })
 
 describe('useInstallPrompt', () => {
@@ -66,6 +86,24 @@ describe('useInstallPrompt', () => {
 
     expect(result.current.installed).toBe(true)
     expect(result.current.canInstall).toBe(false)
+  })
+
+  it('reports standalone launch as installed', () => {
+    window.matchMedia = vi.fn(
+      (query: string) =>
+        ({
+          matches: query === '(display-mode: standalone)',
+          media: query,
+          onchange: null,
+          addListener: () => undefined,
+          removeListener: () => undefined,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+          dispatchEvent: () => false,
+        }) as MediaQueryList,
+    )
+    const { result } = renderHook(() => useInstallPrompt())
+    expect(result.current.installed).toBe(true)
   })
 
   it('is a no-op when no install prompt is available', async () => {

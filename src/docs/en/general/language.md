@@ -1,43 +1,19 @@
 # Language & Direction
 
-ClyTrade ships in English and Persian (فارسی). The interface language sits in
-**Settings → Preferences → Interface** and applies immediately — no reload.
+ClyTrade ships in English and Persian (فارسی). Choose the language in first-run Welcome, or in **Settings → Preferences → Interface** / onboarding Preferences; changes apply immediately without reload and are stored in Preferences (included in backups).
 
 ## What changes
 
-- Every label, hint, validation message and chart annotation switches language.
-- Persian turns the whole interface right-to-left: the navigation drawer opens
-  from the right, tables align to the reading direction and list indentation
-  flips.
-- Dates keep the Gregorian calendar but use Persian month names, so the date
-  picker used when editing a trade always matches the dates shown in tables.
-- Numbers keep Latin digits (`1234.5`) even in Persian text.
-- Charts stay left-to-right. Time series are read against exchange charts,
-  screeners and TradingView, which are left-to-right in every region. Mirroring
-  the layout while keeping the curve intact avoids re-learning a familiar shape.
-- A Persian-capable font (Vazirmatn) is bundled and used automatically for
-  Persian, unless **System font** is selected in Settings → Themes.
+- Every label, hint, validation message, notification template and chart annotation switches language.
+- Persian turns the interface right-to-left: navigation, tables and list indentation mirror; charts stay left-to-right so they match exchange charts and trading tools.
+- Dates use the Gregorian calendar with Persian month labels. **Persian date-input limitation:** the native browser/OS `<input type="date">` date picker follows the browser/OS locale and direction, not ClyTrade's Persian labels; the displayed date field is left-to-right (Latin digits, Gregorian value) and can look different from the localized dates in tables. A fully localized date picker is future work, not claimed as fixed.
+- Numbers keep Latin digits (`1234.5`) even in Persian text, including price, size, R and PnL values. Numeric inputs use `dir="ltr"` with bidi isolation while labels and units align logically for RTL, so negative signs and decimals do not flip sides.
+- Persian uses Vazirmatn with adjusted line heights (14/22 and 16/26) unless System font is selected; labels drop uppercase/tracking.
 
 ## Why these choices
 
-- **Latin digits** keep prices, sizes and PnL copy-pasteable into exchange
-  order forms, and avoid a parser that has to guess between numeral systems.
-  Persian numerals are still accepted if you type or paste them into a field.
-- **Gregorian dates** are what the native date picker edits. Displaying Jalali
-  dates next to a Gregorian picker would mean the same trade reads differently
-  in the table and in the form. A Jalali picker is a possible future addition.
-- **Left-to-right charts** are the financial convention. Traders read the same
-  price axis regardless of language.
+Latin digits stay copy-pasteable into exchange forms and avoid numeral-system parsing ambiguity. Gregorian dates match what the native picker edits, avoiding a table/form mismatch beyond the picker's own locale limitation. Left-to-right charts are the financial convention regardless of language, and keeping numeric input values LTR prevents bidi sign errors.
 
-## Backups
+## Backups and adding languages
 
-The language is stored with your other preferences and travels in JSON backups,
-so restoring on another device keeps the interface as you left it.
-
-## Adding a language
-
-Translations live in code, not in a service. `src/i18n/en.ts` is the source of
-truth; `src/i18n/fa.ts` must define the same keys, and both TypeScript and a
-test fail if they drift. Documentation is split into `src/docs/en/` and
-`src/docs/fa/`; a missing file falls back to English, so docs can be translated
-a page at a time.
+Language lives with other preferences in JSON backups (schema v4), so restoring on another device keeps the interface language. Translations live in `src/i18n/en.ts` (source of truth) and `src/i18n/fa.ts`; TypeScript and dictionary tests fail if keys/placeholders drift. Documentation bodies live under `src/docs/en/` and `src/docs/fa/`; every registered guide ships a distinct Persian body and the test suite enforces it.

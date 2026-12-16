@@ -2,30 +2,21 @@
 
 ## The short version
 
-ClyTrade is written almost entirely by AI. The maintainer directs the work,
-makes the product decisions, reviews every change and runs the tests — but the
-code, styles, tests and documentation you see here are AI-generated.
+ClyTrade is written almost entirely by AI. The maintainer directs the work, makes product decisions, reviews changes and runs tests — the code, styles, tests and documentation are AI-generated.
 
-If AI-written software is a dealbreaker for you, this project is probably not
-for you, and that is completely fine.
+If AI-written software is a dealbreaker, this project is probably not for you, and that is fine.
 
 ## What that means in practice
 
-- **The math is protected.** Every calculation lives in its own pure module with
-  a documented formula and a table-driven test suite of known values, so the
-  numbers can be checked independently of how they were written.
-- **Every change is verified.** Type checking, linting and the full test suite
-  run before a change is considered done.
-- **Decisions are human.** Product direction, opinionated defaults and the
-  reasoning behind them are made by the maintainer, not generated.
-- **AI makes mistakes.** Generated code can be confidently wrong. That is
-  exactly why the calculation layer is small, pure and heavily tested.
+- **Protected math.** Calculations live in pure, documented modules with table-driven tests, and `src/calculations/**` is not modified without explicit owner approval.
+- **Verified changes.** Every change runs typecheck, lint, formatting, full web tests (including timezone and fixture-drift checks), build, dependency audits and the automated accessibility matrix; CI also runs Rust tests, Android JVM tests, Windows cargo check and native builds. Coverage floors are enforced in CI.
+- **Human decisions.** Product direction, defaults, exceptions (glass look/contrast limits, zoom lock, opaque-only control borders, sample-data behavior) and documentation reasoning are decided by the maintainer.
+- **AI makes mistakes.** Generated code can be confidently wrong, which is why the calculation layer stays small/pure/tested, reviews are required and the native/security gates run before release.
 
-## Why be upfront about it
+## Why be upfront
 
-Trust requires transparency. You are trusting this app with your trading records
-and your numbers, so you deserve to know how it is built.
+Trust requires transparency about software handling trading records and numbers. If you find an incorrect calculation, missing test or documentation claim that does not match the code, please open an issue.
 
-If you find a calculation that is wrong, a test that is missing, or a claim in
-this documentation that does not match the code, please open an issue — that is
-exactly the kind of report that matters most here.
+## Notices
+
+Bundled fonts (JetBrains Mono, Vazirmatn — SIL OFL 1.1) and dependency notices are listed in `THIRD_PARTY_NOTICES.md`, shipped with the app as `third-party-notices.txt` and linked from Settings → Data Controls and the repository README.

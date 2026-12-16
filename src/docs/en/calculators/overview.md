@@ -32,7 +32,7 @@ below hold the rest.
   level and edge details stay below in fixed groups instead of a single wall of
   results.
 - **Partial answers beat empty pages.** If you only know entry, stop and risk,
-  you still get size and notional. Add a target and R/R, P&L and expectancy
+  you still get size and notional. Add a target and R/R, PnL and expectancy
   appear.
 - **Risk includes fees.** The position is sized so that the stop loss plus the
   fees on both sides equals the risk amount. The maximum loss you typed stays the
@@ -44,7 +44,7 @@ below hold the rest.
   hidden, while a typed currency risk still sizes the position. The account
   risk fallback also appears in the Risk placeholder and hero margin share.
 - **A blank fee is unknown.** Clearing the fee hides R/R, position size,
-  margin, P&L, break-even and expectancy with a hint, while levels, leverage and
+  margin, PnL, break-even and expectancy with a hint, while levels, leverage and
   liquidation still calculate. **Clear** restores the current Preferences fee
   and maintenance margin defaults and leaves Risk blank.
 - **Leverage starts from the stop.** Leaving the leverage field blank uses the
@@ -106,9 +106,13 @@ expectancyR     = winRate × rr − (1 − winRate)
 - The account size comes from **Preferences**; margin as a share of the account
   is hidden when it is zero.
 - Distances and percentages are measured against the entry price.
-- R/R and P&L need a target and a fee percentage; wrong-side stop/target
+- R/R and PnL need a target and a fee percentage; wrong-side stop/target
   levels produce no distance or reward for that side.
 - Risk fallbacks need a positive account size; account-based margin share is
   hidden when no account size is set.
 - Recommended risk assumes the win rate and R/R are stable estimates; Kelly is
   sensitive to both.
+
+## Fees in risk
+
+The calculator always includes both per-side fees in its R denominator once a fee is entered. The Preferences **Include fees in risk** switch controls the Journal R metric for closed trades, not the calculator formula.

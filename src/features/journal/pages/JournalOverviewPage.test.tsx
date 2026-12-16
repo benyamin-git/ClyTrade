@@ -159,7 +159,7 @@ describe('JournalOverviewPage snapshot', () => {
     expect(within(card).getByText('Net PnL')).toBeInTheDocument()
     expect(within(card).getByText('$0.00')).toBeInTheDocument()
     expect(within(card).getByText('50%')).toBeInTheDocument()
-    expect(within(card).getByText('1W / 1L')).toBeInTheDocument()
+    expect(within(card).getByText('1W · 1L · 0BE')).toBeInTheDocument()
     expect(within(card).getByText('0R')).toBeInTheDocument()
     expect(within(card).getByText('$30.00')).toBeInTheDocument()
     expect(within(card).getByText('2 closed')).toBeInTheDocument()

@@ -65,7 +65,7 @@ export function useInstallPrompt(): InstallPromptState {
   )
   const installed = useSyncExternalStore(
     subscribe,
-    () => installedFlag,
+    () => installedFlag || isStandalone(),
     () => false,
   )
   const [isIosDevice] = useState(() => isIos())

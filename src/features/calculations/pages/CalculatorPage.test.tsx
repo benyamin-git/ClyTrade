@@ -102,11 +102,11 @@ describe('CalculatorPage', () => {
     expect(within(position).getByText('Unit size')).toBeInTheDocument()
     expect(within(levels).getByText('Stop distance')).toBeInTheDocument()
     expect(within(levels).getByText('Liquidation price')).toBeInTheDocument()
-    expect(within(edge).getByText('P&L')).toBeInTheDocument()
+    expect(within(edge).getByText('PnL')).toBeInTheDocument()
     expect(within(edge).getByText('Recommended risk')).toBeInTheDocument()
 
     const hero = screen.getByText('Results').closest('section') as HTMLElement
-    expect(within(hero).queryByText('P&L')).not.toBeInTheDocument()
+    expect(within(hero).queryByText('PnL')).not.toBeInTheDocument()
   })
 
   it('lets the combined distance values wrap', async () => {
@@ -218,7 +218,7 @@ describe('CalculatorPage risk fallbacks and unknown fee', () => {
     const user = userEvent.setup()
     renderPage()
     expect(
-      await screen.findByText('Enter a fee to see R/R, position size, margin and P&L.'),
+      await screen.findByText('Enter a fee to see R/R, position size, margin and PnL.'),
     ).toBeInTheDocument()
     expect(screen.getByText('Maximum: 15×')).toBeInTheDocument()
     expect(screen.queryByText('2.85R')).not.toBeInTheDocument()

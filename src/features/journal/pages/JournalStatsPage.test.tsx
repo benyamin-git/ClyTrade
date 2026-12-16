@@ -107,7 +107,7 @@ describe('JournalStatsPage filters', () => {
 
     renderPage()
     expect(await screen.findAllByText('2 closed · 0 open')).toHaveLength(2)
-    expect(screen.getByText('1W / 1L')).toBeInTheDocument()
+    expect(screen.getByText('1W · 1L · 0BE')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Outcome/ }))
@@ -116,7 +116,7 @@ describe('JournalStatsPage filters', () => {
     await waitFor(() => {
       expect(within(curveCard()).getByText('1 closed · 0 open')).toBeInTheDocument()
     })
-    expect(screen.getByText('1W / 0L')).toBeInTheDocument()
+    expect(screen.getByText('1W · 0L · 0BE')).toBeInTheDocument()
   })
 
   it('shows the filtered-empty state when a filter matches no trades', async () => {
@@ -206,7 +206,7 @@ describe('JournalStatsPage curve and performance strip', () => {
     expect(screen.getByText('Average win / loss')).toBeInTheDocument()
     expect(screen.getByText('Best / worst')).toBeInTheDocument()
     expect(screen.getByText('Per closed trade')).toBeInTheDocument()
-    expect(screen.getByText('1W / 0L')).toBeInTheDocument()
+    expect(screen.getByText('1W · 0L · 0BE')).toBeInTheDocument()
     expect(screen.getByText('1 closed trade')).toBeInTheDocument()
     expect(screen.getByText('Closed trades')).toBeInTheDocument()
   })

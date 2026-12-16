@@ -1,100 +1,34 @@
 # Platforms & Releases
 
-ClyTrade ships as one app in three forms: an installable **PWA**, a **Windows**
-desktop app (`.exe`) and an **Android** app (`.apk`). All three run the same
-code, the same calculations and the same local database layer.
+ClyTrade 1.0.0 ships as one app in three forms: an installable **PWA** (the reference platform), a **Windows** desktop app (`.exe`) and an **Android** app (`.apk`). All three run the same frontend, calculations and local database layer.
 
-## Why native builds exist
+## Platforms and notifications in 1.0.0
 
-The PWA is the default and the source of truth: install it from the browser and
-it keeps working offline. The Windows and Android builds exist for the places
-where a browser install is awkward — a desktop window that always opens as an
-app, or a launcher icon that survives without a browser profile. They wrap the
-same web app in the operating system's own webview (WebView2 on Windows, the
-Android System WebView on Android). There is no second codebase and no server.
+- **Web/PWA**: installable, offline app shell with prompt-mode service worker updates. Desktop browsers support foreground system notifications through browser permission and the service worker path; mobile browsers/PWAs intentionally have no OS-notification controls — the **Alerts Activity timeline is the mobile in-app inbox** while the app is open. PWA has no background monitoring.
+- **Windows**: tray-resident Tauri app with WebView2, single-instance focus, a 5-minute tray timer, durable rule/usage state and combined CoinGecko quota. Foreground and background notifications share localized templates; tapping a toast opens `/alerts/overview`. Blocked permission guidance points to **Windows Settings → System → Notifications**. The installer is unsigned; SmartScreen warns on first run.
+- **Android**: Tauri app with WorkManager background checks about every 15 minutes (best effort under Doze), durable native state, alerts channel/icon/grouping, and notification taps opening `/alerts/overview`. Signed with ClyTrade's release key; universal release APK.
+- **iOS**: PWA-only, no native iOS build is planned. Install from Safari via **Share → Add to Home Screen**; mobile PWA notification scope (in-app Activity inbox) applies. Background monitoring is unavailable on iOS.
 
-## Version numbers
+## Version numbers and artifacts
 
-Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
-While ClyTrade is `0.x`, expect breaking changes between minor versions;
-`1.0.0` is the first stable release. Test builds may carry a suffix such as
-`0.1.0-rc.1`.
+Versions follow Semantic Versioning; **1.0.0 is the first stable release**. The current version appears at the bottom of Settings → Preferences with the platform. Every release artifact carries the release tag in its filename:
 
-Every `0.x` release is published as a **pre-release** on GitHub, so the "Latest
-release" badge stays reserved for `1.0.0`. Pre-release means "use it, but
-expect changes" — the app is fully functional, it is just not the stable
-milestone yet.
+- `ClyTrade-v1.0.0-windows-x64.exe` — portable Windows executable
+- `ClyTrade-v1.0.0-windows-x64-setup.exe` — Windows NSIS installer
+- `ClyTrade-v1.0.0-android-universal.apk` — Android universal APK
 
-**Settings → Preferences** shows the exact build you are running at the bottom
-of the page, followed by the platform (`Web`, `Windows`, `Android`). The same
-version appears in the Windows file properties and in the Android app info, so
-"which build do I have?" is always answerable without opening the app.
+Release scripts (collect-artifacts, version bump) assert exact tag-derived names and reject missing, stale or ambiguous artifacts; Android collection accepts only the release universal APK. The Windows build is unsigned; Android APKs are release-key signed and update in place over older release-key installs. Builds up to 0.3.0 used per-run debug keys, so moving from those to a release-key build needs a one-time backup, uninstall and restore.
 
-## 0.5.0 — Price alerts
+## Where builds come from and how releases run
 
-0.5.0 adds a serverless market-data layer for crypto and a top-level **Alerts**
-tab: custom price and percent rules, target/stop alerts for open trades,
-optional auto-close, and automatic portfolio prices. Background monitoring is
-opt-in and exists only in the Android and Windows builds — Android checks about
-every 15 minutes and Windows every 5 minutes while it stays in the tray. The PWA
-checks prices only while it is open and visible. **Alerts** under Features
-explains the provider budgets, refresh intervals and review flow.
+The PWA is served from <https://benyamin-git.github.io/ClyTrade/> and updates through the in-app reload prompt when a new deployment is ready. Windows and Android builds are attached to [GitHub Releases](https://github.com/benyamin-git/ClyTrade/releases).
 
-The backup schema is now version 3. A v3 backup carries alert rules and history
-and cannot be imported by a 0.4.x build, so export a backup before upgrading if
-you may need to roll back. See **Data & Backups**.
+A `v*` tag runs the single consolidated `release.yml` workflow: preflight verifies the tag matches `package.json`, CI checks run once (web, Rust, Android JVM, Windows cargo check, accessibility matrix, audits), native builds run with SHA-pinned least-privilege actions, artifacts are asserted, release notes require a non-empty matching `CHANGELOG.md` section, a draft release is created, and the Pages PWA builds/deploys in the same workflow after checks. Manual dispatch is restricted to version tags or the default branch; non-tag runs build without publishing. Pages deploy skips on version mismatch. No feature work should rely on a tag for verification.
 
-## Where builds come from
+## Data is per install and updates
 
-The PWA needs no download: it checks for a new version in the background and
-offers a reload when one is ready. It is served from
-<https://benyamin-git.github.io/ClyTrade/> and redeployed whenever a
-version tag is pushed. Windows and Android builds are attached to
-[GitHub Releases](https://github.com/benyamin-git/ClyTrade/releases) as:
+Each install has its own local database sandbox; PWA, Windows and Android do not share data. Move data with **Export backup / Import** (schema v4). Updates: PWA offers Reload when a new version is ready; Windows installs over the old version keeping data; Android installs the newer APK over the old release-key app keeping data — do not uninstall first. Export a backup before updates as a safety net.
 
-- `ClyTrade-v<version>-windows-x64.exe` — portable, no installation
-- `ClyTrade-v<version>-windows-x64-setup.exe` — installer
-- `ClyTrade-v<version>-android-universal.apk` — install on Android
+## 0.5.0 historical note
 
-These are test builds. Windows builds are not code-signed, so SmartScreen warns
-about the unknown publisher the first time (choose **More info → Run anyway**).
-Android builds are signed with ClyTrade's release key, so Android treats a newer
-release-key APK as an update to the same app. Builds up to 0.3.0 were signed
-with per-run debug keys, so the first release-key install from one of those
-needs a one-time backup, uninstall and restore. Android still asks you to allow
-installing apps from your browser or file manager.
-
-### Install on iPhone or iPad
-
-There is no native iOS build and none is planned. The PWA is the supported way:
-open <https://benyamin-git.github.io/ClyTrade/> in **Safari** — Home Screen
-installs are Safari-only — tap **Share**, then **Add to Home Screen**. The icon
-runs standalone and offline like a native app.
-
-## Data is per install
-
-Every install owns its local database. The browser PWA, the Windows app and the
-Android app do **not** share data, because the operating system gives each one
-its own storage sandbox. This is intentional: an app that cannot reach across
-sandboxes cannot leak your trades to another one.
-
-To move data, use **Export backup** in Settings → Data Controls on the source
-install and **Import** on the target. The backup includes your trades, assets,
-settings, alert rules and alert history, plus the theme and accent, with a schema
-version so a restore can tell you if the file came from a newer build than the
-one importing it.
-
-## Updates
-
-- **PWA** — a banner appears when a new version is deployed; choose
-  **Reload** to switch to it. Dismissing keeps the current version until you
-  reload or reopen.
-- **Windows** — download the newer release and install it over the old one;
-  your data is kept.
-- **Android** — download the newer APK and install it over the old one; your
-  data is kept. Do not uninstall the app first. If Android refuses the update,
-  the signing key has changed: export a backup before uninstalling. This is
-  expected once when moving from a build up to 0.3.0 to a release-key build.
-
-Export a backup before updating if you want a safety net, especially before
-switching between major versions.
+0.5 introduced the serverless market-data layer and Alerts tab (schema v3 backups, Android/Windows background monitoring). Those features have since evolved into 1.0.0's snapshot/queue v2, durable state, combined quota accounting, notification parity/tap routing, v4 backups, onboarding and accessibility work; use the current sections above rather than 0.5 behavior for 1.0.0.

@@ -191,7 +191,7 @@ export const fa = {
     },
     notes: {
       dailyCloseAboveRange: 'بسته شدن روزانه بالای سقف رِنج.',
-      stoppedNearRangeLow: 'نزدیک کف رِنج استاپ خورد.',
+      stoppedNearRangeLow: 'نزدیک کف رِنج حد ضرر خورد.',
       failedBreakdown: 'شکست ناموفق؛ سریع خارج شدم.',
       newsSpike: 'جهش خبری خلاف پوزیشن.',
       stopRun: 'قبل از حرکت، حد ضرر شکار شد.',
@@ -249,7 +249,7 @@ export const fa = {
       },
       alerts: {
         title: 'هشدارها',
-        summary: 'قواعد قیمتی و درصدی، تارگت و استاپ معاملات، بستن خودکار و پایش پس‌زمینه.',
+        summary: 'قواعد قیمتی و درصدی، تارگت و حد ضرر معاملات، بستن خودکار و پایش پس‌زمینه.',
       },
       markets: {
         title: 'بازارها',
@@ -464,17 +464,17 @@ export const fa = {
     },
     kinds: {
       conflict: 'معامله تغییر کرده',
-      gap: 'عبور از تارگت و استاپ',
+      gap: 'عبور از تارگت و حد ضرر',
       level: 'سطح قیمت',
       percent: 'تغییر درصدی',
       stale: 'قیمت قدیمی',
-      stop: 'برخورد با استاپ',
+      stop: 'برخورد با حد ضرر',
       target: 'برخورد با تارگت',
     },
     level: 'سطح {{level}}',
     price: 'قیمت {{price}}',
     review: {
-      closeAtStop: 'بستن در استاپ {{level}}',
+      closeAtStop: 'بستن در حد ضرر {{level}}',
       closeAtTarget: 'بستن در تارگت {{level}}',
       conflictDescription:
         'برخورد پس‌زمینه با این معامله دیگر هم‌خوان نیست. در صورت نیاز معامله را ویرایش کنید و پس از حل، این مورد را رد کنید.',
@@ -492,10 +492,10 @@ export const fa = {
       emptyTitle: 'چیزی برای بررسی نیست',
       emptyDescription: 'گپ‌ها، قیمت‌های قدیمی و هشدارهای متناقض اینجا نمایش داده می‌شوند.',
       gapDescription:
-        'قیمت در یک به‌روزرسانی هم از تارگت و هم از استاپ عبور کرد. انتخاب کنید این معامله چگونه بسته شود.',
+        'قیمت در یک به‌روزرسانی هم از تارگت و هم از حد ضرر عبور کرد. انتخاب کنید این معامله چگونه بسته شود.',
       heroHint:
         'بررسی‌های قیمت و هشدار این رویدادها را باز گذاشتند تا چیزی بدون تأیید شما بسته یا فعال نشود. هر مورد را در پایین بررسی کنید.',
-      levels: 'تارگت {{target}} · استاپ {{stop}}',
+      levels: 'تارگت {{target}} · حد ضرر {{stop}}',
       refresh: 'به‌روزرسانی قیمت',
       tradeChanged:
         'این معامله پس از گپ تغییر کرده است. معامله را بررسی کنید و پس از حل شدن، این مورد را رد کنید.',
@@ -530,10 +530,10 @@ export const fa = {
       tradeDeleteAria: 'حذف هشدار معاملهٔ {{symbol}}',
       tradeDeleteTitle: 'حذف هشدار معامله؟',
       tradeDeleteConfirm:
-        'تارگت و استاپ از {{symbol}} حذف شود؟ معاملهٔ باز در ژورنال باقی می‌ماند.',
+        'تارگت و حد ضرر از {{symbol}} حذف شود؟ معاملهٔ باز در ژورنال باقی می‌ماند.',
       tradeDeleteAction: 'حذف هشدار',
-      tradeLevels: 'تارگت {{target}} · استاپ {{stop}}',
-      tradeStop: 'استاپ {{level}}',
+      tradeLevels: 'تارگت {{target}} · حد ضرر {{stop}}',
+      tradeStop: 'حد ضرر {{level}}',
       tradeTarget: 'تارگت {{level}}',
       deleteFailed: 'حذف این هشدار ممکن نشد. دوباره تلاش کنید.',
       deleteTitle: 'حذف هشدار',
@@ -652,7 +652,7 @@ export const fa = {
       stop: 'حد ضرر',
       strategy: 'استراتژی',
       symbol: 'نماد',
-      target: 'هدف',
+      target: 'تارگت',
     },
     rValue: '{{value}}R',
     tradeCount: {
@@ -734,7 +734,7 @@ export const fa = {
       tradeNumber: 'معاملهٔ {{index}}#',
       tradeRange: 'معاملهٔ {{start}}–{{end}}',
       winRate: 'نرخ برد',
-      winRateHint: '{{wins}} برد / {{losses}} باخت',
+      winRateHint: '{{wins}} برد · {{losses}} باخت · {{breakEven}} سربه‌سر',
     },
   },
   portfolio: {
