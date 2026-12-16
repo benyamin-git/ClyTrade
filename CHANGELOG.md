@@ -574,7 +574,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v1.0.0
 [0.12.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.12.0
 [0.11.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.11.1
 [0.11.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.11.0
