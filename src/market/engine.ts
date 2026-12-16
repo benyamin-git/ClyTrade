@@ -4,7 +4,7 @@ import {
   listAlertEvents,
   listAlerts,
   pruneAlertEvents,
-  updateAlert,
+  updateAlertState,
 } from '@/data/repositories/alerts.repo'
 import { listPriceCache } from '@/data/repositories/prices.repo'
 import { applyAutoClose, listTrades } from '@/data/repositories/trades.repo'
@@ -120,6 +120,9 @@ async function evaluateAndPersist(options: EngineOptions): Promise<EvaluationSum
     const applied = await applyAutoClose(close.tradeId, {
       level: close.level,
       at: close.at,
+      direction: trade.direction,
+      targetPrice: trade.targetPrice,
+      stopPrice: trade.stopPrice,
       note: options.note({
         symbol: trade.symbol,
         level: close.level,
@@ -132,7 +135,7 @@ async function evaluateAndPersist(options: EngineOptions): Promise<EvaluationSum
   }
 
   for (const update of result.ruleUpdates) {
-    await updateAlert(update.id, update.patch)
+    await updateAlertState(update.id, update.patch)
   }
 
   await pruneAlertEvents(HISTORY_LIMIT)

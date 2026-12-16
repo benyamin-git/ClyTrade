@@ -12,6 +12,10 @@ import {
   type PriceAlertDraft,
 } from '../models/price'
 
+export type AlertStatePatch = Partial<
+  Pick<PriceAlert, 'armed' | 'lastPrice' | 'lastFiredAt' | 'referencePrice' | 'enabled'>
+>
+
 export async function listAlerts(): Promise<PriceAlert[]> {
   return db.priceAlerts.orderBy('updatedAt').reverse().toArray()
 }
@@ -32,16 +36,60 @@ export async function createAlert(draft: PriceAlertDraft): Promise<PriceAlert> {
   return alert
 }
 
-export async function updateAlert(id: string, patch: Partial<PriceAlertDraft>): Promise<void> {
+export async function updateAlert(
+  id: string,
+  patch: Partial<PriceAlertDraft>,
+): Promise<PriceAlert> {
   if (Object.values(patch).some((value) => value === undefined)) {
     throw new Error('alert patch contains undefined')
   }
-  const existing = await db.priceAlerts.get(id)
-  if (!existing) {
-    throw new Error('alert not found')
+  return db.transaction('rw', db.priceAlerts, async () => {
+    const existing = await db.priceAlerts.get(id)
+    if (!existing) {
+      throw new Error('alert not found')
+    }
+    const parsed = priceAlertSchema.parse({
+      ...existing,
+      ...patch,
+      id: existing.id,
+      createdAt: existing.createdAt,
+      updatedAt: Date.now(),
+    })
+    await db.priceAlerts.put(parsed)
+    return parsed
+  })
+}
+
+export async function updateAlertState(
+  id: string,
+  runtimePatch: AlertStatePatch,
+): Promise<PriceAlert> {
+  if (Object.values(runtimePatch).some((value) => value === undefined)) {
+    throw new Error('alert state patch contains undefined')
   }
-  const parsed = priceAlertSchema.parse({ ...existing, ...patch, updatedAt: Date.now() })
-  await db.priceAlerts.put(parsed)
+  return db.transaction('rw', db.priceAlerts, async () => {
+    const existing = await db.priceAlerts.get(id)
+    if (!existing) {
+      throw new Error('alert not found')
+    }
+    const patch: AlertStatePatch = {}
+    if (runtimePatch.armed !== undefined) patch.armed = runtimePatch.armed
+    if (runtimePatch.lastPrice !== undefined) patch.lastPrice = runtimePatch.lastPrice
+    if (runtimePatch.lastFiredAt !== undefined) patch.lastFiredAt = runtimePatch.lastFiredAt
+    if (runtimePatch.referencePrice !== undefined) {
+      patch.referencePrice = runtimePatch.referencePrice
+    }
+    if (runtimePatch.enabled !== undefined) patch.enabled = runtimePatch.enabled
+    const parsed = priceAlertSchema.parse({
+      ...existing,
+      ...patch,
+      id: existing.id,
+      createdAt: existing.createdAt,
+      updatedAt: existing.updatedAt,
+    })
+    await db.priceAlerts.put(parsed)
+    return parsed
+  })
 }
 
 export async function deleteAlert(id: string): Promise<void> {
@@ -98,66 +146,74 @@ export async function markAllAlertEventsRead(): Promise<void> {
 }
 
 export async function resolveAlertEvent(id: string, resolution: AlertResolution): Promise<void> {
-  const existing = await db.alertEvents.get(id)
-  if (!existing) {
-    throw new Error('alert event not found')
-  }
-  await db.alertEvents.update(id, {
-    status: 'resolved',
-    resolution,
-    readAt: existing.readAt ?? Date.now(),
+  await db.transaction('rw', db.alertEvents, async () => {
+    const existing = await db.alertEvents.get(id)
+    if (!existing) {
+      throw new Error('alert event not found')
+    }
+    await db.alertEvents.update(id, {
+      status: 'resolved',
+      resolution,
+      readAt: existing.readAt ?? Date.now(),
+    })
   })
 }
 
 export async function dismissAlertEvent(id: string): Promise<void> {
-  const existing = await db.alertEvents.get(id)
-  if (!existing) {
-    throw new Error('alert event not found')
-  }
-  await db.alertEvents.update(id, {
-    status: 'dismissed',
-    resolution: 'dismiss',
-    readAt: existing.readAt ?? Date.now(),
+  await db.transaction('rw', db.alertEvents, async () => {
+    const existing = await db.alertEvents.get(id)
+    if (!existing) {
+      throw new Error('alert event not found')
+    }
+    await db.alertEvents.update(id, {
+      status: 'dismissed',
+      resolution: 'dismiss',
+      readAt: existing.readAt ?? Date.now(),
+    })
   })
 }
 
 export async function pruneAlertEvents(keep = 500): Promise<void> {
   const safeKeep = Math.max(0, Math.floor(keep))
-  const count = await db.alertEvents.count()
-  if (count <= safeKeep) return
-  const keys = await db.alertEvents.orderBy('at').reverse().offset(safeKeep).primaryKeys()
-  if (keys.length > 0) {
-    await db.alertEvents.bulkDelete(keys)
-  }
+  await db.transaction('rw', db.alertEvents, async () => {
+    const count = await db.alertEvents.count()
+    if (count <= safeKeep) return
+    const keys = await db.alertEvents.orderBy('at').reverse().offset(safeKeep).primaryKeys()
+    if (keys.length > 0) {
+      await db.alertEvents.bulkDelete(keys)
+    }
+  })
 }
 
 export async function replaceAllAlerts(alerts: PriceAlert[]): Promise<void> {
+  const parsed = alerts.map((alert) => priceAlertSchema.parse(alert))
   await db.transaction('rw', db.priceAlerts, async () => {
     await db.priceAlerts.clear()
-    if (alerts.length > 0) {
-      await db.priceAlerts.bulkAdd(alerts)
+    if (parsed.length > 0) {
+      await db.priceAlerts.bulkAdd(parsed)
     }
   })
 }
 
 export async function mergeAlerts(alerts: PriceAlert[]): Promise<void> {
   if (alerts.length > 0) {
-    await db.priceAlerts.bulkPut(alerts)
+    await db.priceAlerts.bulkPut(alerts.map((alert) => priceAlertSchema.parse(alert)))
   }
 }
 
 export async function replaceAllAlertEvents(events: AlertEvent[]): Promise<void> {
+  const parsed = events.map((event) => alertEventSchema.parse(event))
   await db.transaction('rw', db.alertEvents, async () => {
     await db.alertEvents.clear()
-    if (events.length > 0) {
-      await db.alertEvents.bulkAdd(events)
+    if (parsed.length > 0) {
+      await db.alertEvents.bulkAdd(parsed)
     }
   })
 }
 
 export async function mergeAlertEvents(events: AlertEvent[]): Promise<void> {
   if (events.length > 0) {
-    await db.alertEvents.bulkPut(events)
+    await db.alertEvents.bulkPut(events.map((event) => alertEventSchema.parse(event)))
   }
 }
 

@@ -195,31 +195,25 @@ export function parseBackup(text: string): BackupFile {
 
 export async function importBackup(backup: BackupFile, mode: ImportMode): Promise<void> {
   const { trades, assets, settings, priceAlerts, alertEvents } = backup.data
-  if (mode === 'replace') {
-    await db.transaction(
-      'rw',
-      db.trades,
-      db.assets,
-      db.settings,
-      db.priceAlerts,
-      db.alertEvents,
-      async () => {
+  await db.transaction(
+    'rw',
+    [db.trades, db.assets, db.settings, db.priceAlerts, db.alertEvents, db.alertDedupe],
+    async () => {
+      if (mode === 'replace') {
         await replaceAllTrades(trades)
         await replaceAllAssets(assets)
         await replaceAllSettings(settings)
         await replaceAllAlerts(priceAlerts)
         await replaceAllAlertEvents(alertEvents)
-      },
-    )
-    return
-  }
-  await Promise.all([
-    mergeTrades(trades),
-    mergeAssets(assets),
-    mergeSettings(settings),
-    mergeAlerts(priceAlerts),
-    mergeAlertEvents(alertEvents),
-  ])
+        return
+      }
+      await mergeTrades(trades)
+      await mergeAssets(assets)
+      await mergeSettings(settings)
+      await mergeAlerts(priceAlerts)
+      await mergeAlertEvents(alertEvents)
+    },
+  )
 }
 
 export async function clearAllData(): Promise<void> {

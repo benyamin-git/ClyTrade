@@ -78,9 +78,15 @@ describe('useAutoPriceSync', () => {
     renderHook(() => useAutoPriceSync())
 
     await waitFor(() => expect(vi.mocked(updateAsset)).toHaveBeenCalledTimes(1))
-    expect(vi.mocked(updateAsset)).toHaveBeenCalledWith(expect.any(String), {
-      currentPrice: 68000,
-    })
+    expect(vi.mocked(updateAsset)).toHaveBeenCalledWith(
+      expect.any(String),
+      { currentPrice: 68000, priceUpdatedAt: fetchedAt },
+      expect.objectContaining({
+        generation: 1,
+        expectedMarket: 'crypto',
+        expectedAutoPrice: true,
+      }),
+    )
   })
 
   it('ignores manual, non-crypto and stale prices', async () => {

@@ -1,10 +1,9 @@
 import type { TranslationKey } from '@/i18n/types'
 import type { Translator } from '@/i18n/translate'
-import type { Asset } from './models/asset'
+import { db } from './db'
+import { assetSchema, type Asset } from './models/asset'
 import type { Market } from './models/market'
-import type { Trade } from './models/trade'
-import { mergeAssets } from './repositories/assets.repo'
-import { mergeTrades } from './repositories/trades.repo'
+import { tradeSchema, type Trade } from './models/trade'
 
 const DAY = 86_400_000
 const HOUR = 3_600_000
@@ -177,7 +176,6 @@ const TRADE_SPECS: readonly SampleTradeSpec[] = [
   },
   {
     symbol: 'LINKUSDT',
-    market: 'stocks',
     direction: 'long',
     entryPrice: 15.8,
     exitPrice: 18.4,
@@ -390,7 +388,6 @@ const ASSET_SPECS: readonly SampleAssetSpec[] = [
   },
   {
     symbol: 'ARB',
-    market: 'stocks',
     name: 'sampleData.assetName.arbitrum',
     quantity: 800,
     averageCost: 1.2,
@@ -422,6 +419,7 @@ export function buildSampleData(now: number, t: Translator): { trades: Trade[]; 
       notes: spec.notes === null ? null : t(spec.notes),
       tags: [...spec.tags],
       autoClose: false,
+      isSample: true,
       binanceSymbol: spec.binanceSymbol ?? null,
       coingeckoId: spec.coingeckoId ?? null,
       createdAt: openedAt,
@@ -441,6 +439,8 @@ export function buildSampleData(now: number, t: Translator): { trades: Trade[]; 
         currentPrice: spec.currentPrice,
         notes: spec.notes === null ? null : t(spec.notes),
         autoPrice: (spec.market ?? 'crypto') === 'crypto',
+        priceUpdatedAt: spec.currentPrice === null ? null : now,
+        isSample: true,
         binanceSymbol: spec.binanceSymbol ?? null,
         coingeckoId: spec.coingeckoId ?? null,
         createdAt: now,
@@ -453,6 +453,28 @@ export function buildSampleData(now: number, t: Translator): { trades: Trade[]; 
 
 export async function loadSampleData(t: Translator, now = Date.now()): Promise<void> {
   const { trades, assets } = buildSampleData(now, t)
-  await mergeTrades(trades)
-  await mergeAssets(assets)
+  const parsedTrades = trades.map((trade) => tradeSchema.parse(trade))
+  const parsedAssets = assets.map((asset) => assetSchema.parse(asset))
+  await db.transaction('rw', db.trades, db.assets, async () => {
+    await db.trades.filter((trade) => trade.isSample === true).delete()
+    await db.assets.filter((asset) => asset.isSample === true).delete()
+    await db.trades.bulkPut(parsedTrades)
+    await db.assets.bulkPut(parsedAssets)
+  })
+}
+
+export async function removeSampleData(): Promise<{ trades: number; assets: number }> {
+  return db.transaction('rw', db.trades, db.assets, async () => {
+    const trades = await db.trades.filter((trade) => trade.isSample === true).delete()
+    const assets = await db.assets.filter((asset) => asset.isSample === true).delete()
+    return { trades, assets }
+  })
+}
+
+export async function hasSampleData(): Promise<boolean> {
+  const [trades, assets] = await Promise.all([
+    db.trades.filter((trade) => trade.isSample === true).count(),
+    db.assets.filter((asset) => asset.isSample === true).count(),
+  ])
+  return trades > 0 || assets > 0
 }

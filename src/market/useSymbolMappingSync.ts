@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { getDataGeneration, isDataGenerationCurrent } from '@/data/coordinator'
 import { listAssets, updateAsset } from '@/data/repositories/assets.repo'
 import { getMarketApiKey } from '@/data/repositories/settings.repo'
 import { listTrades, updateTrade } from '@/data/repositories/trades.repo'
@@ -26,6 +27,7 @@ export function useSymbolMappingSync(): void {
 
     const pending: PendingMapping[] = []
     for (const asset of assets ?? []) {
+      if (asset.isSample === true) continue
       if (asset.market !== 'crypto' || !asset.autoPrice) continue
       if (asset.binanceSymbol !== null || asset.coingeckoId !== null) continue
       const key = `asset:${asset.id}:${asset.symbol.trim().toUpperCase()}`
@@ -34,6 +36,7 @@ export function useSymbolMappingSync(): void {
       }
     }
     for (const trade of trades ?? []) {
+      if (trade.isSample === true) continue
       if (trade.market !== 'crypto' || trade.status !== 'open') continue
       if (trade.targetPrice === null && trade.stopPrice === null) continue
       if (trade.binanceSymbol !== null || trade.coingeckoId !== null) continue
@@ -46,6 +49,7 @@ export function useSymbolMappingSync(): void {
 
     running.current = true
     void (async () => {
+      const generation = await getDataGeneration()
       try {
         for (const item of pending) {
           attempted.current.add(item.key)
@@ -53,14 +57,23 @@ export function useSymbolMappingSync(): void {
           const preferred = pickAutoCandidate(candidates, item.symbol)
           if (preferred === null) continue
           if (preferred.binanceSymbol === null && preferred.coingeckoId === null) continue
+          if (!(await isDataGenerationCurrent(generation))) continue
           const patch = {
             binanceSymbol: preferred.binanceSymbol,
             coingeckoId: preferred.coingeckoId,
           }
           if (item.kind === 'asset') {
-            await updateAsset(item.id, patch).catch(() => undefined)
+            await updateAsset(item.id, patch, {
+              generation,
+              expectedMarket: 'crypto',
+              expectedAutoPrice: true,
+            }).catch(() => undefined)
           } else {
-            await updateTrade(item.id, patch).catch(() => undefined)
+            await updateTrade(item.id, patch, {
+              generation,
+              expectedMarket: 'crypto',
+              expectedStatus: 'open',
+            }).catch(() => undefined)
           }
         }
       } finally {

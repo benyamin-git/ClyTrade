@@ -80,6 +80,9 @@ describe('applyAutoClose', () => {
     const applied = await applyAutoClose(trade.id, {
       level: 62000,
       at: 1234,
+      direction: trade.direction,
+      targetPrice: trade.targetPrice,
+      stopPrice: trade.stopPrice,
       note: 'hit target',
     })
 
@@ -96,7 +99,14 @@ describe('applyAutoClose', () => {
   it('does not duplicate the auto-closed tag or replace existing notes', async () => {
     const trade = await createTrade(makeDraft({ notes: 'original', tags: ['auto-closed'] }))
 
-    await applyAutoClose(trade.id, { level: 62000, at: 1234, note: 'hit target' })
+    await applyAutoClose(trade.id, {
+      level: 62000,
+      at: 1234,
+      direction: trade.direction,
+      targetPrice: trade.targetPrice,
+      stopPrice: trade.stopPrice,
+      note: 'hit target',
+    })
 
     expect(await getTrade(trade.id)).toMatchObject({
       tags: ['auto-closed'],
@@ -105,16 +115,30 @@ describe('applyAutoClose', () => {
   })
 
   it('leaves a missing or already closed trade untouched', async () => {
-    expect(await applyAutoClose('missing', { level: 62000, at: 1234, note: 'hit target' })).toBe(
-      false,
-    )
+    expect(
+      await applyAutoClose('missing', {
+        level: 62000,
+        at: 1234,
+        direction: 'long',
+        targetPrice: null,
+        stopPrice: null,
+        note: 'hit target',
+      }),
+    ).toBe(false)
 
     const trade = await createTrade(makeDraft())
     await updateTrade(trade.id, { status: 'closed', exitPrice: 1, closedAt: 1 })
 
-    expect(await applyAutoClose(trade.id, { level: 62000, at: 1234, note: 'hit target' })).toBe(
-      false,
-    )
+    expect(
+      await applyAutoClose(trade.id, {
+        level: 62000,
+        at: 1234,
+        direction: trade.direction,
+        targetPrice: trade.targetPrice,
+        stopPrice: trade.stopPrice,
+        note: 'hit target',
+      }),
+    ).toBe(false)
     expect(await getTrade(trade.id)).toMatchObject({
       status: 'closed',
       exitPrice: 1,

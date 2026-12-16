@@ -1,4 +1,5 @@
 import { db } from '../db'
+import { settingRowSchema } from '../models/backup-schemas'
 import {
   DEFAULT_PREFERENCES,
   MARKET_API_KEY,
@@ -79,14 +80,16 @@ export async function listSettings(): Promise<SettingRow[]> {
 }
 
 export async function replaceAllSettings(rows: SettingRow[]): Promise<void> {
+  const parsed = rows.map((row) => settingRowSchema.parse(row))
   await db.transaction('rw', db.settings, async () => {
     await db.settings.clear()
-    await db.settings.bulkAdd(rows)
+    if (parsed.length > 0) await db.settings.bulkAdd(parsed)
   })
 }
 
 export async function mergeSettings(rows: SettingRow[]): Promise<void> {
-  await db.settings.bulkPut(rows)
+  if (rows.length === 0) return
+  await db.settings.bulkPut(rows.map((row) => settingRowSchema.parse(row)))
 }
 
 export async function clearSettings(): Promise<void> {

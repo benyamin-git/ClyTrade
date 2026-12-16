@@ -1,6 +1,6 @@
 import type { AlertEvent, AlertEventKind } from '@/data/models/price'
 import type { Trade } from '@/data/models/trade'
-import { getAlertEvent, importAlertEvent, updateAlert } from '@/data/repositories/alerts.repo'
+import { getAlertEvent, importAlertEvent, updateAlertState } from '@/data/repositories/alerts.repo'
 import { applyAutoClose, getTrade } from '@/data/repositories/trades.repo'
 import { backgroundEventSchema, type BackgroundEvent } from './background'
 
@@ -55,7 +55,7 @@ function isTradeHit(event: BackgroundEvent, trade: Trade | undefined): trade is 
 
 async function applyRuleState(event: BackgroundEvent): Promise<void> {
   if (event.ruleId === null || event.ruleState === undefined) return
-  await updateAlert(event.ruleId, {
+  await updateAlertState(event.ruleId, {
     armed: event.ruleState.armed,
     lastPrice: event.ruleState.lastPrice,
     lastFiredAt: event.ruleState.lastFiredAt,
@@ -108,6 +108,9 @@ export async function importBackgroundEvents(
     const applied = await applyAutoClose(trade.id, {
       level,
       at: event.at,
+      direction: trade.direction,
+      targetPrice: trade.targetPrice,
+      stopPrice: trade.stopPrice,
       note: note({
         symbol: trade.symbol,
         level,

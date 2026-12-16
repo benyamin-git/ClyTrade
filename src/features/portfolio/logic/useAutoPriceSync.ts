@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { getDataGeneration, isDataGenerationCurrent } from '@/data/coordinator'
 import { listAssets, updateAsset } from '@/data/repositories/assets.repo'
 import { usePrices } from '@/market/usePrices'
 import { STALE_MS, priceKeyFor, type MarketRef } from '@/market/types'
@@ -12,6 +13,7 @@ export function useAutoPriceSync(): void {
       (assets ?? [])
         .filter(
           (asset) =>
+            asset.isSample !== true &&
             asset.market === 'crypto' &&
             asset.autoPrice &&
             (asset.binanceSymbol !== null || asset.coingeckoId !== null),
@@ -29,14 +31,31 @@ export function useAutoPriceSync(): void {
 
   useEffect(() => {
     if (!assets) return
-    const currentTime = Date.now()
-    for (const asset of assets) {
-      const price = prices.get(priceKeyFor(asset))
-      if (price === undefined) continue
-      if (!shouldWriteAutoPrice(asset, price, currentTime, STALE_MS)) continue
-      if (writtenFetchedAt.current.get(asset.id) === price.fetchedAt) continue
-      writtenFetchedAt.current.set(asset.id, price.fetchedAt)
-      void updateAsset(asset.id, { currentPrice: price.price }).catch(() => undefined)
+    let cancelled = false
+    const run = async () => {
+      const generation = await getDataGeneration()
+      const currentTime = Date.now()
+      for (const asset of assets) {
+        if (asset.isSample === true) continue
+        const price = prices.get(priceKeyFor(asset))
+        if (price === undefined) continue
+        if (!shouldWriteAutoPrice(asset, price, currentTime, STALE_MS)) continue
+        if (writtenFetchedAt.current.get(asset.id) === price.fetchedAt) continue
+        if (cancelled || !(await isDataGenerationCurrent(generation))) continue
+        writtenFetchedAt.current.set(asset.id, price.fetchedAt)
+        await updateAsset(
+          asset.id,
+          {
+            currentPrice: price.price,
+            priceUpdatedAt: price.sourceTimestamp ?? price.fetchedAt,
+          },
+          { generation, expectedMarket: 'crypto', expectedAutoPrice: true },
+        ).catch(() => undefined)
+      }
+    }
+    void run()
+    return () => {
+      cancelled = true
     }
   }, [assets, prices])
 }
