@@ -245,7 +245,14 @@ describe('JournalOverviewPage auto-closed trades', () => {
       draft({ symbol: 'AUTOCLOSE', targetPrice: 120, autoClose: true }),
     )
     const note = 'Auto-closed AUTOCLOSE at 120 (Target hit).'
-    await applyAutoClose(trade.id, { level: 120, at: Date.now(), note })
+    await applyAutoClose(trade.id, {
+      level: 120,
+      at: Date.now(),
+      direction: trade.direction,
+      targetPrice: trade.targetPrice,
+      stopPrice: trade.stopPrice,
+      note,
+    })
 
     renderPage()
 

@@ -7,7 +7,7 @@ import { getMarketApiKey } from '@/data/repositories/settings.repo'
 import { createTrade, updateTrade } from '@/data/repositories/trades.repo'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
-import { fromDateInputValue, toDateInputValue } from '@/lib/dates'
+import { fromDateInputValue, mergeDateInputWithTime, toDateInputValue } from '@/lib/dates'
 import { formatPrice } from '@/lib/format'
 import { createMarketProviders } from '@/market/providers'
 import { pickPreferredCandidate, type SymbolCandidate } from '@/market/symbols'
@@ -24,6 +24,23 @@ import { SymbolPicker } from '@/ui/components/SymbolPicker'
 import { TextAreaField } from '@/ui/components/TextAreaField'
 import { TextField } from '@/ui/components/TextField'
 import { ToggleField } from '@/ui/components/ToggleField'
+
+type FieldErrorKey = 'exitPrice' | 'stopPrice' | 'targetPrice' | 'openedAt' | 'closedAt'
+type FieldErrors = Partial<Record<FieldErrorKey, string>>
+
+function normalizeTags(input: string): string[] {
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const raw of input.split(/[,،]/)) {
+    const tag = raw.trim()
+    if (!tag) continue
+    const key = tag.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    result.push(tag)
+  }
+  return result
+}
 
 export interface TradeFormSheetProps {
   trade: Trade | null
@@ -153,6 +170,7 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
   const [notes, setNotes] = useState(trade?.notes ?? '')
   const [tags, setTags] = useState(trade?.tags.join(', ') ?? '')
   const [error, setError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [saving, setSaving] = useState(false)
 
   const normalizedSymbol = symbol.trim().toUpperCase()
@@ -162,6 +180,25 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
   const effectiveBinanceSymbol = isCrypto && mappingIsCurrent ? binanceSymbol : null
   const effectiveCoingeckoId = isCrypto && mappingIsCurrent ? coingeckoId : null
   const selectionKey = mappingKey(normalizedSymbol, effectiveBinanceSymbol, effectiveCoingeckoId)
+  const autoCloseReason = !isCrypto
+    ? t('journal.autoCloseUnavailableCrypto')
+    : exitPrice !== null
+      ? t('journal.autoCloseUnavailableClosed')
+      : effectiveBinanceSymbol === null && effectiveCoingeckoId === null
+        ? t('journal.autoCloseUnavailableMapping')
+        : stopPrice === null && targetPrice === null
+          ? t('journal.autoCloseUnavailableLevels')
+          : null
+  const autoCloseEligible = autoCloseReason === null
+
+  function clearFieldError(key: FieldErrorKey) {
+    setFieldErrors((current) => {
+      if (current[key] === undefined) return current
+      const next = { ...current }
+      delete next[key]
+      return next
+    })
+  }
 
   const entryPriceTouchedRef = useRef(false)
   const prefilledRef = useRef<{ price: number; selectionKey: string } | null>(null)
@@ -256,24 +293,65 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
       return setError(t('journal.validation.entryPricePositive'))
     if (size === null || size <= 0) return setError(t('journal.validation.sizePositive'))
     if (leverage === null || leverage < 1) return setError(t('journal.validation.leverageMin'))
-    if (exitPrice !== null && exitPrice <= 0)
-      return setError(t('journal.validation.exitPricePositive'))
-    if (stopPrice !== null && stopPrice <= 0)
-      return setError(t('journal.validation.stopPricePositive'))
-    if (targetPrice !== null && targetPrice <= 0)
-      return setError(t('journal.validation.targetPricePositive'))
     if (fees !== null && fees < 0) return setError(t('journal.validation.feesNegative'))
 
-    const openedDate = fromDateInputValue(openedAt)
-    if (!openedDate) return setError(t('journal.validation.openedRequired'))
-    const closedDate = closedAt === '' ? null : fromDateInputValue(closedAt)
-    if (closedAt !== '' && !closedDate) return setError(t('journal.validation.closedInvalid'))
-    if (exitPrice !== null && closedDate === null)
-      return setError(t('journal.validation.exitRequiresClosed'))
-    if (exitPrice === null && closedDate !== null)
-      return setError(t('journal.validation.closedRequiresExit'))
-    if (closedDate !== null && closedDate.getTime() < openedDate.getTime())
-      return setError(t('journal.validation.closedBeforeOpened'))
+    const nextFieldErrors: FieldErrors = {}
+    if (exitPrice !== null && exitPrice <= 0) {
+      nextFieldErrors.exitPrice = t('journal.validation.exitPricePositive')
+    }
+    if (stopPrice !== null && stopPrice <= 0) {
+      nextFieldErrors.stopPrice = t('journal.validation.stopPricePositive')
+    } else if (stopPrice !== null) {
+      if (direction === 'long' && stopPrice >= entryPrice) {
+        nextFieldErrors.stopPrice = t('journal.validation.stopLongBelowEntry')
+      } else if (direction === 'short' && stopPrice <= entryPrice) {
+        nextFieldErrors.stopPrice = t('journal.validation.stopShortAboveEntry')
+      }
+    }
+    if (targetPrice !== null && targetPrice <= 0) {
+      nextFieldErrors.targetPrice = t('journal.validation.targetPricePositive')
+    } else if (targetPrice !== null) {
+      if (direction === 'long' && targetPrice <= entryPrice) {
+        nextFieldErrors.targetPrice = t('journal.validation.targetLongAboveEntry')
+      } else if (direction === 'short' && targetPrice >= entryPrice) {
+        nextFieldErrors.targetPrice = t('journal.validation.targetShortBelowEntry')
+      }
+    }
+
+    const openedTimestamp = trade
+      ? mergeDateInputWithTime(openedAt, trade.openedAt)
+      : (fromDateInputValue(openedAt)?.getTime() ?? null)
+    if (openedTimestamp === null) {
+      nextFieldErrors.openedAt = t('journal.validation.openedRequired')
+    }
+    const closedTimestamp =
+      closedAt === ''
+        ? null
+        : trade
+          ? mergeDateInputWithTime(closedAt, trade.closedAt)
+          : (fromDateInputValue(closedAt)?.getTime() ?? null)
+    if (closedAt !== '' && closedTimestamp === null) {
+      nextFieldErrors.closedAt = t('journal.validation.closedInvalid')
+    } else if (exitPrice !== null && exitPrice > 0 && closedTimestamp === null) {
+      nextFieldErrors.closedAt = t('journal.validation.exitRequiresClosed')
+    } else if (exitPrice === null && closedTimestamp !== null) {
+      nextFieldErrors.exitPrice = t('journal.validation.closedRequiresExit')
+    } else if (
+      closedTimestamp !== null &&
+      openedTimestamp !== null &&
+      closedTimestamp < openedTimestamp
+    ) {
+      nextFieldErrors.closedAt = t('journal.validation.closedBeforeOpened')
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors)
+      setError(null)
+      return
+    }
+    setFieldErrors({})
+    setError(null)
+    if (openedTimestamp === null) return
 
     const draft: TradeDraft = {
       symbol: trimmedSymbol,
@@ -287,15 +365,12 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
       stopPrice,
       targetPrice,
       fees: fees ?? 0,
-      openedAt: openedDate.getTime(),
-      closedAt: closedDate ? closedDate.getTime() : null,
+      openedAt: openedTimestamp,
+      closedAt: closedTimestamp,
       strategy: strategy.trim() === '' ? null : strategy.trim(),
       notes: notes.trim() === '' ? null : notes.trim(),
-      tags: tags
-        .split(/[,،]/)
-        .map((tag) => tag.trim())
-        .filter((tag) => tag !== ''),
-      autoClose,
+      tags: normalizeTags(tags),
+      autoClose: autoCloseEligible && autoClose,
       binanceSymbol: effectiveBinanceSymbol,
       coingeckoId: effectiveCoingeckoId,
     }
@@ -349,7 +424,11 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
           <span className="type-label text-on-surface-variant">{t('fields.direction')}</span>
           <SegmentedControl
             value={direction}
-            onChange={setDirection}
+            onChange={(next) => {
+              setDirection(next)
+              clearFieldError('stopPrice')
+              clearFieldError('targetPrice')
+            }}
             options={[
               { value: 'long', label: t('direction.long'), tone: 'profit' },
               { value: 'short', label: t('direction.short'), tone: 'loss' },
@@ -373,9 +452,13 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
         <NumberField
           label={t('fields.exitPrice')}
           value={exitPrice}
-          onChange={setExitPrice}
+          onChange={(value) => {
+            clearFieldError('exitPrice')
+            setExitPrice(value)
+          }}
           min={0}
           hint={t('journal.formStatusHint')}
+          error={fieldErrors.exitPrice}
         />
         <NumberField label={t('fields.size')} value={size} onChange={setSize} min={0} />
         <NumberField
@@ -388,21 +471,32 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
         <NumberField
           label={t('fields.stopPrice')}
           value={stopPrice}
-          onChange={setStopPrice}
+          onChange={(value) => {
+            clearFieldError('stopPrice')
+            setStopPrice(value)
+          }}
           min={0}
+          error={fieldErrors.stopPrice}
         />
         <NumberField
           label={t('fields.targetPrice')}
           value={targetPrice}
-          onChange={setTargetPrice}
+          onChange={(value) => {
+            clearFieldError('targetPrice')
+            setTargetPrice(value)
+          }}
           min={0}
+          error={fieldErrors.targetPrice}
         />
         <ToggleField
           className="col-span-2 sm:col-span-3"
           label={t('journal.autoClose')}
-          hint={t('journal.autoCloseHint')}
-          checked={autoClose}
-          onChange={setAutoClose}
+          hint={autoCloseReason ?? t('journal.autoCloseHint')}
+          checked={autoCloseEligible && autoClose}
+          disabled={!autoCloseEligible}
+          onChange={(checked) => {
+            if (autoCloseEligible) setAutoClose(checked)
+          }}
         />
         {(isCrypto || market === 'unspecified') && normalizedSymbol !== '' ? (
           <div className="col-span-2 sm:col-span-3">
@@ -418,12 +512,26 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
           </div>
         ) : null}
         <NumberField label={t('fields.feesTotal')} value={fees} onChange={setFees} min={0} />
-        <DateField label={t('fields.opened')} value={openedAt} onChange={setOpenedAt} />
+        <DateField
+          label={t('fields.opened')}
+          value={openedAt}
+          onChange={(value) => {
+            clearFieldError('openedAt')
+            clearFieldError('closedAt')
+            setOpenedAt(value)
+          }}
+          error={fieldErrors.openedAt}
+        />
         <DateField
           label={t('fields.closed')}
           value={closedAt}
-          onChange={setClosedAt}
+          onChange={(value) => {
+            clearFieldError('closedAt')
+            clearFieldError('exitPrice')
+            setClosedAt(value)
+          }}
           hint={t('journal.formStatusHint')}
+          error={fieldErrors.closedAt}
         />
         <TextField
           label={t('fields.strategy')}

@@ -182,7 +182,7 @@ async function saveChanges(user: ReturnType<typeof userEvent.setup>) {
 }
 
 function renderForm(trade: Trade | null, onSaved?: () => void) {
-  render(
+  return render(
     <SettingsProvider>
       <SettingsI18nBridge>
         <PreferencesGate>
@@ -332,22 +332,35 @@ describe('TradeFormSheet auto-close', () => {
     await clearTrades()
   })
 
-  it('defaults auto-close from preferences for a new trade', async () => {
-    await setPreferences({ ...DEFAULT_PREFERENCES, autoCloseByDefault: true })
+  it('defaults auto-close from preferences for an eligible new trade', async () => {
+    await setPreferences({
+      ...DEFAULT_PREFERENCES,
+      defaultMarket: 'crypto',
+      autoCloseByDefault: true,
+    })
+    symbolState.bySymbol.set('ETHUSDT', [
+      binanceCandidate({ priceId: 'ETHUSDT', symbol: 'ETHUSDT', binanceSymbol: 'ETHUSDT' }),
+    ])
     const user = userEvent.setup()
     renderForm(null)
 
     const autoClose = await screen.findByRole('switch', { name: 'Auto-close' })
+    expect(autoClose).toBeDisabled()
+    expect(
+      screen.getByText('Map this trade to a market symbol to enable auto-close.'),
+    ).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Symbol'), 'ETHUSDT')
+    await user.type(screen.getByLabelText('Entry price'), '100')
+    await user.type(screen.getByLabelText('Size'), '1')
+    await user.type(screen.getByLabelText('Stop price'), '90')
+    await waitFor(() => expect(autoClose).toBeEnabled())
     expect(autoClose).toHaveAttribute('aria-checked', 'true')
     expect(
       screen.getByText(
         'Closes this trade when its target or stop is reached. Needs a fresh live price.',
       ),
     ).toBeInTheDocument()
-
-    await user.type(screen.getByLabelText('Symbol'), 'ETHUSDT')
-    await user.type(screen.getByLabelText('Entry price'), '100')
-    await user.type(screen.getByLabelText('Size'), '1')
 
     const [trade] = await saveNewTrade(user)
     expect(trade?.autoClose).toBe(true)
@@ -366,22 +379,76 @@ describe('TradeFormSheet auto-close', () => {
     expect(trade?.autoClose).toBe(false)
   })
 
-  it('saves auto-close on for a new trade', async () => {
+  it('saves auto-close on for a new eligible trade', async () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
+    symbolState.bySymbol.set('ETHUSDT', [
+      binanceCandidate({ priceId: 'ETHUSDT', symbol: 'ETHUSDT', binanceSymbol: 'ETHUSDT' }),
+    ])
     const user = userEvent.setup()
     renderForm(null)
 
     await user.type(await screen.findByLabelText('Symbol'), 'ETHUSDT')
     await user.type(screen.getByLabelText('Entry price'), '100')
     await user.type(screen.getByLabelText('Size'), '1')
+    await user.type(screen.getByLabelText('Target price'), '120')
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Auto-close' })).toBeEnabled())
     await user.click(screen.getByRole('switch', { name: 'Auto-close' }))
 
     const [trade] = await saveNewTrade(user)
     expect(trade?.autoClose).toBe(true)
   })
 
+  it('disables auto-close with reasons for non-crypto, closed, unmapped and level-less trades', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
+    const user = userEvent.setup()
+    const nonCrypto = seedTrade({ market: 'forex', binanceSymbol: 'BTCUSDT' })
+    renderForm(await nonCrypto)
+    expect(await screen.findByRole('switch', { name: 'Auto-close' })).toBeDisabled()
+    expect(screen.getByText('Auto-close is available only for crypto trades.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  })
+
+  it('disables auto-close for closed, unmapped and level-less open trades', async () => {
+    const unmapped = await seedTrade({ market: 'crypto', stopPrice: 90 })
+    const first = renderForm(unmapped)
+    const switchControl = await screen.findByRole('switch', { name: 'Auto-close' })
+    expect(switchControl).toBeDisabled()
+    expect(
+      screen.getByText('Map this trade to a market symbol to enable auto-close.'),
+    ).toBeInTheDocument()
+    first.unmount()
+
+    const levelLess = await seedTrade({
+      market: 'crypto',
+      binanceSymbol: 'BTCUSDT',
+      autoClose: false,
+    })
+    const second = renderForm(levelLess)
+    expect(await screen.findByRole('switch', { name: 'Auto-close' })).toBeDisabled()
+    expect(screen.getByText('Add a stop or target to enable auto-close.')).toBeInTheDocument()
+    second.unmount()
+
+    const closed = await seedTrade({
+      market: 'crypto',
+      binanceSymbol: 'BTCUSDT',
+      stopPrice: 90,
+      status: 'closed',
+      exitPrice: 110,
+      closedAt: Date.now() + 1000,
+    })
+    renderForm(closed)
+    expect(await screen.findByRole('switch', { name: 'Auto-close' })).toBeDisabled()
+    expect(
+      screen.getByText('Auto-close is available only while the trade is open.'),
+    ).toBeInTheDocument()
+  })
+
   it('saves auto-close off when editing', async () => {
-    const seeded = await seedTrade({ autoClose: true })
+    const seeded = await seedTrade({
+      autoClose: true,
+      binanceSymbol: 'BTCUSDT',
+      stopPrice: 90,
+    })
     const user = userEvent.setup()
     renderForm(seeded)
 
@@ -397,6 +464,7 @@ describe('TradeFormSheet auto-close', () => {
       autoClose: true,
       binanceSymbol: 'BTCUSDT',
       coingeckoId: 'bitcoin',
+      stopPrice: 90,
     })
     symbolState.bySymbol.set('BTCUSDT', [binanceCandidate(), coinGeckoCandidate()])
     const user = userEvent.setup()
@@ -773,3 +841,95 @@ describe('TradeFormSheet onSaved', () => {
     expect(onSaved).not.toHaveBeenCalled()
   })
 })
+
+describe('TradeFormSheet timestamps, tags and geometry', () => {
+  beforeEach(async () => {
+    await clearSettings()
+    await clearTrades()
+  })
+
+  it('keeps exact millisecond timestamps when editing notes without changing dates', async () => {
+    const openedAt = new Date(2026, 5, 15, 14, 30, 45, 123).getTime()
+    const closedAt = new Date(2026, 5, 16, 9, 10, 11, 456).getTime()
+    const seeded = await seedTrade({
+      status: 'closed',
+      exitPrice: 110,
+      openedAt,
+      closedAt,
+      notes: 'old note',
+      binanceSymbol: 'BTCUSDT',
+    })
+    const user = userEvent.setup()
+    renderForm(seeded)
+    fireEvent.change(await screen.findByLabelText('Notes'), { target: { value: 'new note' } })
+    const [saved] = await saveChanges(user)
+    expect(saved).toMatchObject({ openedAt, closedAt, notes: 'new note' })
+  })
+
+  it('preserves the original clock time when changing a date', async () => {
+    const openedAt = new Date(2026, 5, 15, 14, 30, 45, 123).getTime()
+    const seeded = await seedTrade({ openedAt, binanceSymbol: 'BTCUSDT' })
+    const user = userEvent.setup()
+    renderForm(seeded)
+    fireEvent.change(await screen.findByLabelText('Opened'), { target: { value: '2026-06-14' } })
+    const [saved] = await saveChanges(user)
+    const opened = new Date(saved!.openedAt)
+    expect(toDateInput(saved!.openedAt)).toBe('2026-06-14')
+    expect([
+      opened.getHours(),
+      opened.getMinutes(),
+      opened.getSeconds(),
+      opened.getMilliseconds(),
+    ]).toEqual([14, 30, 45, 123])
+  })
+
+  it('accepts a same-day new trade', async () => {
+    const user = userEvent.setup()
+    renderForm(null)
+    await user.type(await screen.findByLabelText('Symbol'), 'BTCUSDT')
+    await user.type(screen.getByLabelText('Entry price'), '100')
+    await user.type(screen.getByLabelText('Size'), '1')
+    await user.type(screen.getByLabelText('Exit price'), '110')
+    fireEvent.change(screen.getByLabelText('Closed'), {
+      target: { value: toDateInput(Date.now()) },
+    })
+    const [saved] = await saveNewTrade(user)
+    expect(saved?.closedAt).toBe(saved?.openedAt)
+  })
+
+  it('shows inline geometry errors and clears them on edit', async () => {
+    const user = userEvent.setup()
+    renderForm(null)
+    await user.type(await screen.findByLabelText('Symbol'), 'BTCUSDT')
+    await user.type(screen.getByLabelText('Entry price'), '100')
+    await user.type(screen.getByLabelText('Size'), '1')
+    await user.type(screen.getByLabelText('Stop price'), '105')
+    await user.type(screen.getByLabelText('Target price'), '90')
+    fireEvent.click(screen.getByRole('button', { name: 'Add trade' }))
+    expect(await screen.findByText('Long stop must be below entry.')).toBeInTheDocument()
+    expect(screen.getByText('Long target must be above entry.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Stop price')).toHaveAttribute('aria-invalid', 'true')
+    expect(await listTrades()).toEqual([])
+
+    fireEvent.change(screen.getByLabelText('Stop price'), { target: { value: '95' } })
+    expect(screen.queryByText('Long stop must be below entry.')).not.toBeInTheDocument()
+  })
+
+  it('dedupes tags case-insensitively and drops blanks', async () => {
+    const user = userEvent.setup()
+    renderForm(null)
+    await user.type(await screen.findByLabelText('Symbol'), 'BTCUSDT')
+    await user.type(screen.getByLabelText('Entry price'), '100')
+    await user.type(screen.getByLabelText('Size'), '1')
+    fireEvent.change(screen.getByLabelText('Tags'), {
+      target: { value: 'Scalp, scalp, swing، SCALP, ,' },
+    })
+    const [saved] = await saveNewTrade(user)
+    expect(saved?.tags).toEqual(['Scalp', 'swing'])
+  })
+})
+
+function toDateInput(timestamp: number): string {
+  const date = new Date(timestamp)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
