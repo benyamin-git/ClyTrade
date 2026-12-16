@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
+import { db } from '@/data/db'
 import type { AssetDraft } from '@/data/models/asset'
 import { clearAssets, createAsset } from '@/data/repositories/assets.repo'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
@@ -18,6 +19,13 @@ function draft(partial: Partial<AssetDraft> & Pick<AssetDraft, 'symbol'>): Asset
     notes: null,
     ...partial,
   }
+}
+
+async function seedLegacyAsset(partial: Partial<AssetDraft> & Pick<AssetDraft, 'symbol'>) {
+  const asset = await createAsset(draft({ ...partial, quantity: 1 }))
+  const legacy = { ...asset, ...partial }
+  await db.assets.put(legacy)
+  return legacy
 }
 
 function renderPage() {
@@ -91,9 +99,7 @@ describe('PortfolioStatsPage filters', () => {
 
   it('counts only holdings with valid metrics', async () => {
     await createAsset(draft({ symbol: 'BTC', quantity: 1, averageCost: 100, currentPrice: 100 }))
-    await createAsset(
-      draft({ symbol: 'BROKEN', quantity: -1, averageCost: 100, currentPrice: 100 }),
-    )
+    await seedLegacyAsset({ symbol: 'BROKEN', quantity: -1, averageCost: 100, currentPrice: 100 })
 
     renderPage()
 
@@ -204,7 +210,7 @@ describe('PortfolioStatsPage filters', () => {
 
   it('excludes invalid rows from the totals, map and allocation', async () => {
     await createAsset(draft({ symbol: 'BTC', quantity: 1, currentPrice: 100 }))
-    await createAsset(draft({ symbol: 'BROKEN', quantity: -1, currentPrice: 100 }))
+    await seedLegacyAsset({ symbol: 'BROKEN', quantity: -1, currentPrice: 100 })
 
     renderPage()
     const summary = await screen.findByTestId('portfolio-summary')

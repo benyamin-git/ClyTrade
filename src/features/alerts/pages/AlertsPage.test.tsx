@@ -392,8 +392,9 @@ describe('AlertsPage', () => {
     await seedTrade({
       symbol: 'SOL',
       binanceSymbol: 'SOLUSDT',
+      entryPrice: 100,
       targetPrice: 200,
-      stopPrice: 150,
+      stopPrice: 80,
     })
     await seedTrade({
       symbol: 'XRP',

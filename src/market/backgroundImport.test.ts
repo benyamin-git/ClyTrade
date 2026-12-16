@@ -275,7 +275,7 @@ describe('importBackgroundEvents', () => {
   })
 
   it('still imports a hit that is one millisecond under 24 hours old', async () => {
-    const trade = await createTrade(tradeDraft())
+    const trade = await createTrade(tradeDraft({ openedAt: NOW - 2 * QUEUED_EVENT_MAX_AGE_MS }))
     const queued = event({
       tradeId: trade.id,
       at: NOW - QUEUED_EVENT_MAX_AGE_MS + 1,
@@ -289,7 +289,7 @@ describe('importBackgroundEvents', () => {
   it.each([
     ['target', { targetPrice: 121 }],
     ['stop', { stopPrice: 89 }],
-    ['direction', { direction: 'short' as const }],
+    ['direction', { direction: 'short' as const, stopPrice: 110, targetPrice: 90 }],
     ['status', { status: 'closed' as const, exitPrice: 110, closedAt: NOW - 500 }],
   ])('creates a conflict when the trade %s changed', async (_label, patch) => {
     const trade = await createTrade(tradeDraft(patch))

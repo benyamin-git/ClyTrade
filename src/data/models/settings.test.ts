@@ -69,8 +69,28 @@ describe('parsePreferences', () => {
     expect(parsed.currency).toBe('EUR')
   })
 
-  it('accepts a zero account size to match the input minimum', () => {
-    expect(parsePreferences({ ...DEFAULT_PREFERENCES, accountSize: 0 }).accountSize).toBe(0)
+  it('defaults blank account size and risk percent to null', () => {
+    expect(DEFAULT_PREFERENCES.accountSize).toBeNull()
+    expect(DEFAULT_PREFERENCES.riskPercent).toBeNull()
+  })
+
+  it('normalises legacy zero account/risk values to null and keeps valid stored values', () => {
+    expect(
+      parsePreferences({ ...DEFAULT_PREFERENCES, accountSize: 0, riskPercent: 0 }),
+    ).toMatchObject({ accountSize: null, riskPercent: null })
+    expect(
+      parsePreferences({ ...DEFAULT_PREFERENCES, accountSize: 1000, riskPercent: 1 }),
+    ).toMatchObject({ accountSize: 1000, riskPercent: 1 })
+    expect(
+      parsePreferences({ ...DEFAULT_PREFERENCES, accountSize: -5, riskPercent: 101 }),
+    ).toMatchObject({ accountSize: null, riskPercent: null })
+  })
+
+  it('validates uppercase three-letter currency codes and repairs invalid ones', () => {
+    expect(parsePreferences({ ...DEFAULT_PREFERENCES, currency: 'EUR' }).currency).toBe('EUR')
+    for (const currency of ['eur', 'EURO', '12A', '', 'US']) {
+      expect(parsePreferences({ ...DEFAULT_PREFERENCES, currency }).currency).toBe('USD')
+    }
   })
 
   it('keeps explicit market, auto-close and background choices', () => {

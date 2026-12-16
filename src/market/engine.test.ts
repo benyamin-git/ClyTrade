@@ -15,6 +15,7 @@ import {
   resolveAlertEvent,
   updateAlert,
 } from '@/data/repositories/alerts.repo'
+import { db } from '@/data/db'
 import { clearPriceCache, putPriceCache } from '@/data/repositories/prices.repo'
 import {
   clearTrades,
@@ -56,6 +57,13 @@ function tradeDraft(overrides: Partial<TradeDraft> = {}): TradeDraft {
 
 async function seedTrade(overrides: Partial<TradeDraft> = {}) {
   return createTrade(tradeDraft(overrides))
+}
+
+async function seedInvalidTrade(overrides: Partial<TradeDraft> = {}) {
+  const trade = await seedTrade({ ...overrides, stopPrice: null, targetPrice: null })
+  const invalid = { ...trade, ...overrides }
+  await db.trades.put(invalid)
+  return invalid
 }
 
 function ruleDraft(overrides: Partial<PriceAlertDraft> = {}): PriceAlertDraft {
@@ -224,7 +232,7 @@ describe('runAlertEvaluation', () => {
   })
 
   it('creates a gap review and no close when both levels are hit', async () => {
-    const trade = await seedTrade({ targetPrice: 90, stopPrice: 110 })
+    const trade = await seedInvalidTrade({ targetPrice: 90, stopPrice: 110 })
     await seedPrice(100)
 
     const summary = await runAlertEvaluation({ now: NOW, note: noteMock() })
@@ -259,7 +267,12 @@ describe('runAlertEvaluation', () => {
 
   it('suppresses duplicate unresolved target and stop events', async () => {
     const target = await seedTrade({ autoClose: false, targetPrice: 120, stopPrice: 80 })
-    const stop = await seedTrade({ autoClose: false, targetPrice: 150, stopPrice: 140 })
+    const stop = await seedTrade({
+      autoClose: false,
+      entryPrice: 150,
+      targetPrice: 180,
+      stopPrice: 140,
+    })
     await seedPrice(130)
 
     expect(await runAlertEvaluation({ now: NOW, note: noteMock() })).toEqual({
@@ -284,7 +297,7 @@ describe('runAlertEvaluation', () => {
   })
 
   it('dedupes a gap review by kind even when the stored level differs', async () => {
-    const trade = await seedTrade({ targetPrice: 90, stopPrice: 110 })
+    const trade = await seedInvalidTrade({ targetPrice: 90, stopPrice: 110 })
     await seedPrice(100)
     await createAlertEvent(
       eventDraft({
@@ -318,7 +331,7 @@ describe('runAlertEvaluation', () => {
   })
 
   it('does not recreate a dismissed gap review until the trade levels change', async () => {
-    const trade = await seedTrade({ targetPrice: 90, stopPrice: 110 })
+    const trade = await seedInvalidTrade({ targetPrice: 90, stopPrice: 110 })
     await seedPrice(100)
     const first = await runAlertEvaluation({ now: NOW, note: noteMock() })
     expect(first.reviews).toBe(1)
@@ -332,7 +345,7 @@ describe('runAlertEvaluation', () => {
       reviews: 0,
     })
 
-    await updateTrade(trade.id, { targetPrice: 80 })
+    await db.trades.update(trade.id, { targetPrice: 80 })
     expect((await runAlertEvaluation({ now: NOW + 2_000, note: noteMock() })).reviews).toBe(1)
   })
 

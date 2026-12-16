@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
+import { db } from '@/data/db'
 import type { AssetDraft } from '@/data/models/asset'
 import { clearAssets, createAsset } from '@/data/repositories/assets.repo'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
@@ -39,6 +40,13 @@ function draft(partial: Partial<AssetDraft> & Pick<AssetDraft, 'symbol'>): Asset
     notes: null,
     ...partial,
   }
+}
+
+async function seedLegacyAsset(partial: Partial<AssetDraft> & Pick<AssetDraft, 'symbol'>) {
+  const asset = await createAsset(draft({ ...partial, quantity: 1 }))
+  const legacy = { ...asset, ...partial }
+  await db.assets.put(legacy)
+  return legacy
 }
 
 function renderPage() {
@@ -195,7 +203,7 @@ describe('PortfolioOverviewPage holdings', () => {
   it('orders holdings by value and keeps invalid rows last', async () => {
     await createAsset(draft({ symbol: 'SMALL', quantity: 1, averageCost: 50, currentPrice: 50 }))
     await createAsset(draft({ symbol: 'BIG', quantity: 2, averageCost: 100, currentPrice: 150 }))
-    await createAsset(draft({ symbol: 'BROKEN', quantity: -1, averageCost: 100 }))
+    await seedLegacyAsset({ symbol: 'BROKEN', quantity: -1, averageCost: 100 })
 
     renderPage()
     await ready()

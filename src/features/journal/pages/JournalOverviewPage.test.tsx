@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
+import { db } from '@/data/db'
 import type { TradeDraft } from '@/data/models/trade'
 import { updatePreferences } from '@/data/repositories/settings.repo'
 import {
@@ -99,12 +100,10 @@ describe('JournalOverviewPage market filter', () => {
   })
 
   it('shows status from the exit price, not the closed date', async () => {
-    await createTrade(
-      draft({ symbol: 'EXITONLY', status: 'closed', exitPrice: 110, closedAt: null }),
-    )
-    await createTrade(
-      draft({ symbol: 'CLOSEONLY', status: 'open', exitPrice: null, closedAt: Date.now() }),
-    )
+    const exitTrade = await createTrade(draft({ symbol: 'EXITONLY' }))
+    await db.trades.put({ ...exitTrade, status: 'closed', exitPrice: 110, closedAt: null })
+    const closeTrade = await createTrade(draft({ symbol: 'CLOSEONLY' }))
+    await db.trades.put({ ...closeTrade, status: 'open', exitPrice: null, closedAt: Date.now() })
 
     renderPage()
 

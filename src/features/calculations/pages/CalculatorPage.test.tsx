@@ -1,7 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
+import { DEFAULT_PREFERENCES } from '@/data/models/settings'
+import { setPreferences } from '@/data/repositories/settings.repo'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import {
@@ -151,13 +153,16 @@ describe('CalculatorPage', () => {
   })
 
   it('uses the calculated maximum leverage when empty and warns on a riskier one', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, accountSize: 1000, riskPercent: 1 })
     setInputs({ ...fullInputs, risk: null, leverage: null })
     const user = userEvent.setup()
     renderPage()
 
     const leverage = await screen.findByLabelText('Leverage')
     expect(leverage).toHaveAttribute('placeholder', '15')
-    expect(screen.getByLabelText('Risk')).toHaveAttribute('placeholder', '40.54')
+    await waitFor(() =>
+      expect(screen.getByLabelText('Risk')).toHaveAttribute('placeholder', '40.54'),
+    )
     expect(screen.getByText('Maximum: 15×')).toBeInTheDocument()
     expect(screen.getByText('Using recommended 4.05%')).toBeInTheDocument()
     expect(screen.getByText('5.2% of account')).toBeInTheDocument()
