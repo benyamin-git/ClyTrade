@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { injectSplashLinks } from './src/pwa/splashScreens.ts'
 import { injectThemeInit } from './src/theme/themeInit.ts'
+import { injectWebCsp } from './src/app/csp.ts'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string
@@ -57,7 +58,7 @@ function fontPreloadPlugin(base: string) {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   base: process.env.VITE_BASE ?? '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
@@ -81,6 +82,16 @@ export default defineConfig({
         order: 'pre',
         handler(html: string) {
           return injectSplashLinks(html, process.env.VITE_BASE ?? '/')
+        },
+      },
+    },
+    {
+      name: 'clytrade-web-csp',
+      transformIndexHtml: {
+        order: 'post',
+        handler(html: string) {
+          if (isNativeBuild) return html
+          return injectWebCsp(html, { dev: command === 'serve' })
         },
       },
     },
@@ -140,4 +151,4 @@ export default defineConfig({
     css: false,
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
   },
-})
+}))
