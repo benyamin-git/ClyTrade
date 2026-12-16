@@ -5,6 +5,7 @@ import {
   LAST_EXPORT_KEY,
   MARKET_API_KEY,
   MARKET_USAGE_KEY,
+  monthKey,
   PREFERENCES_KEY,
   parseMarketUsage,
   parsePreferences,
@@ -48,8 +49,40 @@ export async function recordMarketUsage(count: number, now: number): Promise<Mar
     const value = await getSetting<unknown>(MARKET_USAGE_KEY)
     const usage = parseMarketUsage(value, now)
     const next: MarketUsage = {
-      month: usage.month,
-      coingeckoRequests: usage.coingeckoRequests + Math.max(0, Math.floor(count)),
+      month: monthKey(now),
+      coingeckoRequests: usage.month === monthKey(now) ? usage.coingeckoRequests : 0,
+      nativeCoingeckoRequests: usage.month === monthKey(now) ? usage.nativeCoingeckoRequests : 0,
+    }
+    next.coingeckoRequests += Math.max(0, Math.floor(count))
+    await setSetting(MARKET_USAGE_KEY, next)
+    return next
+  })
+}
+
+export interface NativeMarketUsageStatus {
+  month: string
+  coingeckoRequests: number
+  limit: number
+}
+
+export async function mergeNativeMarketUsage(
+  status: NativeMarketUsageStatus,
+  now: number,
+): Promise<MarketUsage> {
+  return db.transaction('rw', db.settings, async () => {
+    const currentMonth = monthKey(now)
+    const usage = parseMarketUsage(await getSetting<unknown>(MARKET_USAGE_KEY), now)
+    if (status.month !== currentMonth) return usage
+    const native =
+      typeof status.coingeckoRequests === 'number' &&
+      Number.isFinite(status.coingeckoRequests) &&
+      status.coingeckoRequests >= 0
+        ? Math.floor(status.coingeckoRequests)
+        : 0
+    const next: MarketUsage = {
+      month: currentMonth,
+      coingeckoRequests: usage.coingeckoRequests,
+      nativeCoingeckoRequests: native,
     }
     await setSetting(MARKET_USAGE_KEY, next)
     return next

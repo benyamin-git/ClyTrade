@@ -347,3 +347,30 @@ describe('pickAutoCandidate', () => {
     expect(pickAutoCandidate([], 'BTC')).toBeNull()
   })
 })
+
+describe('refreshSymbolLists accounting', () => {
+  beforeEach(async () => {
+    await clearMarketSymbols()
+  })
+  afterEach(async () => {
+    await clearMarketSymbols()
+  })
+
+  it('charges the provider budget and CoinGecko two-request monthly usage before refreshing', async () => {
+    const binance = provider('binance', [])
+    const coingecko = provider('coingecko', [])
+    const reserve = vi.fn(async () => true)
+    await refreshSymbolLists([binance, coingecko], NOW, { reserve })
+    expect(reserve).toHaveBeenNthCalledWith(1, 'binance', 1, 20, NOW)
+    expect(reserve).toHaveBeenNthCalledWith(2, 'coingecko', 2, 2, NOW)
+    expect(binance.fetchSymbols).toHaveBeenCalledOnce()
+    expect(coingecko.fetchSymbols).toHaveBeenCalledOnce()
+  })
+
+  it('skips a provider when accounting rejects the refresh', async () => {
+    const binance = provider('binance', [])
+    const reserve = vi.fn(async () => false)
+    await refreshSymbolLists([binance], NOW, { reserve })
+    expect(binance.fetchSymbols).not.toHaveBeenCalled()
+  })
+})

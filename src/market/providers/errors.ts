@@ -1,6 +1,6 @@
 import type { PriceProviderId } from '@/data/models/price'
 
-export type ProviderErrorKind = 'rate-limit' | 'blocked' | 'network' | 'invalid'
+export type ProviderErrorKind = 'rate-limit' | 'blocked' | 'network' | 'invalid' | 'timeout'
 
 export class ProviderError extends Error {
   readonly kind: ProviderErrorKind
@@ -24,7 +24,10 @@ export function isAbortError(error: unknown): boolean {
 }
 
 export function errorFromResponse(provider: PriceProviderId, status: number): ProviderError {
-  if (status === 429) {
+  if (status === 408) {
+    return new ProviderError('timeout', provider, `HTTP ${status}`)
+  }
+  if (status === 418 || status === 429) {
     return new ProviderError('rate-limit', provider, `HTTP ${status}`)
   }
   if (status === 401 || status === 403 || status === 451) {

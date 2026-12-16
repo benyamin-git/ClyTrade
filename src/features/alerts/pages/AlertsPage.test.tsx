@@ -48,6 +48,8 @@ const priceState = vi.hoisted(() => ({
     nextAllowedAt: null,
     monthlyUsage: null,
     error: null,
+    priceSource: null,
+    unmappedCount: 0,
   } as SchedulerStatus,
   refresh: vi.fn(async (): Promise<void> => undefined),
 }))
@@ -262,6 +264,8 @@ beforeEach(async () => {
     nextAllowedAt: null,
     monthlyUsage: null,
     error: null,
+    priceSource: null,
+    unmappedCount: 0,
   }
   priceState.refresh.mockReset()
   priceState.refresh.mockImplementation(async () => undefined)
@@ -338,6 +342,8 @@ describe('AlertsPage', () => {
       nextAllowedAt: null,
       monthlyUsage: null,
       error: null,
+      priceSource: null,
+      unmappedCount: 0,
     }
     const user = userEvent.setup()
     renderPage()
@@ -372,6 +378,8 @@ describe('AlertsPage', () => {
       nextAllowedAt: null,
       monthlyUsage: null,
       error: 'rate-limit',
+      priceSource: null,
+      unmappedCount: 0,
     }
     renderPage()
 
@@ -428,6 +436,8 @@ describe('AlertsPage', () => {
             nextAllowedAt: null,
             monthlyUsage: { used: 1234, limit: 10_000 },
             error: null,
+            priceSource: null,
+            unmappedCount: 0,
           }}
         />
       </I18nProvider>,
@@ -445,6 +455,8 @@ describe('AlertsPage', () => {
       lastSuccessAt: null,
       nextAllowedAt,
       error: null,
+      priceSource: null,
+      unmappedCount: 0,
       monthlyUsage: null,
     }
     renderPage()
@@ -464,6 +476,8 @@ describe('AlertsPage', () => {
         lastSuccessAt: null,
         nextAllowedAt,
         error: null,
+        priceSource: null,
+        unmappedCount: 0,
         monthlyUsage: null,
       }
       renderPage()
@@ -841,6 +855,8 @@ describe('AlertsPage', () => {
       lastSuccessAt: null,
       nextAllowedAt: Date.now() + 30_000,
       error: null,
+      priceSource: null,
+      unmappedCount: 0,
       monthlyUsage: null,
     }
     const trade = await seedTrade()

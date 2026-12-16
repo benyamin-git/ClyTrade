@@ -33,7 +33,11 @@ describe('market usage', () => {
   })
 
   it('starts a new counter at zero', async () => {
-    expect(await getMarketUsage(NOW)).toEqual({ month: monthKey(NOW), coingeckoRequests: 0 })
+    expect(await getMarketUsage(NOW)).toEqual({
+      month: monthKey(NOW),
+      coingeckoRequests: 0,
+      nativeCoingeckoRequests: 0,
+    })
   })
 
   it('persists requests for the current month', async () => {
@@ -43,9 +47,10 @@ describe('market usage', () => {
     expect(await getMarketUsage(NOW)).toEqual({
       month: monthKey(NOW),
       coingeckoRequests: 5,
+      nativeCoingeckoRequests: 0,
     })
     expect(await db.settings.get(MARKET_USAGE_KEY)).toMatchObject({
-      value: { month: monthKey(NOW), coingeckoRequests: 5 },
+      value: { month: monthKey(NOW), coingeckoRequests: 5, nativeCoingeckoRequests: 0 },
     })
   })
 
@@ -55,6 +60,7 @@ describe('market usage', () => {
     expect(await getMarketUsage(Date.UTC(2026, 10, 1, 0))).toEqual({
       month: '2026-11',
       coingeckoRequests: 0,
+      nativeCoingeckoRequests: 0,
     })
   })
 })
@@ -104,5 +110,39 @@ describe('updatePreferences', () => {
 
     const stored = await rawPreferences()
     expect(stored.currency).toBe('EUR')
+  })
+})
+
+describe('mergeNativeMarketUsage', () => {
+  const NOW = Date.UTC(2026, 9, 25, 12)
+  it('adds the native count exactly and ignores stale months', async () => {
+    const { getMarketUsage, mergeNativeMarketUsage, recordMarketUsage } =
+      await import('./settings.repo')
+    await clearSettings()
+    await recordMarketUsage(4, NOW)
+    expect(
+      await mergeNativeMarketUsage(
+        { month: monthKey(NOW), coingeckoRequests: 7, limit: 10_000 },
+        NOW,
+      ),
+    ).toEqual({ month: monthKey(NOW), coingeckoRequests: 4, nativeCoingeckoRequests: 7 })
+    expect(await getMarketUsage(NOW)).toMatchObject({
+      coingeckoRequests: 4,
+      nativeCoingeckoRequests: 7,
+    })
+    await mergeNativeMarketUsage({ month: '2026-01', coingeckoRequests: 99, limit: 10_000 }, NOW)
+    expect((await getMarketUsage(NOW)).nativeCoingeckoRequests).toBe(7)
+  })
+
+  it('resets both counters when recording crosses the UTC month', async () => {
+    const { getMarketUsage, recordMarketUsage } = await import('./settings.repo')
+    await clearSettings()
+    await recordMarketUsage(5, NOW)
+    await recordMarketUsage(2, Date.UTC(2026, 10, 1, 0))
+    expect(await getMarketUsage(Date.UTC(2026, 10, 1, 0))).toEqual({
+      month: '2026-11',
+      coingeckoRequests: 2,
+      nativeCoingeckoRequests: 0,
+    })
   })
 })

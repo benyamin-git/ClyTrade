@@ -183,6 +183,8 @@ export function usePrices(refs: readonly MarketRef[], reason: PriceRequestReason
       nextAllowedAt: null,
       monthlyUsage: null,
       error: null,
+      priceSource: null,
+      unmappedCount: 0,
     }),
     [providerChoice],
   )

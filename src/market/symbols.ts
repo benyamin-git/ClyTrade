@@ -1,5 +1,6 @@
 import type { MarketSymbol } from '@/data/models/price'
 import { listMarketSymbols, replaceMarketSymbols } from '@/data/repositories/prices.repo'
+import { defaultSymbolRefreshAccounting, type SymbolRefreshAccounting } from './symbolAccounting'
 import type { MarketProvider } from './types'
 
 const SEVEN_DAYS = 7 * 86_400_000
@@ -18,12 +19,16 @@ export interface SymbolCandidate {
 export async function refreshSymbolLists(
   providers: readonly MarketProvider[],
   now = Date.now(),
+  accounting: SymbolRefreshAccounting = defaultSymbolRefreshAccounting,
 ): Promise<void> {
   for (const provider of providers) {
     try {
       const cached = await listMarketSymbols(provider.id)
       const newest = cached.reduce((latest, row) => Math.max(latest, row.updatedAt), 0)
       if (cached.length > 0 && now - newest < SEVEN_DAYS) continue
+      const requests = provider.id === 'coingecko' ? 2 : 1
+      const weight = provider.id === 'binance' ? 20 : 2
+      if (!(await accounting.reserve(provider.id, requests, weight, now))) continue
 
       const fetched = await provider.fetchSymbols()
       const rows: MarketSymbol[] = fetched.map((row) => ({

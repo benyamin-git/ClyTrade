@@ -27,6 +27,8 @@ const priceState = vi.hoisted(() => ({
     nextAllowedAt: null,
     monthlyUsage: null,
     error: null,
+    priceSource: null,
+    unmappedCount: 0,
   } as SchedulerStatus,
 }))
 
@@ -127,6 +129,8 @@ beforeEach(async () => {
     nextAllowedAt: null,
     monthlyUsage: null,
     error: null,
+    priceSource: null,
+    unmappedCount: 0,
   }
 })
 

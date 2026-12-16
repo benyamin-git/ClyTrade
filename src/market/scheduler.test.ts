@@ -484,7 +484,11 @@ describe('price scheduler', () => {
   it('persists and enforces the keyed CoinGecko monthly budget', async () => {
     const first = ref('coingecko:ethereum', 'ETH', null, 'ethereum')
     const second = ref('coingecko:bitcoin', 'BTC', null, 'bitcoin')
-    let usage = { month: monthKey(NOW), coingeckoRequests: COINGECKO_MONTHLY_LIMIT - 1 }
+    let usage = {
+      month: monthKey(NOW),
+      coingeckoRequests: COINGECKO_MONTHLY_LIMIT - 1,
+      nativeCoingeckoRequests: 0,
+    }
     const readUsage = vi.fn(async () => usage)
     const recordUsage = vi.fn(async (count: number) => {
       usage = { ...usage, coingeckoRequests: usage.coingeckoRequests + count }
@@ -548,7 +552,7 @@ describe('price scheduler', () => {
     )
 
     await scheduler.request([btc], 'portfolio')
-    expect(scheduler.getStatus().error).toBe('network')
+    expect(scheduler.getStatus().error).toBe('timeout')
     expect(attempts).toBe(1)
 
     current = NOW + 31_000
@@ -573,5 +577,215 @@ describe('price scheduler', () => {
 
     expect(listener).toHaveBeenCalled()
     expect(listener.mock.calls.at(-1)?.[0]).toMatchObject({ activeProvider: 'binance' })
+  })
+})
+
+describe('scheduler reliability additions', () => {
+  it('charges supplemental joined fetches against budget and monthly usage', async () => {
+    const firstRef = ref('coingecko:ethereum', 'ETH', null, 'ethereum')
+    const secondRef = ref('coingecko:bitcoin', 'BTC', null, 'bitcoin')
+    let resolveFirst: (prices: ProviderPrice[]) => void = () => undefined
+    const fetchPrices = vi.fn((refs: MarketRef[]) => {
+      if (fetchPrices.mock.calls.length === 1) {
+        return new Promise<ProviderPrice[]>((resolve) => {
+          resolveFirst = resolve
+        })
+      }
+      return Promise.resolve(refs.map((item) => price(item)))
+    })
+    let usage = { month: monthKey(NOW), coingeckoRequests: 0, nativeCoingeckoRequests: 0 }
+    const readUsage = vi.fn(async () => usage)
+    const recordUsage = vi.fn(async (count: number) => {
+      usage = { ...usage, coingeckoRequests: usage.coingeckoRequests + count }
+      return usage
+    })
+    const cache = memoryCache()
+    const scheduler = createPriceScheduler(
+      schedulerOptions({
+        providerChoice: 'coingecko',
+        coingeckoKey: 'key',
+        providers: [provider('coingecko', fetchPrices)],
+        readCache: cache.readCache,
+        writeCache: cache.writeCache,
+        readUsage,
+        recordUsage,
+        budgets: {
+          coingecko: { maxRequestsPerMinute: 30, maxWeightPerMinute: 30, minSpacingMs: 0 },
+        },
+      }),
+    )
+    const first = scheduler.request([firstRef], 'portfolio')
+    const second = scheduler.request([firstRef, secondRef], 'portfolio')
+    await vi.waitFor(() => expect(fetchPrices).toHaveBeenCalledTimes(1))
+    resolveFirst([price(firstRef, 2000)])
+    const [a, b] = await Promise.all([first, second])
+    expect(a).toHaveLength(1)
+    expect(b.map((item) => item.key).sort()).toEqual([secondRef.key, firstRef.key].sort())
+    expect(fetchPrices).toHaveBeenCalledTimes(2)
+    expect(fetchPrices.mock.calls[1]?.[0]).toEqual([secondRef])
+    expect(recordUsage.mock.calls.map((call) => call[0])).toEqual([1, 1])
+    expect(usage.coingeckoRequests).toBe(2)
+  })
+
+  it('blocks a supplemental joined fetch when the budget is exhausted', async () => {
+    const firstRef = ref('binance:BTCUSDT', 'BTC', 'BTCUSDT')
+    const secondRef = ref('binance:ETHUSDT', 'ETH', 'ETHUSDT')
+    let resolveFirst: (prices: ProviderPrice[]) => void = () => undefined
+    const fetchPrices = vi.fn(
+      () =>
+        new Promise<ProviderPrice[]>((resolve) => {
+          resolveFirst = resolve
+        }),
+    )
+    const cache = memoryCache()
+    const scheduler = createPriceScheduler(
+      schedulerOptions({
+        providers: [provider('binance', fetchPrices)],
+        readCache: cache.readCache,
+        writeCache: cache.writeCache,
+        budgets: { binance: { maxRequestsPerMinute: 1, maxWeightPerMinute: 100, minSpacingMs: 0 } },
+      }),
+    )
+    const first = scheduler.request([firstRef], 'portfolio')
+    const second = scheduler.request([firstRef, secondRef], 'portfolio')
+    await vi.waitFor(() => expect(fetchPrices).toHaveBeenCalledTimes(1))
+    resolveFirst([price(firstRef)])
+    await first
+    const result = await second
+    expect(result.map((item) => item.key)).toEqual([firstRef.key])
+    expect(fetchPrices).toHaveBeenCalledTimes(1)
+    expect(scheduler.getStatus().error).toBe('budget')
+  })
+
+  it('keeps manual cooldown unconsumed after a failed refresh', async () => {
+    const btc = ref('binance:BTCUSDT', 'BTC', 'BTCUSDT')
+    let current = NOW
+    let attempts = 0
+    const fetchPrices = vi.fn(async () => {
+      attempts += 1
+      if (attempts === 1) throw new ProviderError('network', 'binance', 'down')
+      return [price(btc)]
+    })
+    const cache = memoryCache()
+    const scheduler = createPriceScheduler(
+      schedulerOptions({
+        providers: [provider('binance', fetchPrices)],
+        readCache: cache.readCache,
+        writeCache: cache.writeCache,
+        now: () => current,
+        budgets: {
+          binance: { maxRequestsPerMinute: 10, maxWeightPerMinute: 100, minSpacingMs: 0 },
+        },
+      }),
+    )
+    await expect(scheduler.refreshNow([btc])).rejects.toMatchObject({ kind: 'network' })
+    current = NOW + 31_000
+    await expect(scheduler.refreshNow([btc])).resolves.toHaveLength(1)
+    expect(fetchPrices).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports cache truth, empty refs and pinned unmapped statuses', async () => {
+    const btc = ref('binance:BTCUSDT', 'BTC', 'BTCUSDT')
+    const cachedAt = NOW - 60_000
+    const cache = memoryCache([cacheEntry(btc, cachedAt, 123)])
+    const fetchPrices = vi.fn(async () => [])
+    const scheduler = createPriceScheduler(
+      schedulerOptions({
+        providers: [provider('binance', fetchPrices)],
+        readCache: cache.readCache,
+        writeCache: cache.writeCache,
+      }),
+    )
+    await scheduler.request([btc], 'portfolio')
+    expect(fetchPrices).not.toHaveBeenCalled()
+    expect(scheduler.getStatus()).toMatchObject({
+      activeProvider: 'binance',
+      lastSuccessAt: cachedAt,
+      priceSource: 'cache',
+      error: null,
+      unmappedCount: 0,
+    })
+    await scheduler.request([], 'portfolio')
+    expect(scheduler.getStatus()).toMatchObject({
+      activeProvider: null,
+      lastSuccessAt: null,
+      priceSource: null,
+      error: null,
+      unmappedCount: 0,
+    })
+
+    const pinned = createPriceScheduler(
+      schedulerOptions({
+        providerChoice: 'coingecko',
+        providers: [provider('coingecko', fetchPrices)],
+        readCache: memoryCache().readCache,
+        writeCache: memoryCache().writeCache,
+      }),
+    )
+    await pinned.request([btc], 'portfolio')
+    expect(fetchPrices).not.toHaveBeenCalled()
+    expect(pinned.getStatus()).toMatchObject({
+      error: 'unmapped',
+      priceSource: null,
+      unmappedCount: 1,
+    })
+  })
+
+  it('rolls usage over to the persisted new-month counters and merges native totals', async () => {
+    const btc = ref('coingecko:bitcoin', 'BTC', null, 'bitcoin')
+    const start = Date.UTC(2026, 9, 31, 23, 59)
+    const nextMonth = Date.UTC(2026, 10, 1, 0, 1)
+    let current = start
+    const readUsage = vi.fn(async (now: number) => ({
+      month: monthKey(now),
+      coingeckoRequests: now === nextMonth ? 0 : 99,
+      nativeCoingeckoRequests: now === nextMonth ? 0 : 5,
+    }))
+    const recordUsage = vi.fn(async (count: number, now: number) => ({
+      month: monthKey(now),
+      coingeckoRequests: count,
+      nativeCoingeckoRequests: 0,
+    }))
+    const fetchPrices = vi.fn(async (refs: MarketRef[]) => refs.map((item) => price(item)))
+    const scheduler = createPriceScheduler(
+      schedulerOptions({
+        providerChoice: 'coingecko',
+        coingeckoKey: 'key',
+        providers: [provider('coingecko', fetchPrices)],
+        readCache: memoryCache().readCache,
+        writeCache: memoryCache().writeCache,
+        readUsage,
+        recordUsage,
+        now: () => current,
+        budgets: {
+          coingecko: { maxRequestsPerMinute: 30, maxWeightPerMinute: 30, minSpacingMs: 0 },
+        },
+      }),
+    )
+    await scheduler.request([btc], 'portfolio')
+    current = nextMonth
+    await scheduler.request([btc], 'manual')
+    expect(recordUsage).toHaveBeenLastCalledWith(1, nextMonth)
+    expect(scheduler.getStatus().monthlyUsage).toEqual({
+      used: 1,
+      limit: COINGECKO_MONTHLY_LIMIT,
+    })
+  })
+
+  it('uses the actual large request weight when reporting the next allowed time', async () => {
+    const batch = Array.from({ length: 21 }, (_, index) =>
+      ref(`binance:S${index}`, `S${index}`, `S${index}`),
+    )
+    const fetchPrices = vi.fn(async (refs: MarketRef[]) => refs.map((item) => price(item)))
+    const scheduler = createPriceScheduler(
+      schedulerOptions({
+        providers: [provider('binance', fetchPrices)],
+        readCache: memoryCache().readCache,
+        writeCache: memoryCache().writeCache,
+        budgets: { binance: { maxRequestsPerMinute: 10, maxWeightPerMinute: 5, minSpacingMs: 0 } },
+      }),
+    )
+    await scheduler.request(batch.slice(0, 21), 'portfolio')
+    expect(scheduler.getStatus().nextAllowedAt).toBe(NOW + 60_000)
   })
 })

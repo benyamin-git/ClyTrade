@@ -92,6 +92,7 @@ export const LOCAL_ONLY_SETTING_KEYS = new Set<string>([
 export interface MarketUsage {
   month: string
   coingeckoRequests: number
+  nativeCoingeckoRequests: number
 }
 
 export function monthKey(now: number): string {
@@ -100,7 +101,11 @@ export function monthKey(now: number): string {
 
 export function parseMarketUsage(value: unknown, now: number): MarketUsage {
   if (value !== null && typeof value === 'object') {
-    const row = value as { month?: unknown; coingeckoRequests?: unknown }
+    const row = value as {
+      month?: unknown
+      coingeckoRequests?: unknown
+      nativeCoingeckoRequests?: unknown
+    }
     if (
       row.month === monthKey(now) &&
       typeof row.coingeckoRequests === 'number' &&
@@ -110,10 +115,16 @@ export function parseMarketUsage(value: unknown, now: number): MarketUsage {
       return {
         month: row.month,
         coingeckoRequests: Math.floor(row.coingeckoRequests),
+        nativeCoingeckoRequests:
+          typeof row.nativeCoingeckoRequests === 'number' &&
+          Number.isFinite(row.nativeCoingeckoRequests) &&
+          row.nativeCoingeckoRequests >= 0
+            ? Math.floor(row.nativeCoingeckoRequests)
+            : 0,
       }
     }
   }
-  return { month: monthKey(now), coingeckoRequests: 0 }
+  return { month: monthKey(now), coingeckoRequests: 0, nativeCoingeckoRequests: 0 }
 }
 
 export function parsePreferences(value: unknown): Preferences {
