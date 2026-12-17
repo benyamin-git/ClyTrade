@@ -9,7 +9,7 @@ price alerts and a live position calculator in one place. It ships as an
 installable PWA and as Windows and Android apps built with Tauri v2. Everything
 runs on the device, with no account, server or subscription.
 
-> **Status:** ClyTrade **0.13.0** is the current pre-1.0 release; v1.0.0 follows
+> **Status:** ClyTrade **0.13.1** is the current pre-1.0 release; v1.0.0 follows
 > after further polish. It includes the five-tab app (Journal, Portfolio,
 > Alerts, Calculations, Settings), guided first-run onboarding, backups v4,
 > reliable alerts and background monitoring, accessibility work, and the
@@ -21,8 +21,8 @@ runs on the device, with no account, server or subscription.
 | Platform         | Download                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Web (PWA)        | [![Open the PWA](https://img.shields.io/badge/Open-PWA-0550ae?logo=pwa&logoColor=white)](https://benyamin-git.github.io/ClyTrade/)                                                                                                                                                                                                                                                                                             |
-| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.0/ClyTrade-v0.13.0-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.0/ClyTrade-v0.13.0-windows-x64-setup.exe) |
-| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.0/ClyTrade-v0.13.0-android-universal.apk)                                                                                                                                                                                                          |
+| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.1/ClyTrade-v0.13.1-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.1/ClyTrade-v0.13.1-windows-x64-setup.exe) |
+| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.1/ClyTrade-v0.13.1-android-universal.apk)                                                                                                                                                                                                          |
 
 The PWA is the reference platform: it installs from Safari on iPhone and iPad,
 and from Chrome or Edge on desktop. iOS is **PWA-only**; no native iOS build is
@@ -50,17 +50,12 @@ Captured in the desktop layout with sample data and the Dark theme, at 1440×900
 
 ![Settings — theme gallery with accents](screenshots/desktop/settings-themes.png)
 
-## What's new in v0.13.0
+## What's new in v0.13.1
 
-- **First-run onboarding.** A five-step flow (Welcome, Appearance, Preferences, Data, Calculations) with live language/theme changes, shared Settings panels, sample/import choices, Skip setup and a reopen card in Preferences. Existing v0.12 installs see it once with stored preferences preserved.
-- **Trustworthy alerts.** Stale cached prices are labeled instead of “Current”, status shows live/cache/no-checks/unmapped truthfully, rule/event notes appear everywhere, review refresh reports loading/success/cooldown/failure, and single-event deletes ask for confirmation.
-- **Honest notifications by platform.** Desktop browsers use notification permission and Service Worker display with fallback; mobile browsers hide OS controls and use the Alerts Activity timeline as the inbox; Windows denied guidance points to Windows Settings; Android/Windows notification taps open Alerts; background monitoring is separate and waits for snapshot + native schedule success.
-- **Safer data and backups.** Schema v4 backups include alert dedupe and appearance (theme, accent, font, glass), sample records carry backend `isSample` flags with undo/removal, merge keeps local preferences/appearance while replace is confirmed, and factory reset clears everything including onboarding state.
-- **Sturdier journal, portfolio and calculator.** Risk fallback chain and unknown-fee behavior, blank defaults, timestamp-preserving edits, duration filters in days, auto-close eligibility, portfolio effective-price/staleness rules, explicit CoinGecko key save with feedback and inline validation.
-- **Accessibility and shell.** Route titles/focus/announcements, skip link, lazy-route error boundary, modal stack with top-only Escape/Tab, portal drawer, named radiogroups, described hints, Markdown tables/code, opaque-mode 3:1 control borders, forced-colors focus outlines and a blocking multilingual/theme a11y matrix.
-- **Hardened delivery.** CSP for PWA and Tauri, least-privilege SHA-pinned workflows with native/accessibility CI jobs, strict release artifact assertions, Dependabot, SECURITY.md, validated version bumps, and third-party notices for bundled fonts/dependencies.
+- **Form and mobile fixes** — Enter/Next moves to the next field across Preferences, onboarding, trade, asset and alert-rule forms, filter sheets and the calculator, while segmented pill selections now reach the track edges.
+- **Visual and layout polish** — Light and OLED backdrops are rebalanced, Journal Stats places the time range below the filter row, Journal Overview drops the duplicate filter-bar trade count, and third-party notices open in an in-app sheet from a Data Controls button.
 
-Older changes are in [CHANGELOG.md](./CHANGELOG.md).
+See the [changelog](./CHANGELOG.md) for details.
 
 ## Features
 
@@ -84,14 +79,14 @@ mobile browsers use the in-app Alerts Activity inbox instead.
 
 ### Windows
 
-Download `ClyTrade-v0.13.0-windows-x64.exe` or
-`ClyTrade-v0.13.0-windows-x64-setup.exe` from the
+Download `ClyTrade-v0.13.1-windows-x64.exe` or
+`ClyTrade-v0.13.1-windows-x64-setup.exe` from the
 [releases page](https://github.com/benyamin-git/ClyTrade/releases). The build is
 unsigned; SmartScreen warns about the unknown publisher on first run.
 
 ### Android
 
-Download `ClyTrade-v0.13.0-android-universal.apk` from the
+Download `ClyTrade-v0.13.1-android-universal.apk` from the
 [releases page](https://github.com/benyamin-git/ClyTrade/releases) and open it.
 Allow installation from your file manager or browser when Android asks. Newer
 release-key APKs install in place without losing local data.

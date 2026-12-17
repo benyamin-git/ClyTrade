@@ -1,8 +1,8 @@
 # Platforms & Releases
 
-ClyTrade 0.13.0 ships as one app in three forms: an installable **PWA** (the reference platform), a **Windows** desktop app (`.exe`) and an **Android** app (`.apk`). All three run the same frontend, calculations and local database layer.
+ClyTrade 0.13.1 ships as one app in three forms: an installable **PWA** (the reference platform), a **Windows** desktop app (`.exe`) and an **Android** app (`.apk`). All three run the same frontend, calculations and local database layer.
 
-## Platforms and notifications in 0.13.0
+## Platforms and notifications in 0.13.1
 
 - **Web/PWA**: installable, offline app shell with prompt-mode service worker updates. Desktop browsers support foreground system notifications through browser permission and the service worker path; mobile browsers/PWAs intentionally have no OS-notification controls — the **Alerts Activity timeline is the mobile in-app inbox** while the app is open. PWA has no background monitoring.
 - **Windows**: tray-resident Tauri app with WebView2, single-instance focus, a 5-minute tray timer, durable rule/usage state and combined CoinGecko quota. Foreground and background notifications share localized templates; tapping a toast opens `/alerts/overview`. Blocked permission guidance points to **Windows Settings → System → Notifications**. The installer is unsigned; SmartScreen warns on first run.
@@ -13,9 +13,9 @@ ClyTrade 0.13.0 ships as one app in three forms: an installable **PWA** (the ref
 
 Versions follow Semantic Versioning; **0.13.x releases are pre-1.0 updates leading to 1.0.0**, the first stable release. The current version appears at the bottom of Settings → Preferences with the platform. Every release artifact carries the release tag in its filename:
 
-- `ClyTrade-v0.13.0-windows-x64.exe` — portable Windows executable
-- `ClyTrade-v0.13.0-windows-x64-setup.exe` — Windows NSIS installer
-- `ClyTrade-v0.13.0-android-universal.apk` — Android universal APK
+- `ClyTrade-v0.13.1-windows-x64.exe` — portable Windows executable
+- `ClyTrade-v0.13.1-windows-x64-setup.exe` — Windows NSIS installer
+- `ClyTrade-v0.13.1-android-universal.apk` — Android universal APK
 
 Release scripts (collect-artifacts, version bump) assert exact tag-derived names and reject missing, stale or ambiguous artifacts; Android collection accepts only the release universal APK. The Windows build is unsigned; Android APKs are release-key signed and update in place over older release-key installs. Builds up to 0.3.0 used per-run debug keys, so moving from those to a release-key build needs a one-time backup, uninstall and restore.
 
@@ -31,4 +31,4 @@ Each install has its own local database sandbox; PWA, Windows and Android do not
 
 ## 0.5.0 historical note
 
-0.5 introduced the serverless market-data layer and Alerts tab (schema v3 backups, Android/Windows background monitoring). Those features have since evolved into 0.13.0's snapshot/queue v2, durable state, combined quota accounting, notification parity/tap routing, v4 backups, onboarding and accessibility work; use the current sections above rather than 0.5 behavior for 0.13.0.
+0.5 introduced the serverless market-data layer and Alerts tab (schema v3 backups, Android/Windows background monitoring). Those features have since evolved into 0.13.1's snapshot/queue v2, durable state, combined quota accounting, notification parity/tap routing, v4 backups, onboarding and accessibility work; use the current sections above rather than 0.5 behavior for 0.13.1.

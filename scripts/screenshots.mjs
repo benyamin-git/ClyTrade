@@ -162,6 +162,7 @@ async function main() {
     })
     await context.addInitScript(() => {
       try {
+        localStorage.setItem('clytrade.onboarding.v1', '1')
         localStorage.setItem('clytrade.theme', 'dark')
       } catch {
         // storage unavailable

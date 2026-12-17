@@ -19,6 +19,7 @@ release
 .playwright-cli/
 
 .ai-state
+docs/audits/
 screenshots/v0.9/
 
 .superpowers/
