@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type RefObject,
-} from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { isTopModalLayer, registerModalLayer, subscribeModalStack } from './modalStack'
 
 const FOCUSABLE_SELECTOR = [
@@ -28,11 +21,8 @@ export function useFocusTrap(
 ): boolean {
   const onEscapeRef = useRef(onEscape)
   const [layerId] = useState(() => Symbol('modal-layer'))
-  const isTop = useSyncExternalStore(
-    subscribeModalStack,
-    () => active && isTopModalLayer(layerId),
-    () => true,
-  )
+  const [isTopLayer, setIsTopLayer] = useState(false)
+  const isTop = active && isTopLayer
 
   useEffect(() => {
     onEscapeRef.current = onEscape
@@ -63,7 +53,14 @@ export function useFocusTrap(
 
   useLayoutEffect(() => {
     if (!active) return
-    return registerModalLayer(layerId)
+    const syncTop = () => setIsTopLayer(isTopModalLayer(layerId))
+    const unsubscribe = subscribeModalStack(syncTop)
+    const unregister = registerModalLayer(layerId)
+    syncTop()
+    return () => {
+      unsubscribe()
+      unregister()
+    }
   }, [active, layerId])
 
   useEffect(() => {
