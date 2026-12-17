@@ -1,18 +1,32 @@
-# Markets
+# Markets & Symbols
 
-## What it is for
+## The nine markets
 
-Every trade and holding carries one of nine markets: Crypto, Forex, Stocks, Futures, Commodities, Indices, Bonds or Options. Market is the shared filter axis across Journal and Portfolio.
+Every trade and holding carries one of nine markets:
 
-## How it works
+- **Crypto** — supports automatic live prices.
+- **Forex**
+- **Stocks**
+- **Futures**
+- **Commodities**
+- **Indices**
+- **Bonds**
+- **Options**
+- **Unspecified** — a real choice for records without a recorded market, and the default for new records.
 
-- New entries prefill the default market from Settings → Preferences. Market is one filter among many in the **Filters** sheet, starts on All markets and resets when leaving the page.
-- Unspecified is a real choice for records without a recorded market; while selected, choosing a market symbol records it as Crypto and enables automatic pricing for assets.
-- Trades and assets with a mapping can be auto-priced only in Crypto. The symbol picker always remains available for confirmation or override; ambiguous symbols require an explicit choice.
-- Provider requests: Binance budget 60 requests / 1,200 weight per minute; CoinGecko 6 requests/minute keyless or 30/minute with a Demo key (2-second spacing). Scheduler state, in-flight deduplication and token buckets are **per tab**, not shared across tabs; the IndexedDB price cache is shared, so a fresh cached quote can still serve another tab. CoinGecko month usage stored in Dexie merges web and native counters, and the native snapshot enforces combined quota.
-- Auto provider tries Binance first then CoinGecko with backoff for transient failures; a pinned provider shows its error instead of silently switching. Equivalent provider IDs fan out to all matching ref keys.
-- Network errors and budget/rate-limit states are shown instead of an endless loading state; manual refresh uses a 60-second cooldown only after success.
+Market is shared across [Journal](/documentation/journal), [Portfolio](/documentation/portfolio) and the Filters sheets. New records prefill the default market from Preferences; Market is one filter in the Filters sheet and resets when you leave the page.
 
-## Why it works this way
+## Symbol mapping
 
-A shared filter axis makes mixed books comparable without losing per-market analysis. Unspecified beats guessing a market and corrupting statistics. A fixed translated list avoids duplicate free-text buckets. Per-tab budgets are documented honestly rather than claiming cross-tab enforcement; see **Filtering** and **Alerts** for details.
+- The market symbol picker resolves Binance and CoinGecko candidates for a symbol. Ambiguous symbols require an explicit pick; unambiguous symbols still show the picker so you can confirm or change the mapping.
+- Mapping remains editable. Choosing a mapped symbol while the market is Unspecified records it as Crypto and turns automatic pricing on for holdings.
+- Automatic mapping resolves missing crypto mappings when possible. An explicit choice always wins, and you can choose the provider mapping.
+
+## Price sources
+
+- Only crypto gets automatic prices. All other markets — Forex, Stocks, Futures, Commodities, Indices, Bonds and Options — stay manual.
+- Providers are public APIs requested only while fetching prices. Auto tries Binance first, then CoinGecko. A pinned provider shows its error instead of silently switching. There is no cross-app sync.
+
+## Related guides
+
+See [Journal](/documentation/journal), [Portfolio](/documentation/portfolio) and [Alerts](/documentation/alerts) for how symbols, prices and rules behave.

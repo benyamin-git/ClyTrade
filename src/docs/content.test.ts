@@ -7,11 +7,19 @@ function read(path: string): string {
 }
 
 describe('documentation content', () => {
-  it('describes current onboarding and terminology', () => {
+  it('describes getting started and terminology', () => {
     const gettingStarted = read('src/docs/en/general/getting-started.md')
     expect(gettingStarted).toContain('five-step')
     expect(gettingStarted).toContain('Skip setup')
     expect(gettingStarted).toContain('Run setup again')
+    expect(gettingStarted).toContain('What ClyTrade is')
+    expect(gettingStarted).toContain('/documentation/position-calculator')
+    expect(gettingStarted).toContain('/documentation/journal')
+    expect(gettingStarted).toContain('/documentation/portfolio')
+    expect(gettingStarted).toContain('/documentation/alerts')
+    expect(gettingStarted).not.toMatch(
+      /Themes|Language & Direction|AI Usage|Platforms & Releases|Design Philosophy|M-39|H-12|IndexedDB/,
+    )
 
     const terminology = read('src/docs/en/general/trading-concepts-and-terminology.md')
     expect(terminology).toContain('stop-loss')
@@ -130,10 +138,37 @@ describe('documentation content', () => {
     expect(faPortfolio).toContain('تخصیص')
   })
 
-  it('keeps markets docs current', () => {
+  it('describes markets and symbols', () => {
     const markets = read('src/docs/en/general/markets-and-symbols.md')
-    expect(markets).toContain('per tab')
-    expect(markets).toContain('not shared across tabs')
+    for (const label of [
+      'Crypto',
+      'Forex',
+      'Stocks',
+      'Futures',
+      'Commodities',
+      'Indices',
+      'Bonds',
+      'Options',
+      'Unspecified',
+    ]) {
+      expect(markets).toContain(label)
+    }
+    expect(markets).toContain('Binance')
+    expect(markets).toContain('CoinGecko')
+    expect(markets).toContain('/documentation/journal')
+    expect(markets).toContain('/documentation/portfolio')
+    expect(markets).toContain('/documentation/alerts')
+    expect(markets).not.toContain('per tab')
+    expect(markets).not.toContain('not shared across tabs')
+    expect(markets).not.toContain('60 requests')
+    expect(markets).not.toContain('1,200')
+    expect(markets).not.toContain('IndexedDB')
+    expect(markets).not.toContain('Dexie')
+
+    const faMarkets = read('src/docs/fa/general/markets-and-symbols.md')
+    expect(faMarkets).toContain('نامشخص')
+    expect(faMarkets).toContain('Binance')
+    expect(faMarkets).not.toContain('به‌ازای هر تب')
 
     expect(read('masterplan.md')).toMatch(/Historical document/)
   })

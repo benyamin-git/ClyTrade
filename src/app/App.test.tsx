@@ -64,7 +64,7 @@ describe('App', () => {
     expect(
       await screen.findByRole('heading', { name: 'Getting Started', level: 1 }),
     ).toBeInTheDocument()
-    expect(screen.getByText('The idea')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'What ClyTrade is' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Home' }))
     expect(await screen.findByRole('heading', { name: 'Start here' })).toBeInTheDocument()
