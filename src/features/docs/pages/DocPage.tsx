@@ -10,10 +10,10 @@ export function DocPage({ slug }: { slug: string }) {
 
   return (
     <ViewportPage className="gap-4 overflow-y-auto">
-      <article className="glass-panel mx-auto flex w-full max-w-4xl flex-col gap-3 p-4 sm:p-6">
-        <h1 className="type-heading text-on-surface">{doc.title}</h1>
+      <div className="mx-auto w-full max-w-4xl shrink-0">
+        <h1 className="type-heading mb-4 text-on-surface">{doc.title}</h1>
         <Markdown>{doc.body}</Markdown>
-      </article>
+      </div>
     </ViewportPage>
   )
 }
