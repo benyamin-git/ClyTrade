@@ -1,12 +1,64 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+
+const GUIDE_SLUGS = [
+  'getting-started',
+  'trading-concepts-and-terminology',
+  'position-calculator',
+  'journal',
+  'portfolio',
+  'alerts',
+  'markets-and-symbols',
+  'filtering-and-stats',
+  'data-and-backups',
+]
+const FORBIDDEN_GUIDE_TOKENS = [
+  'IndexedDB',
+  'Dexie',
+  'schemaVersion',
+  'alertDedupe',
+  'isSample',
+  'background-snapshot.json',
+  'background-events.json',
+  '/alerts/overview',
+  'M-39',
+  'H-12',
+  '--app-',
+]
+const REMOVED_GUIDE_FILES = [
+  'general/design-philosophy.md',
+  'general/ai-usage.md',
+  'general/releases.md',
+  'general/themes.md',
+  'general/language.md',
+  'general/markets.md',
+  'general/filtering.md',
+  'calculators/overview.md',
+]
 
 function read(path: string): string {
   return readFileSync(resolve(process.cwd(), path), 'utf8')
 }
 
 describe('documentation content', () => {
+  it('ships all nine guides without retired internals or meta pages', () => {
+    for (const locale of ['en', 'fa']) {
+      for (const slug of GUIDE_SLUGS) {
+        const path = `src/docs/${locale}/general/${slug}.md`
+        const body = read(path)
+        expect(body.length, path).toBeGreaterThan(0)
+        for (const token of FORBIDDEN_GUIDE_TOKENS) {
+          expect(body, `${path} should not contain ${token}`).not.toContain(token)
+        }
+      }
+      for (const removed of REMOVED_GUIDE_FILES) {
+        const path = `src/docs/${locale}/${removed}`
+        expect(existsSync(resolve(process.cwd(), path)), path).toBe(false)
+      }
+    }
+  })
+
   it('describes getting started and terminology', () => {
     const gettingStarted = read('src/docs/en/general/getting-started.md')
     expect(gettingStarted).toContain('five-step')

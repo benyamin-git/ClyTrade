@@ -5,8 +5,27 @@ import { fa } from '@/i18n/fa'
 import { DOCS, getDoc, getDocGroups, pickBody } from './registry'
 
 const t = createTranslator(en)
+const EXPECTED_SLUGS = [
+  'getting-started',
+  'trading-concepts-and-terminology',
+  'position-calculator',
+  'journal',
+  'portfolio',
+  'alerts',
+  'markets-and-symbols',
+  'filtering-and-stats',
+  'data-and-backups',
+]
+
+function countMatches(text: string, pattern: RegExp): number {
+  return [...text.matchAll(pattern)].length
+}
 
 describe('docs registry', () => {
+  it('registers the nine guides in order', () => {
+    expect(DOCS.map((doc) => doc.slug)).toEqual(EXPECTED_SLUGS)
+  })
+
   it('keeps the group order stable', () => {
     expect(getDocGroups('en', t).map((group) => group.name)).toEqual([
       'Start here',
@@ -75,6 +94,34 @@ describe('docs registry', () => {
       const enDoc = getDoc(meta.slug, 'en', t)
       expect(faDoc?.body, meta.slug).not.toBe('')
       expect(faDoc?.body, meta.slug).not.toBe(enDoc?.body)
+    }
+  })
+
+  it('keeps heading and display-math counts aligned across locales', () => {
+    const faT = createTranslator(fa)
+    for (const slug of EXPECTED_SLUGS) {
+      const enBody = getDoc(slug, 'en', t)?.body ?? ''
+      const faBody = getDoc(slug, 'fa', faT)?.body ?? ''
+      expect(enBody, slug).not.toBe('')
+      expect(faBody, slug).not.toBe('')
+      expect(faBody, slug).not.toBe(enBody)
+      expect(countMatches(faBody, /^#{1,6}\s/gm), slug).toBe(countMatches(enBody, /^#{1,6}\s/gm))
+      expect(countMatches(faBody, /\$\$/g), slug).toBe(countMatches(enBody, /\$\$/g))
+    }
+  })
+
+  it('links only to registered documentation slugs in guide bodies', () => {
+    const slugs = new Set(EXPECTED_SLUGS)
+    const faT = createTranslator(fa)
+    for (const locale of ['en', 'fa'] as const) {
+      const translator = locale === 'fa' ? faT : t
+      for (const slug of EXPECTED_SLUGS) {
+        const body = getDoc(slug, locale, translator)?.body ?? ''
+        for (const match of body.matchAll(/\/documentation\/([a-z0-9-]+)/g)) {
+          const target = match[1] ?? ''
+          expect(slugs.has(target), `${locale}/${slug}: /documentation/${target}`).toBe(true)
+        }
+      }
     }
   })
 })

@@ -62,14 +62,21 @@ large changes.
   notes and asset names from the `sampleData` dictionary section.
   `src/calculations/**` must never import `src/i18n`.
 - Persian-specific behavior is deliberate: Latin digits, Gregorian dates with
-  Persian labels, left-to-right charts and a right-to-left layout. Read
-  `src/docs/en/general/language.md` before changing any of it.
-- Documentation bodies live in `src/docs/<locale>/` (complete for `en` and `fa`;
-  a missing file falls back to English, and `src/docs/registry.test.ts` asserts
-  every registered doc ships a distinct Persian body, so add both when adding a
-  doc). Registry titles and summaries live in the i18n dictionaries, not in the
-  markdown; fenced code blocks render `dir="ltr"` so formulas stay aligned under
-  RTL.
+  Persian month labels, left-to-right charts and a right-to-left layout. Numeric
+  inputs use `dir="ltr"` with bidi isolation; the native date-input picker
+  follows the browser/OS locale and direction even though values remain
+  Gregorian; `src/i18n/fa.ts` must implement every `en.ts` key (checked by
+  `dictionaries.test.ts`).
+- Documentation bodies live at `src/docs/{en,fa}/general/<slug>.md` (flat:
+  filename is the slug; complete for `en` and `fa`; a missing file falls back to
+  English, and `src/docs/registry.test.ts` asserts every registered guide ships
+  a distinct Persian body with matching heading and display-math counts, so add
+  both when adding a guide). Registry titles, summaries and groups live in the
+  i18n dictionaries, not in the markdown; fenced and inline code render
+  `dir="ltr"`; display math from `remark-math` + `rehype-katex` renders
+  `dir="ltr"` and scrolls horizontally inside RTL guides; root-relative
+  `/documentation/<slug>` links navigate same-tab through React Router and
+  external links open a new tab with `noopener noreferrer`.
 - The app mark is `public/logo.svg` (pure white on pure black); the favicon,
   PWA icons and splash screens all render from it.
 - Never hand-edit generated files (`public/icons/`, `public/splash/`,
@@ -189,7 +196,7 @@ large changes.
 | Design system | `src/ui/`           | Primitives and layout components                                                                      |
 | Theme         | `src/theme/`        | MD3 CSS-variable tokens, theme switching and generated accent palettes                                |
 | Localization  | `src/i18n/`         | Typed `en`/`fa` dictionaries, locale detection, formatting context and provider                       |
-| Docs          | `src/docs/`         | Markdown + registry rendered in the Documentation tab                                                 |
+| Docs          | `src/docs/`         | Markdown + registry rendered in the Documentation tab (KaTeX math, React Router links)                |
 | Native shell  | `src-tauri/`        | Tauri v2 config, Rust entry point and the committed Android project                                   |
 
 Rules of dependency: features may import `ui`, `data`, `market`, `lib`, `theme`,
@@ -287,13 +294,13 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 - Data step: fresh/empty defaults to **Start fresh**, existing data defaults to **Keep current data**; samples load/refresh only samples and show the landing Undo banner; import validates via `readBackupFile` size/shape checks. Empty-DB import behaves as replace and restores backup settings/appearance; existing-data import offers Merge (records only, keeps local pref/appearance) or Replace after confirmation (replaces and restores settings/appearance). Finish applies data transactionally; failures keep the flow on Data with a localized error. Skip keeps live changes and applies no data action.
 - Preferences Setup card (`Run setup again`) invokes `reopen()`; finish/skip closes the overlay back to Preferences. Full factory reset clears all data, appearance, language mirror, caches, alert/dedupe, last backup timestamp, native background state and completion (re-triggering onboarding); Replace restore does not reset onboarding.
 - Backup schema v4 includes `alertDedupe` and `ui` (theme, accent, font, glass, followsSystem). Local-only keys (`LAST_EXPORT_KEY`, data generation, onboarding flag, etc.) are excluded/kept through merge/replace; merge excludes the local `preferences` row; replace requires confirmation in Data Controls and onboarding. Samples carry backend `isSample` and stay samples through edits; removal/undo is available in Data Controls and landing banner.
-- User-facing docs live in `src/docs/{en,fa}/**`; every registered slug has distinct complete bodies; see `src/docs/registry.test.ts` and `src/docs/content.test.ts`.
+- User-facing docs live in `src/docs/{en,fa}/general/<slug>.md`; every registered slug has distinct complete bodies; see `src/docs/registry.test.ts` and `src/docs/content.test.ts`.
 
 ## Accessibility and testing
 
 - Primitive a11y floor: `SegmentedControl` requires `ariaLabel`/`ariaLabelledBy`; `RangeField`/`MultiSelectField` forward `aria-describedby`; `Field` documents render-prop describedBy; opaque mode (`data-glass='off'`) maps `--app-color-control-outline` to theme `--app-control-outline` with ≥3:1 contrast against opaque rungs while glass-on keeps `outline-variant`; `contrast.test.ts` asserts ratios and unchanged glass token baseline. `src/calculations/**` and glass token values/look are protected exceptions; H-12 zoom lock stays.
 - Shell: route changes update localized `document.title`, focus main and announce route in a live region (not initial load); skip link first; lazy route errors show a localized `role=alert` boundary with Reload/Go to Calculations; Suspense fallback is `role=status aria-busy`; modal stack ensures only the top sheet handles Escape/Tab and lower sheets are inert/aria-hidden; NavDrawer is a portal modal dialog and app root is inert; Windows close prompt flushes snapshot/preference then invokes native resolve, rolls back settings/snapshot and shows an inline alert on failure with Cancel.
-- Forced colors restore 2px `Highlight` outlines for inputs/selects/buttons (`@layer utilities`); Markdown renders GFM tables in overflow wrappers (numeric tables LTR), block code once inside `<pre><code>`, strips duplicate leading doc title; NumberField/DateField values are `dir="ltr"`; CollapsibleSection omits dangling `aria-controls` and syncs `autoOpen`.
+- Forced colors restore 2px `Highlight` outlines for inputs/selects/buttons (`@layer utilities`); Markdown renders GFM tables in overflow wrappers (numeric tables LTR), block code once inside `<pre><code>`, strips duplicate leading doc title; KaTeX inline/display math keeps MathML, display math is `dir="ltr"` and horizontally scrollable; NumberField/DateField values are `dir="ltr"`; CollapsibleSection omits dangling `aria-controls` and syncs `autoOpen`.
 - Enter/Next field navigation runs through `focusNextFieldOnEnter` in `src/ui/components/enterNextField.ts`, attached to multi-field containers (calculator, Preferences/onboarding, Trade/Asset/AlertRule forms, FilterSheet); single-line `TextField` and `NumberField` inputs set `enterKeyHint="next"`.
 - `npm run a11y:ci` runs full axe WCAG 2.x A/AA rules (serious/critical/moderate) across all main routes/overlays × en/fa × Light/Dark/OLED × desktop/mobile × glass on/off, seeds onboarding complete for route runs, audits fresh onboarding separately, and includes a real Playwright forced-colors focus check. Allowlist is narrow: accepted H-12 `meta-viewport` (`meta[name="viewport"]`) and, only for glass-on light theme, documented M-39 glass colour contrast classes. Glass-off full contrast must pass with no color-contrast exclusions.
 - Tests: `npm test`, `npm run test:tz`, `npm run test:fixtures`, `npm run test:coverage`; native scripts `npm run test:rust` and `npm run test:android` (local Android/Gradle or emulator work requires explicit owner approval per global rules; CI runs them on ubuntu/windows). Release/artifact script tests live in `scripts/*.test.mjs` and workflow static tests in `src/app/workflows.test.ts`.
@@ -362,7 +369,7 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   replace the house status colors; Ban 2 (glass surfaces) — approved app-wide,
   including the first light-theme glass calibration and neutral glass heroes
   instead of `primary-surface` feature panels
-- Opaque-mode control borders use `--app-control-outline` only when `data-glass='off'`; glass-on keeps `outline-variant`. **M-39 glass contrast is a documented known limitation**: light-theme semantic PnL/accent text on translucent glass can fall slightly below AA; glass tokens/look are intentionally untouched. H-12 zoom lock remains accepted. See Themes doc and `src/theme/contrast.test.ts`.
+- Opaque-mode control borders use `--app-control-outline` only when `data-glass='off'`; glass-on keeps `outline-variant`. **M-39 glass contrast is a documented known limitation**: light-theme semantic PnL/accent text on translucent glass can fall slightly below AA; glass tokens/look are intentionally untouched. H-12 zoom lock remains accepted. The limitation and opaque-mode guidance live in `README.md` under Limitations and in `src/theme/contrast.test.ts`, which asserts token ratios and the unchanged glass baseline.
 - Approved: 2026-10-08; v0.9 house-style pass 2026-12-04; app-wide glass
   2026-12-12; stats analytics tint and App/System font 2026-12-12; glass off
   switch and light/OLED field calibration 2026-12-12; glass chrome, cards and
@@ -389,10 +396,15 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 - Navigation is registry-driven: the Calculations tab currently has one registry
   entry in `src/features/calculations/registry.ts`, so its subtab bar is hidden.
   The Documentation tab builds its subtabs from `DOCS` in `src/docs/registry.ts`:
-  Home (`/documentation/home`) lists the guides as cards and each doc has its
+  nine guides in Start here / Trading tools / Reference stored flat at
+  `src/docs/{en,fa}/general/<slug>.md`; Home (`/documentation/home`) features
+  Getting Started and lists the rest as grouped cards, and each guide has its
   own subtab at `/documentation/<slug>` rendered as plain scrollable Markdown
-  (`ViewportPage tabIndex={0}`, no glass card); `HelpButton` navigates to it.
-  A separate calculator page needs a registry entry and a doc entry in
+  (`ViewportPage tabIndex={0}`, no glass card). Markdown renders formulas with
+  KaTeX (`remark-math` + `rehype-katex`): display math is `dir="ltr"` and
+  horizontally scrollable, and root-relative `/documentation/<slug>` links use
+  same-tab React Router links. `HelpButton` navigates to it. A separate
+  calculator page needs a registry entry and a doc entry in
   `src/docs/registry.ts`; shared calculator math belongs in
   `src/features/calculations/logic/`.
 - Direction-aware styling uses logical utilities (`ms-`, `me-`, `ps-`, `pe-`,
@@ -440,8 +452,13 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   `injectRegister: false`, unmounting the banner silently stops the PWA from
   updating at all. Native builds disable the plugin, so the banner never shows
   there.
-- User-facing documentation lives in `src/docs/**` and must explain the _why_ behind
-  opinionated decisions, not just the how.
+- User-facing documentation lives at `src/docs/{en,fa}/general/<slug>.md` and
+  explains usage and formulas in plain behavior language, with concise rationale
+  only where behavior would otherwise surprise or affect trust. It is complete
+  and structurally parallel in English and Persian (matching headings and
+  display-math counts). The retired meta guides (Design Philosophy, AI Usage,
+  Platforms & Releases, Themes, Language) remain deleted; do not reintroduce
+  them or their content.
 
 ## T3 Code
 

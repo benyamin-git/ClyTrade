@@ -130,10 +130,10 @@ native signing and workflow details.
 
 ## Documentation
 
-The full user documentation is inside the app under **Documentation** (Home
-lists every guide), with its source in `src/docs/**` in English and Persian.
-Product direction for pre-1.0 is preserved as a historical note in
-[`masterplan.md`](./masterplan.md); current behavior is documented in the app
+The in-app **Documentation** tab holds nine usage and formula guides in English
+and Persian, with a Home overview and one subtab per guide. Its source lives in
+`src/docs/**`. Product direction for pre-1.0 is preserved as a historical note
+in [`masterplan.md`](./masterplan.md); current behavior is documented in the app
 and README/AGENTS.
 
 ## Limitations and non-goals
@@ -156,8 +156,7 @@ and README/AGENTS.
 
 ClyTrade is written almost entirely by AI. The maintainer directs the work, makes
 the product decisions, reviews every change and runs the tests; the code and
-documentation are AI-generated. The same statement, with more detail, is in the
-app under **Documentation → AI Usage**.
+documentation are AI-generated.
 
 ## License
 
