@@ -6,6 +6,13 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-17
+
+### Changed
+
+- Documentation is now a top-level tab with a Home overview listing every guide and one subtab per guide, opening each guide as a full page instead of a sheet.
+- Calculator help now opens the Position Calculator guide in the Documentation tab, and onboarding copy lists the new Documentation tab.
+
 ## [0.13.1] - 2026-12-17
 
 ### Added
@@ -588,7 +595,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.2...HEAD
+[0.13.2]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.2
 [0.13.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.1
 [0.13.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.0
 [0.12.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.12.0
