@@ -7,12 +7,14 @@ export const VIEWPORT_CARD_MIN_HEIGHT =
 export interface ViewportPageProps {
   children: ReactNode
   className?: string
+  tabIndex?: number
 }
 
-export function ViewportPage({ children, className }: ViewportPageProps) {
+export function ViewportPage({ children, className, tabIndex }: ViewportPageProps) {
   return (
     <div
       data-viewport-scroll=""
+      tabIndex={tabIndex}
       className={cn(
         'flex h-full min-h-0 flex-col px-gutter pb-gutter pt-[calc(var(--app-viewport-chrome-h,var(--spacing-topbar-safe))+var(--spacing-gutter))]',
         className,

@@ -9,7 +9,7 @@ export function DocPage({ slug }: { slug: string }) {
   if (!doc) return null
 
   return (
-    <ViewportPage className="gap-4 overflow-y-auto">
+    <ViewportPage tabIndex={0} className="gap-4 overflow-y-auto">
       <div className="mx-auto w-full max-w-4xl shrink-0">
         <h1 className="type-heading mb-4 text-on-surface">{doc.title}</h1>
         <Markdown>{doc.body}</Markdown>
