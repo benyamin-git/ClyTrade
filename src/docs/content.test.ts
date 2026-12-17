@@ -69,25 +69,69 @@ describe('documentation content', () => {
     expect(faJournal).toContain('شامل کارمزد در ریسک')
   })
 
-  it('describes truthful alerts, notifications and background monitoring', () => {
+  it('describes alerts, auto-close reviews and notifications', () => {
     const alerts = read('src/docs/en/general/alerts.md')
     expect(alerts).toContain('single-column')
     expect(alerts).toContain('Needs review')
     expect(alerts).toContain('Stale · last known')
+    expect(alerts).toContain('inbox')
+    expect(alerts).toContain('gap')
+    expect(alerts).toContain('stale')
+    expect(alerts).toContain('conflict')
+    expect(alerts).toContain('1000%')
+    expect(alerts).toContain('15–1440')
+    expect(alerts).toContain('default 60')
+    expect(alerts).toContain('Alert notifications (while app is open)')
+    expect(alerts).toContain('Background monitoring')
     expect(alerts).toContain('Windows Settings')
     expect(alerts).toContain('mobile')
-    expect(alerts).toContain('inbox')
-    expect(alerts).toContain('/alerts/overview')
-    expect(alerts).toContain('background-snapshot.json')
-    expect(alerts).toContain('per browser tab')
+    for (const forbidden of [
+      'background-snapshot.json',
+      'background-events.json',
+      'per browser tab',
+      'not shared across tabs',
+      '/alerts/overview',
+      '15 minutes',
+      '1,200',
+      '60 requests',
+      'IndexedDB',
+      'Dexie',
+    ]) {
+      expect(alerts, `alerts.md should not contain ${forbidden}`).not.toContain(forbidden)
+    }
     expect(alerts).not.toContain('two per line')
     expect(alerts).not.toContain('Only crypto is covered in 0.5')
     expect(alerts).not.toContain('Windows does not expose')
     expect(alerts).not.toContain('review panel stays above both')
+
     const faAlerts = read('src/docs/fa/general/alerts.md')
     expect(faAlerts).toContain('تارگت')
     expect(faAlerts).toContain('حد ضرر')
+    expect(faAlerts).toContain('نیازمند بررسی')
     expect(faAlerts).not.toContain('استاپ')
+  })
+
+  it('describes filtering, combination rules and time ranges', () => {
+    const filtering = read('src/docs/en/general/filtering-and-stats.md')
+    expect(filtering).toContain('Filters')
+    expect(filtering).toContain('Done')
+    expect(filtering).toContain('Clear all')
+    expect(filtering).toContain('AND')
+    expect(filtering).toContain('OR')
+    expect(filtering).toContain('0.5')
+    expect(filtering).toContain('/documentation/journal')
+    expect(filtering).toContain('/documentation/portfolio')
+    for (const label of ['7D', '30D', '90D', 'YTD', 'All']) {
+      expect(filtering).toContain(label)
+    }
+    expect(filtering).not.toContain('in-memory')
+    expect(filtering).not.toContain('IndexedDB')
+    expect(filtering).not.toContain('Dexie')
+
+    const faFiltering = read('src/docs/fa/general/filtering-and-stats.md')
+    expect(faFiltering).toContain('فیلترها')
+    expect(faFiltering).toContain('7D')
+    expect(faFiltering).toContain('YTD')
   })
 
   it('describes local data, backups, restore, samples and reset', () => {
