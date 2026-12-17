@@ -6,6 +6,19 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-17
+
+### Added
+
+- Enter / Next on a mobile keyboard advances to the next field in Settings → Preferences, first-run setup, trade, asset and alert-rule forms, filter sheets and the calculator.
+- Third-party notices open from a Data Controls button in an in-app sheet with loading and failure states instead of a plain external text link.
+
+### Changed
+
+- Segmented pill tracks no longer inset the selected accent fill at the first and last options.
+- Backdrop gradients rebalanced: Light shows a clearer centered blue pool and OLED uses a subtler glow.
+- Journal Stats places the time range below the filter row, and Journal Overview drops the duplicate filter-bar trade count so Filters and Add trade stay on one row.
+
 ## [0.13.0] - 2026-12-17
 
 ClyTrade 0.13.0 is a pre-1.0 release that carries the guided setup, alerts and notification overhaul, v4 backups, accessibility work and hardened delivery planned toward v1.0.0. Existing v0.12.0 installs are shown the new guided setup once with stored preferences preserved; fresh installs start with blank account size and risk defaults.
@@ -575,7 +588,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.1
 [0.13.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.0
 [0.12.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.12.0
 [0.11.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.11.1
