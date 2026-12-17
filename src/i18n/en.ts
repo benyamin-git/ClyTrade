@@ -96,6 +96,7 @@ export const en = {
     },
     dangerZone: 'Danger zone',
     thirdPartyNotices: 'Third-party notices',
+    thirdPartyNoticesFailed: 'Could not load third-party notices.',
     lastBackup: {
       never: 'Never exported',
       last: 'Last backup: {{date}}',

@@ -67,8 +67,8 @@
   --app-glass-lift: 0 14px 36px rgba(0, 0, 0, 0.07);
   --app-glass-sub-lift: 0 2px 10px rgba(0, 0, 0, 0.12);
   --app-backdrop-noise-opacity: 0.04;
-  --app-backdrop-pool-a: rgba(53, 99, 156, 0.22);
-  --app-backdrop-pool-b: rgba(53, 99, 156, 0.1);
+  --app-backdrop-pool-a: rgba(53, 99, 156, 0.32);
+  --app-backdrop-pool-b: rgba(53, 99, 156, 0.15);
   --app-backdrop-vignette: radial-gradient(
     circle 75vmax at 50% 46%,
     transparent 55%,

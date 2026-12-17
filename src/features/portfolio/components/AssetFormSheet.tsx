@@ -19,6 +19,7 @@ import { SymbolPicker } from '@/ui/components/SymbolPicker'
 import { TextAreaField } from '@/ui/components/TextAreaField'
 import { TextField } from '@/ui/components/TextField'
 import { ToggleField } from '@/ui/components/ToggleField'
+import { focusNextFieldOnEnter } from '@/ui/components/enterNextField'
 
 export interface AssetFormSheetProps {
   asset: Asset | null
@@ -297,7 +298,7 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
         </>
       }
     >
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3" onKeyDown={focusNextFieldOnEnter}>
         <TextField
           label={t('fields.symbol')}
           value={symbol}

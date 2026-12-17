@@ -167,6 +167,15 @@ describe('JournalOverviewPage snapshot', () => {
     expect(within(card).getByText('1 without stop')).toBeInTheDocument()
   })
 
+  it('omits the filter-bar trade count so the Add trade button fits', async () => {
+    await seedMixedTrades()
+
+    renderPage()
+    expect(await screen.findByText('4 total')).toBeInTheDocument()
+    expect(screen.queryByText('4 trades')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add trade' })).toBeInTheDocument()
+  })
+
   it('includes fees in open risk by default', async () => {
     await createTrade(draft({ symbol: 'OPENRISK', size: 2, stopPrice: 90, fees: 10 }))
 

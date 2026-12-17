@@ -138,24 +138,23 @@ export function JournalStatsPage() {
       <FilterBar
         activeCount={activeCount}
         onOpenFilters={() => setSheetOpen(true)}
-        leading={
-          <div className="flex w-full sm:w-auto">
-            <SegmentedControl
-              value={range}
-              options={TIME_RANGES.map((id) => ({ value: id, label: t(`timeRange.${id}`) }))}
-              onChange={setRange}
-              ariaLabel={t('filters.sections.timeRange')}
-              size="sm"
-              fullWidth
-            />
-          </div>
-        }
         trailing={
           <span className="text-xs text-on-surface-variant">
             {t('journal.stats.closedOpen', { closed: stats.closed, open: stats.open })}
           </span>
         }
       />
+
+      <div className="flex w-full sm:w-auto sm:self-start">
+        <SegmentedControl
+          value={range}
+          options={TIME_RANGES.map((id) => ({ value: id, label: t(`timeRange.${id}`) }))}
+          onChange={setRange}
+          ariaLabel={t('filters.sections.timeRange')}
+          size="sm"
+          fullWidth
+        />
+      </div>
 
       {stats.closed === 0 ? (
         <Card variant="glass-sub" className="flex-1">

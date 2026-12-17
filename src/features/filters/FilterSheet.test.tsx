@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '@/i18n/I18nProvider'
+import { TextField } from '@/ui/components/TextField'
 import { FilterSheet, type FilterSectionSpec } from './FilterSheet'
 
 function makeSections(): FilterSectionSpec[] {
@@ -141,5 +142,31 @@ describe('FilterSheet', () => {
     renderSheet({ open: false })
 
     expect(screen.queryByText('Filters')).not.toBeInTheDocument()
+  })
+
+  it('moves focus to the next field on Enter', async () => {
+    const user = userEvent.setup()
+    renderSheet({
+      sections: [
+        {
+          id: 'fields',
+          title: 'Fields',
+          count: 2,
+          children: (
+            <div>
+              <TextField label="First field" value="" onChange={() => {}} />
+              <TextField label="Second field" value="" onChange={() => {}} />
+            </div>
+          ),
+        },
+      ],
+    })
+
+    const first = screen.getByLabelText('First field')
+    first.focus()
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByLabelText('Second field')).toHaveFocus()
+    expect(first).toHaveAttribute('enterkeyhint', 'next')
   })
 })

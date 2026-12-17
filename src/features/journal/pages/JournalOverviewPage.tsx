@@ -141,14 +141,9 @@ export function JournalOverviewPage() {
         activeCount={activeCount}
         onOpenFilters={() => setSheetOpen(true)}
         trailing={
-          <div className="flex items-center gap-3">
-            <span className="text-2xs text-on-surface-variant">
-              {t('journal.tradeCount', { count: filtered.length })}
-            </span>
-            <Button size="sm" icon={<Plus />} onClick={() => setForm({ trade: null })}>
-              {t('journal.addTrade')}
-            </Button>
-          </div>
+          <Button size="sm" icon={<Plus />} onClick={() => setForm({ trade: null })}>
+            {t('journal.addTrade')}
+          </Button>
         }
       />
 

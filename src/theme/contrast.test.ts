@@ -13,9 +13,9 @@ const OPAQUE_SURFACES = [
 ] as const
 
 const GLASS_BASELINE: Record<(typeof THEMES)[number], string> = {
-  light: '150de358a72abb6dbea3951ad8b508e1c22171e90d604bf62c0d3ad597afcee2',
+  light: '956b64d6eafe9605ea46081f8a39f9bde780be6ab8041083694a5dd54031f665',
   dark: '40ae4b458dd83bf642744c20944ef372494d29837b4ec714d040a9dd64e16181',
-  oled: '157f1520025ff9f28c507f4a031a3505c2ff7e5eab0c1e759cce88b26e08b47b',
+  oled: '54cd95bca248efed17797c42b770466bd2af2c62f96a3c90b70ab0edc537e81c',
 }
 
 function read(relative: string): string {

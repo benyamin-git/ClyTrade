@@ -251,4 +251,22 @@ describe('SegmentedControl', () => {
 
     expect(screen.getByRole('radiogroup')).not.toHaveClass('w-full')
   })
+
+  it('lets end options fill the pill track edges', () => {
+    render(
+      <SegmentedControl
+        value="all"
+        options={threeOptions}
+        onChange={() => {}}
+        ariaLabel="Outcome"
+      />,
+    )
+
+    const track = screen.getByRole('radiogroup')
+    const [first, middle, last] = screen.getAllByRole('radio')
+    expect(track).not.toHaveClass('px-0.5')
+    expect(first).toHaveClass('rounded-app-sm')
+    expect(middle).toHaveClass('rounded-app-xs')
+    expect(last).toHaveClass('rounded-app-sm')
+  })
 })

@@ -4,6 +4,7 @@ import { useI18n } from '@/i18n/I18nContext'
 import { Button } from '@/ui/components/Button'
 import { CollapsibleSection } from '@/ui/components/CollapsibleSection'
 import { Sheet } from '@/ui/components/Sheet'
+import { focusNextFieldOnEnter } from '@/ui/components/enterNextField'
 
 export interface FilterSectionSpec {
   id: string
@@ -55,7 +56,7 @@ export function FilterSheet({ open, onClose, sections, onClearAll }: FilterSheet
         </>
       }
     >
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2" onKeyDown={focusNextFieldOnEnter}>
         {sections.map((section) => (
           <CollapsibleSection
             key={section.id}

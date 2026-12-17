@@ -962,3 +962,16 @@ describe('AlertRuleFormSheet live truth feedback', () => {
     expect(await listAlerts()).toHaveLength(1)
   })
 })
+
+describe('AlertRuleFormSheet keyboard navigation', () => {
+  it('moves focus to the next field on Enter', async () => {
+    const user = userEvent.setup()
+    await renderForm(null)
+
+    const level = screen.getByLabelText('Level')
+    level.focus()
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByLabelText('Note')).toHaveFocus()
+  })
+})

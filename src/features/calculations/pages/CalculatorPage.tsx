@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
 import { currencySymbol } from '@/lib/currency'
@@ -9,6 +9,7 @@ import { Chip } from '@/ui/components/Chip'
 import { HelpButton } from '@/ui/components/HelpButton'
 import { NumberField } from '@/ui/components/NumberField'
 import { Stat } from '@/ui/components/Stat'
+import { focusNextFieldOnEnter } from '@/ui/components/enterNextField'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 import {
   applyCalculatorDefaults,
@@ -82,16 +83,6 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
     return value > 0 ? 'profit' : value < 0 ? 'loss' : 'default'
   }
 
-  function focusNextInput(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
-    if (!(event.target instanceof HTMLInputElement)) return
-    const fields = Array.from(event.currentTarget.querySelectorAll('input'))
-    const next = fields[fields.indexOf(event.target) + 1]
-    if (!next) return
-    event.preventDefault()
-    next.focus()
-  }
-
   return (
     <ViewportPage className="mx-auto w-full max-w-[1120px] gap-6 overflow-y-auto">
       <header className="flex shrink-0 items-start gap-3">
@@ -143,7 +134,10 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
       ) : null}
 
       <Card title={t('calc.inputs')} className="shrink-0">
-        <div className="grid grid-cols-2 gap-4 p-4 lg:grid-cols-4" onKeyDown={focusNextInput}>
+        <div
+          className="grid grid-cols-2 gap-4 p-4 lg:grid-cols-4"
+          onKeyDown={focusNextFieldOnEnter}
+        >
           <NumberField
             label={t('fields.risk')}
             unit={symbol}

@@ -31,7 +31,7 @@ The journal tracks futures and perp trades: entries, exits, stops, targets, fees
 ## Stats
 
 - The equity curve leads the page, with selected period, net PnL, closed/open counts and first/last trade.
-- Time range controls 7D / 30D / 90D / YTD / All are available inline and in the Stats filter sheet.
+- Time range controls 7D / 30D / 90D / YTD / All are available below the filter row on Stats and in the Stats filter sheet.
 - The metric strip shows win rate (with W/L/BE breakdown), profit factor, average R, average win/loss and best/worst over closed trades; labels explain the scope.
 - The per-trade PnL chart keeps its trade start–end action; every number and chart follows the filters including range.
 

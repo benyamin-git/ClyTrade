@@ -66,4 +66,17 @@ describe('PreferencesSettingsCards', () => {
     ).toBeInTheDocument()
     await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(false))
   })
+
+  it('moves focus to the next field on Enter', async () => {
+    const user = userEvent.setup()
+    renderCards()
+
+    const accountSize = await screen.findByLabelText('Account size')
+    accountSize.focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByLabelText('Risk per trade')).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+    expect(screen.getByLabelText('Leverage')).toHaveFocus()
+  })
 })

@@ -410,7 +410,7 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   the page unmounts. The Journal Stats sheet offers every filter group except
   status and always analyzes closed trades. There are **two deliberate
   exceptions** to the sheet-only rule. The Journal Stats time-range control stays
-  inline next to the filters button (period is the most frequent cut) while also
+  on the page below the filter row (period is the most frequent cut) while also
   appearing as a sheet section. The Journal Overview status segmented control
   stays inline above the trade list and shares `filters.status` with the sheet;
   it narrows only the list. The Journal Overview snapshot is always computed from

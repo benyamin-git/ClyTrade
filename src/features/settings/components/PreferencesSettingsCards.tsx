@@ -22,6 +22,7 @@ import { NumberField } from '@/ui/components/NumberField'
 import { SelectField } from '@/ui/components/SelectField'
 import { TextField } from '@/ui/components/TextField'
 import { ToggleField } from '@/ui/components/ToggleField'
+import { focusNextFieldOnEnter } from '@/ui/components/enterNextField'
 
 function clampPreference(key: BoundedPreference, value: number): number {
   const limits = PREFERENCE_LIMITS[key]
@@ -143,7 +144,7 @@ export function PreferencesSettingsCards({
   }, [preferences.currency])
 
   return (
-    <div className={cn('flex flex-col gap-4', className)}>
+    <div className={cn('flex flex-col gap-4', className)} onKeyDown={focusNextFieldOnEnter}>
       {saveError ? (
         <p role="alert" className="text-xs text-error">
           {saveError}

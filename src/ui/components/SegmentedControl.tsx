@@ -29,7 +29,7 @@ const sizeClasses = {
 } as const
 
 const variantClasses = {
-  pill: 'h-control rounded-app-sm px-0.5 glass-track outline outline-1 -outline-offset-1 outline-control-outline',
+  pill: 'h-control rounded-app-sm glass-track outline outline-1 -outline-offset-1 outline-control-outline',
 } as const
 
 function activeOptionClass(tone: SegmentedControlOption<string>['tone']): string {
@@ -139,6 +139,7 @@ export function SegmentedControl<T extends string>({
       {options.map((option, index) => {
         const active = option.value === value
         const tabbable = active || (activeIndex === -1 && index === 0)
+        const endOption = index === 0 || index === options.length - 1
         return (
           <button
             key={option.value}
@@ -154,7 +155,7 @@ export function SegmentedControl<T extends string>({
             className={cn(
               'state-layer border font-medium whitespace-nowrap transition-colors',
               fullWidth && 'min-w-fit flex-1',
-              'rounded-app-xs',
+              endOption ? 'rounded-app-sm' : 'rounded-app-xs',
               sizeClasses[size],
               active
                 ? activeOptionClass(option.tone)

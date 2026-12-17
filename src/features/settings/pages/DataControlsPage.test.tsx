@@ -365,4 +365,22 @@ describe('DataControlsPage', () => {
     expect(screen.getByRole('button', { name: 'Delete everything' })).toBeInTheDocument()
     spy.mockRestore()
   })
+
+  it('opens third-party notices from a button in a sheet', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () => 'ClyTrade third-party notices\nJetBrains Mono',
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(screen.queryByRole('link', { name: 'Third-party notices' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Third-party notices' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Third-party notices' })
+    expect(await within(dialog).findByText(/JetBrains Mono/)).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('third-party-notices.txt'))
+    vi.unstubAllGlobals()
+  })
 })

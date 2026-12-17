@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Download, FlaskConical, Info, MonitorDown, RotateCcw, Upload } from 'lucide-react'
+import {
+  Download,
+  FileText,
+  FlaskConical,
+  Info,
+  MonitorDown,
+  RotateCcw,
+  Upload,
+} from 'lucide-react'
 import {
   BackupError,
   downloadBackup,
@@ -30,6 +38,7 @@ import { ViewportPage } from '@/ui/layout/ViewportPage'
 type Message = { tone: 'ok' | 'error'; text: string; undo?: boolean } | null
 
 const BACKUP_REMINDER_MS = 14 * 24 * 60 * 60 * 1000
+const THIRD_PARTY_NOTICES_URL = `${import.meta.env.BASE_URL}third-party-notices.txt`
 
 function StepHeading({ step, label }: { step: number; label: string }) {
   return (
@@ -56,6 +65,9 @@ export function DataControlsPage() {
   const [confirmSample, setConfirmSample] = useState(false)
   const [pendingReplace, setPendingReplace] = useState<BackupFile | null>(null)
   const [sheetError, setSheetError] = useState<string | null>(null)
+  const [noticesOpen, setNoticesOpen] = useState(false)
+  const [notices, setNotices] = useState<string | null>(null)
+  const [noticesError, setNoticesError] = useState(false)
   const [lastExportAt, setLastExportAt] = useState<number | null>(null)
   const [backupStale, setBackupStale] = useState(true)
   const hasSamples = useLiveQuery(() => hasSampleData(), []) ?? false
@@ -74,6 +86,25 @@ export function DataControlsPage() {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    if (!noticesOpen || notices !== null) return
+    let active = true
+    void fetch(THIRD_PARTY_NOTICES_URL)
+      .then((response) => {
+        if (!response.ok) throw new Error('notices unavailable')
+        return response.text()
+      })
+      .then((text) => {
+        if (active) setNotices(text)
+      })
+      .catch(() => {
+        if (active) setNoticesError(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [noticesOpen, notices])
 
   function errorText(error: unknown, fallback: string): string {
     return error instanceof BackupError ? t(`data.errors.${error.code}`) : fallback
@@ -367,16 +398,19 @@ export function DataControlsPage() {
           </div>
         </section>
 
-        <p className="text-xs text-on-surface-variant">
-          <a
-            href="third-party-notices.txt"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary underline underline-offset-2"
+        <div className="flex">
+          <Button
+            size="sm"
+            variant="outlined"
+            icon={<FileText />}
+            onClick={() => {
+              setNoticesError(false)
+              setNoticesOpen(true)
+            }}
           >
             {t('data.thirdPartyNotices')}
-          </a>
-        </p>
+          </Button>
+        </div>
 
         {message ? (
           <div
@@ -490,6 +524,30 @@ export function DataControlsPage() {
               </p>
             ) : null}
           </div>
+        </Sheet>
+
+        <Sheet
+          open={noticesOpen}
+          onClose={() => setNoticesOpen(false)}
+          title={t('data.thirdPartyNotices')}
+          footer={<Button onClick={() => setNoticesOpen(false)}>{t('common.close')}</Button>}
+        >
+          {noticesError ? (
+            <p role="alert" className="text-sm text-error">
+              {t('data.thirdPartyNoticesFailed')}
+            </p>
+          ) : notices === null ? (
+            <p role="status" className="text-sm text-on-surface-variant">
+              {t('common.loading')}
+            </p>
+          ) : (
+            <pre
+              dir="ltr"
+              className="whitespace-pre-wrap break-words font-mono text-start text-xs leading-relaxed"
+            >
+              {notices}
+            </pre>
+          )}
         </Sheet>
       </div>
     </ViewportPage>

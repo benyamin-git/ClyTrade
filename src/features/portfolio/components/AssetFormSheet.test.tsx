@@ -667,3 +667,21 @@ describe('AssetFormSheet validation and mapping clearing', () => {
     })
   })
 })
+
+describe('AssetFormSheet keyboard navigation', () => {
+  beforeEach(async () => {
+    await clearSettings()
+    await clearAssets()
+  })
+
+  it('moves focus to the next field on Enter', async () => {
+    const user = userEvent.setup()
+    await renderForm(null)
+
+    const quantity = screen.getByLabelText('Quantity')
+    quantity.focus()
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByLabelText('Average cost')).toHaveFocus()
+  })
+})

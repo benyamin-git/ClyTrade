@@ -44,6 +44,7 @@ export function TextField({
           id={id}
           type={type}
           autoComplete="off"
+          enterKeyHint="next"
           spellCheck={false}
           disabled={disabled}
           value={value}

@@ -176,6 +176,20 @@ describe('JournalStatsPage filters', () => {
       'true',
     )
   })
+
+  it('places the time range below the filter row', async () => {
+    await createTrade(closedDraft('BTCUSDT', 'crypto'))
+
+    renderPage()
+    await screen.findAllByText('1 closed · 0 open')
+
+    const filterBar = screen.getByRole('button', { name: 'Filters' }).parentElement as HTMLElement
+    const timeRange = screen.getByRole('radiogroup', { name: 'Time range' })
+    expect(filterBar).not.toContainElement(timeRange)
+    expect(
+      filterBar.compareDocumentPosition(timeRange) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
 })
 
 describe('JournalStatsPage curve and performance strip', () => {

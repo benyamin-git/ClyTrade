@@ -24,6 +24,7 @@ import { SelectField } from '@/ui/components/SelectField'
 import { Sheet } from '@/ui/components/Sheet'
 import { SymbolPicker } from '@/ui/components/SymbolPicker'
 import { TextField } from '@/ui/components/TextField'
+import { focusNextFieldOnEnter } from '@/ui/components/enterNextField'
 import {
   DEFAULT_COOLDOWN_MINUTES,
   alertSubmissionNow,
@@ -273,7 +274,7 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
         </>
       }
     >
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3" onKeyDown={focusNextFieldOnEnter}>
         <Field label={t('alerts.form.kind')} className="col-span-2 sm:col-span-3">
           <SegmentedControl
             value={kind}

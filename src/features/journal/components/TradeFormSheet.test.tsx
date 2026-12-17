@@ -997,3 +997,21 @@ describe('TradeFormSheet direction control', () => {
     expect(await screen.findByRole('radiogroup', { name: /Direction/ })).toBeInTheDocument()
   })
 })
+
+describe('TradeFormSheet keyboard navigation', () => {
+  beforeEach(async () => {
+    await clearSettings()
+    await clearTrades()
+  })
+
+  it('moves focus to the next field on Enter', async () => {
+    const user = userEvent.setup()
+    renderForm(null)
+
+    const entryPrice = await screen.findByLabelText('Entry price')
+    entryPrice.focus()
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByLabelText('Exit price')).toHaveFocus()
+  })
+})
