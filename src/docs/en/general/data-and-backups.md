@@ -22,7 +22,7 @@ Choose a mode, then a file. Validation rejects invalid or oversized files and ne
 - **Merge** merges records by ID (trades, assets, alert rules and alert history), keeps your local preferences and appearance, and imports records only.
 - **Replace** asks for confirmation naming the affected datasets, then replaces records, preferences/settings (restoring the backup interface language) and appearance/theme settings. Local-only settings and the CoinGecko key remain.
 - From onboarding, importing into an empty database acts as Replace and restores settings/appearance. With existing data, choose Merge (records only; local preferences and appearance kept) or Replace after confirmation. If the import fails, onboarding stays on the Data step with an error.
-- Restoring does not re-trigger onboarding. Replace restore does not reset data.
+- Restoring does not re-trigger onboarding or a factory reset.
 
 ## Sample data
 

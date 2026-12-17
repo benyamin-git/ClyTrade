@@ -110,6 +110,15 @@ describe('docs registry', () => {
     }
   })
 
+  it('includes display math in every formula guide', () => {
+    const faT = createTranslator(fa)
+    for (const slug of ['position-calculator', 'journal', 'portfolio']) {
+      for (const body of [getDoc(slug, 'en', t)?.body ?? '', getDoc(slug, 'fa', faT)?.body ?? '']) {
+        expect(countMatches(body, /\$\$/g), slug).toBeGreaterThan(0)
+      }
+    }
+  })
+
   it('links only to registered documentation slugs in guide bodies', () => {
     const slugs = new Set(EXPECTED_SLUGS)
     const faT = createTranslator(fa)

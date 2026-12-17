@@ -81,6 +81,37 @@ describe('position calculator formula drift', () => {
       '0.44R',
     ])
   })
+
+  it('matches Kelly sizing, blank-fee hiding and the leverage edge', () => {
+    const base = {
+      risk: 500,
+      accountSize: 10000,
+      riskPercent: null,
+      entryPrice: 100,
+      targetPrice: 110,
+      stopPrice: 95,
+      feePercent: 0.1,
+      leverage: null,
+      maintenanceMarginPercent: 0.5,
+      winRatePercent: 50,
+    }
+
+    const kelly = must(calculatePosition({ ...base, risk: null }), 'kelly fallback')
+    expect(kelly.riskSource).toBe('kelly')
+    expect(kelly.riskAmount).toBeCloseTo(293.35, 2)
+    expect(kelly.unitSize).toBeCloseTo(56.4673, 3)
+
+    const blankFee = must(calculatePosition({ ...base, feePercent: null }), 'blank fee')
+    expect(blankFee.rr).toBeNull()
+    expect(blankFee.recommendedRiskPercent).toBeNull()
+    expect(blankFee.breakEvenWinRatePercent).toBeNull()
+    expect(blankFee.expectancyR).toBeNull()
+    expect(blankFee.stopDistance).toBe(5)
+    expect(blankFee.maximumLeverage).toBe(15)
+
+    const hedged = must(calculatePosition({ ...base, stopPrice: 1 }), 'leverage edge')
+    expect(hedged.maximumLeverage).toBeNull()
+  })
 })
 
 describe('journal formula drift', () => {
@@ -178,7 +209,7 @@ describe('journal formula drift', () => {
     expect(tradeC.rMultiple).toBe(0)
     expect(tradeC.plannedRiskReward).toBe(5)
 
-    expectGuideTokens('journal', ['1.31', '1.70', '2.72', '33.3%', '0.10', '68', '25', '43'])
+    expectGuideTokens('journal', ['1.31', '**1.7**', '2.72', '33.3%', '**0.1**', '68', '25', '43'])
   })
 
   it('matches the worked stats and equity curve', () => {

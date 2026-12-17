@@ -5,10 +5,16 @@ import { describe, expect, it } from 'vitest'
 import { Markdown } from './Markdown'
 
 describe('Markdown', () => {
-  it('renders inline math through KaTeX', () => {
-    const { container } = render(<Markdown>{'Risk is $R = \\frac{a}{b}$ today.'}</Markdown>)
+  it('renders inline math through KaTeX left-to-right inside rtl layouts', () => {
+    const { container } = render(
+      <div dir="rtl">
+        <Markdown>{'Risk is $R = \\frac{a}{b}$ today.'}</Markdown>
+      </div>,
+    )
 
-    expect(container.querySelector('.katex')).not.toBeNull()
+    const math = container.querySelector('.katex')
+    expect(math).not.toBeNull()
+    expect(math).toHaveAttribute('dir', 'ltr')
     expect(container.querySelector('.katex-mathml')).not.toBeNull()
   })
 

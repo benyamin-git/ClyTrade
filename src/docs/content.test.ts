@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -56,7 +56,12 @@ describe('documentation content', () => {
         const path = `src/docs/${locale}/${removed}`
         expect(existsSync(resolve(process.cwd(), path)), path).toBe(false)
       }
+      const files = readdirSync(resolve(process.cwd(), `src/docs/${locale}/general`))
+        .filter((name) => name.endsWith('.md'))
+        .sort()
+      expect(files).toEqual(GUIDE_SLUGS.map((slug) => `${slug}.md`).sort())
     }
+    expect(read('CHANGELOG.md')).not.toContain('src/docs/en/general/ai-usage.md')
   })
 
   it('describes getting started and terminology', () => {
@@ -69,9 +74,15 @@ describe('documentation content', () => {
     expect(gettingStarted).toContain('/documentation/journal')
     expect(gettingStarted).toContain('/documentation/portfolio')
     expect(gettingStarted).toContain('/documentation/alerts')
-    expect(gettingStarted).not.toMatch(
-      /Themes|Language & Direction|AI Usage|Platforms & Releases|Design Philosophy|M-39|H-12|IndexedDB/,
-    )
+    for (const path of [
+      'src/docs/en/general/getting-started.md',
+      'src/docs/fa/general/getting-started.md',
+    ]) {
+      const body = read(path)
+      expect(body).not.toMatch(
+        /Themes|Language & Direction|AI Usage|Platforms & Releases|Design Philosophy|M-39|H-12|IndexedDB|فلسفهٔ طراحی|هوش مصنوعی|پلتفرم‌ها و انتشارها|زبان و جهت/,
+      )
+    }
 
     const terminology = read('src/docs/en/general/trading-concepts-and-terminology.md')
     expect(terminology).toContain('stop-loss')
@@ -94,6 +105,10 @@ describe('documentation content', () => {
     expect(calculator).toContain('Include fees in risk')
     expect(calculator).toContain('Maintenance margin')
     expect(calculator).toContain('feePerSide')
+    expect(calculator).toContain('sizes the position')
+    expect(calculator).not.toContain('Recommended risk is one-eighth Kelly and is display-only')
+    expect(calculator).not.toMatch(/break-even win rate and expectancy/i)
+    expect(calculator).toMatch(/blank Fee[\s\S]*recommended risk/)
     expect(calculator).not.toContain('ROI on margin')
     expect(calculator).not.toMatch(/refresh interval/i)
 
@@ -113,12 +128,24 @@ describe('documentation content', () => {
     expect(journal).toContain('conflict')
     expect(journal).toContain('Include fees in risk')
     expect(journal).toContain('plannedRiskReward')
+    expect(journal).toContain('trimmed')
+    expect(journal).toContain('Trade 1–N')
+    expect(journal).toContain('mapping picker appears')
+    expect(journal).toContain('bounded windows')
+    expect(journal).not.toContain('always available')
+    expect(journal).not.toContain('stored as typed')
+    expect(journal).not.toContain('start–end action')
+    expect(journal).not.toContain('Future dates are excluded.')
     expect(journal).not.toContain('15 minutes')
     expect(journal).not.toContain('/alerts/overview')
 
     const faJournal = read('src/docs/fa/general/journal.md')
     expect(faJournal).toContain('auto-closed')
     expect(faJournal).toContain('شامل کارمزد در ریسک')
+    expect(faJournal).toContain('نقشه‌برداری نماد (symbol mapping)')
+    expect(faJournal).toContain('بستن خودکار (auto-close)')
+    expect(faJournal).toContain('**1.7**')
+    expect(faJournal).toContain('**0.1**')
   })
 
   it('describes alerts, auto-close reviews and notifications', () => {
@@ -135,6 +162,15 @@ describe('documentation content', () => {
     expect(alerts).toContain('default 60')
     expect(alerts).toContain('Alert notifications (while app is open)')
     expect(alerts).toContain('Background monitoring')
+    expect(alerts).toContain(
+      'Background monitoring** is available in the Alerts status details sheet',
+    )
+    expect(alerts).toContain('Every open trade with at least one target or stop')
+    expect(alerts).toContain('price unavailable')
+    expect(alerts).toContain('no longer actionable')
+    expect(alerts).not.toContain('or all symbols')
+    expect(alerts).not.toContain('status details and in Preferences')
+    expect(alerts).not.toContain('The copy notes that the trade may have changed')
     expect(alerts).toContain('Windows Settings')
     expect(alerts).toContain('mobile')
     for (const forbidden of [
@@ -160,6 +196,8 @@ describe('documentation content', () => {
     expect(faAlerts).toContain('تارگت')
     expect(faAlerts).toContain('حد ضرر')
     expect(faAlerts).toContain('نیازمند بررسی')
+    expect(faAlerts).toContain('+N مورد دیگر')
+    expect(faAlerts).not.toContain('+N more')
     expect(faAlerts).not.toContain('استاپ')
   })
 
@@ -173,6 +211,13 @@ describe('documentation content', () => {
     expect(filtering).toContain('0.5')
     expect(filtering).toContain('/documentation/journal')
     expect(filtering).toContain('/documentation/portfolio')
+    expect(filtering).toContain('duration (in days) is a field inside Performance')
+    expect(filtering).toContain('first time the sheet opens')
+    expect(filtering).toContain('All has no end bound')
+    expect(filtering).not.toContain('duration, performance')
+    expect(filtering).not.toContain('first time the page is open')
+    expect(filtering).not.toContain('PnL chart')
+    expect(filtering).not.toContain('Future dates are excluded.')
     for (const label of ['7D', '30D', '90D', 'YTD', 'All']) {
       expect(filtering).toContain(label)
     }
@@ -212,6 +257,8 @@ describe('documentation content', () => {
     expect(data).toContain('sample data')
     expect(data).toContain('never included in backups')
     expect(data).toContain('stays local')
+    expect(data).toContain('Restoring does not re-trigger onboarding or a factory reset.')
+    expect(data).not.toContain('Replace restore does not reset data')
     expect(data).toContain('factory reset')
 
     const faData = read('src/docs/fa/general/data-and-backups.md')
@@ -227,11 +274,16 @@ describe('documentation content', () => {
     expect(portfolio).toContain('valued at cost')
     expect(portfolio).toContain('stale')
     expect(portfolio).toContain('Average cost')
+    expect(portfolio).toContain('shown only for Crypto holdings')
+    expect(portfolio).toContain('screen-reader table lists unrealized PnL by asset')
+    expect(portfolio).not.toContain('toggle stays editable for every holding')
+    expect(portfolio).not.toContain('PnL by asset chart')
     expect(portfolio).not.toContain('15 minutes')
 
     const faPortfolio = read('src/docs/fa/general/portfolio.md')
     expect(faPortfolio).toContain('قیمت مؤثر')
     expect(faPortfolio).toContain('تخصیص')
+    expect(faPortfolio).not.toContain('نمودار سود و زیان هر دارایی')
   })
 
   it('describes markets and symbols', () => {
@@ -264,6 +316,9 @@ describe('documentation content', () => {
     const faMarkets = read('src/docs/fa/general/markets-and-symbols.md')
     expect(faMarkets).toContain('نامشخص')
     expect(faMarkets).toContain('Binance')
+    expect(faMarkets).toContain('رکوردهای جدید')
+    expect(faMarkets).toContain('نقشه‌برداری نماد (symbol mapping)')
+    expect(faMarkets).not.toContain('پیش‌فرض معاملات جدید')
     expect(faMarkets).not.toContain('به‌ازای هر تب')
 
     expect(read('masterplan.md')).toMatch(/Historical document/)

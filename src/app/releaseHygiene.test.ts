@@ -20,6 +20,12 @@ describe('release hygiene', () => {
       expect(notices).toContain('4.4.6')
       expect(notices).toContain('zod')
       expect(notices).toContain('4.6.7')
+      expect(notices).toContain('katex')
+      expect(notices).toContain('0.19.1')
+      expect(notices).toContain('remark-math')
+      expect(notices).toContain('6.0.0')
+      expect(notices).toContain('rehype-katex')
+      expect(notices).toContain('7.0.1')
     }
     expect(read('README.md')).toContain('THIRD_PARTY_NOTICES.md')
     expect(read('src/features/settings/pages/DataControlsPage.tsx')).toContain(

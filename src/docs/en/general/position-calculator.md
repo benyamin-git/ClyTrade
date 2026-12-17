@@ -21,16 +21,16 @@ Inputs survive tab navigation and reset on full reload. **Clear** restores the c
 | Fee per side %       | Blank hides fee-dependent results with a hint; levels, leverage and liquidation still show.                                                                                |
 | Leverage             | Blank uses the calculated maximum. Manual leverage wins and warns if liquidation would come before the stop.                                                               |
 | Maintenance margin % | 0–100, prefilled from Preferences.                                                                                                                                         |
-| Win rate %           | 0–100, optional; needed for Kelly, break-even win rate and expectancy.                                                                                                     |
+| Win rate %           | 0–100, optional; used for Kelly and expectancy.                                                                                                                            |
 
 Account size and risk per trade come from **Preferences**. The currency shown is display-only.
 
 ## Direction and fallbacks
 
 - Direction is inferred from the stop: below entry means long, above entry means short. Without a stop, the target decides: above entry means long, below entry means short. Levels on the wrong side produce no distance or reward for that side.
-- A blank Risk falls back in order: the currency Risk you typed, then account size × Preferences risk per trade, then one-eighth Kelly from win rate and expected R/R. Without a positive account size, account-based results and "% of account" hints stay hidden, while a typed currency risk still sizes the position.
-- A blank Fee is treated as unknown: fee-dependent size, margin, R/R, PnL, break-even win rate and expectancy stay hidden, while levels, leverage and liquidation still calculate.
-- Recommended risk is one-eighth Kelly and is display-only. **Include fees in risk** in Preferences affects the Journal R metric, not this calculator; the calculator always includes both per-side fees in its R denominator once a fee is entered.
+- A blank Risk falls back in order: account size × Preferences risk per trade, then one-eighth Kelly from win rate and expected R/R. Without a positive account size, account-based results and "% of account" hints stay hidden, while a typed currency risk still sizes the position.
+- A blank Fee is treated as unknown: fee-dependent size, margin, R/R, PnL, break-even win rate, expectancy and recommended risk stay hidden, while levels, leverage and liquidation still calculate.
+- Recommended risk is one-eighth Kelly. It is shown in Edge, and when Risk is blank and no account risk percent is set it also sizes the position. **Include fees in risk** in Preferences affects the Journal R metric, not this calculator; the calculator always includes both per-side fees in its R denominator once a fee is entered.
 - A manual leverage above the calculated maximum is accepted and shows a warning when liquidation would occur before the stop.
 
 ## Formulas
@@ -98,7 +98,7 @@ maximumSafeLeverage = \frac{100}{stopDistancePercent \times (1 + 0.2) + maintena
 $$
 
 $$
-maximumLeverage = \max\left(1, \left\lfloor \frac{maximumSafeLeverage}{5} \right\rfloor \times 5\right)
+maximumLeverage = \begin{cases} \max\left(1, \left\lfloor \frac{maximumSafeLeverage}{5} \right\rfloor \times 5\right) & \text{when } maximumSafeLeverage \ge 1 \\ \text{none} & \text{otherwise} \end{cases}
 $$
 
 $$

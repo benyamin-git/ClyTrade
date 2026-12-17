@@ -10,11 +10,11 @@ The Journal records futures and perp trades. **Add trade** opens the form with:
 - A required Opened date and, when closed, Closed date and Exit price together (Exit price greater than 0 and closed date not earlier than opened).
 - Strategy, Notes and Tags. Tags split on commas or Persian commas, trim spaces, drop empty items and dedupe case-insensitively while keeping the first spelling.
 
-For a new trade, Entry price prefills from the live quote once the symbol is mapped, as long as you have not typed Entry price yourself; typing wins. The symbol mapping picker is always available. Unambiguous symbols still show it, and ambiguous symbols require a choice.
+For a new trade, Entry price prefills from the live quote once the symbol is mapped, as long as you have not typed Entry price yourself; typing wins. The symbol mapping picker appears for Crypto or Unspecified markets once a symbol has candidates. Unambiguous symbols can still be confirmed or changed, and ambiguous symbols require a choice.
 
 ## Dates and derived metrics
 
-Opened and Closed are date-only fields; editing a date preserves the stored clock time. Tags, strategy and notes are stored as typed. Metrics are always derived from the trade values and never entered.
+Opened and Closed are date-only fields; editing a date preserves the stored clock time. Strategy and notes are trimmed, with empty values stored as blank; tags are normalized as described above. Metrics are always derived from the trade values and never entered.
 
 ## Overview and list
 
@@ -121,16 +121,16 @@ $$
 
 These trades use **Include fees in risk** on.
 
-- **Trade A (long):** entry 100, exit 108, size 10, leverage 5, fees 12, stop 96, target 110. Margin is 200, gross PnL +80, net PnL +68, return +34%, risk 52, R multiple 1.3077 (shown as **1.31**) and planned R/R 2.5. With **Include fees in risk** off, risk is 40 and R multiple is **1.70**.
+- **Trade A (long):** entry 100, exit 108, size 10, leverage 5, fees 12, stop 96, target 110. Margin is 200, gross PnL +80, net PnL +68, return +34%, risk 52, R multiple 1.3077 (shown as **1.31**) and planned R/R 2.5. With **Include fees in risk** off, risk is 40 and R multiple is **1.7**.
 - **Trade B (short):** entry 100, exit 104, size 5, leverage 2, fees 5, stop 104, target 90. Margin is 250, gross PnL −20, net PnL −25, return −10%, risk 25, R multiple −1 and planned R/R 2.5.
 - **Trade C (long break-even):** entry 50, exit 50, size 2, leverage 1, fees 0, stop 48, target 60. Margin is 100, gross PnL 0, net PnL 0, return 0%, risk 4, R multiple 0 and planned R/R 5.
 
-Closed-trade Stats for the three trades: 3 closed, 1 win, 1 loss, 1 break-even; net PnL **+43**; gross profit **68**; gross loss **25**; profit factor **2.72**; win rate **33.3%**; average win 68; average loss −25; average R **0.1026** (shown as **0.10**); best trade 68; worst trade −25. Journal Stats does not show expectancy; the [Position Calculator](/documentation/position-calculator) shows expectancy.
+Closed-trade Stats for the three trades: 3 closed, 1 win, 1 loss, 1 break-even; net PnL **+43**; gross profit **68**; gross loss **25**; profit factor **2.72**; win rate **33.3%**; average win 68; average loss −25; average R **0.1026** (shown as **0.1**); best trade 68; worst trade −25. Journal Stats does not show expectancy; the [Position Calculator](/documentation/position-calculator) shows expectancy.
 
 ## Stats
 
 - Stats always analyzes closed trades. The equity curve leads the page, with net PnL, closed/open counts and the first and last trade.
 - The metric strip shows win rate with the `W · L · BE` breakdown, profit factor, average R, average win/loss and best/worst trade over closed trades.
-- Time range offers 7D, 30D, 90D, YTD and All as inclusive calendar windows ending today: 7D is today plus the previous 6 days, 30D is 30 days, 90D is 90 days, and YTD starts on January 1. Future dates are excluded.
+- Time range offers 7D, 30D, 90D, YTD and All. The bounded windows are inclusive calendar windows ending today: 7D is today plus the previous 6 days, 30D is 30 days, 90D is 90 days, and YTD starts on January 1; bounded windows exclude future dates. All has no end bound.
 - Time range stays below the filter row on Stats and also appears in the filter sheet. The metric strip and charts follow the active filters including the range; see [Filtering & Stats](/documentation/filtering-and-stats).
-- The per-trade PnL chart keeps its trade start–end action.
+- The per-trade PnL chart shows a `Trade 1–N` range label.
