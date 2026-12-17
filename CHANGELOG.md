@@ -6,9 +6,9 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-16
+## [0.13.0] - 2026-12-17
 
-ClyTrade's first stable release. Existing v0.12.0 installs are shown the new guided setup once with stored preferences preserved; fresh installs start with blank account size and risk defaults.
+ClyTrade 0.13.0 is a pre-1.0 release that carries the guided setup, alerts and notification overhaul, v4 backups, accessibility work and hardened delivery planned toward v1.0.0. Existing v0.12.0 installs are shown the new guided setup once with stored preferences preserved; fresh installs start with blank account size and risk defaults.
 
 ### Added
 
@@ -37,6 +37,7 @@ ClyTrade's first stable release. Existing v0.12.0 installs are shown the new gui
 - Install prompt is captured before React mount and prompt rejections are handled gracefully; PWA precache excludes splash images, avoids duplicate icon URLs and includes manifest `id`/`lang`.
 - Release artifact collection rejects missing, stale or multiple files and selects only the release universal Android APK; version bumps validate every manifest and reject dirty worktrees unless allowed.
 - Notification bodies include rule notes, foreground/background templates align across platforms, and all notification taps route to `/alerts/overview`.
+- Reopened setup overlays the full viewport outside the inert app container and scrolls correctly with safe-area padding; Preferences setup copy is shorter, and Portfolio Stats shows its analyzed asset count beside a compact Filters button on mobile.
 
 ### Removed
 
@@ -574,8 +575,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v1.0.0
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.0
 [0.12.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.12.0
 [0.11.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.11.1
 [0.11.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.11.0

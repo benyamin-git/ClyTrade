@@ -9,19 +9,20 @@ price alerts and a live position calculator in one place. It ships as an
 installable PWA and as Windows and Android apps built with Tauri v2. Everything
 runs on the device, with no account, server or subscription.
 
-> **Status:** ClyTrade **1.0.0** is the first stable release. It includes the
-> five-tab app (Journal, Portfolio, Alerts, Calculations, Settings), guided
-> first-run onboarding, backups v4, reliable alerts and background monitoring,
-> accessibility work, and the v1.0 documentation refresh. Release artifacts
-> carry the version tag in their filenames; only `v0.x` tags are pre-releases.
+> **Status:** ClyTrade **0.13.0** is the current pre-1.0 release; v1.0.0 follows
+> after further polish. It includes the five-tab app (Journal, Portfolio,
+> Alerts, Calculations, Settings), guided first-run onboarding, backups v4,
+> reliable alerts and background monitoring, accessibility work, and the
+> documentation refresh. Release artifacts carry the version tag in their
+> filenames; `v0.x` tags are published as pre-releases.
 
 ## Download
 
-| Platform         | Download                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web (PWA)        | [![Open the PWA](https://img.shields.io/badge/Open-PWA-0550ae?logo=pwa&logoColor=white)](https://benyamin-git.github.io/ClyTrade/)                                                                                                                                                                                                                                                                                         |
-| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v1.0.0/ClyTrade-v1.0.0-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v1.0.0/ClyTrade-v1.0.0-windows-x64-setup.exe) |
-| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v1.0.0/ClyTrade-v1.0.0-android-universal.apk)                                                                                                                                                                                                        |
+| Platform         | Download                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Web (PWA)        | [![Open the PWA](https://img.shields.io/badge/Open-PWA-0550ae?logo=pwa&logoColor=white)](https://benyamin-git.github.io/ClyTrade/)                                                                                                                                                                                                                                                                                             |
+| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.0/ClyTrade-v0.13.0-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.0/ClyTrade-v0.13.0-windows-x64-setup.exe) |
+| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.0/ClyTrade-v0.13.0-android-universal.apk)                                                                                                                                                                                                          |
 
 The PWA is the reference platform: it installs from Safari on iPhone and iPad,
 and from Chrome or Edge on desktop. iOS is **PWA-only**; no native iOS build is
@@ -49,7 +50,7 @@ Captured in the desktop layout with sample data and the Dark theme, at 1440×900
 
 ![Settings — theme gallery with accents](screenshots/desktop/settings-themes.png)
 
-## What's new in v1.0.0
+## What's new in v0.13.0
 
 - **First-run onboarding.** A five-step flow (Welcome, Appearance, Preferences, Data, Calculations) with live language/theme changes, shared Settings panels, sample/import choices, Skip setup and a reopen card in Preferences. Existing v0.12 installs see it once with stored preferences preserved.
 - **Trustworthy alerts.** Stale cached prices are labeled instead of “Current”, status shows live/cache/no-checks/unmapped truthfully, rule/event notes appear everywhere, review refresh reports loading/success/cooldown/failure, and single-event deletes ask for confirmation.
@@ -83,14 +84,14 @@ mobile browsers use the in-app Alerts Activity inbox instead.
 
 ### Windows
 
-Download `ClyTrade-v1.0.0-windows-x64.exe` or
-`ClyTrade-v1.0.0-windows-x64-setup.exe` from the
+Download `ClyTrade-v0.13.0-windows-x64.exe` or
+`ClyTrade-v0.13.0-windows-x64-setup.exe` from the
 [releases page](https://github.com/benyamin-git/ClyTrade/releases). The build is
 unsigned; SmartScreen warns about the unknown publisher on first run.
 
 ### Android
 
-Download `ClyTrade-v1.0.0-android-universal.apk` from the
+Download `ClyTrade-v0.13.0-android-universal.apk` from the
 [releases page](https://github.com/benyamin-git/ClyTrade/releases) and open it.
 Allow installation from your file manager or browser when Android asks. Newer
 release-key APKs install in place without losing local data.

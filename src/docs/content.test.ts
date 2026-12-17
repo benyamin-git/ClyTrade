@@ -29,10 +29,11 @@ describe('documentation content', () => {
     expect(design).not.toContain('risk %')
 
     const releases = read('src/docs/en/general/releases.md')
-    expect(releases).toContain('1.0.0')
+    expect(releases).toContain('0.13.0')
     expect(releases).toContain('PWA-only')
     expect(releases).toContain('/alerts/overview')
-    expect(releases).toContain('ClyTrade-v1.0.0-windows-x64.exe')
+    expect(releases).toContain('ClyTrade-v0.13.0-windows-x64.exe')
+    expect(releases).not.toContain('ClyTrade-v1.0.0')
     expect(releases).not.toContain('Windows does not expose notification tap actions')
   })
 
@@ -106,12 +107,13 @@ describe('documentation content', () => {
     expect(read('masterplan.md')).toMatch(/Historical document/)
   })
 
-  it('keeps README current for v1.0.0 and notices', () => {
+  it('keeps README current for v0.13.0 and notices', () => {
     const readme = read('README.md')
-    expect(readme).toContain('1.0.0')
-    expect(readme).toContain('ClyTrade-v1.0.0-windows-x64.exe')
-    expect(readme).toContain('ClyTrade-v1.0.0-windows-x64-setup.exe')
-    expect(readme).toContain('ClyTrade-v1.0.0-android-universal.apk')
+    expect(readme).toContain('0.13.0')
+    expect(readme).toContain('ClyTrade-v0.13.0-windows-x64.exe')
+    expect(readme).toContain('ClyTrade-v0.13.0-windows-x64-setup.exe')
+    expect(readme).toContain('ClyTrade-v0.13.0-android-universal.apk')
+    expect(readme).not.toContain('ClyTrade-v1.0.0')
     expect(readme).toContain('THIRD_PARTY_NOTICES.md')
     expect(readme).toContain('PWA-only')
     expect(readme).not.toContain("What's new in v0.9.0")
