@@ -9,10 +9,10 @@ price alerts and a live position calculator in one place. It ships as an
 installable PWA and as Windows and Android apps built with Tauri v2. Everything
 runs on the device, with no account, server or subscription.
 
-> **Status:** ClyTrade **0.13.1** is the current pre-1.0 release; v1.0.0 follows
-> after further polish. It includes the six-tab app (Journal, Portfolio,
-> Alerts, Calculations, Documentation, Settings), guided first-run onboarding, backups v4,
-> reliable alerts and background monitoring, accessibility work, and the
+> **Status:** ClyTrade **0.13.2** is the current pre-1.0 release; v1.0.0 follows
+> after further polish. It includes the six-tab app (Journal, Portfolio, Alerts,
+> Calculations, Documentation, Settings), guided first-run onboarding, backups
+> v4, reliable alerts and background monitoring, accessibility work, and the
 > documentation refresh. Release artifacts carry the version tag in their
 > filenames; `v0.x` tags are published as pre-releases.
 
@@ -21,8 +21,8 @@ runs on the device, with no account, server or subscription.
 | Platform         | Download                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Web (PWA)        | [![Open the PWA](https://img.shields.io/badge/Open-PWA-0550ae?logo=pwa&logoColor=white)](https://benyamin-git.github.io/ClyTrade/)                                                                                                                                                                                                                                                                                             |
-| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.1/ClyTrade-v0.13.1-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.1/ClyTrade-v0.13.1-windows-x64-setup.exe) |
-| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.1/ClyTrade-v0.13.1-android-universal.apk)                                                                                                                                                                                                          |
+| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.2/ClyTrade-v0.13.2-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.2/ClyTrade-v0.13.2-windows-x64-setup.exe) |
+| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.2/ClyTrade-v0.13.2-android-universal.apk)                                                                                                                                                                                                          |
 
 The PWA is the reference platform: it installs from Safari on iPhone and iPad,
 and from Chrome or Edge on desktop. iOS is **PWA-only**; no native iOS build is
@@ -50,10 +50,10 @@ Captured in the desktop layout with sample data and the Dark theme, at 1440×900
 
 ![Settings — theme gallery with accents](screenshots/desktop/settings-themes.png)
 
-## What's new in v0.13.1
+## What's new in v0.13.2
 
-- **Form and mobile fixes** — Enter/Next moves to the next field across Preferences, onboarding, trade, asset and alert-rule forms, filter sheets and the calculator, while segmented pill selections now reach the track edges.
-- **Visual and layout polish** — Light and OLED backdrops are rebalanced, Journal Stats places the time range below the filter row, Journal Overview drops the duplicate filter-bar trade count, and third-party notices open in an in-app sheet from a Data Controls button.
+- **Documentation tab** — Documentation moved out of Settings into its own top-level tab, with a Home overview listing every guide and one subtab per guide.
+- **Full-page guides** — Guides open as plain scrollable Markdown pages instead of sheets, and Calculator help opens the Position Calculator guide in the Documentation tab.
 
 See the [changelog](./CHANGELOG.md) for details.
 
@@ -79,14 +79,14 @@ mobile browsers use the in-app Alerts Activity inbox instead.
 
 ### Windows
 
-Download `ClyTrade-v0.13.1-windows-x64.exe` or
-`ClyTrade-v0.13.1-windows-x64-setup.exe` from the
+Download `ClyTrade-v0.13.2-windows-x64.exe` or
+`ClyTrade-v0.13.2-windows-x64-setup.exe` from the
 [releases page](https://github.com/benyamin-git/ClyTrade/releases). The build is
 unsigned; SmartScreen warns about the unknown publisher on first run.
 
 ### Android
 
-Download `ClyTrade-v0.13.1-android-universal.apk` from the
+Download `ClyTrade-v0.13.2-android-universal.apk` from the
 [releases page](https://github.com/benyamin-git/ClyTrade/releases) and open it.
 Allow installation from your file manager or browser when Android asks. Newer
 release-key APKs install in place without losing local data.
@@ -130,9 +130,9 @@ native signing and workflow details.
 
 ## Documentation
 
-The full user documentation is inside the app under **Documentation**, with its
-source in `src/docs/**` in English and Persian. Product
-direction for pre-1.0 is preserved as a historical note in
+The full user documentation is inside the app under **Documentation** (Home
+lists every guide), with its source in `src/docs/**` in English and Persian.
+Product direction for pre-1.0 is preserved as a historical note in
 [`masterplan.md`](./masterplan.md); current behavior is documented in the app
 and README/AGENTS.
 

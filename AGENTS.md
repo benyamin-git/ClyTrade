@@ -390,7 +390,8 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   entry in `src/features/calculations/registry.ts`, so its subtab bar is hidden.
   The Documentation tab builds its subtabs from `DOCS` in `src/docs/registry.ts`:
   Home (`/documentation/home`) lists the guides as cards and each doc has its
-  own subtab at `/documentation/<slug>`; `HelpButton` navigates to that doc page.
+  own subtab at `/documentation/<slug>` rendered as plain scrollable Markdown
+  (`ViewportPage tabIndex={0}`, no glass card); `HelpButton` navigates to it.
   A separate calculator page needs a registry entry and a doc entry in
   `src/docs/registry.ts`; shared calculator math belongs in
   `src/features/calculations/logic/`.

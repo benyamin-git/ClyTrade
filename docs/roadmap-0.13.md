@@ -13,9 +13,9 @@ Tick items as they ship and settle the matching Docket issue.
 - [x] **#27 Journal Stats time range.** Move the Time range control below the Filters button and the closed/open trade indicator.
 - [x] **#28 Enter/Next across forms.** Calculations advances to the next input on Enter/Next on mobile keyboards; add the same behaviour to Preferences and onboarding (confirm whether all multi-field forms should share it).
 
-## 0.13.2 — Documentation tab
+## 0.13.2 — Documentation tab (shipped)
 
-- [ ] **#32 Docs as a top-level tab.** Move documentation out of Settings into its own tab: `Home` first with the existing card/button list as navigation, then each doc as a subtab. Update navigation/registry, i18n and docs that point to Settings → Documentation.
+- [x] **#32 Docs as a top-level tab.** Move documentation out of Settings into its own tab: `Home` first with the existing card/button list as navigation, then each doc as a subtab. Update navigation/registry, i18n and docs that point to Settings → Documentation.
 
 ## 0.13.3 — Documentation rewrite
 
