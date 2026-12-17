@@ -73,13 +73,16 @@ describe('PortfolioStatsPage filters', () => {
     await createAsset(draft({ symbol: 'EURUSD', market: 'forex', quantity: 2, currentPrice: 100 }))
 
     renderPage()
-    expect(await screen.findByText('2 assets')).toBeInTheDocument()
+    expect(await screen.findAllByText('2 assets')).toHaveLength(2)
+    expect(
+      within(screen.getByRole('button', { name: 'Filters' }).parentElement!).getByText('2 assets'),
+    ).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Market/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Forex' }))
 
-    expect(await screen.findByText('1 asset')).toBeInTheDocument()
+    expect(await screen.findAllByText('1 asset')).toHaveLength(2)
   })
 
   it('changes the totals with the outcome filter and restores them with Clear all', async () => {
@@ -126,7 +129,7 @@ describe('PortfolioStatsPage filters', () => {
 
     renderPage()
 
-    expect(await screen.findByText('1 asset')).toBeInTheDocument()
+    expect(await screen.findAllByText('1 asset')).toHaveLength(2)
     expect(screen.queryByText('2 assets')).not.toBeInTheDocument()
   })
 
@@ -141,7 +144,7 @@ describe('PortfolioStatsPage filters', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     renderPage()
 
-    expect(await screen.findByText('2 assets')).toBeInTheDocument()
+    expect(await screen.findAllByText('2 assets')).toHaveLength(2)
     expect(
       within(screen.getByTestId('portfolio-allocation')).getAllByRole('listitem'),
     ).toHaveLength(2)
@@ -167,7 +170,7 @@ describe('PortfolioStatsPage filters', () => {
     await createAsset(draft({ symbol: 'BTC', market: 'crypto' }))
 
     renderPage()
-    expect(await screen.findByText('1 asset')).toBeInTheDocument()
+    expect(await screen.findAllByText('1 asset')).toHaveLength(2)
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Search/ }))
@@ -180,7 +183,7 @@ describe('PortfolioStatsPage filters', () => {
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Clear all' }),
     )
 
-    expect(await screen.findByText('1 asset')).toBeInTheDocument()
+    expect(await screen.findAllByText('1 asset')).toHaveLength(2)
   })
 
   it('renders the portfolio map with its hint and accessible label', async () => {

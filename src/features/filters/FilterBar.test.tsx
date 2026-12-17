@@ -46,10 +46,10 @@ describe('FilterBar', () => {
     expect(screen.getByText('3')).toBeInTheDocument()
   })
 
-  it('stretches a lone Filters button on mobile', () => {
+  it('keeps a lone Filters button compact on mobile', () => {
     renderBar()
 
-    expect(screen.getByRole('button', { name: 'Filters' })).toHaveClass('flex-1', 'sm:flex-none')
+    expect(screen.getByRole('button', { name: 'Filters' })).not.toHaveClass('flex-1')
   })
 
   it('keeps the Filters button compact when leading or trailing content exists', () => {

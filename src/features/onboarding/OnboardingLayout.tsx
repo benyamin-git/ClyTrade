@@ -50,8 +50,8 @@ export function OnboardingLayout({
       aria-modal={overlay ? true : undefined}
       aria-label={overlay ? t('onboarding.title') : undefined}
       className={cn(
-        'relative isolate flex min-h-dvh flex-col overflow-y-auto bg-background text-on-surface',
-        overlay && 'fixed inset-0 z-[60]',
+        'isolate flex min-h-dvh flex-col overflow-y-auto bg-background text-on-surface',
+        overlay ? 'fixed inset-0 z-[60]' : 'relative',
       )}
     >
       <div className="mx-auto flex w-full max-w-[896px] flex-1 flex-col gap-6 px-4 pt-[calc(var(--spacing-safe-top)+1rem)] pb-[calc(var(--spacing-safe-bottom)+1rem)] sm:px-6 sm:pt-[calc(var(--spacing-safe-top)+1.5rem)] sm:pb-[calc(var(--spacing-safe-bottom)+1.5rem)]">

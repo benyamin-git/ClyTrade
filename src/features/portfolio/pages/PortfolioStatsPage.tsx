@@ -124,7 +124,15 @@ export function PortfolioStatsPage() {
 
   return (
     <ViewportPage className="gap-4 overflow-y-auto">
-      <FilterBar activeCount={activeCount} onOpenFilters={() => setSheetOpen(true)} />
+      <FilterBar
+        activeCount={activeCount}
+        onOpenFilters={() => setSheetOpen(true)}
+        trailing={
+          <span className="text-xs text-on-surface-variant">
+            {t('portfolio.stats.assetCount', { count: totals.assets })}
+          </span>
+        }
+      />
       <PortfolioPriceStatus
         status={status}
         refreshing={refreshing}

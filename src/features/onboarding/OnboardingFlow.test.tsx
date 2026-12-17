@@ -457,6 +457,8 @@ describe('Onboarding reopen and reset lifecycle', () => {
     const flow = await screen.findByTestId('onboarding-flow')
 
     expect(flow.closest('[inert]')).toBeNull()
+    expect(flow).toHaveClass('fixed')
+    expect(flow).not.toHaveClass('relative')
     expect(document.body.style.overflow).toBe('hidden')
 
     await user.click(screen.getByRole('button', { name: 'Skip setup' }))
