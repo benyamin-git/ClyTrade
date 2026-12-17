@@ -2,117 +2,169 @@
 
 ## What it does
 
-One calculator replaces the old separate position-size, margin, liquidation,
-risk/reward, fees and PnL pages. Enter the numbers you already know in the
-**Inputs** card; the answer hero above it shows the two numbers that usually
-decide the trade: reward-to-risk and required margin. The grouped result cards
-below hold the rest.
+The Position Calculator is one live calculator for position size, margin, R/R, PnL, break-even win rate, expectancy and liquidation. Results update as you type; there is no Calculate button. The answer hero shows R/R and required margin, and the result groups cover:
 
-## How to use it
+- **Position** — notional and unit size.
+- **Levels** — stop and target distance, liquidation distance and liquidation price.
+- **Edge** — net PnL, break-even win rate, expectancy and recommended risk.
 
-1. Open **Calculations** and fill in whatever you have. Nothing is required
-   except an entry price.
-2. Leave the fields you do not know blank. A blank input only hides the results
-   that depend on it — the rest still calculate. A blank **Risk** uses the
-   account risk percent from **Preferences**, or one-eighth Kelly when that is
-   blank too. A blank **Fee** hides fee-dependent results, and a blank
-   **Leverage** is filled with the calculated maximum leverage.
-3. Read the answer hero and the **Position**, **Levels** and **Edge** groups as
-   you type; there is no Calculate button. Long distances wrap rather than
-   truncate.
-4. Use **Clear** to start again.
+Inputs survive tab navigation and reset on full reload. **Clear** restores the current Preferences fee and maintenance margin defaults and leaves Risk blank.
 
-## Why it works this way
+## Inputs
 
-- **One set of inputs.** Position size, margin, R multiples, PnL and
-  liquidation share the same prices. Typing them once removes the old
-  copy-and-paste between calculators.
-- **The decision comes first.** R/R and required margin are the two numbers most
-  people check before entering, so they sit in the hero above the form. Position,
-  level and edge details stay below in fixed groups instead of a single wall of
-  results.
-- **Partial answers beat empty pages.** If you only know entry, stop and risk,
-  you still get size and notional. Add a target and R/R, PnL and expectancy
-  appear.
-- **Risk includes fees.** The position is sized so that the stop loss plus the
-  fees on both sides equals the risk amount. The maximum loss you typed stays the
-  maximum loss.
-- **Empty risk falls back in order.** A blank Risk uses the currency risk
-  input first, then account size × Preferences risk percent, then one-eighth
-  Kelly when both account size and win rate/R/R are available. Without an
-  account size the account-based fallbacks and the "% of account" hint stay
-  hidden, while a typed currency risk still sizes the position. The account
-  risk fallback also appears in the Risk placeholder and hero margin share.
-- **A blank fee is unknown.** Clearing the fee hides R/R, position size,
-  margin, PnL, break-even and expectancy with a hint, while levels, leverage and
-  liquidation still calculate. **Clear** restores the current Preferences fee
-  and maintenance margin defaults and leaves Risk blank.
-- **Leverage starts from the stop.** Leaving the leverage field blank uses the
-  calculated maximum leverage: the highest multiple of 5 whose isolated
-  liquidation distance stays at least 20% beyond the stop. A leverage you type
-  always wins, and you get a warning when it would liquidate before the stop.
-- **Direction is inferred.** A stop below entry means long; a stop above entry
-  means short. Without a stop, the target decides. Direction-dependent results
-  stay hidden until the prices make the direction clear.
-- **The fee is per side.** The percentage you enter is charged on entry and
-  again on the exit, so the R/R is never flattered by counting only one fee.
-- **Recommended risk uses an eighth of Kelly.** Full Kelly is the
-  growth-optimal fraction: `win rate − (1 − win rate) / R/R`. An eighth of it
-  keeps sizing conservative when the win rate or R/R estimate is off.
+| Input                | Behavior                                                                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Risk                 | Optional currency amount. Blank falls back to account risk percent from Preferences multiplied by account size, then one-eighth Kelly when win rate and R/R are available. |
+| Entry price          | Required, greater than 0.                                                                                                                                                  |
+| Target price         | Optional. Must be on the correct side of entry for the inferred direction.                                                                                                 |
+| Stop price           | Optional. Must be on the correct side of entry for the inferred direction.                                                                                                 |
+| Fee per side %       | Blank hides fee-dependent results with a hint; levels, leverage and liquidation still show.                                                                                |
+| Leverage             | Blank uses the calculated maximum. Manual leverage wins and warns if liquidation would come before the stop.                                                               |
+| Maintenance margin % | 0–100, prefilled from Preferences.                                                                                                                                         |
+| Win rate %           | 0–100, optional; needed for Kelly, break-even win rate and expectancy.                                                                                                     |
 
-## Formula
+Account size and risk per trade come from **Preferences**. The currency shown is display-only.
 
-```
-feePerSide      = feePercent / 100
-stopMove        = direction is long ? entry − stop : stop − entry
-targetMove      = direction is long ? target − entry : entry − target
-lossPerUnit     = stopMove + (entry + stop) × feePerSide
+## Direction and fallbacks
 
-rr              = (targetMove − (entry + target) × feePerSide) / lossPerUnit
-winRate         = winRatePercent / 100
-kellyFraction   = winRate − (1 − winRate) / rr
-recommendedRisk = max(0, kellyFraction) / 8 × 100
+- Direction is inferred from the stop: below entry means long, above entry means short. Without a stop, the target decides: above entry means long, below entry means short. Levels on the wrong side produce no distance or reward for that side.
+- A blank Risk falls back in order: the currency Risk you typed, then account size × Preferences risk per trade, then one-eighth Kelly from win rate and expected R/R. Without a positive account size, account-based results and "% of account" hints stay hidden, while a typed currency risk still sizes the position.
+- A blank Fee is treated as unknown: fee-dependent size, margin, R/R, PnL, break-even win rate and expectancy stay hidden, while levels, leverage and liquidation still calculate.
+- Recommended risk is one-eighth Kelly and is display-only. **Include fees in risk** in Preferences affects the Journal R metric, not this calculator; the calculator always includes both per-side fees in its R denominator once a fee is entered.
+- A manual leverage above the calculated maximum is accepted and shows a warning when liquidation would occur before the stop.
 
-riskAmount      = risk,
-                  else accountSize × riskPercent / 100,
-                  else accountSize × recommendedRisk / 100
-unitSize        = riskAmount / lossPerUnit
-notional        = unitSize × entry
+## Formulas
 
-maximumSafeLeverage = 100 / (stopDistancePercent × 1.2 + maintenanceMarginPercent)
-maximumLeverage     = max(1, floor(maximumSafeLeverage / 5) × 5)
-leverageUsed        = leverage, else maximumLeverage
+Here `entry`, `target` and `stop` are input prices, `feePercent` and `maintenanceMarginPercent` are percentages rather than fractions, and direction is the inferred long or short side.
 
-requiredMargin        = notional / leverageUsed
-requiredMarginPercent = requiredMargin / accountSize × 100
-pnl                   = unitSize × (targetMove − (entry + target) × feePerSide)
+$$
+feePerSide = \frac{feePercent}{100}
+$$
 
-liquidationDistancePercent = 100 / leverageUsed − maintenanceMarginPercent
-liquidationDistance = entry × liquidationDistancePercent / 100
-breakEvenWinRate = 1 / (1 + rr) × 100
-expectancyR     = winRate × rr − (1 − winRate)
-```
+$$
+stopDistance = \begin{cases} entry - stop & \text{long} \\ stop - entry & \text{short} \end{cases}
+$$
+
+$$
+stopDistancePercent = 100 \times \frac{stopDistance}{entry}
+$$
+
+$$
+targetDistance = \begin{cases} target - entry & \text{long} \\ entry - target & \text{short} \end{cases}
+$$
+
+$$
+targetDistancePercent = 100 \times \frac{targetDistance}{entry}
+$$
+
+$$
+lossPerUnit = stopDistance + (entry + stop) \times feePerSide
+$$
+
+$$
+netRewardPerUnit = targetDistance - (entry + target) \times feePerSide
+$$
+
+$$
+rr = \frac{netRewardPerUnit}{lossPerUnit}
+$$
+
+$$
+winRate = \frac{winRatePercent}{100}
+$$
+
+$$
+kellyFraction = winRate - \frac{1 - winRate}{rr}
+$$
+
+$$
+recommendedRiskPercent = \frac{\max(0, kellyFraction)}{8} \times 100
+$$
+
+$$
+riskAmount = \begin{cases} risk & \text{when Risk is typed} \\ accountSize \times \frac{riskPercent}{100} & \text{when risk per trade is set in Preferences} \\ accountSize \times \frac{recommendedRiskPercent}{100} & \text{otherwise, when Kelly is available} \end{cases}
+$$
+
+$$
+unitSize = \frac{riskAmount}{lossPerUnit}
+$$
+
+$$
+notional = unitSize \times entry
+$$
+
+$$
+maximumSafeLeverage = \frac{100}{stopDistancePercent \times (1 + 0.2) + maintenanceMarginPercent}
+$$
+
+$$
+maximumLeverage = \max\left(1, \left\lfloor \frac{maximumSafeLeverage}{5} \right\rfloor \times 5\right)
+$$
+
+$$
+leverageUsed = \begin{cases} leverage & \text{when Leverage is typed} \\ maximumLeverage & \text{otherwise} \end{cases}
+$$
+
+$$
+requiredMargin = \frac{notional}{leverageUsed}
+$$
+
+$$
+requiredMarginPercent = 100 \times \frac{requiredMargin}{accountSize}
+$$
+
+$$
+pnl = unitSize \times netRewardPerUnit
+$$
+
+$$
+liquidationDistancePercent = \frac{100}{leverageUsed} - maintenanceMarginPercent
+$$
+
+$$
+liquidationDistance = entry \times \frac{liquidationDistancePercent}{100}
+$$
+
+$$
+liquidationPrice = \begin{cases} entry \times \left(1 - \frac{liquidationDistancePercent}{100}\right) & \text{long} \\ entry \times \left(1 + \frac{liquidationDistancePercent}{100}\right) & \text{short} \end{cases}
+$$
+
+$$
+liquidationBeforeStop = liquidationDistancePercent \le stopDistancePercent
+$$
+
+$$
+breakEvenWinRatePercent = \frac{100}{1 + rr}
+$$
+
+$$
+expectancyR = winRate \times rr - (1 - winRate)
+$$
 
 ## Assumptions
 
-- Fees are charged on notional at entry and at the stop or target.
-- The stop and target are assumed to fill at their exact prices — no slippage,
-  no funding.
-- Liquidation uses isolated margin with the full position margin posted and no
-  added collateral. Exchange formulas differ slightly, so treat it as a planning
-  estimate.
-- The maximum leverage keeps a 20% cushion beyond the stop distance and rounds
-  down to a multiple of 5, so a manual leverage above it liquidates first.
-- The account size comes from **Preferences**; margin as a share of the account
-  is hidden when it is zero.
+- Fees are charged on notional at entry and on the exit.
+- Stops and targets are assumed to fill at their exact prices — no slippage and no funding.
+- Liquidation is an isolated-margin estimate with the full position margin posted and no added collateral. Exchange formulas differ slightly, so treat it as a planning estimate.
+- The maximum leverage keeps a 20% cushion beyond the stop distance and rounds down to the highest multiple of 5. A manual leverage above it triggers the warning when liquidation comes before the stop.
 - Distances and percentages are measured against the entry price.
-- R/R and PnL need a target and a fee percentage; wrong-side stop/target
-  levels produce no distance or reward for that side.
-- Risk fallbacks need a positive account size; account-based margin share is
-  hidden when no account size is set.
-- Recommended risk assumes the win rate and R/R are stable estimates; Kelly is
-  sensitive to both.
+- Results that need missing inputs stay blank. Wrong-side stop or target levels produce no distance or reward for that side.
+- Risk fallbacks and "% of account" results need a positive account size; a typed currency risk still works without one.
+- Recommended risk assumes the win rate and R/R are stable estimates; Kelly is sensitive to both.
 
-## Fees in risk
+## Worked example
 
-The calculator always includes both per-side fees in its R denominator once a fee is entered. The Preferences **Include fees in risk** switch controls the Journal R metric for closed trades, not the calculator formula.
+Account size is \$10,000 with no Preferences risk per trade set. Enter Risk \$500, Entry price \$100, Target price \$110, Stop price \$95, Fee per side 0.1%, leave Leverage blank, and set Maintenance margin 0.5% and Win rate 50%.
+
+- Direction is **long**; stop distance is \$5 (5%) and target distance is \$10 (10%).
+- Loss per unit is `5 + (100 + 95) × 0.001 = 5.195` and net reward per unit is `10 − (100 + 110) × 0.001 = 9.79`, so R/R is **1.8845**, shown as **1.88R**.
+- Kelly is `0.5 − 0.5 / 1.8845 = 0.2347`; recommended risk is **2.9335%** (**\$293.35**). Because Risk was typed as \$500, the calculator keeps **\$500** as the risk amount.
+- Unit size is `500 / 5.195 = 96.2464` and notional is **\$9,624.64**.
+- Maximum leverage is `100 / (5 × 1.2 + 0.5) = 15.38`, rounded down to **15×**.
+- Required margin is `9,624.64 / 15 = 641.64`, so **\$641.64** (**6.42%** of account).
+- Net PnL at target is **\$942.25**.
+- Liquidation distance is **6.1667%** (\$6.17), giving a **\$93.83** liquidation price. Because 6.1667% is wider than the 5% stop distance, liquidation does not happen before the stop.
+- Break-even win rate is **34.67%** and expectancy is **0.44R**.
+- Typing **20×** leverage instead gives a 4.5% liquidation distance, before the 5% stop, so the warning triggers.
+
+Related guides: [Journal](/documentation/journal), [Portfolio](/documentation/portfolio), [Trading Concepts & Terminology](/documentation/trading-concepts-and-terminology).

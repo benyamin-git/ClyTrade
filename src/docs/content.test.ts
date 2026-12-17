@@ -7,18 +7,11 @@ function read(path: string): string {
 }
 
 describe('documentation content', () => {
-  it('describes current onboarding, calculator and terminology', () => {
+  it('describes current onboarding and terminology', () => {
     const gettingStarted = read('src/docs/en/general/getting-started.md')
     expect(gettingStarted).toContain('five-step')
     expect(gettingStarted).toContain('Skip setup')
     expect(gettingStarted).toContain('Run setup again')
-
-    const calculator = read('src/docs/en/general/position-calculator.md')
-    expect(calculator).toContain('one-eighth Kelly')
-    expect(calculator).toContain('highest multiple of 5')
-    expect(calculator).toContain('20%')
-    expect(calculator).toContain('per side')
-    expect(calculator).not.toContain('ROI on margin')
 
     const terminology = read('src/docs/en/general/trading-concepts-and-terminology.md')
     expect(terminology).toContain('stop-loss')
@@ -30,6 +23,42 @@ describe('documentation content', () => {
     expect(faTerminology).toContain('تارگت')
     expect(faTerminology).toContain('حد ضرر')
     expect(faTerminology).toMatch(/تارگت \([^)]*[A-Za-z][^)]*\)/)
+  })
+
+  it('describes calculator behavior and assumptions', () => {
+    const calculator = read('src/docs/en/general/position-calculator.md')
+    expect(calculator).toContain('one-eighth Kelly')
+    expect(calculator).toContain('highest multiple of 5')
+    expect(calculator).toContain('20%')
+    expect(calculator).toContain('per side')
+    expect(calculator).toContain('Include fees in risk')
+    expect(calculator).toContain('Maintenance margin')
+    expect(calculator).toContain('feePerSide')
+    expect(calculator).not.toContain('ROI on margin')
+    expect(calculator).not.toMatch(/refresh interval/i)
+
+    const faCalculator = read('src/docs/fa/general/position-calculator.md')
+    expect(faCalculator).toContain('یک‌هشتم')
+    expect(faCalculator).toContain('مارجین')
+  })
+
+  it('describes journal behavior, auto-close and formulas', () => {
+    const journal = read('src/docs/en/general/journal.md')
+    expect(journal).toContain('futures and perp trades')
+    expect(journal).toContain('clock time')
+    expect(journal).toContain('2W · 1L · 1BE')
+    expect(journal).toContain('auto-closed')
+    expect(journal).toContain('gap')
+    expect(journal).toContain('stale')
+    expect(journal).toContain('conflict')
+    expect(journal).toContain('Include fees in risk')
+    expect(journal).toContain('plannedRiskReward')
+    expect(journal).not.toContain('15 minutes')
+    expect(journal).not.toContain('/alerts/overview')
+
+    const faJournal = read('src/docs/fa/general/journal.md')
+    expect(faJournal).toContain('auto-closed')
+    expect(faJournal).toContain('شامل کارمزد در ریسک')
   })
 
   it('describes truthful alerts, notifications and background monitoring', () => {
@@ -70,14 +99,7 @@ describe('documentation content', () => {
     expect(faData).toContain('بازنشانی کامل')
   })
 
-  it('keeps journal, portfolio and markets docs current', () => {
-    const journal = read('src/docs/en/general/journal.md')
-    expect(journal).toContain('open crypto trades')
-    expect(journal).toContain('2W · 1L · 1BE')
-    expect(journal).toContain('days')
-    expect(journal).toContain('market price')
-    expect(journal).toContain('clock time')
-
+  it('keeps portfolio and markets docs current', () => {
     const portfolio = read('src/docs/en/general/portfolio.md')
     expect(portfolio).toContain('Quantity must be greater than zero')
     expect(portfolio).toContain('effective price')
