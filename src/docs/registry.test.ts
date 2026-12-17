@@ -9,9 +9,9 @@ const t = createTranslator(en)
 describe('docs registry', () => {
   it('keeps the group order stable', () => {
     expect(getDocGroups('en', t).map((group) => group.name)).toEqual([
-      'Basics',
-      'Features',
-      'Calculators',
+      'Start here',
+      'Trading tools',
+      'Reference',
     ])
   })
 
@@ -26,7 +26,7 @@ describe('docs registry', () => {
   })
 
   it('translates metadata with the locale dictionary', () => {
-    const doc = getDoc('calculator-overview', 'fa', createTranslator(fa))
+    const doc = getDoc('position-calculator', 'fa', createTranslator(fa))
     expect(doc?.title).toBe('ماشین‌حساب موقعیت')
     expect(doc?.summary).not.toBe('')
   })
@@ -51,6 +51,21 @@ describe('docs registry', () => {
 
   it('returns undefined for unknown slugs', () => {
     expect(getDoc('missing', 'en', t)).toBeUndefined()
+  })
+
+  it('returns undefined for retired meta slugs', () => {
+    for (const slug of [
+      'calculator-overview',
+      'markets',
+      'filtering',
+      'themes',
+      'language',
+      'design-philosophy',
+      'ai-usage',
+      'releases',
+    ]) {
+      expect(getDoc(slug, 'en', t), slug).toBeUndefined()
+    }
   })
 
   it('ships a persian body for every registered doc', () => {

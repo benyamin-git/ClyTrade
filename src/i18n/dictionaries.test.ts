@@ -40,7 +40,27 @@ describe('dictionaries', () => {
   })
 
   it('does not advertise the removed filtering quick bar', () => {
-    expect(en.docs.items.filtering.summary).not.toMatch(/quick bar/i)
-    expect(fa.docs.items.filtering.summary).not.toMatch(/نوار سریع/)
+    expect(en.docs.items['filtering-and-stats'].summary).not.toMatch(/quick bar/i)
+    expect(fa.docs.items['filtering-and-stats'].summary).not.toMatch(/نوار سریع/)
+  })
+
+  it('removes retired meta guide keys', () => {
+    for (const dictionary of [en, fa]) {
+      expect(dictionary.docs.groups).not.toHaveProperty('basics')
+      expect(dictionary.docs.groups).not.toHaveProperty('features')
+      expect(dictionary.docs.groups).not.toHaveProperty('calculators')
+      for (const key of [
+        'design-philosophy',
+        'ai-usage',
+        'releases',
+        'markets',
+        'filtering',
+        'themes',
+        'language',
+        'calculator-overview',
+      ]) {
+        expect(dictionary.docs.items).not.toHaveProperty(key)
+      }
+    }
   })
 })

@@ -15,10 +15,7 @@ const localizedBodies = import.meta.glob('./fa/**/*.md', {
 }) as Record<string, string>
 
 function slugFromPath(path: string): string {
-  const parts = path.split('/')
-  const file = (parts.pop() ?? path).replace(/\.md$/, '')
-  const folder = parts.pop()
-  return folder === 'calculators' ? `calculator-${file}` : file
+  return (path.split('/').pop() ?? path).replace(/\.md$/, '')
 }
 
 function indexBodies(modules: Record<string, string>): Record<string, string> {
@@ -64,81 +61,57 @@ export interface DocGroup {
 export const DOCS: readonly DocMeta[] = [
   {
     slug: 'getting-started',
-    groupKey: 'docs.groups.basics',
+    groupKey: 'docs.groups.start',
     titleKey: 'docs.items.getting-started.title',
     summaryKey: 'docs.items.getting-started.summary',
   },
   {
-    slug: 'design-philosophy',
-    groupKey: 'docs.groups.basics',
-    titleKey: 'docs.items.design-philosophy.title',
-    summaryKey: 'docs.items.design-philosophy.summary',
+    slug: 'trading-concepts-and-terminology',
+    groupKey: 'docs.groups.start',
+    titleKey: 'docs.items.trading-concepts-and-terminology.title',
+    summaryKey: 'docs.items.trading-concepts-and-terminology.summary',
   },
   {
-    slug: 'ai-usage',
-    groupKey: 'docs.groups.basics',
-    titleKey: 'docs.items.ai-usage.title',
-    summaryKey: 'docs.items.ai-usage.summary',
-  },
-  {
-    slug: 'releases',
-    groupKey: 'docs.groups.basics',
-    titleKey: 'docs.items.releases.title',
-    summaryKey: 'docs.items.releases.summary',
+    slug: 'position-calculator',
+    groupKey: 'docs.groups.trading',
+    titleKey: 'docs.items.position-calculator.title',
+    summaryKey: 'docs.items.position-calculator.summary',
   },
   {
     slug: 'journal',
-    groupKey: 'docs.groups.features',
+    groupKey: 'docs.groups.trading',
     titleKey: 'docs.items.journal.title',
     summaryKey: 'docs.items.journal.summary',
   },
   {
     slug: 'portfolio',
-    groupKey: 'docs.groups.features',
+    groupKey: 'docs.groups.trading',
     titleKey: 'docs.items.portfolio.title',
     summaryKey: 'docs.items.portfolio.summary',
   },
   {
     slug: 'alerts',
-    groupKey: 'docs.groups.features',
+    groupKey: 'docs.groups.trading',
     titleKey: 'docs.items.alerts.title',
     summaryKey: 'docs.items.alerts.summary',
   },
   {
-    slug: 'markets',
-    groupKey: 'docs.groups.features',
-    titleKey: 'docs.items.markets.title',
-    summaryKey: 'docs.items.markets.summary',
+    slug: 'markets-and-symbols',
+    groupKey: 'docs.groups.reference',
+    titleKey: 'docs.items.markets-and-symbols.title',
+    summaryKey: 'docs.items.markets-and-symbols.summary',
   },
   {
-    slug: 'filtering',
-    groupKey: 'docs.groups.features',
-    titleKey: 'docs.items.filtering.title',
-    summaryKey: 'docs.items.filtering.summary',
+    slug: 'filtering-and-stats',
+    groupKey: 'docs.groups.reference',
+    titleKey: 'docs.items.filtering-and-stats.title',
+    summaryKey: 'docs.items.filtering-and-stats.summary',
   },
   {
     slug: 'data-and-backups',
-    groupKey: 'docs.groups.features',
+    groupKey: 'docs.groups.reference',
     titleKey: 'docs.items.data-and-backups.title',
     summaryKey: 'docs.items.data-and-backups.summary',
-  },
-  {
-    slug: 'themes',
-    groupKey: 'docs.groups.features',
-    titleKey: 'docs.items.themes.title',
-    summaryKey: 'docs.items.themes.summary',
-  },
-  {
-    slug: 'language',
-    groupKey: 'docs.groups.features',
-    titleKey: 'docs.items.language.title',
-    summaryKey: 'docs.items.language.summary',
-  },
-  {
-    slug: 'calculator-overview',
-    groupKey: 'docs.groups.calculators',
-    titleKey: 'docs.items.calculator-overview.title',
-    summaryKey: 'docs.items.calculator-overview.summary',
   },
 ]
 

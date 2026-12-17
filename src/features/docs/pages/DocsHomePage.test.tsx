@@ -19,11 +19,13 @@ describe('DocsHomePage', () => {
   it('features Getting Started and links to its guide', () => {
     renderPage()
 
-    expect(screen.getByText('Start here')).toBeInTheDocument()
+    const featured = screen.getByRole('heading', { name: 'Getting Started' }).closest('section')
+    expect(featured).not.toBeNull()
+    expect(within(featured as HTMLElement).getByText('Start here')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Getting Started' })).toBeInTheDocument()
     expect(
       screen.getByText(
-        'New to ClyTrade? Begin with what the app is, how a typical session flows, and how to move around.',
+        'New to ClyTrade? Start with what the app is, a typical trading session, and how the tabs fit together.',
       ),
     ).toBeInTheDocument()
 
@@ -33,36 +35,50 @@ describe('DocsHomePage', () => {
     )
   })
 
-  it('keeps three Basics docs and excludes the featured guide there', () => {
+  it('groups the remaining eight guides in three sections', () => {
     renderPage()
 
-    const basics = screen.getByText('Basics').closest('section')
-    expect(basics).not.toBeNull()
+    const start = screen.getByRole('heading', { name: 'Start here' }).closest('section')
+    expect(start).not.toBeNull()
+    const startScope = within(start as HTMLElement)
+    expect(startScope.getAllByRole('listitem')).toHaveLength(1)
+    expect(startScope.getByText('Trading Concepts & Terminology')).toBeInTheDocument()
+    expect(startScope.queryByText('Getting Started')).not.toBeInTheDocument()
+    expect(
+      startScope.getByRole('link', { name: /Trading Concepts & Terminology/ }),
+    ).toHaveAttribute('href', '/documentation/trading-concepts-and-terminology')
 
-    const basicsScope = within(basics as HTMLElement)
-    expect(basicsScope.getAllByRole('listitem')).toHaveLength(3)
-    expect(basicsScope.getByText('Design Philosophy')).toBeInTheDocument()
-    expect(basicsScope.getByText('AI Usage')).toBeInTheDocument()
-    expect(basicsScope.getByText('Platforms & Releases')).toBeInTheDocument()
-    expect(basicsScope.queryByText('Getting Started')).not.toBeInTheDocument()
-    expect(basicsScope.getByRole('link', { name: /Design Philosophy/ })).toHaveAttribute(
+    const trading = screen.getByRole('heading', { name: 'Trading tools' }).closest('section')
+    expect(trading).not.toBeNull()
+    const tradingScope = within(trading as HTMLElement)
+    expect(tradingScope.getAllByRole('listitem')).toHaveLength(4)
+    for (const title of ['Position Calculator', 'Journal', 'Portfolio', 'Alerts']) {
+      expect(tradingScope.getByText(title)).toBeInTheDocument()
+    }
+    expect(tradingScope.getByRole('link', { name: /Journal/ })).toHaveAttribute(
       'href',
-      '/documentation/design-philosophy',
+      '/documentation/journal',
     )
 
-    const features = screen.getByText('Features').closest('section')
-    const calculators = screen.getByText('Calculators').closest('section')
-    expect(features).not.toBeNull()
-    expect(calculators).not.toBeNull()
-    expect(within(features as HTMLElement).getAllByRole('listitem')).toHaveLength(8)
-    expect(within(calculators as HTMLElement).getAllByRole('listitem')).toHaveLength(1)
+    const reference = screen.getByRole('heading', { name: 'Reference' }).closest('section')
+    expect(reference).not.toBeNull()
+    const referenceScope = within(reference as HTMLElement)
+    expect(referenceScope.getAllByRole('listitem')).toHaveLength(3)
+    for (const title of ['Markets & Symbols', 'Filtering & Stats', 'Data & Backups']) {
+      expect(referenceScope.getByText(title)).toBeInTheDocument()
+    }
+    expect(
+      referenceScope.getByText(
+        'How the Filters sheet combines conditions and which totals follow filters in each stats view.',
+      ),
+    ).toBeInTheDocument()
   })
 
   it('keeps every registered guide reachable', () => {
     renderPage()
 
-    expect(DOCS).toHaveLength(13)
-    expect(screen.getAllByRole('listitem')).toHaveLength(12)
+    expect(DOCS).toHaveLength(9)
+    expect(screen.getAllByRole('listitem')).toHaveLength(8)
     expect(screen.getByRole('heading', { name: 'Getting Started' })).toBeInTheDocument()
   })
 })

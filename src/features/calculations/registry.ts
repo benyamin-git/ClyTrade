@@ -19,7 +19,7 @@ export const calculators: readonly CalculatorDef[] = [
     id: 'overview',
     labelKey: 'nav.overview',
     path: '/calculations/overview',
-    docSlug: 'calculator-overview',
+    docSlug: 'position-calculator',
     Page: CalculatorPage,
   },
 ]

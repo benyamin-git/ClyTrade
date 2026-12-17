@@ -67,7 +67,7 @@ describe('App', () => {
     expect(screen.getByText('The idea')).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Home' }))
-    expect(await screen.findByText('Start here')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Start here' })).toBeInTheDocument()
   })
 
   it('opens the calculator guide from its help button', async () => {

@@ -7,35 +7,29 @@ function read(path: string): string {
 }
 
 describe('documentation content', () => {
-  it('describes current onboarding, calculator and release behavior', () => {
+  it('describes current onboarding, calculator and terminology', () => {
     const gettingStarted = read('src/docs/en/general/getting-started.md')
     expect(gettingStarted).toContain('five-step')
     expect(gettingStarted).toContain('Skip setup')
     expect(gettingStarted).toContain('Run setup again')
 
-    const calculator = read('src/docs/en/calculators/overview.md')
+    const calculator = read('src/docs/en/general/position-calculator.md')
     expect(calculator).toContain('one-eighth Kelly')
     expect(calculator).toContain('highest multiple of 5')
     expect(calculator).toContain('20%')
     expect(calculator).toContain('per side')
     expect(calculator).not.toContain('ROI on margin')
 
-    const design = read('src/docs/en/general/design-philosophy.md')
-    expect(design).toContain('Account size')
-    expect(design).toContain('one-eighth Kelly')
-    expect(design).toContain('M-39')
-    expect(design).not.toContain('ROI on margin')
-    expect(design).not.toContain('unit toggle')
-    expect(design).not.toContain('risk %')
+    const terminology = read('src/docs/en/general/trading-concepts-and-terminology.md')
+    expect(terminology).toContain('stop-loss')
+    expect(terminology).toContain('take-profit')
+    expect(terminology).toContain('R multiple')
+    expect(terminology).toContain('unrealized')
 
-    const releases = read('src/docs/en/general/releases.md')
-    expect(releases).toContain('0.13.2')
-    expect(releases).toContain('PWA-only')
-    expect(releases).toContain('/alerts/overview')
-    expect(releases).toContain('ClyTrade-v0.13.2-windows-x64.exe')
-    expect(releases).not.toContain('ClyTrade-v0.13.1')
-    expect(releases).not.toContain('ClyTrade-v1.0.0')
-    expect(releases).not.toContain('Windows does not expose notification tap actions')
+    const faTerminology = read('src/docs/fa/general/trading-concepts-and-terminology.md')
+    expect(faTerminology).toContain('تارگت')
+    expect(faTerminology).toContain('حد ضرر')
+    expect(faTerminology).toMatch(/تارگت \([^)]*[A-Za-z][^)]*\)/)
   })
 
   it('describes truthful alerts, notifications and background monitoring', () => {
@@ -76,19 +70,7 @@ describe('documentation content', () => {
     expect(faData).toContain('بازنشانی کامل')
   })
 
-  it('keeps themes, language, journal, portfolio and markets docs current', () => {
-    const themes = read('src/docs/en/general/themes.md')
-    expect(themes).toContain('pure-grey')
-    expect(themes).toContain('independent of the accent')
-    expect(themes).toContain('M-39')
-    expect(themes).toContain('3:1')
-    expect(themes).not.toContain('tints the surfaces')
-
-    const language = read('src/docs/en/general/language.md')
-    expect(language).toContain('Persian date-input limitation')
-    expect(language).toContain('dir="ltr"')
-    expect(language).not.toContain('always matches the dates shown')
-
+  it('keeps journal, portfolio and markets docs current', () => {
     const journal = read('src/docs/en/general/journal.md')
     expect(journal).toContain('open crypto trades')
     expect(journal).toContain('2W · 1L · 1BE')
@@ -101,7 +83,7 @@ describe('documentation content', () => {
     expect(portfolio).toContain('effective price')
     expect(portfolio).toContain('15 minutes')
 
-    const markets = read('src/docs/en/general/markets.md')
+    const markets = read('src/docs/en/general/markets-and-symbols.md')
     expect(markets).toContain('per tab')
     expect(markets).toContain('not shared across tabs')
 

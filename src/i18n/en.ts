@@ -213,67 +213,56 @@ export const en = {
     featured: {
       open: 'Open guide',
       promo:
-        'New to ClyTrade? Begin with what the app is, how a typical session flows, and how to move around.',
+        'New to ClyTrade? Start with what the app is, a typical trading session, and how the tabs fit together.',
       title: 'Start here',
     },
     groups: {
-      basics: 'Basics',
-      features: 'Features',
-      calculators: 'Calculators',
+      start: 'Start here',
+      trading: 'Trading tools',
+      reference: 'Reference',
     },
     items: {
       'getting-started': {
         title: 'Getting Started',
-        summary: 'What ClyTrade is, how a typical session flows, and how to move around.',
+        summary: 'What ClyTrade is, a typical trading session, and how the app is laid out.',
       },
-      'design-philosophy': {
-        title: 'Design Philosophy',
-        summary: 'Why the app is fast, dense, opinionated and local-first.',
+      'trading-concepts-and-terminology': {
+        title: 'Trading Concepts & Terminology',
+        summary:
+          'Core trading concepts, common synonyms across styles, and how they map to ClyTrade.',
       },
-      'ai-usage': {
-        title: 'AI Usage',
-        summary: 'ClyTrade is written by AI. Here is how it is directed, reviewed and verified.',
-      },
-      releases: {
-        title: 'Platforms & Releases',
-        summary: 'PWA, Windows and Android builds, version numbering and moving data between them.',
+      'position-calculator': {
+        title: 'Position Calculator',
+        summary:
+          'Inputs, results, assumptions and formulas for size, margin, R/R, PnL and liquidation.',
       },
       journal: {
         title: 'Journal',
-        summary: 'Track futures and perp trades with derived metrics and stats.',
+        summary:
+          'Log futures and perp trades, validate levels, auto-close, and the metric formulas behind Stats.',
       },
       portfolio: {
         title: 'Portfolio',
-        summary: 'Track spot holdings, cost basis and allocation.',
+        summary:
+          'Track spot holdings, effective prices, cost basis, allocation and the formulas behind them.',
       },
       alerts: {
         title: 'Alerts',
         summary:
-          'Price and percent rules, trade targets and stops, auto-close and background monitoring.',
+          'Price and percent rules, trade targets and stops, auto-close, reviews and notifications.',
       },
-      markets: {
-        title: 'Markets',
-        summary: 'How trades and holdings are grouped by market.',
+      'markets-and-symbols': {
+        title: 'Markets & Symbols',
+        summary: 'The nine markets, symbol mapping, and how automatic crypto prices work.',
       },
-      filtering: {
-        title: 'Filtering',
-        summary: 'Filters button and advanced sheet, how conditions combine, and filtered totals.',
+      'filtering-and-stats': {
+        title: 'Filtering & Stats',
+        summary:
+          'How the Filters sheet combines conditions and which totals follow filters in each stats view.',
       },
       'data-and-backups': {
         title: 'Data & Backups',
-        summary: 'Where data lives, how to export, import, reset and load sample data.',
-      },
-      themes: {
-        title: 'Themes',
-        summary: 'Light, Dark and OLED, plus six preset accents.',
-      },
-      language: {
-        title: 'Language & Direction',
-        summary: 'English and Persian, right-to-left layout, and familiar dates and digits.',
-      },
-      'calculator-overview': {
-        title: 'Position Calculator',
-        summary: 'One shared set of inputs for size, margin, R multiples, PnL and liquidation.',
+        summary: 'Where data lives, how backup export and import work, sample data and full reset.',
       },
     },
   },
