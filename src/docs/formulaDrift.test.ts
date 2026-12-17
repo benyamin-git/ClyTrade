@@ -2,6 +2,11 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { calculateJournalStats, buildEquityCurve } from '@/calculations/journalStats'
+import {
+  buildAllocation,
+  calculateAssetMetrics,
+  calculatePortfolioTotals,
+} from '@/calculations/portfolioMetrics'
 import { calculateTradeMetrics } from '@/calculations/tradeMetrics'
 import { calculatePosition } from '@/features/calculations/logic/positionCalculator'
 
@@ -203,5 +208,53 @@ describe('journal formula drift', () => {
 
     const curve = buildEquityCurve(rows)
     expect(curve.map((point) => point.equity)).toEqual([68, 43, 43])
+  })
+})
+
+describe('portfolio formula drift', () => {
+  const btcInput = { quantity: 0.5, averageCost: 60000, currentPrice: 70000 }
+  const ethInput = { quantity: 2, averageCost: 2000, currentPrice: 1500 }
+  const solInput = { quantity: 10, averageCost: 100, currentPrice: null }
+  const assets = [btcInput, ethInput, solInput]
+
+  it('matches the worked example in both locale guides', () => {
+    const btc = must(calculateAssetMetrics(btcInput), 'BTC')
+    const eth = must(calculateAssetMetrics(ethInput), 'ETH')
+    const sol = must(calculateAssetMetrics(solInput), 'SOL')
+
+    expect(btc.cost).toBe(30000)
+    expect(btc.value).toBe(35000)
+    expect(btc.pnl).toBe(5000)
+    expect(btc.pnlPercent).toBeCloseTo(16.6667, 3)
+    expect(btc.hasCurrentPrice).toBe(true)
+
+    expect(eth.cost).toBe(4000)
+    expect(eth.value).toBe(3000)
+    expect(eth.pnl).toBe(-1000)
+    expect(eth.pnlPercent).toBe(-25)
+    expect(eth.hasCurrentPrice).toBe(true)
+
+    expect(sol.price).toBe(100)
+    expect(sol.cost).toBe(1000)
+    expect(sol.value).toBe(1000)
+    expect(sol.pnl).toBe(0)
+    expect(sol.pnlPercent).toBe(0)
+    expect(sol.hasCurrentPrice).toBe(false)
+
+    const totals = calculatePortfolioTotals(assets)
+    expect(totals.assets).toBe(3)
+    expect(totals.cost).toBe(35000)
+    expect(totals.value).toBe(39000)
+    expect(totals.pnl).toBe(4000)
+    expect(totals.pnlPercent).toBeCloseTo(11.4286, 3)
+
+    const allocation = buildAllocation(assets)
+    expect(allocation.map((slice) => slice.index)).toEqual([0, 1, 2])
+    expect(allocation.map((slice) => slice.value)).toEqual([35000, 3000, 1000])
+    expect(allocation[0]?.sharePercent).toBeCloseTo(89.7436, 3)
+    expect(allocation[1]?.sharePercent).toBeCloseTo(7.6923, 3)
+    expect(allocation[2]?.sharePercent).toBeCloseTo(2.5641, 3)
+
+    expectGuideTokens('portfolio', ['16.67%', '89.74%', '7.69%', '2.56%', '39,000', '11.43%'])
   })
 })

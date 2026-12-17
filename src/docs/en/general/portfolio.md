@@ -1,34 +1,79 @@
 # Portfolio
 
-## What it is for
+## What it records
 
-The portfolio tracks spot holdings: quantity, blended average cost, current price, value, unrealized PnL and allocation.
+The Portfolio tracks spot holdings. **Add asset** stores Symbol, Market (one of the nine markets; see [Markets & Symbols](/documentation/markets-and-symbols)), Name, Quantity greater than 0, Average cost (required, 0 or more), optional Current price greater than 0, Notes, symbol mapping and the Automatic price toggle. Holdings are ordered by effective value, largest first. Edit and delete actions sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
 
-## Overview
+## Automatic and manual pricing
 
-- The header summarizes the filtered portfolio: total value and asset count, unrealized PnL and return, and total cost. The allocation bar and legend use the same largest-first order.
-- **Add asset** records symbol, quantity, average cost and optional current price. Quantity must be greater than zero; invalid quantities are rejected inline. Average cost and manual prices must be finite and non-negative (average cost greater than zero when required by the form).
-- Holdings are ordered by effective value, largest first; invalid or unpriced records fall to the bottom. Each row carries its stable allocation color.
-- Tap a row to edit on mobile; edit and delete actions remain beside rows. Delete asks for confirmation and keeps the sheet open with an error if deletion fails.
+- Automatic price is on by default for new holdings when the market is Crypto or Unspecified, and off for other markets. The toggle stays editable for every holding.
+- Choosing a mapped symbol while the market is Unspecified records Crypto and turns automatic pricing on. Only crypto has automatic prices; forex, stocks, futures, commodities, indices, bonds and options stay manual.
+- A fresh automatic quote becomes the effective price. A stale quote is not written into the holding: the row shows a stale marker and its last update time, and totals fall back to the stored price.
+- Manual prices are never overwritten while automatic pricing is off. With no current price at all, a holding is valued at cost, so its PnL is 0 and totals remain honest.
 
-## Effective price and staleness
+## Views and stats
 
-- The **Automatic price** toggle is on by default for new crypto holdings while the market is Crypto or Unspecified, and off for other markets. Each asset can be changed at any time.
-- Choosing a market symbol while the market is Unspecified records the market as Crypto and enables automatic pricing. The mapping picker remains editable.
-- Automatic pricing writes the latest shared quote into the holding only when it is fresh; manual prices are never overwritten while automatic pricing is off.
-- The **effective price** is the automatic quote when fresh, otherwise the stored manual/current price. A quote older than 15 minutes is not written and the row shows **Stale** with its last update time; totals fall back to cost or the last stored price rather than pretending an old quote is live.
-- Without a price, a holding is valued at cost and totals stay honest. Only crypto has automatic prices; forex, stocks, futures, commodities, indices, bonds and options stay manual.
+- The summary shows total value, unrealized PnL and return, total cost and asset count.
+- **Portfolio map** sizes assets by value and colors them by unrealized PnL; the same data is available in its screen-reader table.
+- **Allocation** lists holdings largest value first as a bar and legend with share, value and PnL per asset; the bar and legend use one stable color per asset.
+- A PnL by asset chart shows each holding's unrealized result.
+- All stats and views follow the page filters; see [Filtering & Stats](/documentation/filtering-and-stats).
 
-## Stats
+## Formulas
 
-- Total value, total cost and unrealized PnL across filtered holdings.
-- The **Portfolio map** sizes assets by value and colors by unrealized PnL; small cells are unlabeled and the same data is available in the screen-reader table.
-- The **Allocation** card repeats value order as a bar and legend with each asset's share, value and PnL, plus the total. The bar and legend share one color per asset.
+Here `quantity`, `averageCost` and optional `currentPrice` are the holding fields; `price` is the effective price.
 
-## Filtering and why it works this way
+$$
+price = \begin{cases} currentPrice & \text{when a current price is present} \\ averageCost & \text{otherwise} \end{cases}
+$$
 
-A **Filters** button opens the sheet with search, markets, quantity, average cost, current price, value, PnL, PnL %, outcome and presence (has price/notes). Changes apply live, active groups show a badge and open once, and filters reset when leaving the page. Stats totals and charts follow filters.
+$$
+cost = quantity \times averageCost
+$$
 
-- Allocation answers "where is my money?" before the holdings list; the map shows size and performance together while exact numbers remain below.
-- Automatic pricing is per-asset and bounded: a 5-minute cache and 15-minute stale guard keep valuations honest and provider budgets intact; manual prices always work.
-- A single blended average cost is easier to maintain than lots for long-term spot holdings. Futures belong in Journal so leverage does not distort spot allocation.
+$$
+value = quantity \times price
+$$
+
+$$
+pnl = value - cost
+$$
+
+$$
+pnlPercent = \begin{cases} \frac{pnl}{cost} \times 100 & \text{when } cost \ne 0 \\ \text{none} & \text{otherwise} \end{cases}
+$$
+
+$$
+totalsCost = \sum_i cost_i, \quad totalsValue = \sum_i value_i
+$$
+
+$$
+totalsPnl = totalsValue - totalsCost
+$$
+
+$$
+totalsPnlPercent = \begin{cases} \frac{totalsPnl}{totalsCost} \times 100 & \text{when } totalsCost \ne 0 \\ \text{none} & \text{otherwise} \end{cases}
+$$
+
+$$
+sharePercent_i = \frac{value_i}{\sum_j value_j} \times 100 \quad \text{for } value_i > 0
+$$
+
+| Symbol                                                       | Meaning                                                   |
+| ------------------------------------------------------------ | --------------------------------------------------------- |
+| `quantity`, `averageCost`, `currentPrice`                    | Holding quantity, average cost and optional current price |
+| `price`                                                      | Effective price                                           |
+| `cost`, `value`, `pnl`, `pnlPercent`                         | Per-asset metrics                                         |
+| `totalsCost`, `totalsValue`, `totalsPnl`, `totalsPnlPercent` | Portfolio totals                                          |
+| `sharePercent`                                               | Asset share of total value                                |
+
+Assets with non-positive value are skipped in allocation. Shares may not total exactly 100% because of rounding.
+
+## Worked example
+
+- **BTC:** 0.5 at average cost 60,000 with price 70,000 → cost 30,000, value 35,000, PnL +5,000 (**+16.67%**), share **89.74%**.
+- **ETH:** 2 at average cost 2,000 with price 1,500 → cost 4,000, value 3,000, PnL −1,000 (**−25.00%**), share **7.69%**.
+- **SOL:** 10 at average cost 100 with no current price → valued at cost: cost 1,000, value 1,000, PnL 0 (**0.00%**), share **2.56%**.
+- **Totals:** cost 35,000, value **39,000**, PnL +4,000 (**+11.43%**), 3 assets.
+
+Related: [Journal](/documentation/journal) for futures and perp trades, [Filtering & Stats](/documentation/filtering-and-stats), [Markets & Symbols](/documentation/markets-and-symbols).

@@ -82,29 +82,55 @@ describe('documentation content', () => {
     expect(faAlerts).not.toContain('استاپ')
   })
 
-  it('describes v4 backups, samples, reset and privacy accurately', () => {
+  it('describes local data, backups, restore, samples and reset', () => {
+    for (const locale of ['en', 'fa']) {
+      const path = `src/docs/${locale}/general/data-and-backups.md`
+      const body = read(path)
+      for (const token of [
+        'schemaVersion',
+        'IndexedDB',
+        'Dexie',
+        'isSample',
+        'alertDedupe',
+        'background-snapshot',
+        'background-events',
+        '/alerts/overview',
+      ]) {
+        expect(body, `${path} should not contain ${token}`).not.toContain(token)
+      }
+    }
+
     const data = read('src/docs/en/general/data-and-backups.md')
-    expect(data).toContain('"schemaVersion": 4')
-    expect(data).toContain('alertDedupe')
-    expect(data).toContain('isSample')
-    expect(data).toContain('14 days')
-    expect(data).toContain('factory reset')
-    expect(data).toContain('language mirror')
-    expect(data).toContain('Replace restore does not')
     expect(data).toContain('CoinGecko')
-    expect(data).not.toContain('"schemaVersion": 3')
+    expect(data).toContain('What is not backed up')
+    expect(data).toContain('Merge')
+    expect(data).toContain('Replace')
+    expect(data).toContain('sample data')
+    expect(data).toContain('never included in backups')
+    expect(data).toContain('stays local')
+    expect(data).toContain('factory reset')
+
     const faData = read('src/docs/fa/general/data-and-backups.md')
-    expect(faData).toContain('"schemaVersion": 4')
-    expect(faData).toContain('isSample')
-    expect(faData).toContain('بازنشانی کامل')
+    expect(faData).toContain('ادغام')
+    expect(faData).toContain('جایگزینی')
+    expect(faData).toContain('کلید')
+    expect(faData).toContain('بازنشانی')
   })
 
-  it('keeps portfolio and markets docs current', () => {
+  it('describes portfolio pricing, allocation and formulas', () => {
     const portfolio = read('src/docs/en/general/portfolio.md')
-    expect(portfolio).toContain('Quantity must be greater than zero')
     expect(portfolio).toContain('effective price')
-    expect(portfolio).toContain('15 minutes')
+    expect(portfolio).toContain('valued at cost')
+    expect(portfolio).toContain('stale')
+    expect(portfolio).toContain('Average cost')
+    expect(portfolio).not.toContain('15 minutes')
 
+    const faPortfolio = read('src/docs/fa/general/portfolio.md')
+    expect(faPortfolio).toContain('قیمت مؤثر')
+    expect(faPortfolio).toContain('تخصیص')
+  })
+
+  it('keeps markets docs current', () => {
     const markets = read('src/docs/en/general/markets-and-symbols.md')
     expect(markets).toContain('per tab')
     expect(markets).toContain('not shared across tabs')
