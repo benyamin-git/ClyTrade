@@ -47,23 +47,8 @@ export const ROUTES = [
   { route: '/settings/preferences', label: 'settings preferences' },
   { route: '/settings/themes', label: 'settings themes' },
   { route: '/settings/data', label: 'settings data controls' },
-  { route: '/settings/documentation', label: 'settings documentation' },
-  {
-    route: '/settings/documentation',
-    label: 'documentation guide sheet',
-    prepare: async (page) => {
-      await page.locator('main li button').first().click()
-      await page.getByRole('dialog').waitFor({ timeout: 15_000 })
-    },
-  },
-  {
-    route: '/calculations/overview',
-    label: 'calculations help sheet',
-    prepare: async (page) => {
-      await page.locator('main header button').first().click()
-      await page.getByRole('dialog').waitFor({ timeout: 15_000 })
-    },
-  },
+  { route: '/documentation/home', label: 'documentation home' },
+  { route: '/documentation/getting-started', label: 'documentation guide' },
 ]
 
 export const GLASS_LIGHT_CONTRAST_CLASSES = ['text-profit', 'text-loss', 'text-primary']

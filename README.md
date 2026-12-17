@@ -10,8 +10,8 @@ installable PWA and as Windows and Android apps built with Tauri v2. Everything
 runs on the device, with no account, server or subscription.
 
 > **Status:** ClyTrade **0.13.1** is the current pre-1.0 release; v1.0.0 follows
-> after further polish. It includes the five-tab app (Journal, Portfolio,
-> Alerts, Calculations, Settings), guided first-run onboarding, backups v4,
+> after further polish. It includes the six-tab app (Journal, Portfolio,
+> Alerts, Calculations, Documentation, Settings), guided first-run onboarding, backups v4,
 > reliable alerts and background monitoring, accessibility work, and the
 > documentation refresh. Release artifacts carry the version tag in their
 > filenames; `v0.x` tags are published as pre-releases.
@@ -130,8 +130,8 @@ native signing and workflow details.
 
 ## Documentation
 
-The full user documentation is inside the app under **Settings →
-Documentation**, with its source in `src/docs/**` in English and Persian. Product
+The full user documentation is inside the app under **Documentation**, with its
+source in `src/docs/**` in English and Persian. Product
 direction for pre-1.0 is preserved as a historical note in
 [`masterplan.md`](./masterplan.md); current behavior is documented in the app
 and README/AGENTS.
@@ -157,7 +157,7 @@ and README/AGENTS.
 ClyTrade is written almost entirely by AI. The maintainer directs the work, makes
 the product decisions, reviews every change and runs the tests; the code and
 documentation are AI-generated. The same statement, with more detail, is in the
-app under **Settings → Documentation → AI Usage**.
+app under **Documentation → AI Usage**.
 
 ## License
 

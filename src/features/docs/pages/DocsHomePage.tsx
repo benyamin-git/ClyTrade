@@ -1,15 +1,11 @@
-import { useState } from 'react'
+import { Link } from 'react-router'
 import { ArrowRight, BookOpen } from 'lucide-react'
-import { getDoc, getDocGroups, type DocEntry } from '@/docs/registry'
+import { getDoc, getDocGroups } from '@/docs/registry'
 import { useI18n } from '@/i18n/I18nContext'
-import { Button } from '@/ui/components/Button'
-import { Markdown } from '@/ui/components/Markdown'
-import { Sheet } from '@/ui/components/Sheet'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 
-export function DocumentationPage() {
+export function DocsHomePage() {
   const { t, locale } = useI18n()
-  const [openDoc, setOpenDoc] = useState<DocEntry | null>(null)
   const groups = getDocGroups(locale, t)
   const featured = getDoc('getting-started', locale, t)
 
@@ -23,12 +19,13 @@ export function DocumentationPage() {
               <h2 className="type-title text-on-surface">{featured.title}</h2>
               <p className="text-sm text-on-surface-variant">{t('docs.featured.promo')}</p>
               <div>
-                <Button
-                  icon={<ArrowRight className="rtl:rotate-180" />}
-                  onClick={() => setOpenDoc(featured)}
+                <Link
+                  to={`/documentation/${featured.slug}`}
+                  className="state-layer inline-flex h-control shrink-0 items-center justify-center gap-2 rounded-app-sm bg-primary px-4 text-sm font-semibold whitespace-nowrap text-on-primary transition-colors"
                 >
+                  <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
                   {t('docs.featured.open')}
-                </Button>
+                </Link>
               </div>
             </div>
           </section>
@@ -44,9 +41,8 @@ export function DocumentationPage() {
                 <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {docs.map((doc) => (
                     <li key={doc.slug}>
-                      <button
-                        type="button"
-                        onClick={() => setOpenDoc(doc)}
+                      <Link
+                        to={`/documentation/${doc.slug}`}
                         className="glass-sub flex h-full w-full flex-col gap-1 p-4 text-start"
                       >
                         <span className="flex items-center gap-2">
@@ -57,7 +53,7 @@ export function DocumentationPage() {
                           <span className="text-sm font-semibold text-on-surface">{doc.title}</span>
                         </span>
                         <span className="text-sm text-on-surface-variant">{doc.summary}</span>
-                      </button>
+                      </Link>
                     </li>
                   ))}
                 </ul>
@@ -65,14 +61,6 @@ export function DocumentationPage() {
             )
           })}
         </div>
-
-        <Sheet
-          open={openDoc !== null}
-          onClose={() => setOpenDoc(null)}
-          title={openDoc?.title ?? ''}
-        >
-          {openDoc ? <Markdown>{openDoc.body}</Markdown> : null}
-        </Sheet>
       </div>
     </ViewportPage>
   )

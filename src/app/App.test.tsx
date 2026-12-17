@@ -55,6 +55,31 @@ describe('App', () => {
     expect(await screen.findByText('No closed trades in this range')).toBeInTheDocument()
   })
 
+  it('opens the documentation tab with Home and guide pages', async () => {
+    const user = userEvent.setup()
+    renderApp('/documentation/home')
+
+    expect(await screen.findByRole('heading', { name: 'Getting Started' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Open guide' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Getting Started', level: 1 }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('The idea')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Home' }))
+    expect(await screen.findByText('Start here')).toBeInTheDocument()
+  })
+
+  it('opens the calculator guide from its help button', async () => {
+    const user = userEvent.setup()
+    renderApp('/calculations/overview')
+    await screen.findByRole('heading', { name: 'Position Calculator' })
+
+    await user.click(screen.getByRole('button', { name: 'About Position Calculator' }))
+    expect(await screen.findByText('What it does')).toBeInTheDocument()
+    expect(document.title).toContain('Documentation')
+  })
+
   it('redirects unknown routes to the default calculator', async () => {
     renderApp('/does-not-exist')
     expect(await screen.findByRole('heading', { name: 'Position Calculator' })).toBeInTheDocument()

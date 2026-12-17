@@ -1,21 +1,22 @@
 import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { DOCS } from '@/docs/registry'
 import { I18nProvider } from '@/i18n/I18nProvider'
-import { DocumentationPage } from './DocumentationPage'
+import { DocsHomePage } from './DocsHomePage'
 
 function renderPage() {
   render(
     <I18nProvider>
-      <DocumentationPage />
+      <MemoryRouter>
+        <DocsHomePage />
+      </MemoryRouter>
     </I18nProvider>,
   )
 }
 
-describe('DocumentationPage', () => {
-  it('features Getting Started and opens it in the reader', async () => {
-    const user = userEvent.setup()
+describe('DocsHomePage', () => {
+  it('features Getting Started and links to its guide', () => {
     renderPage()
 
     expect(screen.getByText('Start here')).toBeInTheDocument()
@@ -26,11 +27,10 @@ describe('DocumentationPage', () => {
       ),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Open guide' }))
-
-    const dialog = await screen.findByRole('dialog', { name: 'Getting Started' })
-    expect(within(dialog).getAllByRole('heading', { name: 'Getting Started' })).toHaveLength(1)
-    expect(within(dialog).getByText('The idea')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open guide' })).toHaveAttribute(
+      'href',
+      '/documentation/getting-started',
+    )
   })
 
   it('keeps three Basics docs and excludes the featured guide there', () => {
@@ -45,6 +45,10 @@ describe('DocumentationPage', () => {
     expect(basicsScope.getByText('AI Usage')).toBeInTheDocument()
     expect(basicsScope.getByText('Platforms & Releases')).toBeInTheDocument()
     expect(basicsScope.queryByText('Getting Started')).not.toBeInTheDocument()
+    expect(basicsScope.getByRole('link', { name: /Design Philosophy/ })).toHaveAttribute(
+      'href',
+      '/documentation/design-philosophy',
+    )
 
     const features = screen.getByText('Features').closest('section')
     const calculators = screen.getByText('Calculators').closest('section')

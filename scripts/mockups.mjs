@@ -79,8 +79,8 @@ const PAGES = [
     ready: (page) => page.getByText('Export'),
   },
   {
-    slug: 'settings-docs',
-    route: '/settings/documentation',
+    slug: 'docs-home',
+    route: '/documentation/home',
     ready: (page) => page.getByText('Start here'),
   },
 ]
@@ -138,12 +138,8 @@ const OVERLAYS = [
   },
   {
     slug: 'docs-reader',
-    route: '/settings/documentation',
-    ready: (page) => page.getByText('Start here'),
-    prepare: async (page) => {
-      await page.getByRole('button', { name: 'Open guide' }).click()
-      await page.getByRole('dialog').waitFor({ timeout: 10_000 })
-    },
+    route: '/documentation/getting-started',
+    ready: (page) => page.getByRole('heading', { name: 'Getting Started', level: 1 }),
   },
 ]
 

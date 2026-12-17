@@ -25,7 +25,7 @@ On a fresh install, or the first launch after upgrading an older release, ClyTra
 
 ## Layout
 
-- The hamburger menu switches between the five tabs: Journal, Portfolio, Alerts, Calculations and Settings.
+- The hamburger menu switches between the six tabs: Journal, Portfolio, Alerts, Calculations, Documentation and Settings.
 - Subtabs sit in a bar under the top bar when a tab has more than one page.
 - A skip link is the first focusable element; navigating moves focus to the main region and announces the new page. The browser title reflects the current tab/subtab.
 - Pages scroll vertically; long lists and tables scroll inside their own region so surrounding controls stay put.

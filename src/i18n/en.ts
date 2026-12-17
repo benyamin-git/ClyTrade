@@ -863,6 +863,7 @@ export const en = {
     calculations: 'Calculations',
     dataControls: 'Data Controls',
     documentation: 'Documentation',
+    home: 'Home',
     journal: 'Journal',
     overview: 'Overview',
     portfolio: 'Portfolio',

@@ -868,6 +868,7 @@ export const fa = {
     calculations: 'محاسبات',
     dataControls: 'مدیریت اطلاعات',
     documentation: 'مستندات',
+    home: 'خانه',
     journal: 'ژورنال',
     overview: 'نمای کلی',
     portfolio: 'سبد سرمایه',

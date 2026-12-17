@@ -179,18 +179,18 @@ large changes.
 
 ## Architecture
 
-| Layer         | Location            | Notes                                                                                         |
-| ------------- | ------------------- | --------------------------------------------------------------------------------------------- |
-| App shell     | `src/app/`          | Router (hash), providers, top bar, drawer, subtab bar, update banner                          |
-| Features      | `src/features/`     | UI + application logic per tab (`journal`, `portfolio`, `alerts`, `calculations`, `settings`) |
-| Calculations  | `src/calculations/` | Pure, protected math layer                                                                    |
-| Data          | `src/data/`         | Dexie schema (v4), zod models incl. `market.ts` and `price.ts`, repositories, backup          |
-| Market        | `src/market/`       | Price providers, shared scheduler and cache, alert evaluation and native bridge               |
-| Design system | `src/ui/`           | Primitives and layout components                                                              |
-| Theme         | `src/theme/`        | MD3 CSS-variable tokens, theme switching and generated accent palettes                        |
-| Localization  | `src/i18n/`         | Typed `en`/`fa` dictionaries, locale detection, formatting context and provider               |
-| Docs          | `src/docs/`         | Markdown + registry rendered in Settings → Documentation                                      |
-| Native shell  | `src-tauri/`        | Tauri v2 config, Rust entry point and the committed Android project                           |
+| Layer         | Location            | Notes                                                                                                 |
+| ------------- | ------------------- | ----------------------------------------------------------------------------------------------------- |
+| App shell     | `src/app/`          | Router (hash), providers, top bar, drawer, subtab bar, update banner                                  |
+| Features      | `src/features/`     | UI + application logic per tab (`journal`, `portfolio`, `alerts`, `calculations`, `docs`, `settings`) |
+| Calculations  | `src/calculations/` | Pure, protected math layer                                                                            |
+| Data          | `src/data/`         | Dexie schema (v4), zod models incl. `market.ts` and `price.ts`, repositories, backup                  |
+| Market        | `src/market/`       | Price providers, shared scheduler and cache, alert evaluation and native bridge                       |
+| Design system | `src/ui/`           | Primitives and layout components                                                                      |
+| Theme         | `src/theme/`        | MD3 CSS-variable tokens, theme switching and generated accent palettes                                |
+| Localization  | `src/i18n/`         | Typed `en`/`fa` dictionaries, locale detection, formatting context and provider                       |
+| Docs          | `src/docs/`         | Markdown + registry rendered in the Documentation tab                                                 |
+| Native shell  | `src-tauri/`        | Tauri v2 config, Rust entry point and the committed Android project                                   |
 
 Rules of dependency: features may import `ui`, `data`, `market`, `lib`, `theme`,
 `calculations`.
@@ -388,6 +388,9 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   break padding, button backgrounds and link colors.
 - Navigation is registry-driven: the Calculations tab currently has one registry
   entry in `src/features/calculations/registry.ts`, so its subtab bar is hidden.
+  The Documentation tab builds its subtabs from `DOCS` in `src/docs/registry.ts`:
+  Home (`/documentation/home`) lists the guides as cards and each doc has its
+  own subtab at `/documentation/<slug>`; `HelpButton` navigates to that doc page.
   A separate calculator page needs a registry entry and a doc entry in
   `src/docs/registry.ts`; shared calculator math belongs in
   `src/features/calculations/logic/`.

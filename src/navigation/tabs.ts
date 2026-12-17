@@ -1,8 +1,11 @@
 import { createElement } from 'react'
-import { Bell, Calculator, NotebookPen, Settings, Wallet } from 'lucide-react'
+import { Bell, BookOpen, Calculator, NotebookPen, Settings, Wallet } from 'lucide-react'
 import { lazyPage } from '@/app/lazyPage'
+import { DOCS } from '@/docs/registry'
 import { AlertsPage } from '@/features/alerts/pages/AlertsPage'
 import { calculators } from '@/features/calculations/registry'
+import { DocPage } from '@/features/docs/pages/DocPage'
+import { DocsHomePage } from '@/features/docs/pages/DocsHomePage'
 import { JournalOverviewPage } from '@/features/journal/pages/JournalOverviewPage'
 import { PortfolioOverviewPage } from '@/features/portfolio/pages/PortfolioOverviewPage'
 import type { SubTabDef, TabDef } from './types'
@@ -23,10 +26,6 @@ const ThemesPage = lazyPage(() => import('@/features/settings/pages/ThemesPage')
 const DataControlsPage = lazyPage(
   () => import('@/features/settings/pages/DataControlsPage'),
   'DataControlsPage',
-)
-const DocumentationPage = lazyPage(
-  () => import('@/features/settings/pages/DocumentationPage'),
-  'DocumentationPage',
 )
 
 export const tabs: readonly TabDef[] = [
@@ -87,6 +86,26 @@ export const tabs: readonly TabDef[] = [
     })),
   },
   {
+    id: 'documentation',
+    labelKey: 'nav.documentation',
+    path: '/documentation',
+    icon: BookOpen,
+    subtabs: [
+      {
+        id: 'home',
+        labelKey: 'nav.home',
+        path: '/documentation/home',
+        element: DocsHomePage,
+      },
+      ...DOCS.map((doc) => ({
+        id: doc.slug,
+        labelKey: doc.titleKey,
+        path: `/documentation/${doc.slug}`,
+        element: () => createElement(DocPage, { slug: doc.slug }),
+      })),
+    ],
+  },
+  {
     id: 'settings',
     labelKey: 'nav.settings',
     path: '/settings',
@@ -104,12 +123,6 @@ export const tabs: readonly TabDef[] = [
         labelKey: 'nav.dataControls',
         path: '/settings/data',
         element: DataControlsPage,
-      },
-      {
-        id: 'documentation',
-        labelKey: 'nav.documentation',
-        path: '/settings/documentation',
-        element: DocumentationPage,
       },
     ],
   },
