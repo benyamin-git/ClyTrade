@@ -1,6 +1,9 @@
 import { isValidElement, type ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
+import { Link } from 'react-router'
+import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
 
 function textFromChildren(children: ReactNode): string {
   if (typeof children === 'string' || typeof children === 'number') return String(children)
@@ -15,11 +18,16 @@ function stripLeadingTitle(markdown: string): string {
   return markdown.replace(/^\s*#\s+[^\n]+\n+/, '')
 }
 
+function isInternalHref(href: string | undefined): href is string {
+  return href !== undefined && href.startsWith('/') && !href.startsWith('//')
+}
+
 export function Markdown({ children }: { children: string }) {
   return (
     <div className="flex flex-col gap-3 text-base leading-6 text-on-surface">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeKatex]}
         components={{
           h1: (props) => <h1 className="type-title mt-2 text-on-surface" {...props} />,
           h2: (props) => <h2 className="mt-3 text-base font-semibold text-on-surface" {...props} />,
@@ -29,14 +37,32 @@ export function Markdown({ children }: { children: string }) {
           ol: (props) => <ol className="flex list-decimal flex-col gap-2 ps-5" {...props} />,
           li: (props) => <li className="leading-6" {...props} />,
           strong: (props) => <strong className="font-medium text-on-surface" {...props} />,
-          a: (props) => (
-            <a
-              className="text-primary underline underline-offset-2"
-              target="_blank"
-              rel="noopener noreferrer"
-              {...props}
-            />
-          ),
+          a: ({ href, ...props }) =>
+            isInternalHref(href) ? (
+              <Link className="text-primary underline underline-offset-2" to={href} {...props} />
+            ) : (
+              <a
+                className="text-primary underline underline-offset-2"
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                {...props}
+              />
+            ),
+          span: ({ className, ...props }) => {
+            if (typeof className === 'string' && className.includes('katex')) {
+              return (
+                <span
+                  dir="ltr"
+                  className={
+                    className.includes('katex-display') ? `${className} overflow-x-auto` : className
+                  }
+                  {...props}
+                />
+              )
+            }
+            return <span className={className} {...props} />
+          },
           code: (props) => (
             <code
               dir="ltr"

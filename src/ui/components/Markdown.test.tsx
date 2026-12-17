@@ -1,8 +1,29 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { Markdown } from './Markdown'
 
 describe('Markdown', () => {
+  it('renders inline math through KaTeX', () => {
+    const { container } = render(<Markdown>{'Risk is $R = \\frac{a}{b}$ today.'}</Markdown>)
+
+    expect(container.querySelector('.katex')).not.toBeNull()
+    expect(container.querySelector('.katex-mathml')).not.toBeNull()
+  })
+
+  it('renders display math left-to-right and scrollable inside rtl layouts', () => {
+    const { container } = render(
+      <div dir="rtl">
+        <Markdown>{'$$\nnetPnl = grossPnl - fees\n$$'}</Markdown>
+      </div>,
+    )
+
+    const display = container.querySelector('.katex-display')
+    expect(display).not.toBeNull()
+    expect(display).toHaveAttribute('dir', 'ltr')
+    expect(display).toHaveClass('overflow-x-auto')
+  })
   it('renders fenced code blocks left-to-right inside rtl layouts', () => {
     render(<Markdown>{'```\nrequiredMargin = positionNotional / leverage\n```'}</Markdown>)
 
@@ -14,6 +35,42 @@ describe('Markdown', () => {
     render(<Markdown>{'Set `dir="ltr"` on the block.'}</Markdown>)
 
     expect(screen.getByText('dir="ltr"')).toHaveAttribute('dir', 'ltr')
+  })
+})
+
+describe('Markdown links', () => {
+  it('navigates root-relative links in the same tab through the router', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/documentation/getting-started']}>
+        <Routes>
+          <Route
+            path="/documentation/getting-started"
+            element={<Markdown>{'See [Journal](/documentation/journal).'}</Markdown>}
+          />
+          <Route path="/documentation/journal" element={<div>Journal guide</div>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    const link = screen.getByRole('link', { name: 'Journal' })
+    expect(link).toHaveAttribute('href', '/documentation/journal')
+    expect(link).not.toHaveAttribute('target')
+    await user.click(link)
+    expect(screen.getByText('Journal guide')).toBeInTheDocument()
+  })
+
+  it('opens external links in a new tab safely', () => {
+    render(
+      <MemoryRouter>
+        <Markdown>{'[Binance](https://www.binance.com)'}</Markdown>
+      </MemoryRouter>,
+    )
+
+    const link = screen.getByRole('link', { name: 'Binance' })
+    expect(link).toHaveAttribute('href', 'https://www.binance.com')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   })
 })
 
