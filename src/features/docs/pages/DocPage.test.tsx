@@ -16,10 +16,10 @@ function renderPage(slug: string) {
 
 describe('DocPage', () => {
   it('renders the guide title once above its body', () => {
-    const { container } = renderPage('getting-started')
+    const { container } = renderPage('calculations')
 
-    expect(screen.getAllByRole('heading', { name: 'Getting Started', level: 1 })).toHaveLength(1)
-    expect(screen.getByRole('heading', { name: 'What ClyTrade is', level: 2 })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { name: 'Calculations', level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { name: 'What it does', level: 2 })).toBeInTheDocument()
     expect(container.querySelector('.glass-panel')).toBeNull()
   })
 

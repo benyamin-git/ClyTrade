@@ -212,8 +212,7 @@ export const en = {
   docs: {
     featured: {
       open: 'Open guide',
-      promo:
-        'New to ClyTrade? Start with what the app is, a typical trading session, and how the tabs fit together.',
+      promo: 'Start with the trading terms and synonyms used throughout the app.',
       title: 'Start here',
     },
     groups: {
@@ -222,17 +221,12 @@ export const en = {
       reference: 'Reference',
     },
     items: {
-      'getting-started': {
-        title: 'Getting Started',
-        summary: 'What ClyTrade is, a typical trading session, and how the app is laid out.',
-      },
       'trading-concepts-and-terminology': {
         title: 'Trading Concepts & Terminology',
-        summary:
-          'Core trading concepts, common synonyms across styles, and how they map to ClyTrade.',
+        summary: 'Common trading terms, synonyms, and how ClyTrade names them.',
       },
-      'position-calculator': {
-        title: 'Position Calculator',
+      calculations: {
+        title: 'Calculations',
         summary:
           'Inputs, results, assumptions and formulas for size, margin, R/R, PnL and liquidation.',
       },
@@ -251,14 +245,10 @@ export const en = {
         summary:
           'Price and percent rules, trade targets and stops, auto-close, reviews and notifications.',
       },
-      'markets-and-symbols': {
-        title: 'Markets & Symbols',
-        summary: 'The nine markets, symbol mapping, and how automatic crypto prices work.',
-      },
-      'filtering-and-stats': {
-        title: 'Filtering & Stats',
+      other: {
+        title: 'Other',
         summary:
-          'How the Filters sheet combines conditions and which totals follow filters in each stats view.',
+          'Terminology usage, calculator fallbacks, markets and symbols, filtering and stats.',
       },
       'data-and-backups': {
         title: 'Data & Backups',

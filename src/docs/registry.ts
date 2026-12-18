@@ -60,22 +60,16 @@ export interface DocGroup {
 
 export const DOCS: readonly DocMeta[] = [
   {
-    slug: 'getting-started',
-    groupKey: 'docs.groups.start',
-    titleKey: 'docs.items.getting-started.title',
-    summaryKey: 'docs.items.getting-started.summary',
-  },
-  {
     slug: 'trading-concepts-and-terminology',
     groupKey: 'docs.groups.start',
     titleKey: 'docs.items.trading-concepts-and-terminology.title',
     summaryKey: 'docs.items.trading-concepts-and-terminology.summary',
   },
   {
-    slug: 'position-calculator',
+    slug: 'calculations',
     groupKey: 'docs.groups.trading',
-    titleKey: 'docs.items.position-calculator.title',
-    summaryKey: 'docs.items.position-calculator.summary',
+    titleKey: 'docs.items.calculations.title',
+    summaryKey: 'docs.items.calculations.summary',
   },
   {
     slug: 'journal',
@@ -96,16 +90,10 @@ export const DOCS: readonly DocMeta[] = [
     summaryKey: 'docs.items.alerts.summary',
   },
   {
-    slug: 'markets-and-symbols',
+    slug: 'other',
     groupKey: 'docs.groups.reference',
-    titleKey: 'docs.items.markets-and-symbols.title',
-    summaryKey: 'docs.items.markets-and-symbols.summary',
-  },
-  {
-    slug: 'filtering-and-stats',
-    groupKey: 'docs.groups.reference',
-    titleKey: 'docs.items.filtering-and-stats.title',
-    summaryKey: 'docs.items.filtering-and-stats.summary',
+    titleKey: 'docs.items.other.title',
+    summaryKey: 'docs.items.other.summary',
   },
   {
     slug: 'data-and-backups',

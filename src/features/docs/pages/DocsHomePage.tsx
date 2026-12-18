@@ -7,7 +7,7 @@ import { ViewportPage } from '@/ui/layout/ViewportPage'
 export function DocsHomePage() {
   const { t, locale } = useI18n()
   const groups = getDocGroups(locale, t)
-  const featured = getDoc('getting-started', locale, t)
+  const featured = getDoc('trading-concepts-and-terminology', locale, t)
 
   return (
     <ViewportPage className="gap-4 overflow-y-auto">
@@ -33,7 +33,7 @@ export function DocsHomePage() {
 
         <div className="flex flex-col gap-6">
           {groups.map((group) => {
-            const docs = group.docs.filter((doc) => doc.slug !== 'getting-started')
+            const docs = group.docs.filter((doc) => doc.slug !== 'trading-concepts-and-terminology')
             if (docs.length === 0) return null
             return (
               <section key={group.name} className="flex flex-col gap-2">

@@ -74,9 +74,10 @@ large changes.
   both when adding a guide). Registry titles, summaries and groups live in the
   i18n dictionaries, not in the markdown; fenced and inline code render
   `dir="ltr"`; display math from `remark-math` + `rehype-katex` renders
-  `dir="ltr"` and scrolls horizontally inside RTL guides; root-relative
-  `/documentation/<slug>` links navigate same-tab through React Router and
-  external links open a new tab with `noopener noreferrer`.
+  `dir="ltr"` and scales down to fit narrow viewports without horizontal
+  scrolling; root-relative `/documentation/<slug>` links navigate same-tab
+  through React Router and external links open a new tab with
+  `noopener noreferrer`.
 - The app mark is `public/logo.svg` (pure white on pure black); the favicon,
   PWA icons and splash screens all render from it.
 - Never hand-edit generated files (`public/icons/`, `public/splash/`,
@@ -396,17 +397,17 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 - Navigation is registry-driven: the Calculations tab currently has one registry
   entry in `src/features/calculations/registry.ts`, so its subtab bar is hidden.
   The Documentation tab builds its subtabs from `DOCS` in `src/docs/registry.ts`:
-  nine guides in Start here / Trading tools / Reference stored flat at
+  seven guides in Start here / Trading tools / Reference stored flat at
   `src/docs/{en,fa}/general/<slug>.md`; Home (`/documentation/home`) features
-  Getting Started and lists the rest as grouped cards, and each guide has its
-  own subtab at `/documentation/<slug>` rendered as plain scrollable Markdown
-  (`ViewportPage tabIndex={0}`, no glass card). Markdown renders formulas with
-  KaTeX (`remark-math` + `rehype-katex`): display math is `dir="ltr"` and
-  horizontally scrollable, and root-relative `/documentation/<slug>` links use
-  same-tab React Router links. `HelpButton` navigates to it. A separate
-  calculator page needs a registry entry and a doc entry in
-  `src/docs/registry.ts`; shared calculator math belongs in
-  `src/features/calculations/logic/`.
+  Trading Concepts & Terminology and lists the rest as grouped cards, and each
+  guide has its own subtab at `/documentation/<slug>` rendered as plain
+  scrollable Markdown (`ViewportPage tabIndex={0}`, no glass card). Markdown
+  renders formulas with KaTeX (`remark-math` + `rehype-katex`): display math is
+  `dir="ltr"` and scales down to fit the available width instead of scrolling
+  horizontally, and root-relative `/documentation/<slug>` links use same-tab
+  React Router links. `HelpButton` navigates to it. A separate calculator page
+  needs a registry entry and a doc entry in `src/docs/registry.ts`; shared
+  calculator math belongs in `src/features/calculations/logic/`.
 - Direction-aware styling uses logical utilities (`ms-`, `me-`, `ps-`, `pe-`,
   `start-`, `end-`, `text-start`, `text-end`, `border-s`) and `rtl:` variants for
   transforms; never physical `left`/`right`. Charts are wrapped in `dir="ltr"`.
@@ -457,8 +458,9 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   only where behavior would otherwise surprise or affect trust. It is complete
   and structurally parallel in English and Persian (matching headings and
   display-math counts). The retired meta guides (Design Philosophy, AI Usage,
-  Platforms & Releases, Themes, Language) remain deleted; do not reintroduce
-  them or their content.
+  Platforms & Releases, Themes, Language) and the removed Getting Started,
+  Markets & Symbols and Filtering & Stats guides remain deleted; do not
+  reintroduce them or their content (markets and filtering live in Other).
 
 ## T3 Code
 

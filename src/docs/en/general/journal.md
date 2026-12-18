@@ -2,34 +2,32 @@
 
 ## What it records
 
-The Journal records futures and perp trades. **Add trade** opens the form with:
+The Journal records futures and perp trades. **Add trade** stores:
 
-- Symbol, Market (defaults from Preferences; choosing a mapped symbol while Market is Unspecified records it as Crypto), and Direction (long or short).
-- Entry price greater than 0, Size greater than 0, Leverage at least 1, and Fees (total absolute cost, 0 or more).
+- Symbol, Market (prefills from Preferences; choosing a mapped symbol while Market is Unspecified records Crypto) and Direction (long or short).
+- Entry price > 0, Size > 0, Leverage ≥ 1 and Fees (total absolute cost, ≥ 0).
 - Optional Stop and Target prices that are positive and on the correct side of entry for the direction (long: stop below entry and target above; short: stop above entry and target below).
-- A required Opened date and, when closed, Closed date and Exit price together (Exit price greater than 0 and closed date not earlier than opened).
+- A required Opened date and, when closed, Closed date and Exit price together (Exit price > 0, closed not earlier than opened).
 - Strategy, Notes and Tags. Tags split on commas or Persian commas, trim spaces, drop empty items and dedupe case-insensitively while keeping the first spelling.
 
-For a new trade, Entry price prefills from the live quote once the symbol is mapped, as long as you have not typed Entry price yourself; typing wins. The symbol mapping picker appears for Crypto or Unspecified markets once a symbol has candidates. Unambiguous symbols can still be confirmed or changed, and ambiguous symbols require a choice.
+Entry price prefills from the live quote once the symbol is mapped unless you type it yourself. The mapping picker appears for Crypto or Unspecified markets once a symbol has candidates; ambiguous symbols need a choice.
 
 ## Dates and derived metrics
 
-Opened and Closed are date-only fields; editing a date preserves the stored clock time. Strategy and notes are trimmed, with empty values stored as blank; tags are normalized as described above. Metrics are always derived from the trade values and never entered.
+Opened and Closed are date-only fields; editing a date preserves the stored clock time. Strategy and notes are trimmed (empty values stored blank), tags are normalized as above, and all metrics are derived from the trade values.
 
 ## Overview and list
 
-- The overview snapshot always covers all trades, not the filtered list: total trades, net PnL, win rate, average R and open risk, with the open-position count and open-without-stop count. **All trades** is literal.
-- The win-rate hint shows `W · L · BE` (for example `2W · 1L · 1BE`) without changing the formula: wins divided by closed trades.
+- The overview snapshot always covers all trades: total trades, net PnL, win rate, average R and open risk, plus the open-position count and open-without-stop count. **All trades** is literal. The win-rate hint shows `W · L · BE` (for example `2W · 1L · 1BE`) while the formula stays wins divided by closed trades.
 - **All / Open / Closed** above the list narrows only the list and shares its status value with the Filters sheet.
-- Open rows show target and stop; closed rows show entry → exit, net PnL and R multiple.
-- Edit and delete actions sit beside rows. Delete asks for confirmation and keeps the sheet open with an error if deletion fails.
+- Open rows show target and stop; closed rows show entry → exit, net PnL and R multiple. Edit and delete sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
 
 ## Auto-close
 
 - The auto-close toggle is available only for an open crypto trade with a symbol mapping and at least one target or stop. Otherwise it is disabled with a visible reason and saved off. New trades default from Preferences **Include auto-close for new trades**.
-- A close needs a fresh live price and exactly one level hit. It closes at the exact target or stop as the exit price, records the close time, adds the `auto-closed` tag (shown as `#auto-closed`) and appends a localized note naming the symbol, level, reason, market price and time, for example `Auto-closed SOLUSDT at 150 (Target hit) with market price 150.2 on …`.
-- If both target and stop are crossed in one refresh, the trade stays open and an [Alerts](/documentation/alerts) gap review lets you choose target or stop. A stale price closes nothing and creates a stale review in Alerts. A changed or missing trade, or invalid geometry for auto-close, creates a conflict review in Alerts.
-- Closed trades remain fully editable: change exit price, close date or note. The `auto-closed` tag and note are a record, not a lock.
+- A close needs a fresh live price and exactly one level hit. It closes at the exact target or stop as the exit price, records the close time, adds the `auto-closed` tag (shown as `#auto-closed`) and appends a localized note naming the symbol, level, reason, market price and time.
+- If both target and stop are crossed in one refresh, the trade stays open and an [Alerts](/documentation/alerts) gap review lets you choose target or stop. A stale price closes nothing and creates a stale review; a changed or missing trade, or invalid geometry, creates a conflict review.
+- Closed trades remain editable; the `auto-closed` tag and note are a record, not a lock.
 
 ## Formulas
 
@@ -125,12 +123,11 @@ These trades use **Include fees in risk** on.
 - **Trade B (short):** entry 100, exit 104, size 5, leverage 2, fees 5, stop 104, target 90. Margin is 250, gross PnL −20, net PnL −25, return −10%, risk 25, R multiple −1 and planned R/R 2.5.
 - **Trade C (long break-even):** entry 50, exit 50, size 2, leverage 1, fees 0, stop 48, target 60. Margin is 100, gross PnL 0, net PnL 0, return 0%, risk 4, R multiple 0 and planned R/R 5.
 
-Closed-trade Stats for the three trades: 3 closed, 1 win, 1 loss, 1 break-even; net PnL **+43**; gross profit **68**; gross loss **25**; profit factor **2.72**; win rate **33.3%**; average win 68; average loss −25; average R **0.1026** (shown as **0.1**); best trade 68; worst trade −25. Journal Stats does not show expectancy; the [Position Calculator](/documentation/position-calculator) shows expectancy.
+Closed-trade Stats for the three trades: 3 closed, 1 win, 1 loss, 1 break-even; net PnL **+43**; gross profit **68**; gross loss **25**; profit factor **2.72**; win rate **33.3%**; average win 68; average loss −25; average R **0.1026** (shown as **0.1**); best trade 68; worst trade −25. Journal Stats does not show expectancy; the [Calculations](/documentation/calculations) guide shows expectancy.
 
 ## Stats
 
-- Stats always analyzes closed trades. The equity curve leads the page, with net PnL, closed/open counts and the first and last trade.
-- The metric strip shows win rate with the `W · L · BE` breakdown, profit factor, average R, average win/loss and best/worst trade over closed trades.
-- Time range offers 7D, 30D, 90D, YTD and All. The bounded windows are inclusive calendar windows ending today: 7D is today plus the previous 6 days, 30D is 30 days, 90D is 90 days, and YTD starts on January 1; bounded windows exclude future dates. All has no end bound.
-- Time range stays below the filter row on Stats and also appears in the filter sheet. The metric strip and charts follow the active filters including the range; see [Filtering & Stats](/documentation/filtering-and-stats).
+- Stats always analyzes closed trades. The equity curve leads the page with net PnL, closed/open counts and the first and last trade.
+- The metric strip shows win rate with the `W · L · BE` breakdown, profit factor, average R, average win/loss and best/worst trade.
+- Time range offers 7D, 30D, 90D, YTD (from January 1) and All; bounded windows end today and exclude future dates. The range stays below the filter row on Stats and in the filter sheet, and metrics and charts follow the active filters.
 - The per-trade PnL chart shows a `Trade 1–N` range label.

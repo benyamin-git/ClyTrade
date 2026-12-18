@@ -52,8 +52,8 @@ Captured in the desktop layout with sample data and the Dark theme, at 1440×900
 
 ## What's new in v0.13.3
 
-- **Nine usage guides** — Documentation was rewritten around Getting Started, Trading Concepts & Terminology, Position Calculator, Journal, Portfolio, Alerts, Markets & Symbols, Filtering & Stats, and Data & Backups in English and Persian.
-- **Verifiable math** — Position Calculator, Journal and Portfolio formulas render with KaTeX, display math stays left-to-right and scrollable, and each guide includes worked numeric examples checked against the app's calculations.
+- **Seven usage guides** — Documentation covers Trading Concepts & Terminology, Calculations, Journal, Portfolio, Alerts, Other and Data & Backups in English and Persian.
+- **Verifiable math** — Calculations, Journal and Portfolio formulas render with KaTeX, display math stays left-to-right and scales down to fit mobile screens, and each guide includes worked numeric examples checked against the app's calculations.
 - **Cross-guide navigation** — In-app guide links open in the same tab while external links stay safe in a new tab; the retired meta pages were removed.
 
 See the [changelog](./CHANGELOG.md) for details.
@@ -131,7 +131,7 @@ native signing and workflow details.
 
 ## Documentation
 
-The in-app **Documentation** tab holds nine usage and formula guides in English
+The in-app **Documentation** tab holds seven usage and formula guides in English
 and Persian, with a Home overview and one subtab per guide. Its source lives in
 `src/docs/**`. Product direction for pre-1.0 is preserved as a historical note
 in [`masterplan.md`](./masterplan.md); current behavior is documented in the app

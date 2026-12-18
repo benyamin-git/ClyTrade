@@ -3,14 +3,12 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const GUIDE_SLUGS = [
-  'getting-started',
   'trading-concepts-and-terminology',
-  'position-calculator',
+  'calculations',
   'journal',
   'portfolio',
   'alerts',
-  'markets-and-symbols',
-  'filtering-and-stats',
+  'other',
   'data-and-backups',
 ]
 const FORBIDDEN_GUIDE_TOKENS = [
@@ -32,6 +30,10 @@ const REMOVED_GUIDE_FILES = [
   'general/releases.md',
   'general/themes.md',
   'general/language.md',
+  'general/getting-started.md',
+  'general/position-calculator.md',
+  'general/markets-and-symbols.md',
+  'general/filtering-and-stats.md',
   'general/markets.md',
   'general/filtering.md',
   'calculators/overview.md',
@@ -42,7 +44,7 @@ function read(path: string): string {
 }
 
 describe('documentation content', () => {
-  it('ships all nine guides without retired internals or meta pages', () => {
+  it('ships all seven guides without retired internals or meta pages', () => {
     for (const locale of ['en', 'fa']) {
       for (const slug of GUIDE_SLUGS) {
         const path = `src/docs/${locale}/general/${slug}.md`
@@ -64,57 +66,114 @@ describe('documentation content', () => {
     expect(read('CHANGELOG.md')).not.toContain('src/docs/en/general/ai-usage.md')
   })
 
-  it('describes getting started and terminology', () => {
-    const gettingStarted = read('src/docs/en/general/getting-started.md')
-    expect(gettingStarted).toContain('five-step')
-    expect(gettingStarted).toContain('Skip setup')
-    expect(gettingStarted).toContain('Run setup again')
-    expect(gettingStarted).toContain('What ClyTrade is')
-    expect(gettingStarted).toContain('/documentation/position-calculator')
-    expect(gettingStarted).toContain('/documentation/journal')
-    expect(gettingStarted).toContain('/documentation/portfolio')
-    expect(gettingStarted).toContain('/documentation/alerts')
-    for (const path of [
-      'src/docs/en/general/getting-started.md',
-      'src/docs/fa/general/getting-started.md',
-    ]) {
-      const body = read(path)
-      expect(body).not.toMatch(
-        /Themes|Language & Direction|AI Usage|Platforms & Releases|Design Philosophy|M-39|H-12|IndexedDB|فلسفهٔ طراحی|هوش مصنوعی|پلتفرم‌ها و انتشارها|زبان و جهت/,
-      )
-    }
-
+  it('describes terminology as concise bullet lists without tables or usage notes', () => {
     const terminology = read('src/docs/en/general/trading-concepts-and-terminology.md')
     expect(terminology).toContain('stop-loss')
     expect(terminology).toContain('take-profit')
     expect(terminology).toContain('R multiple')
     expect(terminology).toContain('unrealized')
+    expect(terminology).toMatch(/^- \*\*Trade\*\* — also called .+ — /m)
+    expect(terminology).not.toMatch(/^\|/m)
+    expect(terminology).not.toContain('Where to see it')
+    expect(terminology).not.toContain('Using these terms in ClyTrade')
 
     const faTerminology = read('src/docs/fa/general/trading-concepts-and-terminology.md')
     expect(faTerminology).toContain('تارگت')
     expect(faTerminology).toContain('حد ضرر')
     expect(faTerminology).toMatch(/تارگت \([^)]*[A-Za-z][^)]*\)/)
+    expect(faTerminology).not.toMatch(/^\|/m)
+    expect(faTerminology).not.toContain('استفاده از این واژه‌ها در ClyTrade')
   })
 
-  it('describes calculator behavior and assumptions', () => {
-    const calculator = read('src/docs/en/general/position-calculator.md')
+  it('describes calculator behavior, inputs, results and assumptions', () => {
+    const calculator = read('src/docs/en/general/calculations.md')
+    expect(calculator).toContain('# Calculations')
     expect(calculator).toContain('one-eighth Kelly')
     expect(calculator).toContain('highest multiple of 5')
     expect(calculator).toContain('20%')
     expect(calculator).toContain('per side')
-    expect(calculator).toContain('Include fees in risk')
     expect(calculator).toContain('Maintenance margin')
     expect(calculator).toContain('feePerSide')
-    expect(calculator).toContain('sizes the position')
+    expect(calculator).toContain('## Inputs')
+    expect(calculator).toContain('## Results')
+    expect(calculator).not.toContain('Direction and fallbacks')
+    expect(calculator).not.toContain('Related guides')
     expect(calculator).not.toContain('Recommended risk is one-eighth Kelly and is display-only')
     expect(calculator).not.toMatch(/break-even win rate and expectancy/i)
-    expect(calculator).toMatch(/blank Fee[\s\S]*recommended risk/)
-    expect(calculator).not.toContain('ROI on margin')
     expect(calculator).not.toMatch(/refresh interval/i)
 
-    const faCalculator = read('src/docs/fa/general/position-calculator.md')
+    const faCalculator = read('src/docs/fa/general/calculations.md')
+    expect(faCalculator).toContain('# محاسبات')
     expect(faCalculator).toContain('یک‌هشتم')
     expect(faCalculator).toContain('مارجین')
+    expect(faCalculator).not.toContain('جهت و جایگزین‌ها')
+  })
+
+  it('keeps moved terminology, calculator fallbacks, markets and filtering notes in Other', () => {
+    const other = read('src/docs/en/general/other.md')
+    expect(other).toContain('Using these terms in ClyTrade')
+    expect(other).toContain('Calculations direction and fallbacks')
+    expect(other).toContain('Markets and symbols')
+    expect(other).toContain('Filtering and stats')
+    expect(other).toContain('Direction is inferred from the stop')
+    expect(other).toContain('recommended risk')
+    expect(other).toContain('blank Fee')
+    expect(other).toContain('sizes the position')
+    expect(other).toContain('Include fees in risk')
+
+    for (const label of [
+      'Crypto',
+      'Forex',
+      'Stocks',
+      'Futures',
+      'Commodities',
+      'Indices',
+      'Bonds',
+      'Options',
+      'Unspecified',
+    ]) {
+      expect(other).toContain(label)
+    }
+    expect(other).toContain('Binance')
+    expect(other).toContain('CoinGecko')
+    expect(other).toContain('/documentation/journal')
+    expect(other).toContain('/documentation/portfolio')
+    expect(other).toContain('/documentation/alerts')
+    expect(other).not.toContain('per tab')
+    expect(other).not.toContain('not shared across tabs')
+    expect(other).not.toContain('60 requests')
+    expect(other).not.toContain('1,200')
+    expect(other).not.toContain('IndexedDB')
+    expect(other).not.toContain('Dexie')
+
+    expect(other).toContain('Filters')
+    expect(other).toContain('Done')
+    expect(other).toContain('Clear all')
+    expect(other).toContain('AND')
+    expect(other).toContain('OR')
+    expect(other).toContain('0.5')
+    expect(other).toContain('duration in days')
+    expect(other).toContain('first time the sheet opens')
+    expect(other).toContain('All** is unbounded')
+    expect(other).not.toContain('duration, performance')
+    expect(other).not.toContain('first time the page is open')
+    expect(other).not.toContain('PnL chart')
+    expect(other).not.toContain('Future dates are excluded.')
+    for (const label of ['7D', '30D', '90D', 'YTD', 'All']) {
+      expect(other).toContain(label)
+    }
+    expect(other).not.toContain('in-memory')
+
+    const faOther = read('src/docs/fa/general/other.md')
+    expect(faOther).toContain('نامشخص')
+    expect(faOther).toContain('Binance')
+    expect(faOther).toContain('رکوردهای جدید')
+    expect(faOther).toContain('نقشه‌برداری نماد (symbol mapping)')
+    expect(faOther).not.toContain('پیش‌فرض معاملات جدید')
+    expect(faOther).not.toContain('به‌ازای هر تب')
+    expect(faOther).toContain('فیلترها')
+    expect(faOther).toContain('7D')
+    expect(faOther).toContain('YTD')
   })
 
   it('describes journal behavior, auto-close and formulas', () => {
@@ -148,9 +207,8 @@ describe('documentation content', () => {
     expect(faJournal).toContain('**0.1**')
   })
 
-  it('describes alerts, auto-close reviews and notifications', () => {
+  it('describes alerts, auto-close reviews and notifications concisely', () => {
     const alerts = read('src/docs/en/general/alerts.md')
-    expect(alerts).toContain('single-column')
     expect(alerts).toContain('Needs review')
     expect(alerts).toContain('Stale · last known')
     expect(alerts).toContain('inbox')
@@ -162,17 +220,17 @@ describe('documentation content', () => {
     expect(alerts).toContain('default 60')
     expect(alerts).toContain('Alert notifications (while app is open)')
     expect(alerts).toContain('Background monitoring')
-    expect(alerts).toContain(
-      'Background monitoring** is available in the Alerts status details sheet',
-    )
-    expect(alerts).toContain('Every open trade with at least one target or stop')
+    expect(alerts).toContain('Alerts status details sheet')
     expect(alerts).toContain('price unavailable')
-    expect(alerts).toContain('no longer actionable')
-    expect(alerts).not.toContain('or all symbols')
-    expect(alerts).not.toContain('status details and in Preferences')
-    expect(alerts).not.toContain('The copy notes that the trade may have changed')
     expect(alerts).toContain('Windows Settings')
-    expect(alerts).toContain('mobile')
+    expect(alerts).toContain('Mobile browsers')
+    expect(alerts).toContain('+N more')
+    expect(alerts).not.toContain('single-column')
+    expect(alerts).not.toContain('Mark all read')
+    expect(alerts).not.toContain('Clear history')
+    expect(alerts).not.toContain('What it is for')
+    expect(alerts).not.toContain('Related guides')
+    expect(alerts).not.toContain('or all symbols')
     for (const forbidden of [
       'background-snapshot.json',
       'background-events.json',
@@ -199,36 +257,6 @@ describe('documentation content', () => {
     expect(faAlerts).toContain('+N مورد دیگر')
     expect(faAlerts).not.toContain('+N more')
     expect(faAlerts).not.toContain('استاپ')
-  })
-
-  it('describes filtering, combination rules and time ranges', () => {
-    const filtering = read('src/docs/en/general/filtering-and-stats.md')
-    expect(filtering).toContain('Filters')
-    expect(filtering).toContain('Done')
-    expect(filtering).toContain('Clear all')
-    expect(filtering).toContain('AND')
-    expect(filtering).toContain('OR')
-    expect(filtering).toContain('0.5')
-    expect(filtering).toContain('/documentation/journal')
-    expect(filtering).toContain('/documentation/portfolio')
-    expect(filtering).toContain('duration (in days) is a field inside Performance')
-    expect(filtering).toContain('first time the sheet opens')
-    expect(filtering).toContain('All has no end bound')
-    expect(filtering).not.toContain('duration, performance')
-    expect(filtering).not.toContain('first time the page is open')
-    expect(filtering).not.toContain('PnL chart')
-    expect(filtering).not.toContain('Future dates are excluded.')
-    for (const label of ['7D', '30D', '90D', 'YTD', 'All']) {
-      expect(filtering).toContain(label)
-    }
-    expect(filtering).not.toContain('in-memory')
-    expect(filtering).not.toContain('IndexedDB')
-    expect(filtering).not.toContain('Dexie')
-
-    const faFiltering = read('src/docs/fa/general/filtering-and-stats.md')
-    expect(faFiltering).toContain('فیلترها')
-    expect(faFiltering).toContain('7D')
-    expect(faFiltering).toContain('YTD')
   })
 
   it('describes local data, backups, restore, samples and reset', () => {
@@ -279,49 +307,15 @@ describe('documentation content', () => {
     expect(portfolio).not.toContain('toggle stays editable for every holding')
     expect(portfolio).not.toContain('PnL by asset chart')
     expect(portfolio).not.toContain('15 minutes')
+    expect(portfolio).not.toContain('Related:')
+    expect(portfolio).toContain('| Symbol')
+    expect(portfolio).toContain('| Meaning')
 
     const faPortfolio = read('src/docs/fa/general/portfolio.md')
     expect(faPortfolio).toContain('قیمت مؤثر')
     expect(faPortfolio).toContain('تخصیص')
     expect(faPortfolio).not.toContain('نمودار سود و زیان هر دارایی')
-  })
-
-  it('describes markets and symbols', () => {
-    const markets = read('src/docs/en/general/markets-and-symbols.md')
-    for (const label of [
-      'Crypto',
-      'Forex',
-      'Stocks',
-      'Futures',
-      'Commodities',
-      'Indices',
-      'Bonds',
-      'Options',
-      'Unspecified',
-    ]) {
-      expect(markets).toContain(label)
-    }
-    expect(markets).toContain('Binance')
-    expect(markets).toContain('CoinGecko')
-    expect(markets).toContain('/documentation/journal')
-    expect(markets).toContain('/documentation/portfolio')
-    expect(markets).toContain('/documentation/alerts')
-    expect(markets).not.toContain('per tab')
-    expect(markets).not.toContain('not shared across tabs')
-    expect(markets).not.toContain('60 requests')
-    expect(markets).not.toContain('1,200')
-    expect(markets).not.toContain('IndexedDB')
-    expect(markets).not.toContain('Dexie')
-
-    const faMarkets = read('src/docs/fa/general/markets-and-symbols.md')
-    expect(faMarkets).toContain('نامشخص')
-    expect(faMarkets).toContain('Binance')
-    expect(faMarkets).toContain('رکوردهای جدید')
-    expect(faMarkets).toContain('نقشه‌برداری نماد (symbol mapping)')
-    expect(faMarkets).not.toContain('پیش‌فرض معاملات جدید')
-    expect(faMarkets).not.toContain('به‌ازای هر تب')
-
-    expect(read('masterplan.md')).toMatch(/Historical document/)
+    expect(faPortfolio).toContain('| نماد')
   })
 
   it('keeps README current for v0.13.3 and notices', () => {
@@ -337,5 +331,9 @@ describe('documentation content', () => {
     expect(readme).not.toContain("What's new in v0.9.0")
     expect(readme).not.toContain('ClyTrade-0.9.0')
     expect(readme).not.toContain('ClyTrade-v0.9.0')
+  })
+
+  it('keeps the masterplan marked as historical', () => {
+    expect(read('masterplan.md')).toMatch(/Historical document/)
   })
 })

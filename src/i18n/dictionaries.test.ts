@@ -39,9 +39,19 @@ describe('dictionaries', () => {
     expect(fa.alerts.rules.neverFired).not.toMatch(/فعال/)
   })
 
-  it('does not advertise the removed filtering quick bar', () => {
-    expect(en.docs.items['filtering-and-stats'].summary).not.toMatch(/quick bar/i)
-    expect(fa.docs.items['filtering-and-stats'].summary).not.toMatch(/نوار سریع/)
+  it('does not advertise the removed filtering quick bar or deleted guides', () => {
+    for (const dictionary of [en, fa]) {
+      for (const key of [
+        'getting-started',
+        'position-calculator',
+        'markets-and-symbols',
+        'filtering-and-stats',
+      ]) {
+        expect(dictionary.docs.items).not.toHaveProperty(key)
+      }
+    }
+    expect(en.docs.items.other.summary).not.toMatch(/quick bar/i)
+    expect(fa.docs.items.other.summary).not.toMatch(/نوار سریع/)
   })
 
   it('removes retired meta guide keys', () => {

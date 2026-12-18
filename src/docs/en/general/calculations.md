@@ -1,37 +1,35 @@
-# Position Calculator
+# Calculations
 
 ## What it does
 
-The Position Calculator is one live calculator for position size, margin, R/R, PnL, break-even win rate, expectancy and liquidation. Results update as you type; there is no Calculate button. The answer hero shows R/R and required margin, and the result groups cover:
-
-- **Position** — notional and unit size.
-- **Levels** — stop and target distance, liquidation distance and liquidation price.
-- **Edge** — net PnL, break-even win rate, expectancy and recommended risk.
-
-Inputs survive tab navigation and reset on full reload. **Clear** restores the current Preferences fee and maintenance margin defaults and leaves Risk blank.
+The calculator calculates position size, margin, R/R, net PnL, break-even win rate, expectancy and liquidation based on your inputs. Results update as you type; inputs survive tab navigation and reset on full reload. **Clear** restores the Preferences fee and maintenance margin defaults and leaves Risk blank.
 
 ## Inputs
 
-| Input                | Behavior                                                                                                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Risk                 | Optional currency amount. Blank falls back to account risk percent from Preferences multiplied by account size, then one-eighth Kelly when win rate and R/R are available. |
-| Entry price          | Required, greater than 0.                                                                                                                                                  |
-| Target price         | Optional. Must be on the correct side of entry for the inferred direction.                                                                                                 |
-| Stop price           | Optional. Must be on the correct side of entry for the inferred direction.                                                                                                 |
-| Fee per side %       | Blank hides fee-dependent results with a hint; levels, leverage and liquidation still show.                                                                                |
-| Leverage             | Blank uses the calculated maximum. Manual leverage wins and warns if liquidation would come before the stop.                                                               |
-| Maintenance margin % | 0–100, prefilled from Preferences.                                                                                                                                         |
-| Win rate %           | 0–100, optional; used for Kelly and expectancy.                                                                                                                            |
+- **Risk** — optional currency amount. Blank falls back to account risk percent from Preferences × account size, then one-eighth Kelly when win rate and R/R are available.
+- **Entry price** — required, greater than 0.
+- **Target price** — optional; must be on the correct side of entry for the inferred direction.
+- **Stop price** — optional; must be on the correct side of entry for the inferred direction.
+- **Fee per side %** — blank hides fee-dependent results with a hint; levels, leverage and liquidation still show.
+- **Leverage** — blank uses the calculated maximum. A manual value wins and warns if liquidation would come before the stop.
+- **Maintenance margin %** — 0–100, prefilled from Preferences.
+- **Win rate %** — 0–100, optional; used for Kelly and expectancy.
 
 Account size and risk per trade come from **Preferences**. The currency shown is display-only.
 
-## Direction and fallbacks
+## Results
 
-- Direction is inferred from the stop: below entry means long, above entry means short. Without a stop, the target decides: above entry means long, below entry means short. Levels on the wrong side produce no distance or reward for that side.
-- A blank Risk falls back in order: account size × Preferences risk per trade, then one-eighth Kelly from win rate and expected R/R. Without a positive account size, account-based results and "% of account" hints stay hidden, while a typed currency risk still sizes the position.
-- A blank Fee is treated as unknown: fee-dependent size, margin, R/R, PnL, break-even win rate, expectancy and recommended risk stay hidden, while levels, leverage and liquidation still calculate.
-- Recommended risk is one-eighth Kelly. It is shown in Edge, and when Risk is blank and no account risk percent is set it also sizes the position. **Include fees in risk** in Preferences affects the Journal R metric, not this calculator; the calculator always includes both per-side fees in its R denominator once a fee is entered.
-- A manual leverage above the calculated maximum is accepted and shows a warning when liquidation would occur before the stop.
+- **R/R** — net reward per unit divided by loss per unit.
+- **Required margin** — notional divided by the leverage used, with its percentage of account when account size is set.
+- **Notional** — position value (unit size × entry price).
+- **Unit size** — risk amount divided by loss per unit.
+- **Stop distance / Target distance** — price distance from entry and its percentage of entry.
+- **Liquidation distance / Liquidation price** — isolated-margin estimate from leverage and maintenance margin.
+- **Net PnL** — profit at target after fees.
+- **Break-even win rate** — win rate needed to break even at the current R/R.
+- **Expectancy** — expected result in R at the entered win rate and R/R.
+- **Recommended risk** — one-eighth Kelly as a percent of account.
+- **Maximum leverage** — highest multiple of 5 that keeps 20% beyond the stop, shown as the Leverage placeholder when blank.
 
 ## Formulas
 
@@ -166,5 +164,3 @@ Account size is \$10,000 with no Preferences risk per trade set. Enter Risk \$50
 - Liquidation distance is **6.1667%** (\$6.17), giving a **\$93.83** liquidation price. Because 6.1667% is wider than the 5% stop distance, liquidation does not happen before the stop.
 - Break-even win rate is **34.67%** and expectancy is **0.44R**.
 - Typing **20×** leverage instead gives a 4.5% liquidation distance, before the 5% stop, so the warning triggers.
-
-Related guides: [Journal](/documentation/journal), [Portfolio](/documentation/portfolio), [Trading Concepts & Terminology](/documentation/trading-concepts-and-terminology).

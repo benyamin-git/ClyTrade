@@ -25,7 +25,7 @@ function renderPage() {
     <SettingsProvider>
       <I18nProvider>
         <MemoryRouter>
-          <CalculatorPage docSlug="position-calculator" />
+          <CalculatorPage docSlug="calculations" />
         </MemoryRouter>
       </I18nProvider>
     </SettingsProvider>,

@@ -70,7 +70,7 @@ describe('position calculator formula drift', () => {
     expect(result.breakEvenWinRatePercent).toBeCloseTo(34.67, 2)
     expect(result.expectancyR).toBeCloseTo(0.4423, 3)
 
-    expectGuideTokens('position-calculator', [
+    expectGuideTokens('calculations', [
       '641.64',
       '1.88R',
       '15×',

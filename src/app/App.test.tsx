@@ -59,15 +59,19 @@ describe('App', () => {
     const user = userEvent.setup()
     renderApp('/documentation/home')
 
-    expect(await screen.findByRole('heading', { name: 'Getting Started' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Trading Concepts & Terminology' }),
+    ).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Open guide' }))
     expect(
-      await screen.findByRole('heading', { name: 'Getting Started', level: 1 }),
+      await screen.findByRole('heading', { name: 'Trading Concepts & Terminology', level: 1 }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'What ClyTrade is' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Trades and positions' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Home' }))
-    expect(await screen.findByRole('heading', { name: 'Start here' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Trading Concepts & Terminology' }),
+    ).toBeInTheDocument()
   })
 
   it('opens the calculator guide from its help button', async () => {
@@ -75,8 +79,11 @@ describe('App', () => {
     renderApp('/calculations/overview')
     await screen.findByRole('heading', { name: 'Position Calculator' })
 
-    await user.click(screen.getByRole('button', { name: 'About Position Calculator' }))
-    expect(await screen.findByText('What it does')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'About Calculations' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Calculations', level: 1 }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('What it does')).toBeInTheDocument()
     expect(document.title).toContain('Documentation')
   })
 

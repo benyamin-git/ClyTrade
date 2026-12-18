@@ -138,8 +138,8 @@ const OVERLAYS = [
   },
   {
     slug: 'docs-reader',
-    route: '/documentation/getting-started',
-    ready: (page) => page.getByRole('heading', { name: 'Getting Started', level: 1 }),
+    route: '/documentation/calculations',
+    ready: (page) => page.getByRole('heading', { name: 'Calculations', level: 1 }),
   },
 ]
 

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Markdown } from './Markdown'
 
 describe('Markdown', () => {
@@ -18,7 +18,7 @@ describe('Markdown', () => {
     expect(container.querySelector('.katex-mathml')).not.toBeNull()
   })
 
-  it('renders display math left-to-right and scrollable inside rtl layouts', () => {
+  it('renders display math left-to-right without horizontal scrolling in rtl layouts', () => {
     const { container } = render(
       <div dir="rtl">
         <Markdown>{'$$\nnetPnl = grossPnl - fees\n$$'}</Markdown>
@@ -28,8 +28,26 @@ describe('Markdown', () => {
     const display = container.querySelector('.katex-display')
     expect(display).not.toBeNull()
     expect(display).toHaveAttribute('dir', 'ltr')
-    expect(display).toHaveAttribute('tabindex', '0')
-    expect(display).toHaveClass('overflow-x-auto')
+    expect(display).not.toHaveAttribute('tabindex')
+    expect(display).not.toHaveClass('overflow-x-auto')
+  })
+
+  it('applies the fitted font size when display math overflows', () => {
+    const clientWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+    const scrollWidth = vi
+      .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        const scale = this.style.fontSize ? Number.parseFloat(this.style.fontSize) : 1
+        return 600 * scale
+      })
+    try {
+      const { container } = render(<Markdown>{'$$\nnetPnl = grossPnl - fees\n$$'}</Markdown>)
+      const display = container.querySelector<HTMLElement>('.katex-display')
+      expect(display?.style.fontSize).toBe('0.495em')
+    } finally {
+      clientWidth.mockRestore()
+      scrollWidth.mockRestore()
+    }
   })
   it('renders fenced code blocks left-to-right inside rtl layouts', () => {
     render(<Markdown>{'```\nrequiredMargin = positionNotional / leverage\n```'}</Markdown>)
@@ -49,10 +67,10 @@ describe('Markdown links', () => {
   it('navigates root-relative links in the same tab through the router', async () => {
     const user = userEvent.setup()
     render(
-      <MemoryRouter initialEntries={['/documentation/getting-started']}>
+      <MemoryRouter initialEntries={['/documentation/calculations']}>
         <Routes>
           <Route
-            path="/documentation/getting-started"
+            path="/documentation/calculations"
             element={<Markdown>{'See [Journal](/documentation/journal).'}</Markdown>}
           />
           <Route path="/documentation/journal" element={<div>Journal guide</div>} />

@@ -6,14 +6,12 @@ import { DOCS, getDoc, getDocGroups, pickBody } from './registry'
 
 const t = createTranslator(en)
 const EXPECTED_SLUGS = [
-  'getting-started',
   'trading-concepts-and-terminology',
-  'position-calculator',
+  'calculations',
   'journal',
   'portfolio',
   'alerts',
-  'markets-and-symbols',
-  'filtering-and-stats',
+  'other',
   'data-and-backups',
 ]
 
@@ -22,7 +20,7 @@ function countMatches(text: string, pattern: RegExp): number {
 }
 
 describe('docs registry', () => {
-  it('registers the nine guides in order', () => {
+  it('registers the seven guides in order', () => {
     expect(DOCS.map((doc) => doc.slug)).toEqual(EXPECTED_SLUGS)
   })
 
@@ -45,8 +43,8 @@ describe('docs registry', () => {
   })
 
   it('translates metadata with the locale dictionary', () => {
-    const doc = getDoc('position-calculator', 'fa', createTranslator(fa))
-    expect(doc?.title).toBe('ماشین‌حساب موقعیت')
+    const doc = getDoc('calculations', 'fa', createTranslator(fa))
+    expect(doc?.title).toBe('محاسبات')
     expect(doc?.summary).not.toBe('')
   })
 
@@ -72,8 +70,12 @@ describe('docs registry', () => {
     expect(getDoc('missing', 'en', t)).toBeUndefined()
   })
 
-  it('returns undefined for retired meta slugs', () => {
+  it('returns undefined for retired or removed guide slugs', () => {
     for (const slug of [
+      'getting-started',
+      'position-calculator',
+      'markets-and-symbols',
+      'filtering-and-stats',
       'calculator-overview',
       'markets',
       'filtering',
@@ -112,7 +114,7 @@ describe('docs registry', () => {
 
   it('includes display math in every formula guide', () => {
     const faT = createTranslator(fa)
-    for (const slug of ['position-calculator', 'journal', 'portfolio']) {
+    for (const slug of ['calculations', 'journal', 'portfolio']) {
       for (const body of [getDoc(slug, 'en', t)?.body ?? '', getDoc(slug, 'fa', faT)?.body ?? '']) {
         expect(countMatches(body, /\$\$/g), slug).toBeGreaterThan(0)
       }

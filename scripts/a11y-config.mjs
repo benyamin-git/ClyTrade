@@ -48,7 +48,7 @@ export const ROUTES = [
   { route: '/settings/themes', label: 'settings themes' },
   { route: '/settings/data', label: 'settings data controls' },
   { route: '/documentation/home', label: 'documentation home' },
-  { route: '/documentation/position-calculator', label: 'documentation guide' },
+  { route: '/documentation/calculations', label: 'documentation guide' },
 ]
 
 export const GLASS_LIGHT_CONTRAST_CLASSES = ['text-profit', 'text-loss', 'text-primary']

@@ -1,9 +1,58 @@
-import { isValidElement, type ReactNode } from 'react'
+import {
+  isValidElement,
+  useLayoutEffect,
+  useRef,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from 'react'
 import ReactMarkdown from 'react-markdown'
 import { Link } from 'react-router'
 import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
+
+function DisplayMath({ className, children, ...props }: ComponentPropsWithoutRef<'span'>) {
+  const ref = useRef<HTMLSpanElement>(null)
+
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element) return
+    let active = true
+    const fit = () => {
+      if (!active) return
+      element.style.fontSize = ''
+      const available = element.parentElement?.clientWidth ?? element.clientWidth
+      if (available <= 0) return
+      let scale = 1
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        const needed = element.scrollWidth
+        if (needed <= available) break
+        scale *= (available / needed) * 0.99
+        element.style.fontSize = `${scale}em`
+      }
+    }
+    fit()
+    const parent = element.parentElement
+    const observer =
+      typeof ResizeObserver !== 'undefined' && parent ? new ResizeObserver(fit) : null
+    if (observer && parent) observer.observe(parent)
+    else if (typeof window !== 'undefined') window.addEventListener('resize', fit)
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      void document.fonts.ready.then(fit)
+    }
+    return () => {
+      active = false
+      observer?.disconnect()
+      if (!observer && typeof window !== 'undefined') window.removeEventListener('resize', fit)
+    }
+  }, [])
+
+  return (
+    <span ref={ref} dir="ltr" className={`max-w-full ${className ?? ''}`} {...props}>
+      {children}
+    </span>
+  )
+}
 
 function textFromChildren(children: ReactNode): string {
   if (typeof children === 'string' || typeof children === 'number') return String(children)
@@ -49,19 +98,26 @@ export function Markdown({ children }: { children: string }) {
                 {...props}
               />
             ),
-          span: ({ className, ...props }) => {
-            if (typeof className === 'string' && className.includes('katex')) {
-              const display = className.includes('katex-display')
+          span: ({ className, children, ...props }) => {
+            if (typeof className === 'string' && className.includes('katex-display')) {
               return (
-                <span
-                  dir="ltr"
-                  tabIndex={display ? 0 : undefined}
-                  className={display ? `${className} overflow-x-auto` : className}
-                  {...props}
-                />
+                <DisplayMath className={className} {...props}>
+                  {children}
+                </DisplayMath>
               )
             }
-            return <span className={className} {...props} />
+            if (typeof className === 'string' && className.includes('katex')) {
+              return (
+                <span dir="ltr" className={className} {...props}>
+                  {children}
+                </span>
+              )
+            }
+            return (
+              <span className={className} {...props}>
+                {children}
+              </span>
+            )
           },
           code: (props) => (
             <code

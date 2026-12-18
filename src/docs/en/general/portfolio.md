@@ -2,13 +2,13 @@
 
 ## What it records
 
-The Portfolio tracks spot holdings. **Add asset** stores Symbol, Market (one of the nine markets; see [Markets & Symbols](/documentation/markets-and-symbols)), Name, Quantity greater than 0, Average cost (required, 0 or more), optional Current price greater than 0, Notes, symbol mapping and the Automatic price toggle. Holdings are ordered by effective value, largest first. Edit and delete actions sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
+The Portfolio tracks spot holdings. **Add asset** stores Symbol, Market (one of the nine markets; see [Other](/documentation/other)), Name, Quantity > 0, Average cost (required, ≥ 0), optional Current price > 0, Notes, symbol mapping and Automatic price. Holdings sort by effective value, largest first. Edit and delete sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
 
 ## Automatic and manual pricing
 
-- Automatic price is on by default for new holdings when the market is Crypto or Unspecified, and off for other markets. The Automatic price toggle is shown only for Crypto holdings and can be changed there at any time; other markets stay manual and hide the toggle.
-- Choosing a mapped symbol while the market is Unspecified records Crypto and turns automatic pricing on. Only crypto has automatic prices; forex, stocks, futures, commodities, indices, bonds and options stay manual.
-- A fresh automatic quote becomes the effective price. A stale quote is not written into the holding: the row shows a stale marker and its last update time, and totals fall back to the stored price.
+- Automatic price defaults on for new holdings when Market is Crypto or Unspecified and off for other markets. The Automatic price toggle is shown only for Crypto holdings and can be changed any time; other markets stay manual and hide it.
+- Choosing a mapped symbol while Market is Unspecified records Crypto and turns automatic pricing on. Only Crypto has automatic prices.
+- A fresh automatic quote becomes the effective price. A stale quote is not written into the holding: the row shows a stale marker and last update time, and totals fall back to the stored price.
 - Manual prices are never overwritten while automatic pricing is off. With no current price at all, a holding is valued at cost, so its PnL is 0 and totals remain honest.
 
 ## Views and stats
@@ -16,7 +16,7 @@ The Portfolio tracks spot holdings. **Add asset** stores Symbol, Market (one of 
 - The summary shows total value, unrealized PnL and return, total cost and asset count.
 - Portfolio Stats shows a **Portfolio map** that sizes assets by value and colors them by unrealized PnL; its screen-reader table lists unrealized PnL by asset.
 - **Allocation** lists holdings largest value first with share, value and PnL per asset; the bar and legend use one stable color per asset. Portfolio Overview also shows the allocation bar and share legend.
-- All stats and views follow the page filters; see [Filtering & Stats](/documentation/filtering-and-stats).
+- All stats and views follow the page filters; see [Other](/documentation/other).
 
 ## Formulas
 
@@ -74,5 +74,3 @@ Assets with non-positive value are skipped in allocation. Shares may not total e
 - **ETH:** 2 at average cost 2,000 with price 1,500 → cost 4,000, value 3,000, PnL −1,000 (**−25.00%**), share **7.69%**.
 - **SOL:** 10 at average cost 100 with no current price → valued at cost: cost 1,000, value 1,000, PnL 0 (**0.00%**), share **2.56%**.
 - **Totals:** cost 35,000, value **39,000**, PnL +4,000 (**+11.43%**), 3 assets.
-
-Related: [Journal](/documentation/journal) for futures and perp trades, [Filtering & Stats](/documentation/filtering-and-stats), [Markets & Symbols](/documentation/markets-and-symbols).
