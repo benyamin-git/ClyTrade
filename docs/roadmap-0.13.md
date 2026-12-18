@@ -21,6 +21,10 @@ Tick items as they ship and settle the matching Docket issue.
 
 - [x] **#33 Rewrite in-app docs content.** Gate on a full `/planning` session first. Aim for docs usable by traders with different styles and terminology; explain how the app is used and the formulas behind it; drop obvious tutorials (e.g. choosing a theme). Keep `src/docs/en/**` and `src/docs/fa/**` complete.
 
+## 0.13.4 — Documentation follow-up (shipped)
+
+- [x] Streamlined the seven in-app guides, removed Getting Started, moved calculator fallbacks and condensed markets/symbols plus filtering/stats into Other, and made display formulas fit mobile widths without horizontal scrolling.
+
 ## Open questions
 
 - **#28:** resolved in 0.13.1 — applied to every multi-field form and filter sheet.
