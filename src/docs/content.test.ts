@@ -324,13 +324,13 @@ describe('documentation content', () => {
     expect(read('masterplan.md')).toMatch(/Historical document/)
   })
 
-  it('keeps README current for v0.13.2 and notices', () => {
+  it('keeps README current for v0.13.3 and notices', () => {
     const readme = read('README.md')
-    expect(readme).toContain('0.13.2')
-    expect(readme).toContain('ClyTrade-v0.13.2-windows-x64.exe')
-    expect(readme).toContain('ClyTrade-v0.13.2-windows-x64-setup.exe')
-    expect(readme).toContain('ClyTrade-v0.13.2-android-universal.apk')
-    expect(readme).not.toContain('ClyTrade-v0.13.1')
+    expect(readme).toContain('0.13.3')
+    expect(readme).toContain('ClyTrade-v0.13.3-windows-x64.exe')
+    expect(readme).toContain('ClyTrade-v0.13.3-windows-x64-setup.exe')
+    expect(readme).toContain('ClyTrade-v0.13.3-android-universal.apk')
+    expect(readme).not.toContain('ClyTrade-v0.13.2')
     expect(readme).not.toContain('ClyTrade-v1.0.0')
     expect(readme).toContain('THIRD_PARTY_NOTICES.md')
     expect(readme).toContain('PWA-only')

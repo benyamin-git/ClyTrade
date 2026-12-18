@@ -6,6 +6,19 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.3] - 2026-12-18
+
+### Added
+
+- Nine rewritten documentation guides in English and Persian — Getting Started, Trading Concepts & Terminology, Position Calculator, Journal, Portfolio, Alerts, Markets & Symbols, Filtering & Stats, and Data & Backups — with mirrored headings, display math and clickable cross-guide links.
+- KaTeX math rendering for inline and display formulas (`remark-math`, `rehype-katex`, `katex` CSS/fonts bundled and precached); display math stays left-to-right and horizontally scrollable in RTL guides, and root-relative guide links navigate in the same tab.
+- Worked numeric examples and formula-drift tests for Position Calculator, Journal and Portfolio, plus registry/content parity guards and third-party notices for the new math dependencies.
+
+### Changed
+
+- Removed the Design Philosophy, AI Usage, Platforms & Releases, Themes and Language guides and their metadata; README/AGENTS carry standalone Persian/theme notes and updated documentation rules.
+- Documentation Home keeps the featured Getting Started card and grouped card layout with refreshed English/Persian metadata; calculator help and accessibility coverage target the Position Calculator guide.
+
 ## [0.13.2] - 2026-12-17
 
 ### Changed
@@ -595,7 +608,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.2...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.3...HEAD
+[0.13.3]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.3
 [0.13.2]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.2
 [0.13.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.1
 [0.13.0]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.0

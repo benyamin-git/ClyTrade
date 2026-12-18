@@ -17,11 +17,11 @@ Tick items as they ship and settle the matching Docket issue.
 
 - [x] **#32 Docs as a top-level tab.** Move documentation out of Settings into its own tab: `Home` first with the existing card/button list as navigation, then each doc as a subtab. Update navigation/registry, i18n and docs that point to Settings → Documentation.
 
-## 0.13.3 — Documentation rewrite
+## 0.13.3 — Documentation rewrite (shipped)
 
-- [ ] **#33 Rewrite in-app docs content.** Gate on a full `/planning` session first. Aim for docs usable by traders with different styles and terminology; explain how the app is used and the formulas behind it; drop obvious tutorials (e.g. choosing a theme). Keep `src/docs/en/**` and `src/docs/fa/**` complete.
+- [x] **#33 Rewrite in-app docs content.** Gate on a full `/planning` session first. Aim for docs usable by traders with different styles and terminology; explain how the app is used and the formulas behind it; drop obvious tutorials (e.g. choosing a theme). Keep `src/docs/en/**` and `src/docs/fa/**` complete.
 
 ## Open questions
 
 - **#28:** resolved in 0.13.1 — applied to every multi-field form and filter sheet.
-- **#33:** needs the `/planning` session before any content work starts.
+- **#33:** resolved in 0.13.3 — full `/planning` session completed and docs rewritten; Docket #33 remains open for owner review.
