@@ -6,6 +6,13 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.4] - 2026-12-18
+
+### Changed
+
+- Rewrote the in-app documentation into seven focused guides in English and Persian: Trading Concepts & Terminology, Calculations, Journal, Portfolio, Alerts, Other and Data & Backups. Removed Getting Started, replaced the terminology tables with short bullet lists, renamed Position Calculator to Calculations with Inputs and Results sections, moved calculator fallbacks and condensed markets/symbols plus filtering/stats into Other, and trimmed Journal, Portfolio and Alerts.
+- Display math now scales down to fit narrow mobile viewports instead of scrolling horizontally; Documentation Home features Trading Concepts & Terminology and calculator help opens the Calculations guide.
+
 ## [0.13.3] - 2026-12-18
 
 ### Added
@@ -608,7 +615,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.3...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.4...HEAD
+[0.13.4]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.4
 [0.13.3]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.3
 [0.13.2]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.2
 [0.13.1]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.1
