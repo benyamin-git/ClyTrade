@@ -51,12 +51,12 @@ export function Markdown({ children }: { children: string }) {
             ),
           span: ({ className, ...props }) => {
             if (typeof className === 'string' && className.includes('katex')) {
+              const display = className.includes('katex-display')
               return (
                 <span
                   dir="ltr"
-                  className={
-                    className.includes('katex-display') ? `${className} overflow-x-auto` : className
-                  }
+                  tabIndex={display ? 0 : undefined}
+                  className={display ? `${className} overflow-x-auto` : className}
                   {...props}
                 />
               )

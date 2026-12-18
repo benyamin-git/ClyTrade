@@ -28,6 +28,7 @@ describe('Markdown', () => {
     const display = container.querySelector('.katex-display')
     expect(display).not.toBeNull()
     expect(display).toHaveAttribute('dir', 'ltr')
+    expect(display).toHaveAttribute('tabindex', '0')
     expect(display).toHaveClass('overflow-x-auto')
   })
   it('renders fenced code blocks left-to-right inside rtl layouts', () => {
