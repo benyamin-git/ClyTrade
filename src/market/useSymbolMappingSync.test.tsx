@@ -10,7 +10,11 @@ import { clearTrades, createTrade, listTrades, updateTrade } from '@/data/reposi
 import { clearSettings, setPreferences } from '@/data/repositories/settings.repo'
 import { DEFAULT_PREFERENCES } from '@/data/models/settings'
 import type { SymbolCandidate } from './symbols'
-import { retrySymbolMapping, useSymbolMappingSync } from './useSymbolMappingSync'
+import {
+  resetSymbolMappingStatus,
+  retrySymbolMapping,
+  useSymbolMappingSync,
+} from './useSymbolMappingSync'
 import { useSymbolMappingStatus } from './symbolMappingStatus'
 
 const symbols = vi.hoisted(() => ({
@@ -79,6 +83,7 @@ function candidate(overrides: Partial<SymbolCandidate> = {}): SymbolCandidate {
 
 describe('useSymbolMappingSync', () => {
   beforeEach(async () => {
+    resetSymbolMappingStatus()
     await clearAssets()
     await clearTrades()
     await clearSettings()
@@ -318,6 +323,7 @@ describe('useSymbolMappingSync', () => {
 
 describe('useSymbolMappingSync retry status', () => {
   beforeEach(async () => {
+    resetSymbolMappingStatus()
     await clearAssets()
     await clearTrades()
     await clearSettings()

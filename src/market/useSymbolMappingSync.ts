@@ -43,7 +43,8 @@ export function useSymbolMappingSync(): void {
   const providerChoice = preferences?.priceProvider
   const assets = useLiveQuery(() => listAssets(), [])
   const trades = useLiveQuery(() => listTrades(), [])
-  const providers = useMemo(() => createMarketProviders(apiKey ?? null), [apiKey])
+  const resolvedApiKey = apiKey ?? null
+  const providers = useMemo(() => createMarketProviders(resolvedApiKey), [resolvedApiKey])
   const { failures } = useSymbolMappingStatus()
   const retryRequest = useSymbolMappingRetryRequest()
   const attempted = useRef(new Set<string>())
@@ -70,7 +71,14 @@ export function useSymbolMappingSync(): void {
   }, [])
 
   useEffect(() => {
-    if (providerChoice === undefined) return
+    if (
+      providerChoice === undefined ||
+      apiKey === undefined ||
+      assets === undefined ||
+      trades === undefined
+    ) {
+      return
+    }
     if (retryRequest.tick !== handledRetryTick.current) {
       handledRetryTick.current = retryRequest.tick
       if (retryRequest.force) forceRetryRef.current = true
@@ -197,5 +205,5 @@ export function useSymbolMappingSync(): void {
       cancelled = true
       for (const timer of timers) window.clearTimeout(timer)
     }
-  }, [assets, trades, providers, retryRequest, providerChoice])
+  }, [apiKey, assets, trades, providers, retryRequest, providerChoice])
 }
