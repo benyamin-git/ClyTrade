@@ -18,6 +18,9 @@
 
   --md-sys-color-primary-surface: #ecf4ff;
   --md-sys-color-primary-line: #b0c6e4;
+
+  --app-backdrop-pool-a: rgba(53, 99, 156, 0.32);
+  --app-backdrop-pool-b: rgba(53, 99, 156, 0.15);
 }
 
 [data-theme='dark'][data-accent='blue'] {
@@ -40,6 +43,9 @@
 
   --md-sys-color-primary-surface: #161d27;
   --md-sys-color-primary-line: #2c3e56;
+
+  --app-backdrop-pool-a: rgba(125, 174, 236, 0.141);
+  --app-backdrop-pool-b: rgba(125, 174, 236, 0.05);
 }
 
 [data-theme='oled'][data-accent='blue'] {
@@ -62,6 +68,9 @@
 
   --md-sys-color-primary-surface: #0a1019;
   --md-sys-color-primary-line: #25384f;
+
+  --app-backdrop-pool-a: rgba(125, 174, 236, 0.09);
+  --app-backdrop-pool-b: rgba(125, 174, 236, 0.032);
 }
 
 [data-theme='light'][data-accent='teal'] {
@@ -84,6 +93,9 @@
 
   --md-sys-color-primary-surface: #e8f7f7;
   --md-sys-color-primary-line: #a9cccb;
+
+  --app-backdrop-pool-a: rgba(18, 112, 112, 0.32);
+  --app-backdrop-pool-b: rgba(18, 112, 112, 0.15);
 }
 
 [data-theme='dark'][data-accent='teal'] {
@@ -106,6 +118,9 @@
 
   --md-sys-color-primary-surface: #141f1f;
   --md-sys-color-primary-line: #244343;
+
+  --app-backdrop-pool-a: rgba(105, 187, 186, 0.141);
+  --app-backdrop-pool-b: rgba(105, 187, 186, 0.05);
 }
 
 [data-theme='oled'][data-accent='teal'] {
@@ -128,6 +143,9 @@
 
   --md-sys-color-primary-surface: #071212;
   --md-sys-color-primary-line: #1e3d3c;
+
+  --app-backdrop-pool-a: rgba(105, 187, 186, 0.09);
+  --app-backdrop-pool-b: rgba(105, 187, 186, 0.032);
 }
 
 [data-theme='light'][data-accent='green'] {
@@ -150,6 +168,9 @@
 
   --md-sys-color-primary-surface: #ecf7ec;
   --md-sys-color-primary-line: #b3ccb3;
+
+  --app-backdrop-pool-a: rgba(60, 112, 63, 0.32);
+  --app-backdrop-pool-b: rgba(60, 112, 63, 0.15);
 }
 
 [data-theme='dark'][data-accent='green'] {
@@ -172,6 +193,9 @@
 
   --md-sys-color-primary-surface: #171f17;
   --md-sys-color-primary-line: #2e432f;
+
+  --app-backdrop-pool-a: rgba(75, 201, 87, 0.141);
+  --app-backdrop-pool-b: rgba(75, 201, 87, 0.05);
 }
 
 [data-theme='oled'][data-accent='green'] {
@@ -194,6 +218,9 @@
 
   --md-sys-color-primary-surface: #0b120b;
   --md-sys-color-primary-line: #283d29;
+
+  --app-backdrop-pool-a: rgba(75, 201, 87, 0.09);
+  --app-backdrop-pool-b: rgba(75, 201, 87, 0.032);
 }
 
 [data-theme='light'][data-accent='orange'] {
@@ -216,6 +243,9 @@
 
   --md-sys-color-primary-surface: #faf1ee;
   --md-sys-color-primary-line: #e0bbab;
+
+  --app-backdrop-pool-a: rgba(146, 76, 43, 0.32);
+  --app-backdrop-pool-b: rgba(146, 76, 43, 0.15);
 }
 
 [data-theme='dark'][data-accent='orange'] {
@@ -238,6 +268,9 @@
 
   --md-sys-color-primary-surface: #251a15;
   --md-sys-color-primary-line: #523528;
+
+  --app-backdrop-pool-a: rgba(226, 149, 114, 0.141);
+  --app-backdrop-pool-b: rgba(226, 149, 114, 0.05);
 }
 
 [data-theme='oled'][data-accent='orange'] {
@@ -260,6 +293,9 @@
 
   --md-sys-color-primary-surface: #180d08;
   --md-sys-color-primary-line: #4b2e21;
+
+  --app-backdrop-pool-a: rgba(226, 149, 114, 0.09);
+  --app-backdrop-pool-b: rgba(226, 149, 114, 0.032);
 }
 
 [data-theme='light'][data-accent='rose'] {
@@ -282,6 +318,9 @@
 
   --md-sys-color-primary-surface: #faf1f1;
   --md-sys-color-primary-line: #e2b8ba;
+
+  --app-backdrop-pool-a: rgba(148, 70, 78, 0.32);
+  --app-backdrop-pool-b: rgba(148, 70, 78, 0.15);
 }
 
 [data-theme='dark'][data-accent='rose'] {
@@ -304,6 +343,9 @@
 
   --md-sys-color-primary-surface: #26191a;
   --md-sys-color-primary-line: #543235;
+
+  --app-backdrop-pool-a: rgba(229, 143, 149, 0.141);
+  --app-backdrop-pool-b: rgba(229, 143, 149, 0.05);
 }
 
 [data-theme='oled'][data-accent='rose'] {
@@ -326,6 +368,9 @@
 
   --md-sys-color-primary-surface: #180c0d;
   --md-sys-color-primary-line: #4d2c2f;
+
+  --app-backdrop-pool-a: rgba(229, 143, 149, 0.09);
+  --app-backdrop-pool-b: rgba(229, 143, 149, 0.032);
 }
 
 [data-theme='light'][data-accent='violet'] {
@@ -348,6 +393,9 @@
 
   --md-sys-color-primary-surface: #f4f2f9;
   --md-sys-color-primary-line: #c8bede;
+
+  --app-backdrop-pool-a: rgba(118, 56, 192, 0.32);
+  --app-backdrop-pool-b: rgba(118, 56, 192, 0.15);
 }
 
 [data-theme='dark'][data-accent='violet'] {
@@ -370,6 +418,9 @@
 
   --md-sys-color-primary-surface: #1e1b25;
   --md-sys-color-primary-line: #413852;
+
+  --app-backdrop-pool-a: rgba(180, 156, 225, 0.141);
+  --app-backdrop-pool-b: rgba(180, 156, 225, 0.05);
 }
 
 [data-theme='oled'][data-accent='violet'] {
@@ -392,4 +443,7 @@
 
   --md-sys-color-primary-surface: #110e17;
   --md-sys-color-primary-line: #3a314b;
+
+  --app-backdrop-pool-a: rgba(180, 156, 225, 0.09);
+  --app-backdrop-pool-b: rgba(180, 156, 225, 0.032);
 }

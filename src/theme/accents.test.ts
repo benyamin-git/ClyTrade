@@ -29,6 +29,18 @@ const GOLDEN_FEATURE = {
   oled: { surface: '#0a1019', line: '#25384f' },
 } as const
 
+const POOL_ALPHAS = {
+  light: ['0.32', '0.15'],
+  dark: ['0.141', '0.05'],
+  oled: ['0.09', '0.032'],
+} as const
+
+const POOL_PRIMARY_THEME = {
+  light: 'light',
+  dark: 'dark',
+  oled: 'dark',
+} as const
+
 function paletteBlock(accentId: string, themeId: string): string {
   const start = accentsCss.indexOf(`[data-theme='${themeId}'][data-accent='${accentId}']`)
   expect(start).toBeGreaterThan(-1)
@@ -43,6 +55,12 @@ function paletteRole(accentId: string, themeId: string, role: string): string {
   )
   if (!match?.[1]) throw new Error(`missing --md-sys-color-${role} for ${accentId}/${themeId}`)
   return match[1]
+}
+
+function paletteValue(accentId: string, themeId: string, property: string): string {
+  const match = new RegExp(`--${property}:\\s*([^;]+);`).exec(paletteBlock(accentId, themeId))
+  if (!match?.[1]) throw new Error(`missing --${property} for ${accentId}/${themeId}`)
+  return match[1].trim().replace(/\s+/g, ' ')
 }
 
 describe('accent storage', () => {
@@ -196,4 +214,35 @@ describe('generated accent values', () => {
       expect(paletteRole('blue', theme, 'primary-line')).toBe(expected.line)
     },
   )
+})
+
+describe('accent backdrop pools', () => {
+  const themes = ['light', 'dark', 'oled'] as const
+
+  it.each(ACCENTS)('derives the %s pool from its theme primary at the fixed alphas', (id) => {
+    for (const theme of themes) {
+      const primary = paletteRole(id, theme, 'primary')
+      expect(primary).toBe(GOLDEN_PRIMARY[id][POOL_PRIMARY_THEME[theme]])
+      const rgb = [1, 3, 5]
+        .map((start) => Number.parseInt(primary.slice(start, start + 2), 16))
+        .join(', ')
+
+      expect(paletteValue(id, theme, 'app-backdrop-pool-a')).toBe(
+        `rgba(${rgb}, ${POOL_ALPHAS[theme][0]})`,
+      )
+      expect(paletteValue(id, theme, 'app-backdrop-pool-b')).toBe(
+        `rgba(${rgb}, ${POOL_ALPHAS[theme][1]})`,
+      )
+    }
+  })
+
+  it.each(themes)('keeps the %s base theme pool as the blue fallback', (theme) => {
+    const base = readFileSync(resolve(process.cwd(), `src/theme/themes/${theme}.css`), 'utf8')
+    expect(base).toContain(
+      `--app-backdrop-pool-a: ${paletteValue('blue', theme, 'app-backdrop-pool-a')};`,
+    )
+    expect(base).toContain(
+      `--app-backdrop-pool-b: ${paletteValue('blue', theme, 'app-backdrop-pool-b')};`,
+    )
+  })
 })

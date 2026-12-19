@@ -6,6 +6,12 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.7] - 2026-12-19
+
+### Changed
+
+- The glass quiet-field backdrop pool now follows the selected accent: every accent × theme in `src/theme/accents.css` derives `--app-backdrop-pool-a` / `--app-backdrop-pool-b` from that accent's theme primary (the Light primary in Light, the Dark primary in Dark and OLED) at the fixed per-theme alphas (Light .32/.15, Dark .141/.05, OLED .09/.032); default blue keeps the calibrated values. Tests assert the pool tokens and body-text contrast across all accents × themes.
+
 ## [0.13.6] - 2026-12-19
 
 ### Fixed

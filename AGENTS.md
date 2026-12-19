@@ -325,7 +325,7 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 
 ## Accessibility and testing
 
-- Primitive a11y floor: `SegmentedControl` requires `ariaLabel`/`ariaLabelledBy`; `RangeField`/`MultiSelectField` forward `aria-describedby`; `Field` documents render-prop describedBy; opaque mode (`data-glass='off'`) maps `--app-color-control-outline` to theme `--app-control-outline` with ≥3:1 contrast against opaque rungs while glass-on keeps `outline-variant`; `contrast.test.ts` asserts ratios and unchanged glass token baseline. `src/calculations/**` and glass token values/look are protected exceptions; H-12 zoom lock stays.
+- Primitive a11y floor: `SegmentedControl` requires `ariaLabel`/`ariaLabelledBy`; `RangeField`/`MultiSelectField` forward `aria-describedby`; `Field` documents render-prop describedBy; opaque mode (`data-glass='off'`) maps `--app-color-control-outline` to theme `--app-control-outline` with ≥3:1 contrast against opaque rungs while glass-on keeps `outline-variant`; `contrast.test.ts` asserts ratios, the unchanged glass token baseline, per-accent pool tokens and body-text contrast across accents × themes. `src/calculations/**` and glass token values/look are protected exceptions; H-12 zoom lock stays.
 - Shell: route changes update localized `document.title`, focus main and announce route in a live region (not initial load); skip link first; lazy route errors show a localized `role=alert` boundary with Reload/Go to Calculations; Suspense fallback is `role=status aria-busy`; modal stack ensures only the top sheet handles Escape/Tab and lower sheets are inert/aria-hidden; NavDrawer is a portal modal dialog and app root is inert; Windows close prompt flushes snapshot/preference then invokes native resolve, rolls back settings/snapshot and shows an inline alert on failure with Cancel.
 - Forced colors restore 2px `Highlight` outlines for inputs/selects/buttons (`@layer utilities`); Markdown renders GFM tables in overflow wrappers (numeric tables LTR), block code once inside `<pre><code>`, strips duplicate leading doc title; KaTeX inline/display math keeps MathML, display math is `dir="ltr"` and horizontally scrollable; NumberField/DateField values are `dir="ltr"`; CollapsibleSection omits dangling `aria-controls` and syncs `autoOpen`.
 - Enter/Next field navigation runs through `focusNextFieldOnEnter` in `src/ui/components/enterNextField.ts`, attached to multi-field containers (calculator, Preferences/onboarding, Trade/Asset/AlertRule forms, FilterSheet); single-line `TextField` and `NumberField` inputs set `enterKeyHint="next"`.
@@ -348,8 +348,11 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   rows, 40px desktop controls / 48px touch targets
 - Lists: trades, holdings and alert activity are feed cards; alert rules and
   settings are grouped panels
-- Glass: on — app-wide Quill quiet-field backdrop (one centered cool pool,
-  vignette) mounted behind the whole shell, so the chrome frosts it too;
+- Glass: on — app-wide Quill quiet-field backdrop (one centered accent pool
+  using the active accent's theme primary at the fixed per-theme alphas —
+  Light .32/.15, Dark .141/.05, OLED .09/.032 — with default blue reproducing
+  the calibrated values; a circular vignette) mounted behind the whole shell,
+  so the chrome frosts it too;
   `glass-panel` on
   the top bar, section tabs, page cards (the `Card` default), page summary
   panels (journal snapshot, journal and portfolio stats summaries, alerts
@@ -373,8 +376,8 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   the chrome stack (`.glass-chrome-stack`) casts one `--app-glass-chrome-lift`
   onto the page, while solid fallbacks restore the 1px divider under the last
   bar; content blurs past underneath while titles and tabs stay readable;
-  recipe `glass`;
-  approved 2026-12-12. One blur recipe (panels, cards,
+  recipe `glass` copied from ClyTrade v0.13.7;
+  approved 2026-12-19. One blur recipe (panels, cards,
   chrome, sheets); every inner surface — controls, chips, rows — is fill and
   sheen only and never a second blur, so glass never nests a second frost;
   switches, theme preview tiles, code blocks, chart tooltips, table headers and
@@ -396,7 +399,7 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   replace the house status colors; Ban 2 (glass surfaces) — approved app-wide,
   including the first light-theme glass calibration and neutral glass heroes
   instead of `primary-surface` feature panels
-- Opaque-mode control borders use `--app-control-outline` only when `data-glass='off'`; glass-on keeps `outline-variant`. **M-39 glass contrast is a documented known limitation**: light-theme semantic PnL/accent text on translucent glass can fall slightly below AA; glass tokens/look are intentionally untouched. H-12 zoom lock remains accepted. The limitation and opaque-mode guidance live in `README.md` under Limitations and in `src/theme/contrast.test.ts`, which asserts token ratios and the unchanged glass baseline.
+- Opaque-mode control borders use `--app-control-outline` only when `data-glass='off'`; glass-on keeps `outline-variant`. **M-39 glass contrast is a documented known limitation**: light-theme semantic PnL/accent text on translucent glass can fall slightly below AA; glass tokens/look are intentionally untouched. H-12 zoom lock remains accepted. The limitation and opaque-mode guidance live in `README.md` under Limitations and in `src/theme/contrast.test.ts`, which asserts token ratios, the unchanged glass token baseline, per-accent pool tokens and body-text contrast across accents × themes.
 - Approved: 2026-10-08; v0.9 house-style pass 2026-12-04; app-wide glass
   2026-12-12; stats analytics tint and App/System font 2026-12-12; glass off
   switch and light/OLED field calibration 2026-12-12; glass chrome, cards and
@@ -406,7 +409,8 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   top bars float over content, lighter light-theme glass fills, custom glass
   select popover, soft chrome bottom fade and lift 2026-12-15; Quill centered
   cool-pool backdrop 2026-12-15; black OLED chrome 2026-12-15; uniform stacked
-  chrome 2026-12-15; light/OLED backdrop gradient balance 2026-12-17
+  chrome 2026-12-15; light/OLED backdrop gradient balance 2026-12-17;
+  accent-driven glass backdrop pool 2026-12-19
 
 ## Conventions
 

@@ -81,6 +81,12 @@ const FEATURE_OVERRIDES = {
   light: { blue: { 'primary-surface': '#ecf4ff' } },
 }
 
+const POOL_ALPHAS = {
+  light: [0.32, 0.15],
+  dark: [0.141, 0.05],
+  oled: [0.09, 0.032],
+}
+
 function srgbFromLinear(c) {
   return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055
 }
@@ -140,6 +146,19 @@ function palette(tones, feature, hue, chroma, featureOverrides) {
   ]
 }
 
+function primaryHex(tones, hue, chroma) {
+  const [, lightness, scale] = tones[0]
+  return oklchToHex(lightness, chroma * scale, hue)
+}
+
+function poolDeclarations(primary, [poolA, poolB]) {
+  const [r, g, b] = [1, 3, 5].map((start) => Number.parseInt(primary.slice(start, start + 2), 16))
+  return [
+    `  --app-backdrop-pool-a: rgba(${r}, ${g}, ${b}, ${poolA});`,
+    `  --app-backdrop-pool-b: rgba(${r}, ${g}, ${b}, ${poolB});`,
+  ].join('\n')
+}
+
 const blocks = ACCENTS.map((accent) => {
   const light = palette(
     {
@@ -175,10 +194,13 @@ const blocks = ACCENTS.map((accent) => {
     accent.chroma,
   ).join('\n\n')
 
+  const lightPrimary = primaryHex(PRIMARY_TONES.light, accent.hue, accent.chroma)
+  const darkPrimary = primaryHex(PRIMARY_TONES.dark, accent.hue, accent.chroma)
+
   return [
-    `[data-theme='light'][data-accent='${accent.id}'] {\n${light}\n}`,
-    `[data-theme='dark'][data-accent='${accent.id}'] {\n${dark}\n}`,
-    `[data-theme='oled'][data-accent='${accent.id}'] {\n${oled}\n}`,
+    `[data-theme='light'][data-accent='${accent.id}'] {\n${light}\n\n${poolDeclarations(lightPrimary, POOL_ALPHAS.light)}\n}`,
+    `[data-theme='dark'][data-accent='${accent.id}'] {\n${dark}\n\n${poolDeclarations(darkPrimary, POOL_ALPHAS.dark)}\n}`,
+    `[data-theme='oled'][data-accent='${accent.id}'] {\n${oled}\n\n${poolDeclarations(darkPrimary, POOL_ALPHAS.oled)}\n}`,
   ].join('\n\n')
 })
 
