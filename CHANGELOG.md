@@ -6,6 +6,12 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.6] - 2026-12-19
+
+### Fixed
+
+- The Alerts Needs review summary card keeps its full height and count when the page content overflows, instead of collapsing into a clipped strip above Active rules.
+
 ## [0.13.5] - 2026-12-19
 
 Pre-1.0 hardening release covering the independent v1.0.0 readiness audit: data safety, alert/background correctness, native notification and refresh fixes, UI/accessibility truthfulness, and release hygiene.
@@ -642,7 +648,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.5...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.6...HEAD
+[0.13.6]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.6
 [0.13.5]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.5
 [0.13.4]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.4
 [0.13.3]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.3
