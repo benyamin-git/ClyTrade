@@ -6,6 +6,33 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.5] - 2026-12-19
+
+Pre-1.0 hardening release covering the independent v1.0.0 readiness audit: data safety, alert/background correctness, native notification and refresh fixes, UI/accessibility truthfulness, and release hygiene.
+
+### Added
+
+- Bounded alert dedupe claiming and self-validating exports so long-firing rules cannot make a ClyTrade backup un-restorable; background import now honors foreground claims and validates full rule/trade geometry before importing.
+- Windows foreground notifications through a native notify-rust path with real permission/delivery reporting and unified `/alerts/overview` routing; matched notification plugin 2.8.1, immediate Android foreground tap routing, native background run status, source-timestamp handling, localized tray labels, tray-click restore and Windows timer gating.
+- Offline-cached third-party notices (full JS/Rust/declared Android license texts), SHA-256 checksums (`SHA256SUMS`), deterministic shuffled-test CI, `.nvmrc` Node 22 pin, portable `opencode.json`, and release checksum/changelog/version-check scripts.
+- PWA hourly/visibility update checks, registration-error feedback, discard-changes confirmation for dirty forms, keyboard type-ahead in `SelectField`, and a passing 312-audit accessibility matrix.
+
+### Changed
+
+- Restores now keep device-local background/Windows-close settings local, preserve native quota usage, reset native queue/state safely, and isolate generation changes; factory reset reports native failures separately without claiming data remained.
+- Auto-mapping respects pinned price providers; Binance symbol fetches isolate invalid/delisted symbols across TypeScript, Rust and Kotlin; native rule-state freshness and evaluator guards align with the web app.
+- Trading and portfolio forms are truthful: closed timestamps default to end-of-day, out-of-range numeric input is rejected instead of clamped, stale cached quotes are labeled with their timestamp, `priceUpdatedAt` tracks real updates, sample controls/references are excluded, and form errors clear when corrected.
+- Calculator guards fee/break-even/expectancy edge cases, timestamp schemas are bounded, cross-trade tag variants merge case-insensitively, Persian chart dates use bidi isolation, and long mobile display math keeps a readable minimum scale with focusable scrolling.
+- Persian RTL trade card values stay aligned with labels, onboarding transitions reset scroll and keep Continue/Back visible, first Tab reaches the skip link, and single-view tabs/status sheets/empty states are cleaned up.
+- Release tooling updates README version links and checks the changelog early; Tauri production CSP drops `script-src 'unsafe-inline'`, capabilities are narrowed to used permissions, and Windows-only commands are conditionally registered. Cargo pins Tauri `=2.12.7`/notification `=2.8.1` with MSRV 1.90.
+
+### Fixed
+
+- Cooldown timers no longer tick forever or leave expired manual-cooldown errors, mapping-failure Retry bypasses backoff, foreground notifications respect visibility, TS/native notification formatting and tie ordering match, and symbol-list refresh accounting shares provider budgets and keyed limits.
+- Onboarding blocks Continue on preference-save failures, clears CoinGecko keys race-free, debounces numeric preference writes, separates export download success from reminder-write failure, makes event-read updates atomic, and surfaces multi-tab Dexie upgrade blocking instead of hanging.
+- Test suite is order-independent under fixed-seed shuffle; KaTeX ships once at 0.19.1 with zero production advisories; release notices no longer misattribute OFL text; Android launcher icon source tree drift and release legacy gaps are fixed.
+- Native/background rough edges: Android Worker rechecks foreground before committing, native last-run/error status is exposed, tray labels localize, Windows background timer does not spawn when monitoring is off, and native event/queue contracts include mapped provider identity where available.
+
 ## [0.13.4] - 2026-12-18
 
 ### Changed
@@ -615,7 +642,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.4...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.5...HEAD
+[0.13.5]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.5
 [0.13.4]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.4
 [0.13.3]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.3
 [0.13.2]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.2
