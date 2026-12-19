@@ -414,7 +414,7 @@ export function AlertsPage() {
       <SymbolMappingNotice />
 
       {reviewEvents.length > 0 ? (
-        <section className="glass-panel flex flex-col items-start gap-2 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+        <section className="glass-panel flex shrink-0 flex-col items-start gap-2 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
           <div>
             <p className="type-label text-primary">{t('alerts.sections.review')}</p>
             <p className="tabular text-2xl font-semibold text-primary">{reviewEvents.length}</p>
