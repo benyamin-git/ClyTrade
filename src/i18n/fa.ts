@@ -8,7 +8,12 @@ export const fa = {
     close: 'بستن',
     closeDialog: 'بستن پنجره',
     delete: 'حذف',
+    discardChanges: 'کنار گذاشتن تغییرات',
+    discardDescription: 'تغییرات ذخیره‌نشده دارید. بستن حالا آن‌ها را از بین می‌برد.',
+    discardTitle: 'تغییرات کنار گذاشته شود؟',
+    loadFailed: 'بارگذاری این داده‌ها ممکن نشد.',
     loading: 'در حال بارگذاری…',
+    retry: 'تلاش دوباره',
     saveChanges: 'ذخیره تغییرات',
     unitToggle: 'تغییر واحد {{label}} (اکنون {{unit}})',
   },
@@ -119,6 +124,10 @@ export const fa = {
       'future-version': 'این فایل پشتیبان با نسخهٔ جدیدتری از ClyTrade ساخته شده است.',
       'duplicate-id': 'این فایل پشتیبان دارای شناسه‌های تکراری است و قابل بازیابی نیست.',
       'file-too-large': 'این فایل پشتیبان برای بازیابی بیش از حد بزرگ است.',
+      'export-too-large':
+        'این فایل پشتیبان برای دریافت بیش از حد بزرگ است. چند داده را حذف کنید و دوباره تلاش کنید.',
+      'export-too-many-rows':
+        'این فایل پشتیبان برای دریافت رکوردهای بیش از حد زیادی دارد. چند رکورد را حذف کنید و دوباره تلاش کنید.',
     },
     export: {
       title: 'پشتیبان‌گیری',
@@ -128,6 +137,7 @@ export const fa = {
       downloaded: 'فایل پشتیبان دانلود شد.',
       shared: 'فایل پشتیبان به اشتراک گذاشته شد.',
       failed: 'پشتیبان‌گیری ناموفق بود.',
+      timestampFailed: 'فایل پشتیبان ذخیره شد، اما ثبت تاریخ آن ممکن نشد.',
     },
     import: {
       title: 'بازیابی',
@@ -165,6 +175,7 @@ export const fa = {
       deleteEverything: 'حذف همه‌چیز',
       cleared: 'همهٔ داده‌ها پاک شد.',
       failed: 'پاک‌کردن داده‌ها ممکن نشد.',
+      nativeFailed: 'همهٔ داده‌ها پاک شد، اما حالت پس‌زمینه روی این دستگاه بازنشانی نشد.',
     },
     sample: {
       title: 'دادهٔ نمونه',
@@ -234,7 +245,7 @@ export const fa = {
       journal: {
         title: 'ژورنال',
         summary:
-          'ثبت معاملات فیوچرز و پرپ، اعتبارسنجی سطوح، بستن خودکار و فرمول‌های معیارها در آمار.',
+          'ثبت معاملات در نُه بازار، اعتبارسنجی سطوح، بستن خودکار و فرمول‌های معیارها در آمار.',
       },
       portfolio: {
         title: 'سبد سرمایه',
@@ -345,6 +356,9 @@ export const fa = {
       cadenceAndroid: 'اندروید تقریباً هر 15 دقیقه یک‌بار هشدارها را در پس‌زمینه بررسی می‌کند.',
       cadenceWindows:
         'ویندوز هر 5 دقیقه یک‌بار هشدارها را زمانی که ClyTrade در سینی سیستم است بررسی می‌کند.',
+      lastRun: 'آخرین بررسی پس‌زمینه: {{time}}',
+      lastRunFailed: 'آخرین بررسی پس‌زمینه ناموفق بود ({{time}}). دوباره تلاش کنید.',
+      lastRunNever: 'هنوز هیچ بررسی پس‌زمینه‌ای انجام نشده است.',
       off: 'خاموش',
       on: 'روشن',
       permissionRequired:
@@ -518,6 +532,10 @@ export const fa = {
       toggleFailed: 'به‌روزرسانی این هشدار ممکن نشد. دوباره تلاش کنید.',
       tradeDeleteFailed: 'حذف این سطوح معامله ممکن نشد. دوباره تلاش کنید.',
     },
+    mappingFailure: {
+      body: 'نقشه‌برداری خودکار {{symbols}} ممکن نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.',
+      retry: 'تلاش دوباره',
+    },
     sections: {
       activity: 'فعالیت',
       review: 'نیازمند بررسی',
@@ -600,6 +618,8 @@ export const fa = {
       blockedWindows:
         'اعلان‌ها مسدود شده‌اند. آن‌ها را برای ClyTrade در تنظیمات ویندوز ← سیستم ← اعلان‌ها مجاز کنید.',
       failure: 'نمایش اعلان سیستم ممکن نشد. هشدارها همچنان در فعالیت هشدارها می‌مانند.',
+      routingFailure:
+        'زدن اعلان نمی‌تواند هشدارها را در این برنامه باز کند. هشدارها همچنان در فعالیت هشدارها در دسترس‌اند.',
     },
   },
   journal: {
@@ -611,12 +631,15 @@ export const fa = {
     autoCloseUnavailableClosed: 'بستن خودکار فقط برای معاملات باز در دسترس است.',
     autoCloseUnavailableMapping: 'برای فعال‌سازی بستن خودکار، نماد بازار را تعیین کنید.',
     autoCloseUnavailableLevels: 'برای فعال‌سازی بستن خودکار، حد ضرر یا تارگت اضافه کنید.',
+    autoCloseUnavailableSample: 'معاملات نمونه نمی‌توانند از بستن خودکار استفاده کنند.',
     deleteConfirm: 'معاملهٔ {{symbol}} حذف شود؟ این کار قابل بازگشت نیست.',
     deleteFailed: 'حذف این معامله ممکن نشد. دوباره تلاش کنید.',
     deleteTitle: 'حذف معامله',
     editAria: 'ویرایش {{symbol}}',
+    tradeCardAria: 'ویرایش معاملهٔ {{symbol}}، {{side}}، {{status}}',
     deleteAria: 'حذف {{symbol}}',
     columns: {
+      closed: 'تاریخ خروج',
       entry: 'ورود',
       exit: 'خروج',
       fees: 'کارمزد',
@@ -641,7 +664,7 @@ export const fa = {
       closedCount: '{{count}} بسته',
       newestFirst: 'جدیدترین اول',
       openRisk: 'ریسک باز',
-      perClosedTrade: 'به ازای هر معاملهٔ بسته',
+      averageRHint: 'از میان معاملات دارای R',
       positions: {
         one: '{{count}} پوزیشن',
         other: '{{count}} پوزیشن',
@@ -653,10 +676,11 @@ export const fa = {
     statusFilter: 'وضعیت معامله',
     targetStop: 'تارگت {{target}} · حد ضرر {{stop}}',
     emptyTitle: 'هنوز معامله‌ای ثبت نشده',
-    emptyDescription: 'نخستین معاملهٔ فیوچرز خود را اضافه کنید تا ژورنال شکل بگیرد.',
+    emptyDescription: 'نخستین معاملهٔ خود را اضافه کنید تا ژورنال شکل بگیرد.',
     editTitle: 'ویرایش {{symbol}}',
     formStatusHint: 'خالی = باز',
     currentPriceHint: 'قیمت فعلی: {{price}}',
+    currentPriceStaleHint: 'قیمت کهنه: {{price}} · {{time}}',
     priceUnavailable:
       'قیمت زنده‌ای برای این نماد پیدا نشد. می‌توانید ذخیره کنید و قیمت را دستی وارد کنید.',
     strategyPlaceholder: 'شکست',
@@ -693,12 +717,16 @@ export const fa = {
       },
       closedTradesLabel: 'معاملات بسته',
       equityCurve: 'نمودار سود و زیان',
-      emptyDescription: 'یک معامله را ببندید یا بازهٔ زمانی را گسترده‌تر کنید.',
+      emptyDescription: 'بازهٔ زمانی را گسترده‌تر کنید تا معاملات بسته نمایش داده شوند.',
       emptyTitle: 'معاملهٔ بسته‌ای در این بازه نیست',
       cumulativePnl: 'سود و زیان تجمعی',
+      averageRHint: 'از میان معاملات دارای R',
       netPnl: 'سود و زیان خالص',
+      openOnlyDescription:
+        'فقط معاملات بسته در آمار نمایش داده می‌شوند. برای دیدن عملکرد، یک معاملهٔ باز را در نمای کلی ژورنال ببندید.',
+      openOnlyTitle: 'هنوز معاملهٔ بسته‌ای نیست',
+      overviewCta: 'رفتن به نمای کلی ژورنال',
       performance: 'عملکرد',
-      perClosedTrade: 'به ازای هر معاملهٔ بسته',
       period: {
         '7d': '7 روز اخیر',
         '30d': '30 روز اخیر',
@@ -719,6 +747,7 @@ export const fa = {
       live: 'قیمت زنده · {{provider}}',
       cache: 'قیمت ذخیره‌شده · {{provider}}',
       none: 'هنوز قیمتی بارگذاری نشده',
+      noAuto: 'دارایی با قیمت خودکار وجود ندارد',
       lastSuccess: 'آخرین به‌روزرسانی {{time}}',
       unmapped: {
         one: '{{count}} دارایی نقشهٔ قیمت ندارد',
@@ -746,6 +775,7 @@ export const fa = {
     deleteFailed: 'حذف این دارایی ممکن نشد. دوباره تلاش کنید.',
     deleteTitle: 'حذف دارایی',
     editAria: 'ویرایش {{symbol}}',
+    holdingCardAria: 'ویرایش دارایی {{symbol}}',
     deleteAria: 'حذف {{symbol}}',
     atCost: 'به قیمت خرید',
     staleBadge: 'قدیمی',
@@ -768,6 +798,7 @@ export const fa = {
     autoPrice: 'قیمت خودکار',
     autoPriceHint:
       'قیمت فعلی را هنگام باز بودن برنامه از بازار به‌روزرسانی می‌کند. برای ورود دستی قیمت، آن را خاموش کنید.',
+    autoPriceSampleHint: 'دارایی‌های نمونه قیمت دستی را نگه می‌دارند.',
     autoPriceOn: 'خودکار',
     autoPriceOff: 'دستی',
     symbolMapping: 'نماد بازار',
@@ -793,8 +824,9 @@ export const fa = {
         'برای دیدن تخصیص و سود و زیان، در نمای کلی سبد سرمایه دارایی اضافه کنید.',
       mapHint: 'اندازه = ارزش · رنگ = سود و زیان تحقق‌نیافته',
       nothingToAnalyzeTitle: 'هنوز چیزی برای تحلیل نیست',
+      overviewCta: 'رفتن به نمای کلی سبد سرمایه',
       pnl: 'سود و زیان',
-      pnlByAsset: 'سود و زیان تحقق‌نیافته به تفکیک دارایی',
+      pnlByAsset: 'نقشهٔ سبد سرمایه به تفکیک دارایی',
       portfolio: 'سبد سرمایه',
       portfolioMap: 'نقشهٔ سبد سرمایه',
       return: 'بازده',
@@ -912,6 +944,8 @@ export const fa = {
     language: 'زبان',
     languageHint: 'فوراً روی رابط کاربری اعمال می‌شود',
     loadFailed: 'بارگذاری تنظیمات ممکن نشد.',
+    databaseBlocked:
+      'زبانهٔ دیگری از ClyTrade با نسخهٔ متفاوتی باز است. زبانه‌های دیگر را ببندید و سپس دوباره بارگذاری کنید.',
     marketData: 'داده‌های بازار',
     notifications: 'اعلان‌ها',
     notificationsDefault: 'درخواست نشده',
@@ -1029,6 +1063,8 @@ export const fa = {
   update: {
     available: 'نسخهٔ جدید در دسترس است.',
     dismiss: 'بستن',
+    registerFailed:
+      'بررسی به‌روزرسانی‌ها ممکن نشد. ممکن است پشتیبانی آفلاین تا بارگذاری مجدد برنامه در دسترس نباشد.',
     reload: 'بارگذاری مجدد',
   },
   windowsClose: {

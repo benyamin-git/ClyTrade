@@ -54,6 +54,8 @@ data class QueueEvent(
     val at: Long = 0L,
     val provider: String = "",
     val direction: String = "long",
+    val binanceSymbol: String? = null,
+    val coingeckoId: String? = null,
     val ruleState: RuleState? = null,
     val note: String? = null,
 ) {
@@ -71,6 +73,8 @@ data class QueueEvent(
             put("at", at)
             put("provider", provider)
             put("direction", direction)
+            if (binanceSymbol != null) put("binanceSymbol", binanceSymbol)
+            if (coingeckoId != null) put("coingeckoId", coingeckoId)
             if (ruleState != null) put("ruleState", ruleState.toJson())
             if (note != null) put("note", note)
         }
@@ -90,6 +94,8 @@ data class QueueEvent(
                 at = json.longValue("at"),
                 provider = json.stringField("provider"),
                 direction = json.stringField("direction", "long"),
+                binanceSymbol = json.nullableString("binanceSymbol"),
+                coingeckoId = json.nullableString("coingeckoId"),
                 ruleState = json.objectField("ruleState")?.let(RuleState::fromJson),
                 note = json.nullableString("note"),
             )

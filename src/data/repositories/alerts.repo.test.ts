@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { db } from '../db'
 import type { AlertEventDraft, PriceAlertDraft } from '../models/price'
 import {
   clearAlertEvents,
@@ -8,6 +9,7 @@ import {
   deleteAlertEvent,
   dismissAlertEvent,
   getAlert,
+  getAlertEvent,
   listAlertEvents,
   listAlerts,
   markAlertEventRead,
@@ -148,6 +150,38 @@ describe('alert repository', () => {
     await markAllAlertEventsRead()
     expect((await listAlertEvents()).every((event) => event.status !== 'unread')).toBe(true)
     expect((await listAlertEvents()).find((event) => event.id === second.id)?.readAt).not.toBeNull()
+  })
+
+  it('serializes marking an event read with a concurrent resolution', async () => {
+    const event = await createAlertEvent(eventDraft(1))
+    const originalGet = db.alertEvents.get.bind(db.alertEvents)
+    let releaseGet: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => {
+      releaseGet = resolve
+    })
+    let first = true
+    const getSpy = vi.spyOn(db.alertEvents, 'get').mockImplementation((async (key: string) => {
+      const row = await originalGet(key)
+      if (first) {
+        first = false
+        await gate
+      }
+      return row
+    }) as never)
+    try {
+      const mark = markAlertEventRead(event.id)
+      const resolve = resolveAlertEvent(event.id, 'target')
+      await Promise.resolve()
+      await Promise.resolve()
+      releaseGet()
+      await Promise.all([mark, resolve])
+    } finally {
+      releaseGet()
+      getSpy.mockRestore()
+    }
+    const stored = await getAlertEvent(event.id)
+    expect(stored?.status).toBe('resolved')
+    expect(stored?.resolution).toBe('target')
   })
 
   it('resolves an event with its resolution and keeps it read', async () => {

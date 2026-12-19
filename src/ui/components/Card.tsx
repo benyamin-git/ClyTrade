@@ -28,7 +28,7 @@ export function Card({
     >
       {title ? (
         <header className="flex min-h-12 shrink-0 items-center gap-3 border-b border-outline-soft px-4 py-2">
-          <h2 className="type-label min-w-0 truncate text-on-surface-variant">{title}</h2>
+          <h2 className="type-label min-w-0 break-words text-on-surface-variant">{title}</h2>
           {actions ? (
             <div className="ms-auto flex shrink-0 items-center gap-2">{actions}</div>
           ) : null}

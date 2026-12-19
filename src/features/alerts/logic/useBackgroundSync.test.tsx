@@ -4,8 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_PREFERENCES, type Preferences } from '@/data/models/settings'
 import type { Trade } from '@/data/models/trade'
 import { I18nProvider } from '@/i18n/I18nProvider'
-import type { BackgroundSnapshot } from '@/market/background'
-import { useBackgroundSync, waitForNativeImport } from './useBackgroundSync'
+import type { BackgroundEvent, BackgroundSnapshot } from '@/market/background'
+import {
+  flushBackgroundSnapshot,
+  useBackgroundSync,
+  waitForNativeImport,
+} from './useBackgroundSync'
 
 const state = vi.hoisted(() => ({
   data: undefined as { trades: Trade[]; rules: []; apiKey: string | null } | undefined,
@@ -17,7 +21,7 @@ const state = vi.hoisted(() => ({
 const native = vi.hoisted(() => ({
   writeNativeSnapshot: vi.fn<(json: string) => Promise<boolean>>(async () => true),
   readNativeEvents: vi.fn(async () => ''),
-  ackNativeEvents: vi.fn(async () => undefined),
+  ackNativeEvents: vi.fn<(ids: string[]) => Promise<void>>(async () => undefined),
   resetNativeBackgroundState: vi.fn(async () => undefined),
   readNativeBackgroundStatus: vi.fn(
     async () => null as null | { month: string; coingeckoRequests: number; limit: number },
@@ -41,7 +45,14 @@ const settingsRepo = vi.hoisted(() => ({
   getMarketApiKey: vi.fn(async () => null),
 }))
 const importer = vi.hoisted(() => ({
-  importBackgroundEvents: vi.fn(async () => ({ imported: 0, closed: 0, reviews: 0 })),
+  importBackgroundEvents: vi.fn<
+    (
+      events: readonly BackgroundEvent[],
+      now: number,
+      note: unknown,
+      generation?: number,
+    ) => Promise<{ imported: number; closed: number; reviews: number }>
+  >(async () => ({ imported: 0, closed: 0, reviews: 0 })),
 }))
 
 vi.mock('@/lib/native', () => native)
@@ -252,6 +263,62 @@ describe('useBackgroundSync v2', () => {
     expect(importer.importBackgroundEvents).toHaveBeenCalledOnce()
   })
 
+  it('drains events appended while an import is in flight', async () => {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+    const makeEvent = (id: string) => ({
+      id,
+      kind: 'target',
+      tradeId: 'trade-1',
+      ruleId: null,
+      symbol: 'BTC',
+      price: 130,
+      level: 120,
+      targetPrice: 120,
+      stopPrice: 90,
+      direction: 'long',
+      at: NOW,
+      provider: 'binance',
+    })
+    const first = makeEvent('evt-1')
+    const second = makeEvent('evt-2')
+    let queue = [first]
+    native.readNativeEvents.mockImplementation(async () => JSON.stringify(queue))
+    native.ackNativeEvents.mockImplementation(async (ids: string[]) => {
+      queue = queue.filter((entry) => !ids.includes(entry.id))
+    })
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    importer.importBackgroundEvents.mockImplementationOnce(async () => {
+      await gate
+      return { imported: 1, closed: 0, reviews: 0 }
+    })
+    importer.importBackgroundEvents.mockResolvedValue({ imported: 1, closed: 0, reviews: 0 })
+
+    renderHook(() => useBackgroundSync(), { wrapper })
+    await flush()
+    expect(importer.importBackgroundEvents).toHaveBeenCalledOnce()
+    expect(importer.importBackgroundEvents.mock.calls[0]?.[0]).toEqual([first])
+
+    queue = [first, second]
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+      await Promise.resolve()
+    })
+    await act(async () => {
+      release()
+      await Promise.resolve()
+    })
+    await waitForNativeImport()
+    await flush()
+
+    expect(importer.importBackgroundEvents).toHaveBeenCalledTimes(2)
+    expect(importer.importBackgroundEvents.mock.calls[1]?.[0]).toEqual([second])
+    expect(native.ackNativeEvents).toHaveBeenNthCalledWith(1, ['evt-1'])
+    expect(native.ackNativeEvents).toHaveBeenNthCalledWith(2, ['evt-2'])
+  })
+
   it('merges native background status on mount', async () => {
     const status = { month: '2023-11', coingeckoRequests: 4, limit: 10_000 }
     native.readNativeBackgroundStatus.mockResolvedValue(status)
@@ -268,11 +335,100 @@ describe('useBackgroundSync v2', () => {
     rerender()
     await flush()
     expect(native.resetNativeBackgroundState).toHaveBeenCalledOnce()
+    expect(native.resetNativeBackgroundState).toHaveBeenCalledWith({ preserveUsage: true })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(500)
     })
     const calls = native.writeNativeSnapshot.mock.calls.length
     expect(calls).toBeGreaterThanOrEqual(0)
+  })
+
+  it('schedules native monitoring after the snapshot when stored data loads late on cold start', async () => {
+    state.data = undefined
+    const { rerender } = renderHook(() => useBackgroundSync(), { wrapper })
+    await flush()
+    expect(native.writeNativeSnapshot).not.toHaveBeenCalled()
+    expect(native.setNativeBackgroundMonitoring).not.toHaveBeenCalled()
+
+    state.data = { trades: [trade()], rules: [], apiKey: 'demo-key' }
+    rerender()
+    await flush()
+
+    expect(native.writeNativeSnapshot).toHaveBeenCalled()
+    expect(native.setNativeBackgroundMonitoring).toHaveBeenCalledWith(true)
+    expect(native.writeNativeSnapshot.mock.invocationCallOrder[0]).toBeLessThan(
+      native.setNativeBackgroundMonitoring.mock.invocationCallOrder[0] ?? 0,
+    )
+  })
+
+  it('republishes and reschedules monitoring after a generation change while preserving usage', async () => {
+    const { rerender } = renderHook(() => useBackgroundSync(), { wrapper })
+    await flush()
+    native.writeNativeSnapshot.mockClear()
+    native.setNativeBackgroundMonitoring.mockClear()
+    native.resetNativeBackgroundState.mockClear()
+    state.generation = 2
+    coordinator.getDataGeneration.mockResolvedValue(2)
+    state.data = { ...state.data!, trades: [trade(), { ...trade(), id: 'trade-2' }] }
+    rerender()
+    await flush()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500)
+    })
+
+    expect(native.resetNativeBackgroundState).toHaveBeenCalledWith({ preserveUsage: true })
+    expect(native.writeNativeSnapshot).toHaveBeenCalled()
+    expect(native.setNativeBackgroundMonitoring).toHaveBeenCalledWith(true)
+    expect(native.resetNativeBackgroundState.mock.invocationCallOrder[0]).toBeLessThan(
+      native.writeNativeSnapshot.mock.invocationCallOrder[0] ?? 0,
+    )
+  })
+
+  it('resets native state on initial mount with a restored generation before importing queued events', async () => {
+    let queue = [
+      {
+        id: 'evt-old',
+        kind: 'target',
+        tradeId: 'trade-1',
+        ruleId: null,
+        symbol: 'BTC',
+        price: 130,
+        level: 120,
+        targetPrice: 120,
+        stopPrice: 90,
+        direction: 'long',
+        at: NOW,
+        provider: 'binance',
+      },
+    ]
+    native.readNativeEvents.mockImplementation(async () => JSON.stringify(queue))
+    native.resetNativeBackgroundState.mockImplementation(async () => {
+      queue = []
+    })
+    state.generation = 2
+    coordinator.getDataGeneration.mockResolvedValue(2)
+    renderHook(() => useBackgroundSync(), { wrapper })
+    await flush()
+    await waitForNativeImport()
+    await flush()
+
+    expect(native.resetNativeBackgroundState).toHaveBeenCalledWith({ preserveUsage: true })
+    expect(importer.importBackgroundEvents).not.toHaveBeenCalled()
+  })
+
+  it('rejects a snapshot when the data generation changes while the write is in flight', async () => {
+    state.preferences = preferences({ backgroundMonitoring: false })
+    renderHook(() => useBackgroundSync(), { wrapper })
+    await flush()
+    coordinator.getDataGeneration.mockReset()
+    coordinator.getDataGeneration
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(2)
+    native.writeNativeSnapshot.mockResolvedValue(true)
+
+    await expect(flushBackgroundSnapshot()).resolves.toBe(false)
+    expect(native.writeNativeSnapshot).toHaveBeenCalled()
   })
 
   it('does not publish before preferences are ready', async () => {

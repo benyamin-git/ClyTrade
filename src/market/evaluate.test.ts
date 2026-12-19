@@ -30,6 +30,7 @@ const tradeSchema = z
     autoClose: z.boolean(),
     binanceSymbol: z.string().nullable(),
     coingeckoId: z.string().nullable(),
+    entryPrice: z.number().positive().optional(),
   })
   .strict()
 
@@ -222,7 +223,7 @@ function toTrade(input: FixtureTrade): Trade {
     market: 'crypto',
     direction: input.direction,
     status: input.status,
-    entryPrice: fixtureEntryPrice(input),
+    entryPrice: input.entryPrice ?? fixtureEntryPrice(input),
     exitPrice: null,
     size: 1,
     leverage: 1,

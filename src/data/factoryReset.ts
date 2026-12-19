@@ -1,14 +1,20 @@
 import { db } from './db'
 import { getDataGeneration, setDataGeneration } from './coordinator'
 
+export interface FactoryResetResult {
+  nativeResetFailed: boolean
+}
+
 export interface FactoryResetEnvironment {
   resetAppearance(): void
   resetLanguage(): void
   resetOnboarding(): void
+  resetSampleNotice?: () => void
+  resetCalculatorInputs?: () => void
   resetNativeBackground(): Promise<void>
 }
 
-export async function factoryReset(env: FactoryResetEnvironment): Promise<void> {
+export async function factoryReset(env: FactoryResetEnvironment): Promise<FactoryResetResult> {
   await db.transaction(
     'rw',
     [
@@ -36,6 +42,14 @@ export async function factoryReset(env: FactoryResetEnvironment): Promise<void> 
   )
   env.resetAppearance()
   env.resetLanguage()
-  await env.resetNativeBackground()
+  env.resetSampleNotice?.()
+  env.resetCalculatorInputs?.()
   env.resetOnboarding()
+  let nativeResetFailed = false
+  try {
+    await env.resetNativeBackground()
+  } catch {
+    nativeResetFailed = true
+  }
+  return { nativeResetFailed }
 }

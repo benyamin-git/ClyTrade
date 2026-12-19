@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   addDays,
+  formatChartDate,
   formatDate,
+  formatDateTime,
   formatTime,
   fromDateInputValue,
   isWithinRange,
@@ -10,6 +12,7 @@ import {
   rangeStart,
   startOfDay,
   toDateInputValue,
+  toDateTimeAttr,
 } from './dates'
 import { setIntlContext } from './intl'
 
@@ -31,6 +34,20 @@ describe('formatDate', () => {
   })
 })
 
+describe('formatChartDate', () => {
+  it('wraps Persian date labels in bidi isolates for LTR charts', () => {
+    setIntlContext({ locale: 'fa-IR-u-nu-latn', calendar: 'gregory' })
+    const date = new Date(2026, 11, 1)
+    expect(formatDate(date)).toBe('1 دسامبر 2026')
+    expect(formatChartDate(date)).toBe('\u20681 دسامبر 2026\u2069')
+  })
+
+  it('wraps English date labels too', () => {
+    setIntlContext({ locale: 'en-US' })
+    expect(formatChartDate(new Date(2026, 8, 26))).toBe('\u2068Sep 26, 2026\u2069')
+  })
+})
+
 describe('formatTime', () => {
   it('formats the time of day for the active locale', () => {
     setIntlContext({ locale: 'en-US' })
@@ -39,6 +56,27 @@ describe('formatTime', () => {
 
   it('returns a placeholder for invalid timestamps', () => {
     expect(formatTime(Number.NaN)).toBe('—')
+  })
+})
+
+describe('formatDateTime', () => {
+  it('includes both the localized date and time', () => {
+    setIntlContext({ locale: 'en-US' })
+    expect(formatDateTime(new Date(2026, 5, 15, 14, 30))).toBe('Jun 15, 2026, 2:30 PM')
+  })
+
+  it('returns a placeholder for invalid timestamps', () => {
+    expect(formatDateTime(Number.NaN)).toBe('—')
+  })
+})
+
+describe('toDateTimeAttr', () => {
+  it('returns an ISO date for valid timestamps and undefined for out-of-range values', () => {
+    expect(toDateTimeAttr(new Date(2026, 5, 15, 14, 30).getTime())).toBe(
+      new Date(2026, 5, 15, 14, 30).toISOString(),
+    )
+    expect(toDateTimeAttr(1e20)).toBeUndefined()
+    expect(toDateTimeAttr(Number.NaN)).toBeUndefined()
   })
 })
 

@@ -17,6 +17,20 @@ const plugin = vi.hoisted(() => ({
 
 vi.mock('@tauri-apps/plugin-notification', () => plugin)
 
+const nativeApi = vi.hoisted(() => ({
+  readWindowsNotificationPermission: vi.fn<() => Promise<'granted' | 'denied'>>(
+    async () => 'granted',
+  ),
+}))
+
+vi.mock('@/lib/native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/native')>()
+  return {
+    ...actual,
+    readWindowsNotificationPermission: nativeApi.readWindowsNotificationPermission,
+  }
+})
+
 class FakeNotification {
   static permission: NotificationPermission = 'default'
   static requestPermission = vi.fn(async () => 'granted' as NotificationPermission)
@@ -39,6 +53,8 @@ beforeEach(() => {
   plugin.isPermissionGranted.mockResolvedValue(true)
   plugin.requestPermission.mockReset()
   plugin.requestPermission.mockResolvedValue('granted')
+  nativeApi.readWindowsNotificationPermission.mockReset()
+  nativeApi.readWindowsNotificationPermission.mockResolvedValue('granted')
   FakeNotification.permission = 'default'
   FakeNotification.requestPermission = vi.fn(async () => 'granted' as NotificationPermission)
 })
@@ -313,5 +329,54 @@ describe('useNotificationPermission on native', () => {
 
     await waitFor(() => expect(plugin.isPermissionGranted).toHaveBeenCalledTimes(3))
     expect(result.current.permission).toBe('denied')
+  })
+
+  it('reads the Windows notification setting instead of the always-granted plugin', async () => {
+    platform.current = 'windows'
+    nativeApi.readWindowsNotificationPermission.mockResolvedValue('denied')
+    const { result } = renderHook(() => useNotificationPermission())
+
+    await waitFor(() => expect(result.current.permission).toBe('denied'))
+    expect(nativeApi.readWindowsNotificationPermission).toHaveBeenCalledOnce()
+    expect(plugin.isPermissionGranted).not.toHaveBeenCalled()
+  })
+
+  it('rechecks Windows settings on request instead of prompting through the plugin', async () => {
+    platform.current = 'windows'
+    nativeApi.readWindowsNotificationPermission.mockResolvedValue('denied')
+    const { result } = renderHook(() => useNotificationPermission())
+    await waitFor(() => expect(result.current.permission).toBe('denied'))
+
+    await act(async () => {
+      await expect(result.current.request()).resolves.toBe(false)
+    })
+
+    expect(nativeApi.readWindowsNotificationPermission).toHaveBeenCalledTimes(2)
+    expect(plugin.requestPermission).not.toHaveBeenCalled()
+    expect(result.current.permission).toBe('denied')
+  })
+
+  it('recovers when Windows notifications are enabled again', async () => {
+    platform.current = 'windows'
+    nativeApi.readWindowsNotificationPermission.mockResolvedValue('denied')
+    const { result } = renderHook(() => useNotificationPermission())
+    await waitFor(() => expect(result.current.permission).toBe('denied'))
+
+    nativeApi.readWindowsNotificationPermission.mockResolvedValue('granted')
+    await act(async () => {
+      await expect(result.current.request()).resolves.toBe(true)
+    })
+
+    expect(result.current.permission).toBe('granted')
+    expect(plugin.requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('reports unsupported when the Windows permission check fails', async () => {
+    platform.current = 'windows'
+    nativeApi.readWindowsNotificationPermission.mockRejectedValueOnce(new Error('missing command'))
+    const { result } = renderHook(() => useNotificationPermission())
+
+    await waitFor(() => expect(result.current.permission).toBe('unsupported'))
+    expect(result.current.reason).toBe('native-plugin')
   })
 })

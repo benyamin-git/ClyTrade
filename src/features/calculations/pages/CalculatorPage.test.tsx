@@ -258,4 +258,21 @@ describe('CalculatorPage risk fallbacks and unknown fee', () => {
     expect(screen.queryByText('Target distance')).not.toBeInTheDocument()
     expect(screen.queryByText('R/R')).not.toBeInTheDocument()
   })
+
+  it('hides R/R and break-even when fees exceed the target reward', async () => {
+    setInputs({ ...fullInputs, feePercent: 20 })
+    renderPage()
+
+    expect(await screen.findByText('Long')).toBeInTheDocument()
+    expect(screen.queryByText('R/R')).not.toBeInTheDocument()
+    expect(screen.queryByText('Break-even win rate')).not.toBeInTheDocument()
+    expect(screen.queryByText('Expectancy')).not.toBeInTheDocument()
+  })
+
+  it('shows the empty state for a fee per side above 100%', async () => {
+    setInputs({ ...fullInputs, feePercent: 100.1 })
+    renderPage()
+
+    expect(await screen.findByText('Not enough inputs yet')).toBeInTheDocument()
+  })
 })

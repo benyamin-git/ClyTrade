@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type {
   AlertPercentDirection,
@@ -7,7 +7,7 @@ import type {
   PriceAlert,
 } from '@/data/models/price'
 import { createAlert, getAlert, updateAlert } from '@/data/repositories/alerts.repo'
-import { getMarketApiKey } from '@/data/repositories/settings.repo'
+import { getMarketApiKey, getPreferences } from '@/data/repositories/settings.repo'
 import { useI18n } from '@/i18n/I18nContext'
 import type { TranslationKey } from '@/i18n/types'
 import { formatPrice } from '@/lib/format'
@@ -17,6 +17,7 @@ import { STALE_MS, priceKeyFor, type MarketProvider, type MarketRef } from '@/ma
 import { usePrices } from '@/market/usePrices'
 import { useSymbolCandidates } from '@/market/useSymbolCandidates'
 import { Button } from '@/ui/components/Button'
+import { DiscardChangesSheet } from '@/ui/components/DiscardChangesSheet'
 import { Field } from '@/ui/components/Field'
 import { NumberField } from '@/ui/components/NumberField'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
@@ -114,12 +115,30 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
   const [note, setNote] = useState(alert?.note ?? '')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const initialRef = useRef({
+    kind: alert?.kind ?? 'price',
+    symbol: alert?.symbol ?? '',
+    priceMode: alert?.priceMode ?? 'above',
+    level: alert?.level ?? (null as number | null),
+    rangeLow: alert?.rangeLow ?? (null as number | null),
+    rangeHigh: alert?.rangeHigh ?? (null as number | null),
+    percent: alert?.percent ?? (null as number | null),
+    percentDirection: alert?.percentDirection ?? 'up',
+    repeat: alert?.repeat ?? 'once',
+    cooldownMinutes: alert?.cooldownMinutes ?? DEFAULT_COOLDOWN_MINUTES,
+    note: alert?.note ?? '',
+    binanceSymbol: alert?.binanceSymbol ?? (null as string | null),
+    coingeckoId: alert?.coingeckoId ?? (null as string | null),
+  })
 
   const normalizedSymbol = symbol.trim().toUpperCase()
   const apiKey = useLiveQuery(() => getMarketApiKey(), [])
+  const preferences = useLiveQuery(() => getPreferences(), [])
   const providers = useMemo<MarketProvider[]>(() => createMarketProviders(apiKey ?? null), [apiKey])
   const { candidates, loading } = useSymbolCandidates(normalizedSymbol, providers)
-  const preferred = pickPreferredCandidate(candidates)
+  const preferred =
+    preferences === undefined ? null : pickPreferredCandidate(candidates, preferences.priceProvider)
   const preferredCandidate =
     preferred !== null && (preferred.binanceSymbol !== null || preferred.coingeckoId !== null)
       ? preferred
@@ -186,6 +205,7 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
   }, [selectedCandidate, candidates])
 
   function handleSymbolChange(next: string) {
+    setError(null)
     if (next.trim().toUpperCase() !== normalizedSymbol) {
       setCandidate(null)
       setMappingTouched(false)
@@ -211,6 +231,43 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
       note,
       referencePrice: isPrice ? null : referencePrice,
     }
+  }
+
+  function hasUnsavedChanges(): boolean {
+    const initial = initialRef.current
+    return (
+      kind !== initial.kind ||
+      symbol !== initial.symbol ||
+      priceMode !== initial.priceMode ||
+      level !== initial.level ||
+      rangeLow !== initial.rangeLow ||
+      rangeHigh !== initial.rangeHigh ||
+      percent !== initial.percent ||
+      percentDirection !== initial.percentDirection ||
+      repeat !== initial.repeat ||
+      cooldownMinutes !== initial.cooldownMinutes ||
+      note !== initial.note ||
+      (selectedCandidate?.binanceSymbol ?? null) !== initial.binanceSymbol ||
+      (selectedCandidate?.coingeckoId ?? null) !== initial.coingeckoId
+    )
+  }
+
+  function requestClose() {
+    if (saving) return
+    if (hasUnsavedChanges()) {
+      setConfirmDiscard(true)
+      return
+    }
+    onClose()
+  }
+
+  function keepEditing() {
+    setConfirmDiscard(false)
+  }
+
+  function discardAndClose() {
+    setConfirmDiscard(false)
+    onClose()
   }
 
   async function handleSave() {
@@ -254,199 +311,233 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
       : undefined
 
   return (
-    <Sheet
-      open
-      onClose={onClose}
-      title={
-        alert ? t('alerts.form.editTitle', { symbol: alert.symbol }) : t('alerts.form.createTitle')
-      }
-      footer={
-        <>
-          <Button variant="text" onClick={onClose} disabled={saving}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            onClick={() => void handleSave()}
-            disabled={saving || (kind === 'percent' && referencePrice === null)}
-          >
-            {alert ? t('common.saveChanges') : t('alerts.form.create')}
-          </Button>
-        </>
-      }
-    >
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3" onKeyDown={focusNextFieldOnEnter}>
-        <Field label={t('alerts.form.kind')} className="col-span-2 sm:col-span-3">
-          <SegmentedControl
-            value={kind}
-            options={[
-              { value: 'price', label: t('alerts.form.kindPrice') },
-              { value: 'percent', label: t('alerts.form.kindPercent') },
-            ]}
-            onChange={setKind}
-            ariaLabel={t('alerts.form.kind')}
-          />
-        </Field>
-
-        <TextField
-          label={t('alerts.form.symbol')}
-          value={symbol}
-          onChange={handleSymbolChange}
-          placeholder={t('alerts.form.symbolPlaceholder')}
-          hint={symbolHint}
-          className="col-span-2 sm:col-span-1"
-        />
-
-        {!loading && pickerCandidates.length > 0 ? (
-          <div className="col-span-2">
-            <SymbolPicker
-              label={t('alerts.form.symbolMapping')}
-              candidates={pickerCandidates}
-              value={selectedCandidate}
+    <>
+      <Sheet
+        open
+        onClose={requestClose}
+        title={
+          alert
+            ? t('alerts.form.editTitle', { symbol: alert.symbol })
+            : t('alerts.form.createTitle')
+        }
+        footer={
+          <>
+            <Button variant="text" onClick={requestClose} disabled={saving}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              onClick={() => void handleSave()}
+              disabled={saving || (kind === 'percent' && referencePrice === null)}
+            >
+              {alert ? t('common.saveChanges') : t('alerts.form.create')}
+            </Button>
+          </>
+        }
+      >
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3" onKeyDown={focusNextFieldOnEnter}>
+          <Field label={t('alerts.form.kind')} className="col-span-2 sm:col-span-3">
+            <SegmentedControl
+              value={kind}
+              options={[
+                { value: 'price', label: t('alerts.form.kindPrice') },
+                { value: 'percent', label: t('alerts.form.kindPercent') },
+              ]}
               onChange={(next) => {
-                setMappingTouched(true)
-                setCandidate(next)
+                setKind(next)
+                setError(null)
               }}
+              ariaLabel={t('alerts.form.kind')}
             />
-          </div>
-        ) : null}
+          </Field>
 
-        {kind === 'price' ? (
-          <>
-            <SelectField
-              label={t('alerts.form.priceMode')}
-              value={priceMode}
-              options={[
-                { value: 'above', label: t('alerts.form.modes.above') },
-                { value: 'below', label: t('alerts.form.modes.below') },
-                { value: 'crossing', label: t('alerts.form.modes.crossing') },
-                { value: 'range', label: t('alerts.form.modes.range') },
-              ]}
-              onChange={setPriceMode}
-            />
-            {priceMode === 'range' ? (
-              <>
-                <NumberField
-                  label={t('alerts.form.rangeLow')}
-                  value={rangeLow}
-                  onChange={setRangeLow}
-                  min={0}
-                />
-                <NumberField
-                  label={t('alerts.form.rangeHigh')}
-                  value={rangeHigh}
-                  onChange={setRangeHigh}
-                  min={0}
-                />
-              </>
-            ) : (
-              <NumberField
-                label={t('alerts.form.level')}
-                value={level}
-                onChange={setLevel}
-                min={0}
+          <TextField
+            label={t('alerts.form.symbol')}
+            value={symbol}
+            onChange={handleSymbolChange}
+            placeholder={t('alerts.form.symbolPlaceholder')}
+            hint={symbolHint}
+            className="col-span-2 sm:col-span-1"
+          />
+
+          {!loading && pickerCandidates.length > 0 ? (
+            <div className="col-span-2">
+              <SymbolPicker
+                label={t('alerts.form.symbolMapping')}
+                candidates={pickerCandidates}
+                value={selectedCandidate}
+                onChange={(next) => {
+                  setMappingTouched(true)
+                  setCandidate(next)
+                  setError(null)
+                }}
               />
-            )}
-          </>
-        ) : (
-          <>
-            <SelectField
-              label={t('alerts.form.percentDirection')}
-              value={percentDirection}
+            </div>
+          ) : null}
+
+          {kind === 'price' ? (
+            <>
+              <SelectField
+                label={t('alerts.form.priceMode')}
+                value={priceMode}
+                options={[
+                  { value: 'above', label: t('alerts.form.modes.above') },
+                  { value: 'below', label: t('alerts.form.modes.below') },
+                  { value: 'crossing', label: t('alerts.form.modes.crossing') },
+                  { value: 'range', label: t('alerts.form.modes.range') },
+                ]}
+                onChange={(value) => {
+                  setPriceMode(value)
+                  setError(null)
+                }}
+              />
+              {priceMode === 'range' ? (
+                <>
+                  <NumberField
+                    label={t('alerts.form.rangeLow')}
+                    value={rangeLow}
+                    onChange={(value) => {
+                      setRangeLow(value)
+                      setError(null)
+                    }}
+                    min={0}
+                  />
+                  <NumberField
+                    label={t('alerts.form.rangeHigh')}
+                    value={rangeHigh}
+                    onChange={(value) => {
+                      setRangeHigh(value)
+                      setError(null)
+                    }}
+                    min={0}
+                  />
+                </>
+              ) : (
+                <NumberField
+                  label={t('alerts.form.level')}
+                  value={level}
+                  onChange={(value) => {
+                    setLevel(value)
+                    setError(null)
+                  }}
+                  min={0}
+                />
+              )}
+            </>
+          ) : (
+            <>
+              <SelectField
+                label={t('alerts.form.percentDirection')}
+                value={percentDirection}
+                options={[
+                  { value: 'up', label: t('alerts.form.directions.up') },
+                  { value: 'down', label: t('alerts.form.directions.down') },
+                  { value: 'both', label: t('alerts.form.directions.both') },
+                ]}
+                onChange={(value) => {
+                  setPercentDirection(value)
+                  setError(null)
+                }}
+              />
+              <NumberField
+                label={t('alerts.form.percent')}
+                value={percent}
+                onChange={(value) => {
+                  setPercent(value)
+                  setError(null)
+                }}
+                min={0}
+                unit="%"
+                error={percentBelow100Error}
+              />
+            </>
+          )}
+
+          <Field label={t('alerts.form.repeat')} className="col-span-2 sm:col-span-3">
+            <SegmentedControl
+              value={repeat}
               options={[
-                { value: 'up', label: t('alerts.form.directions.up') },
-                { value: 'down', label: t('alerts.form.directions.down') },
-                { value: 'both', label: t('alerts.form.directions.both') },
+                { value: 'once', label: t('alerts.form.repeats.once') },
+                { value: 'cross-back', label: t('alerts.form.repeats.crossBack') },
+                { value: 'cooldown', label: t('alerts.form.repeats.cooldown') },
               ]}
               onChange={(value) => {
-                setPercentDirection(value)
+                setRepeat(value)
                 setError(null)
               }}
+              ariaLabel={t('alerts.form.repeat')}
             />
+          </Field>
+
+          {repeat === 'cooldown' ? (
             <NumberField
-              label={t('alerts.form.percent')}
-              value={percent}
+              label={t('alerts.form.cooldown')}
+              value={cooldownMinutes}
               onChange={(value) => {
-                setPercent(value)
+                setCooldownMinutes(value)
                 setError(null)
               }}
-              min={0}
-              unit="%"
-              error={percentBelow100Error}
+              min={15}
+              max={1440}
+              hint={t('alerts.form.cooldownHint')}
             />
-          </>
-        )}
+          ) : null}
 
-        <Field label={t('alerts.form.repeat')} className="col-span-2 sm:col-span-3">
-          <SegmentedControl
-            value={repeat}
-            options={[
-              { value: 'once', label: t('alerts.form.repeats.once') },
-              { value: 'cross-back', label: t('alerts.form.repeats.crossBack') },
-              { value: 'cooldown', label: t('alerts.form.repeats.cooldown') },
-            ]}
-            onChange={setRepeat}
-            ariaLabel={t('alerts.form.repeat')}
+          <TextField
+            label={t('alerts.form.note')}
+            value={note}
+            onChange={(value) => {
+              setNote(value)
+              setError(null)
+            }}
+            className="col-span-2 sm:col-span-3"
           />
-        </Field>
+        </div>
 
-        {repeat === 'cooldown' ? (
-          <NumberField
-            label={t('alerts.form.cooldown')}
-            value={cooldownMinutes}
-            onChange={setCooldownMinutes}
-            min={15}
-            max={1440}
-            hint={t('alerts.form.cooldownHint')}
-          />
+        {kind === 'percent' && referencePrice === null ? (
+          <p role="status" className="mt-3 text-xs text-on-surface-variant">
+            {t('alerts.form.priceUnavailable')}
+          </p>
+        ) : kind === 'percent' && referencePrice !== null ? (
+          <p className="mt-3 text-xs text-on-surface-variant">
+            {t('alerts.form.referenceHint', { price: formatPrice(referencePrice) })}
+          </p>
+        ) : kind === 'price' && currentPrice !== null ? (
+          <p className="mt-3 text-xs text-on-surface-variant">
+            {t('alerts.form.currentPriceHint', { price: formatPrice(currentPrice) })}
+          </p>
         ) : null}
 
-        <TextField
-          label={t('alerts.form.note')}
-          value={note}
-          onChange={setNote}
-          className="col-span-2 sm:col-span-3"
-        />
-      </div>
+        {error && error !== percentBelow100Error ? (
+          <p role="alert" className="mt-3 text-xs text-error">
+            {error}
+          </p>
+        ) : null}
 
-      {kind === 'percent' && referencePrice === null ? (
-        <p role="status" className="mt-3 text-xs text-on-surface-variant">
-          {t('alerts.form.priceUnavailable')}
-        </p>
-      ) : kind === 'percent' && referencePrice !== null ? (
-        <p className="mt-3 text-xs text-on-surface-variant">
-          {t('alerts.form.referenceHint', { price: formatPrice(referencePrice) })}
-        </p>
-      ) : kind === 'price' && currentPrice !== null ? (
-        <p className="mt-3 text-xs text-on-surface-variant">
-          {t('alerts.form.currentPriceHint', { price: formatPrice(currentPrice) })}
-        </p>
-      ) : null}
-
-      {error && error !== percentBelow100Error ? (
-        <p role="alert" className="mt-3 text-xs text-error">
-          {error}
-        </p>
-      ) : null}
-
-      {alert && onDelete ? (
-        <section
-          aria-labelledby="alert-delete-title"
-          className="mt-5 border-t border-outline-variant/60 pt-4"
-        >
-          <h3 id="alert-delete-title" className="text-sm font-semibold text-error">
-            {t('alerts.form.deleteSection')}
-          </h3>
-          <p className="mt-1 text-xs text-on-surface-variant">{t('alerts.form.deleteHint')}</p>
-          <Button
-            variant="danger"
-            className="mt-3"
-            onClick={() => onDelete(alert)}
-            disabled={saving}
+        {alert && onDelete ? (
+          <section
+            aria-labelledby="alert-delete-title"
+            className="mt-5 border-t border-outline-variant/60 pt-4"
           >
-            {t('common.delete')}
-          </Button>
-        </section>
-      ) : null}
-    </Sheet>
+            <h3 id="alert-delete-title" className="text-sm font-semibold text-error">
+              {t('alerts.form.deleteSection')}
+            </h3>
+            <p className="mt-1 text-xs text-on-surface-variant">{t('alerts.form.deleteHint')}</p>
+            <Button
+              variant="danger"
+              className="mt-3"
+              onClick={() => onDelete(alert)}
+              disabled={saving}
+            >
+              {t('common.delete')}
+            </Button>
+          </section>
+        ) : null}
+      </Sheet>
+      <DiscardChangesSheet
+        open={confirmDiscard}
+        onKeepEditing={keepEditing}
+        onDiscard={discardAndClose}
+      />
+    </>
   )
 }

@@ -15,6 +15,7 @@ import {
   claimAlertDedupeRow,
   createAlert,
   createAlertEvent,
+  getAlertEvent,
   listAlertDedupe,
   listAlertEvents,
   replaceAllAlertEvents,
@@ -33,8 +34,9 @@ import { useUnreadAlertCount } from '@/features/alerts/logic/useUnreadAlertCount
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { chooseOption } from '@/test/chooseOption'
 import { I18nProvider } from '@/i18n/I18nProvider'
-import { formatTime } from '@/lib/dates'
+import { formatDateTime } from '@/lib/dates'
 import type { SchedulerStatus } from '@/market/scheduler'
+import { reportSymbolMappingFailure, useSymbolMappingRetryTick } from '@/market/symbolMappingStatus'
 import { STALE_MS, type MarketRef } from '@/market/types'
 import { AlertStatusStrip } from '../components/AlertStatusStrip'
 import { AlertsPage } from './AlertsPage'
@@ -90,6 +92,10 @@ vi.mock('@/lib/version', async (importOriginal) => {
 const native = vi.hoisted(() => ({
   setNativeBackgroundMonitoring: vi.fn<(enabled: boolean) => void>(),
   openNotificationSettings: vi.fn<() => void>(),
+  readNativeBackgroundStatus: vi.fn(async () => null),
+  readWindowsNotificationPermission: vi.fn<() => Promise<'granted' | 'denied'>>(
+    async () => 'granted',
+  ),
 }))
 
 vi.mock('@/lib/native', () => ({
@@ -100,6 +106,8 @@ vi.mock('@/lib/native', () => ({
     platform.current === 'androideabi',
   setNativeBackgroundMonitoring: native.setNativeBackgroundMonitoring,
   openNotificationSettings: native.openNotificationSettings,
+  readNativeBackgroundStatus: native.readNativeBackgroundStatus,
+  readWindowsNotificationPermission: native.readWindowsNotificationPermission,
 }))
 
 const notificationPlugin = vi.hoisted(() => ({
@@ -206,6 +214,11 @@ function UnreadProbe() {
   return <span data-testid="unread-count">{count}</span>
 }
 
+function MappingRetryProbe() {
+  const tick = useSymbolMappingRetryTick()
+  return <span data-testid="mapping-retry-tick">{tick}</span>
+}
+
 function renderPage(locale: 'en' | 'fa' = 'en') {
   return render(
     <SettingsProvider>
@@ -254,6 +267,8 @@ beforeEach(async () => {
   platform.current = 'web'
   native.setNativeBackgroundMonitoring.mockReset()
   native.openNotificationSettings.mockReset()
+  native.readWindowsNotificationPermission.mockReset()
+  native.readWindowsNotificationPermission.mockResolvedValue('granted')
   notificationPlugin.isPermissionGranted.mockReset()
   notificationPlugin.isPermissionGranted.mockResolvedValue(true)
   notificationPlugin.requestPermission.mockReset()
@@ -359,7 +374,7 @@ describe('AlertsPage', () => {
     const region = screen.getByTestId('alerts-status')
     expect(within(region).getByText('Auto')).toBeInTheDocument()
     expect(within(region).getByText('Binance')).toBeInTheDocument()
-    expect(within(region).getByText(formatTime(NOW))).toBeInTheDocument()
+    expect(within(region).getByText(formatDateTime(NOW))).toBeInTheDocument()
 
     const refresh = within(region).getByRole('button', { name: 'Refresh prices' })
     expect(refresh).toBeEnabled()
@@ -419,6 +434,14 @@ describe('AlertsPage', () => {
       exitPrice: 1,
       closedAt: NOW,
     })
+    await seedTrade({
+      symbol: 'DOGE',
+      binanceSymbol: 'DOGEUSDT',
+      entryPrice: 0.1,
+      targetPrice: 0.5,
+      stopPrice: 0.05,
+      isSample: true,
+    })
     renderPage()
 
     await screen.findByText('68,000')
@@ -471,7 +494,7 @@ describe('AlertsPage', () => {
 
     const region = screen.getByTestId('alerts-status')
     expect(within(region).getByRole('button', { name: 'Refresh prices' })).toBeDisabled()
-    expect(within(region).getByText(formatTime(nextAllowedAt))).toBeInTheDocument()
+    expect(within(region).getByText(formatDateTime(nextAllowedAt))).toBeInTheDocument()
   })
 
   it('re-enables refresh when the manual cooldown expires', () => {
@@ -719,6 +742,7 @@ describe('AlertsPage', () => {
     const event = await seedEvent({
       kind: 'gap',
       tradeId: trade.id,
+      direction: 'long',
       price: 65_000,
       level: null,
       targetPrice: 70_000,
@@ -753,6 +777,7 @@ describe('AlertsPage', () => {
     await seedEvent({
       kind: 'gap',
       tradeId: trade.id,
+      direction: 'long',
       price: 65_000,
       level: null,
       targetPrice: 70_000,
@@ -768,6 +793,63 @@ describe('AlertsPage', () => {
     ).toBeDisabled()
     expect(within(review).getByText(/This trade changed after the gap/)).toBeInTheDocument()
     expect((await getTrade(trade.id))?.status).toBe('open')
+  })
+
+  it('disables gap close actions when the trade direction does not match the event', async () => {
+    const trade = await seedTrade()
+    await seedEvent({
+      kind: 'gap',
+      tradeId: trade.id,
+      direction: 'short',
+      price: 65_000,
+      level: null,
+      targetPrice: 70_000,
+      stopPrice: 60_000,
+      at: NOW,
+    })
+    renderPage()
+
+    const review = await screen.findByTestId('alerts-activity')
+    expect(
+      await within(review).findByRole('button', { name: 'Close at target 70,000' }),
+    ).toBeDisabled()
+    expect(within(review).getByText(/This trade changed after the gap/)).toBeInTheDocument()
+    expect((await getTrade(trade.id))?.status).toBe('open')
+  })
+
+  it('rejects a gap close when the trade direction changed after rendering', async () => {
+    const trade = await seedTrade()
+    const event = await seedEvent({
+      kind: 'gap',
+      tradeId: trade.id,
+      direction: 'long',
+      price: 65_000,
+      level: null,
+      targetPrice: 70_000,
+      stopPrice: 60_000,
+      at: NOW,
+    })
+    const user = userEvent.setup()
+    renderPage()
+
+    const review = await screen.findByTestId('alerts-activity')
+    const button = await within(review).findByRole('button', { name: 'Close at target 70,000' })
+    const getTradeSpy = vi
+      .spyOn(db.trades, 'get')
+      .mockResolvedValueOnce({ ...trade, direction: 'short' })
+    try {
+      await user.click(button)
+      await waitFor(() =>
+        expect(within(review).getByText(/This trade changed after the gap/)).toBeInTheDocument(),
+      )
+      expect((await getTrade(trade.id))?.status).toBe('open')
+      expect(await getAlertEvent(event.id)).toMatchObject({
+        status: 'dismissed',
+        resolution: 'dismiss',
+      })
+    } finally {
+      getTradeSpy.mockRestore()
+    }
   })
 
   it('refreshes and dismisses a stale review', async () => {
@@ -1134,7 +1216,7 @@ describe('AlertsPage background monitoring', () => {
     await openStatusDetails()
 
     const card = screen.getByTestId('alerts-background')
-    await waitFor(() => expect(notificationPlugin.isPermissionGranted).toHaveBeenCalled())
+    await waitFor(() => expect(native.readWindowsNotificationPermission).toHaveBeenCalled())
     expect(within(card).getByRole('switch', { name: 'Enable background monitoring' })).toBeEnabled()
     expect(within(card).getByText(/every 5 minutes/i)).toBeInTheDocument()
     expect(within(card).queryByText(/every 15 minutes/i)).not.toBeInTheDocument()
@@ -1229,6 +1311,27 @@ describe('AlertsPage background monitoring', () => {
   })
 })
 
+describe('AlertsPage mapping failures', () => {
+  it('shows the mapping failure notice and retries auto-mapping', async () => {
+    reportSymbolMappingFailure('BTC', 'network', Date.now() + 30_000)
+    const user = userEvent.setup()
+    const { unmount } = render(
+      <SettingsProvider>
+        <I18nProvider preference="en">
+          <MappingRetryProbe />
+          <AlertsPage />
+        </I18nProvider>
+      </SettingsProvider>,
+    )
+
+    expect(await screen.findByText(/Could not automatically map BTC/)).toBeInTheDocument()
+    expect(screen.getByTestId('mapping-retry-tick')).toHaveTextContent('0')
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(screen.getByTestId('mapping-retry-tick')).toHaveTextContent('1')
+    unmount()
+  })
+})
+
 describe('AlertsPage status truth', () => {
   it('shows No active checks instead of waiting when there are no refs', async () => {
     renderPage()
@@ -1260,13 +1363,31 @@ describe('AlertsPage status truth', () => {
     const region = screen.getByTestId('alerts-status')
     expect(await within(region).findByText('Prices from cache')).toBeInTheDocument()
     expect(within(region).getByText('Binance')).toBeInTheDocument()
-    expect(within(region).getByText(formatTime(cachedAt))).toBeInTheDocument()
+    expect(within(region).getByText(formatDateTime(cachedAt))).toBeInTheDocument()
     expect(within(region).queryByText('Waiting for first sync')).not.toBeInTheDocument()
 
     await openStatusDetails()
     const dialog = screen.getByRole('dialog', { name: 'Price status' })
     expect(within(dialog).getByText('Price source')).toBeInTheDocument()
     expect(within(dialog).getByText('Cache')).toBeInTheDocument()
+  })
+
+  it('clears an expired manual cooldown error', () => {
+    priceState.status = {
+      provider: 'auto',
+      activeProvider: null,
+      lastSuccessAt: null,
+      nextAllowedAt: Date.now() - 1_000,
+      error: 'manual-cooldown',
+      priceSource: null,
+      unmappedCount: 0,
+      monthlyUsage: null,
+    }
+    renderPage()
+
+    const region = screen.getByTestId('alerts-status')
+    expect(within(region).queryByText('Refresh is on cooldown.')).not.toBeInTheDocument()
+    expect(within(region).getByRole('button', { name: 'Refresh prices' })).toBeEnabled()
   })
 
   it('shows live source and unmapped error details', async () => {

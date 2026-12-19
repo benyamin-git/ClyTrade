@@ -223,7 +223,22 @@ export function usePrices(refs: readonly MarketRef[], reason: PriceRequestReason
 
   useEffect(() => {
     const entry = entryRef.current
-    if (!ready || !entry || refsKey === '[]') return
+    if (!ready || !entry) return
+    if (refsKey === '[]') {
+      let cancelled = false
+      const request =
+        collectRefs(entry).length === 0
+          ? entry.scheduler.request([], reason)
+          : Promise.resolve([] as ProviderPrice[])
+      void request
+        .then((result) => {
+          if (!cancelled) setPrices(toPriceMap(result))
+        })
+        .catch(() => undefined)
+      return () => {
+        cancelled = true
+      }
+    }
 
     let cancelled = false
     void entry.scheduler

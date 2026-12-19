@@ -88,7 +88,9 @@ export function calculatePosition(input: PositionCalculatorInput): PositionCalcu
   if (risk !== null && (!Number.isFinite(risk) || risk < 0)) return null
   if (accountSize !== null && (!Number.isFinite(accountSize) || accountSize < 0)) return null
   if (riskPercent !== null && (!Number.isFinite(riskPercent) || riskPercent < 0)) return null
-  if (feePercent !== null && (!Number.isFinite(feePercent) || feePercent < 0)) return null
+  if (feePercent !== null && (!Number.isFinite(feePercent) || feePercent < 0 || feePercent > 100)) {
+    return null
+  }
   if (leverage !== null && (!Number.isFinite(leverage) || leverage < 1)) return null
   if (
     maintenanceMarginPercent !== null &&
@@ -134,7 +136,7 @@ export function calculatePosition(input: PositionCalculatorInput): PositionCalcu
       ? targetSide - (entryPrice + targetPrice) * feePerSide
       : null
   const rr =
-    netRewardPerUnit !== null && lossPerUnit !== null && lossPerUnit > 0
+    netRewardPerUnit !== null && lossPerUnit !== null && lossPerUnit > 0 && netRewardPerUnit >= 0
       ? netRewardPerUnit / lossPerUnit
       : null
 

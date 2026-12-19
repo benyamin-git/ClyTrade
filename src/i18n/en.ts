@@ -6,7 +6,12 @@ export const en = {
     close: 'Close',
     closeDialog: 'Close dialog',
     delete: 'Delete',
+    discardChanges: 'Discard changes',
+    discardDescription: 'You have unsaved changes. Closing now will discard them.',
+    discardTitle: 'Discard changes?',
+    loadFailed: 'Could not load this data.',
     loading: 'Loading…',
+    retry: 'Retry',
     saveChanges: 'Save changes',
     unitToggle: 'Switch {{label}} unit (currently {{unit}})',
   },
@@ -93,6 +98,9 @@ export const en = {
       'future-version': 'This backup was created by a newer version of ClyTrade.',
       'duplicate-id': 'This backup contains duplicate record ids and cannot be imported.',
       'file-too-large': 'This backup file is too large to import.',
+      'export-too-large': 'This backup is too large to export. Remove some data and try again.',
+      'export-too-many-rows':
+        'This backup has too many records to export. Remove some records and try again.',
     },
     dangerZone: 'Danger zone',
     thirdPartyNotices: 'Third-party notices',
@@ -117,6 +125,7 @@ export const en = {
       downloaded: 'Backup downloaded.',
       shared: 'Backup shared.',
       failed: 'Export failed.',
+      timestampFailed: 'The backup was saved, but its date could not be recorded.',
     },
     import: {
       title: 'Import',
@@ -163,6 +172,7 @@ export const en = {
       deleteEverything: 'Delete everything',
       cleared: 'All data cleared.',
       failed: 'Could not clear all data.',
+      nativeFailed: 'All data cleared, but background state could not be reset on this device.',
     },
     sample: {
       title: 'Sample data',
@@ -233,7 +243,7 @@ export const en = {
       journal: {
         title: 'Journal',
         summary:
-          'Log futures and perp trades, validate levels, auto-close, and the metric formulas behind Stats.',
+          'Log trades across nine markets, validate levels, auto-close, and the metric formulas behind Stats.',
       },
       portfolio: {
         title: 'Portfolio',
@@ -344,6 +354,9 @@ export const en = {
       cadenceAndroid: 'Android checks your alerts about every 15 minutes in the background.',
       cadenceWindows:
         'Windows checks your alerts every 5 minutes while ClyTrade stays in the tray.',
+      lastRun: 'Last background check: {{time}}',
+      lastRunFailed: 'Last background check failed ({{time}}). Try again.',
+      lastRunNever: 'No background check has run yet.',
       off: 'Off',
       on: 'On',
       permissionRequired:
@@ -517,6 +530,10 @@ export const en = {
       toggleFailed: 'Could not update this alert. Try again.',
       tradeDeleteFailed: 'Could not remove these trade levels. Try again.',
     },
+    mappingFailure: {
+      body: 'Could not automatically map {{symbols}}. Check your connection, then retry.',
+      retry: 'Retry',
+    },
     sections: {
       activity: 'Activity',
       review: 'Needs review',
@@ -599,6 +616,8 @@ export const en = {
       blockedWindows:
         'Notifications are blocked. Allow them for ClyTrade in Windows Settings → System → Notifications.',
       failure: 'Could not show a system notification. Alerts still appear in Alerts activity.',
+      routingFailure:
+        'Notification taps cannot open Alerts in this app. Alerts remain available in Alerts activity.',
     },
   },
   journal: {
@@ -610,12 +629,15 @@ export const en = {
     autoCloseUnavailableClosed: 'Auto-close is available only while the trade is open.',
     autoCloseUnavailableMapping: 'Map this trade to a market symbol to enable auto-close.',
     autoCloseUnavailableLevels: 'Add a stop or target to enable auto-close.',
+    autoCloseUnavailableSample: 'Sample trades cannot use auto-close.',
     deleteConfirm: 'Delete {{symbol}}? This cannot be undone.',
     deleteFailed: 'Could not delete this trade. Try again.',
     deleteTitle: 'Delete trade',
     editAria: 'Edit {{symbol}}',
+    tradeCardAria: 'Edit {{symbol}} trade, {{side}}, {{status}}',
     deleteAria: 'Delete {{symbol}}',
     columns: {
+      closed: 'Closed',
       entry: 'Entry',
       exit: 'Exit',
       fees: 'Fees',
@@ -640,7 +662,7 @@ export const en = {
       closedCount: '{{count}} closed',
       newestFirst: 'Newest first',
       openRisk: 'Open risk',
-      perClosedTrade: 'Per closed trade',
+      averageRHint: 'Across trades with R',
       positions: {
         one: '{{count}} position',
         other: '{{count}} positions',
@@ -652,10 +674,11 @@ export const en = {
     statusFilter: 'Trade status',
     targetStop: 'Target {{target}} · Stop {{stop}}',
     emptyTitle: 'No trades yet',
-    emptyDescription: 'Add your first futures trade to start building the journal.',
+    emptyDescription: 'Add your first trade to start building the journal.',
     editTitle: 'Edit {{symbol}}',
     formStatusHint: 'Empty = open',
     currentPriceHint: 'Current price: {{price}}',
+    currentPriceStaleHint: 'Stale price: {{price}} · {{time}}',
     priceUnavailable:
       'No live price found for this symbol. You can still save and enter a price manually.',
     strategyPlaceholder: 'Breakout',
@@ -692,12 +715,16 @@ export const en = {
       },
       closedTradesLabel: 'Closed trades',
       equityCurve: 'Equity curve',
-      emptyDescription: 'Close a trade in the Journal overview or widen the time range.',
+      emptyDescription: 'Widen the time range to include closed trades.',
       emptyTitle: 'No closed trades in this range',
       cumulativePnl: 'Cumulative PnL',
+      averageRHint: 'Across trades with R',
       netPnl: 'Net PnL',
+      openOnlyDescription:
+        'Only closed trades appear in Stats. Close an open trade in the Journal overview to see performance here.',
+      openOnlyTitle: 'No closed trades yet',
+      overviewCta: 'Go to Journal overview',
       performance: 'Performance',
-      perClosedTrade: 'Per closed trade',
       period: {
         '7d': 'Last 7 days',
         '30d': 'Last 30 days',
@@ -718,6 +745,7 @@ export const en = {
       live: 'Live prices · {{provider}}',
       cache: 'Cached prices · {{provider}}',
       none: 'No prices loaded yet',
+      noAuto: 'No auto-priced holdings',
       lastSuccess: 'Last updated {{time}}',
       unmapped: {
         one: '{{count}} holding has no price mapping',
@@ -745,6 +773,7 @@ export const en = {
     deleteFailed: 'Could not delete this asset. Try again.',
     deleteTitle: 'Delete asset',
     editAria: 'Edit {{symbol}}',
+    holdingCardAria: 'Edit {{symbol}} holding',
     deleteAria: 'Delete {{symbol}}',
     atCost: 'at cost',
     staleBadge: 'Stale',
@@ -767,6 +796,7 @@ export const en = {
     autoPrice: 'Automatic price',
     autoPriceHint:
       'Refreshes the current price from the market while the app is open. Turn it off to enter prices manually.',
+    autoPriceSampleHint: 'Sample assets keep manual prices.',
     autoPriceOn: 'Automatic',
     autoPriceOff: 'Manual',
     symbolMapping: 'Market symbol',
@@ -792,8 +822,9 @@ export const en = {
         'Add assets in the Portfolio overview to see allocation and PnL.',
       mapHint: 'Size = value · Color = unrealized PnL',
       nothingToAnalyzeTitle: 'Nothing to analyze yet',
+      overviewCta: 'Go to Portfolio overview',
       pnl: 'PnL',
-      pnlByAsset: 'Unrealized PnL by asset',
+      pnlByAsset: 'Portfolio map by asset',
       portfolio: 'Portfolio',
       portfolioMap: 'Portfolio map',
       return: 'Return',
@@ -910,6 +941,8 @@ export const en = {
     language: 'Language',
     languageHint: 'Applies to the interface immediately',
     loadFailed: 'Could not load preferences.',
+    databaseBlocked:
+      'Another ClyTrade tab is using a different version. Close other tabs, then reload.',
     marketData: 'Market data',
     notifications: 'Notifications',
     notificationsDefault: 'Not requested',
@@ -1027,6 +1060,8 @@ export const en = {
   update: {
     available: 'New version available.',
     dismiss: 'Dismiss',
+    registerFailed:
+      'Could not check for updates. Offline support may be unavailable until the app is reloaded.',
     reload: 'Reload',
   },
   windowsClose: {

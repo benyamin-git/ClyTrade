@@ -837,4 +837,122 @@ describe('scheduler reliability additions', () => {
     await scheduler.request(batch.slice(0, 21), 'portfolio')
     expect(scheduler.getStatus().nextAllowedAt).toBe(NOW + 60_000)
   })
+
+  it('reports partial provider success when the next provider fails', async () => {
+    const btc = ref('binance:BTCUSDT', 'BTC', 'BTCUSDT')
+    const eth = ref('coingecko:ethereum', 'ETH', null, 'ethereum')
+    const binanceFetch = vi.fn(async () => [price(btc, 101)])
+    const coingeckoFetch = vi.fn(async () => {
+      throw new ProviderError('network', 'coingecko', 'down')
+    })
+    const cache = memoryCache()
+    const scheduler = createPriceScheduler(
+      schedulerOptions({
+        providerChoice: 'auto',
+        providers: [provider('binance', binanceFetch), provider('coingecko', coingeckoFetch)],
+        readCache: cache.readCache,
+        writeCache: cache.writeCache,
+      }),
+    )
+
+    await expect(scheduler.request([btc, eth], 'portfolio')).resolves.toEqual([price(btc, 101)])
+    expect(scheduler.getStatus()).toMatchObject({
+      activeProvider: 'binance',
+      lastSuccessAt: NOW,
+      priceSource: 'live',
+      error: 'network',
+    })
+  })
+
+  it('does not return or report another consumer in-flight prices as served', async () => {
+    const btc = ref('binance:BTCUSDT', 'BTC', 'BTCUSDT')
+    const eth = ref('binance:ETHUSDT', 'ETH', 'ETHUSDT')
+    let resolveFirst: (prices: ProviderPrice[]) => void = () => undefined
+    const fetchPrices = vi.fn(
+      () =>
+        new Promise<ProviderPrice[]>((resolve) => {
+          resolveFirst = resolve
+        }),
+    )
+    const cache = memoryCache()
+    const scheduler = createPriceScheduler(
+      schedulerOptions({
+        providers: [provider('binance', fetchPrices)],
+        readCache: cache.readCache,
+        writeCache: cache.writeCache,
+        budgets: { binance: { maxRequestsPerMinute: 1, maxWeightPerMinute: 100, minSpacingMs: 0 } },
+      }),
+    )
+
+    const first = scheduler.request([btc], 'portfolio')
+    const second = scheduler.request([eth], 'portfolio')
+    await vi.waitFor(() => expect(fetchPrices).toHaveBeenCalledOnce())
+    resolveFirst([price(btc)])
+    const [firstResult, secondResult] = await Promise.all([first, second])
+
+    expect(firstResult).toEqual([price(btc)])
+    expect(secondResult).toEqual([])
+    expect(cache.writeCache).toHaveBeenCalledTimes(1)
+    expect(scheduler.getStatus()).toMatchObject({
+      activeProvider: 'binance',
+      lastSuccessAt: NOW,
+      error: 'budget',
+    })
+  })
+
+  it('resets status when a manual refresh has no refs', async () => {
+    const btc = ref('binance:BTCUSDT', 'BTC', 'BTCUSDT')
+    const fetchPrices = vi.fn(async () => [price(btc)])
+    const scheduler = createPriceScheduler(
+      schedulerOptions({
+        providers: [provider('binance', fetchPrices)],
+        readCache: memoryCache().readCache,
+        writeCache: memoryCache().writeCache,
+      }),
+    )
+    await scheduler.request([btc], 'portfolio')
+    expect(scheduler.getStatus().activeProvider).toBe('binance')
+
+    await scheduler.refreshNow([])
+
+    expect(scheduler.getStatus()).toMatchObject({
+      activeProvider: null,
+      lastSuccessAt: null,
+      nextAllowedAt: null,
+      priceSource: null,
+      error: null,
+      unmappedCount: 0,
+    })
+  })
+
+  it('clears the manual cooldown error when the cooldown expires', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(NOW)
+      const btc = ref('binance:BTCUSDT', 'BTC', 'BTCUSDT')
+      const fetchPrices = vi.fn(async () => [price(btc)])
+      const scheduler = createPriceScheduler(
+        schedulerOptions({
+          providers: [provider('binance', fetchPrices)],
+          readCache: memoryCache().readCache,
+          writeCache: memoryCache().writeCache,
+          now: () => Date.now(),
+        }),
+      )
+      await scheduler.refreshNow([btc])
+      vi.setSystemTime(NOW + 1_000)
+      await scheduler.refreshNow([btc])
+      expect(scheduler.getStatus()).toMatchObject({
+        error: 'manual-cooldown',
+        nextAllowedAt: NOW + 60_000,
+      })
+
+      await vi.advanceTimersByTimeAsync(59_000)
+
+      expect(scheduler.getStatus().error).toBeNull()
+      expect(scheduler.getStatus().nextAllowedAt).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

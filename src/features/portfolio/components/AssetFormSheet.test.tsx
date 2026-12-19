@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
@@ -85,7 +85,7 @@ function binanceCandidate(overrides: Partial<SymbolCandidate> = {}): SymbolCandi
   }
 }
 
-function coinGeckoCandidate(): SymbolCandidate {
+function coinGeckoCandidate(overrides: Partial<SymbolCandidate> = {}): SymbolCandidate {
   return binanceCandidate({
     provider: 'coingecko',
     priceId: 'bitcoin',
@@ -95,7 +95,12 @@ function coinGeckoCandidate(): SymbolCandidate {
     rank: 1,
     binanceSymbol: 'BTCUSDT',
     coingeckoId: 'bitcoin',
+    ...overrides,
   })
+}
+
+function coinGeckoOnlyCandidate(): SymbolCandidate {
+  return coinGeckoCandidate({ binanceSymbol: null })
 }
 
 function ethereumCandidate(): SymbolCandidate {
@@ -118,12 +123,12 @@ function freshPrice(overrides: Partial<ProviderPrice> = {}): ProviderPrice {
   }
 }
 
-async function renderForm(asset: Asset | null) {
+async function renderForm(asset: Asset | null, onClose: () => void = () => undefined) {
   render(
     <SettingsProvider>
       <SettingsI18nBridge>
         <PreferencesGate>
-          <AssetFormSheet asset={asset} onClose={() => undefined} />
+          <AssetFormSheet asset={asset} onClose={onClose} />
         </PreferencesGate>
       </SettingsI18nBridge>
     </SettingsProvider>,
@@ -353,6 +358,24 @@ describe('AssetFormSheet automatic prices', () => {
     expect(asset).toMatchObject({ autoPrice: true, binanceSymbol: 'BTCUSDT', coingeckoId: null })
   })
 
+  it('auto-selects a CoinGecko candidate when CoinGecko is pinned', async () => {
+    await setPreferences({
+      ...DEFAULT_PREFERENCES,
+      defaultMarket: 'crypto',
+      priceProvider: 'coingecko',
+    })
+    symbolState.bySymbol.set('BTC', [binanceCandidate(), coinGeckoOnlyCandidate()])
+    const user = userEvent.setup()
+    await renderForm(null)
+
+    await fillNewAsset(user)
+    await waitFor(() => expect(priceState.keys.has('coingecko:bitcoin')).toBe(true))
+    expect(priceState.keys.has('binance:BTCUSDT')).toBe(false)
+
+    const [asset] = await saveNewAsset(user)
+    expect(asset).toMatchObject({ autoPrice: true, binanceSymbol: null, coingeckoId: 'bitcoin' })
+  })
+
   it('shows usable cached candidates even when a provider refresh reports an error', async () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
     const candidates = [binanceCandidate()] as SymbolCandidate[] & { error?: string }
@@ -446,6 +469,26 @@ describe('AssetFormSheet automatic prices', () => {
       binanceSymbol: 'BTCUSDT',
       coingeckoId: 'bitcoin',
     })
+  })
+
+  it('disables automatic prices for sample assets', async () => {
+    const seeded = await seedAsset({
+      market: 'crypto',
+      autoPrice: true,
+      binanceSymbol: 'BTCUSDT',
+      currentPrice: 68000,
+      isSample: true,
+    })
+    const user = userEvent.setup()
+    await renderForm(seeded)
+
+    const autoPrice = await screen.findByRole('switch', { name: 'Automatic price' })
+    expect(autoPrice).toBeDisabled()
+    expect(autoPrice).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByText('Sample assets keep manual prices.')).toBeInTheDocument()
+
+    const [asset] = await saveChanges(user)
+    expect(asset?.autoPrice).toBe(false)
   })
 
   it('clears a machine-prefilled current price when the symbol changes', async () => {
@@ -646,6 +689,25 @@ describe('AssetFormSheet validation and mapping clearing', () => {
     expect(await listAssets()).toEqual([])
   })
 
+  it('clears validation errors when the invalid fields are corrected', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'forex' })
+    const user = userEvent.setup()
+    await renderForm(null)
+
+    await user.click(screen.getByRole('button', { name: 'Add asset' }))
+    expect(await screen.findByText('Symbol is required.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Symbol'), 'EURUSD')
+    expect(screen.queryByText('Symbol is required.')).not.toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Quantity'), '0')
+    await user.type(screen.getByLabelText('Average cost'), '100')
+    await user.click(screen.getByRole('button', { name: 'Add asset' }))
+    expect(await screen.findByText('Quantity must be greater than 0.')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Quantity'))
+    await user.type(screen.getByLabelText('Quantity'), '1')
+    expect(screen.queryByText('Quantity must be greater than 0.')).not.toBeInTheDocument()
+  })
+
   it('clears provider mappings in the saved draft when switching away from crypto', async () => {
     const seeded = await seedAsset({
       market: 'crypto',
@@ -665,6 +727,142 @@ describe('AssetFormSheet validation and mapping clearing', () => {
       binanceSymbol: null,
       coingeckoId: null,
     })
+  })
+})
+
+describe('AssetFormSheet price timestamps and validation', () => {
+  beforeEach(async () => {
+    await clearSettings()
+    await clearAssets()
+    symbolState.bySymbol.clear()
+    priceState.prices.clear()
+    priceState.keys.clear()
+    priceState.reasons.clear()
+  })
+
+  it('rejects a negative average cost after the field blurs', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'forex' })
+    const user = userEvent.setup()
+    await renderForm(null)
+    await user.type(screen.getByLabelText('Symbol'), 'EURUSD')
+    await user.type(screen.getByLabelText('Quantity'), '1')
+    const averageCost = screen.getByLabelText('Average cost')
+    await user.type(averageCost, '100')
+    await user.clear(averageCost)
+    await user.type(averageCost, '-5')
+    await user.tab()
+    await user.click(screen.getByRole('button', { name: 'Add asset' }))
+
+    expect(await screen.findByText('Average cost cannot be negative.')).toBeInTheDocument()
+    expect(await listAssets()).toEqual([])
+  })
+
+  it('sets priceUpdatedAt when a new asset is saved with a current price', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'forex' })
+    const user = userEvent.setup()
+    await renderForm(null)
+    await fillNewAsset(user, 'EURUSD')
+    await user.type(screen.getByLabelText('Current price'), '110')
+    const before = Date.now()
+    const [asset] = await saveNewAsset(user)
+    expect(asset?.currentPrice).toBe(110)
+    expect(asset?.priceUpdatedAt).toBeGreaterThanOrEqual(before)
+  })
+
+  it('sets priceUpdatedAt from a prefilled fresh quote on a new asset', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const quote = freshPrice()
+    priceState.prices.set('binance:BTCUSDT', quote)
+    const user = userEvent.setup()
+    await renderForm(null)
+    await user.type(screen.getByLabelText('Symbol'), 'BTC')
+    await waitFor(() => expect(screen.getByLabelText('Current price')).toHaveValue('68000'))
+    await user.type(screen.getByLabelText('Quantity'), '1')
+    await user.type(screen.getByLabelText('Average cost'), '100')
+    const [asset] = await saveNewAsset(user)
+    expect(asset?.priceUpdatedAt).toBe(quote.fetchedAt)
+  })
+
+  it('advances priceUpdatedAt when the current price is edited manually', async () => {
+    const seeded = await seedAsset({
+      market: 'forex',
+      symbol: 'EURUSD',
+      currentPrice: 100,
+      priceUpdatedAt: 1000,
+    })
+    const user = userEvent.setup()
+    await renderForm(seeded)
+    const price = screen.getByLabelText('Current price')
+    await user.clear(price)
+    await user.type(price, '120')
+    const [asset] = await saveChanges(user)
+    expect(asset?.currentPrice).toBe(120)
+    expect(asset?.priceUpdatedAt).toBeGreaterThan(1000)
+  })
+
+  it('clears priceUpdatedAt when the current price is cleared manually', async () => {
+    const seeded = await seedAsset({
+      market: 'forex',
+      symbol: 'EURUSD',
+      currentPrice: 100,
+      priceUpdatedAt: 1000,
+    })
+    const user = userEvent.setup()
+    await renderForm(seeded)
+    await user.clear(screen.getByLabelText('Current price'))
+    const [asset] = await saveChanges(user)
+    expect(asset?.currentPrice).toBeNull()
+    expect(asset?.priceUpdatedAt).toBeNull()
+  })
+
+  it('keeps priceUpdatedAt when editing other fields without touching the price', async () => {
+    const seeded = await seedAsset({
+      market: 'forex',
+      symbol: 'EURUSD',
+      currentPrice: 100,
+      priceUpdatedAt: 1000,
+    })
+    const user = userEvent.setup()
+    await renderForm(seeded)
+    const notes = screen.getByLabelText('Notes')
+    await user.type(notes, 'updated')
+    const [asset] = await saveChanges(user)
+    expect(asset?.priceUpdatedAt).toBe(1000)
+  })
+})
+
+describe('AssetFormSheet dirty close confirmation', () => {
+  beforeEach(async () => {
+    await clearSettings()
+    await clearAssets()
+  })
+
+  it('asks before discarding edits and closes after confirmation', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'forex' })
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    await renderForm(null, onClose)
+    await user.type(screen.getByLabelText('Notes'), 'draft note')
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onClose).not.toHaveBeenCalled()
+    const confirm = await screen.findByRole('dialog', { name: 'Discard changes?' })
+    await user.click(within(confirm).getByRole('button', { name: 'Discard changes' }))
+
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('closes without a prompt when untouched', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'forex' })
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    await renderForm(null, onClose)
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onClose).toHaveBeenCalledOnce()
   })
 })
 

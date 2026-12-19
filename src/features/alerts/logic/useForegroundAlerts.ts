@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { getDataGeneration, isDataGenerationCurrent } from '@/data/coordinator'
 import type { Asset } from '@/data/models/asset'
-import type { PriceAlert } from '@/data/models/price'
+import type { AlertEvent, PriceAlert } from '@/data/models/price'
 import type { Trade } from '@/data/models/trade'
 import { listAlertEvents, listAlerts } from '@/data/repositories/alerts.repo'
 import { listAssets } from '@/data/repositories/assets.repo'
@@ -11,6 +11,7 @@ import { useI18n } from '@/i18n/I18nContext'
 import { runAlertEvaluation } from '@/market/engine'
 import { priceKeyFor, type MarketRef } from '@/market/types'
 import { usePrices } from '@/market/usePrices'
+import { isReviewEvent } from './alertActivity'
 import { buildAutoCloseNote } from './autoCloseNote'
 import { buildGroupedNotification, showNotification } from './notifications'
 import { waitForNativeImport } from './useBackgroundSync'
@@ -125,6 +126,29 @@ function evaluatedFingerprint(data: ForegroundData | undefined): string {
   })
 }
 
+function orderNotificationEvents(
+  events: readonly AlertEvent[],
+  data: ForegroundData | undefined,
+): AlertEvent[] {
+  if (!data) return [...events]
+  const tradeOrder = new Map(data.trades.map((trade, index) => [trade.id, index]))
+  const ruleOrder = new Map(data.rules.map((rule, index) => [rule.id, index]))
+  const entityCount = data.trades.length + data.rules.length
+  const rank = (event: AlertEvent): number => {
+    const reviewBase = isReviewEvent(event) ? entityCount + 1 : 0
+    if (event.tradeId !== null) {
+      const index = tradeOrder.get(event.tradeId)
+      if (index !== undefined) return reviewBase + index
+    }
+    if (event.ruleId !== null) {
+      const index = ruleOrder.get(event.ruleId)
+      if (index !== undefined) return reviewBase + data.trades.length + index
+    }
+    return reviewBase + entityCount
+  }
+  return [...events].sort((left, right) => right.at - left.at || rank(left) - rank(right))
+}
+
 export function useForegroundAlerts(): void {
   const { t } = useI18n()
   const stored = useLiveQuery<ForegroundData>(
@@ -141,12 +165,17 @@ export function useForegroundAlerts(): void {
   const runningRef = useRef(false)
   const dirtyRef = useRef(false)
   const tRef = useRef(t)
+  const storedRef = useRef(stored)
   const lastInputKeyRef = useRef(inputKey)
   const aliveRef = useRef(true)
 
   useEffect(() => {
     tRef.current = t
   }, [t])
+
+  useEffect(() => {
+    storedRef.current = stored
+  }, [stored])
 
   useEffect(() => {
     aliveRef.current = true
@@ -181,8 +210,11 @@ export function useForegroundAlerts(): void {
         )
         if (created.length === 0) return
 
-        const payload = buildGroupedNotification(created, tRef.current)
-        if (payload) await showNotification(payload)
+        const payload = buildGroupedNotification(
+          orderNotificationEvents(created, storedRef.current),
+          tRef.current,
+        )
+        if (payload && document.visibilityState === 'visible') await showNotification(payload)
       } catch {
         return
       } finally {

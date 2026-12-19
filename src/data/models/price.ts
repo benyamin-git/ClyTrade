@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { timestampSchema } from './timestamp'
 
 const positivePrice = z.number().finite().positive()
 
@@ -13,8 +14,8 @@ export const priceCacheEntrySchema = z.object({
   symbol: z.string(),
   provider: priceProviderSchema,
   price: positivePrice,
-  fetchedAt: z.number(),
-  sourceTimestamp: z.number().nullable(),
+  fetchedAt: timestampSchema,
+  sourceTimestamp: timestampSchema.nullable(),
 })
 export type PriceCacheEntry = z.infer<typeof priceCacheEntrySchema>
 
@@ -26,7 +27,7 @@ export const marketSymbolSchema = z.object({
   name: z.string().nullable(),
   quote: z.string().nullable(),
   rank: z.number().int().nullable(),
-  updatedAt: z.number(),
+  updatedAt: timestampSchema,
 })
 export type MarketSymbol = z.infer<typeof marketSymbolSchema>
 
@@ -58,9 +59,9 @@ const priceAlertBase = z.object({
   armed: z.boolean(),
   enabled: z.boolean(),
   note: z.string().max(2000).nullable(),
-  lastFiredAt: z.number().nullable(),
-  createdAt: z.number(),
-  updatedAt: z.number(),
+  lastFiredAt: timestampSchema.nullable(),
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
 })
 
 export const priceAlertSchema = priceAlertBase.superRefine((alert, ctx) => {
@@ -177,17 +178,17 @@ export const alertEventSchema = z.object({
   level: positivePrice.nullable(),
   targetPrice: positivePrice.nullable(),
   stopPrice: positivePrice.nullable(),
-  at: z.number(),
+  at: timestampSchema,
   provider: priceProviderSchema.nullable(),
   status: alertEventStatusSchema,
   resolution: alertResolutionSchema.nullable(),
-  readAt: z.number().nullable(),
-  createdAt: z.number(),
+  readAt: timestampSchema.nullable(),
+  createdAt: timestampSchema,
   note: z.string().max(2000).nullable().optional(),
   direction: z.enum(['long', 'short']).optional(),
   dedupeKey: z.string().max(512).nullable().optional(),
   configKey: z.string().max(512).nullable().optional(),
-  ruleUpdatedAt: z.number().nullable().optional(),
+  ruleUpdatedAt: timestampSchema.nullable().optional(),
 })
 export type AlertEvent = z.infer<typeof alertEventSchema>
 export type AlertEventDraft = Omit<AlertEvent, 'id' | 'createdAt'>

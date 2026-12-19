@@ -126,6 +126,49 @@ describe('SelectField', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
+  it('jumps to a matching option by typing and selects it with Enter', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<SelectField label="Market" value="btc" options={options} onChange={onChange} />)
+
+    const trigger = screen.getByRole('combobox', { name: 'Market' })
+    trigger.focus()
+    await user.keyboard('so')
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(trigger).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getByRole('option', { name: 'Solana' }).id,
+    )
+
+    await user.keyboard('{Enter}')
+    expect(onChange).toHaveBeenCalledWith('sol')
+  })
+
+  it('cycles through options sharing a prefix when the same key is repeated', async () => {
+    const user = userEvent.setup()
+    const letters: readonly SelectOption<'alpha' | 'alpine' | 'beta'>[] = [
+      { value: 'alpha', label: 'Alpha' },
+      { value: 'alpine', label: 'Alpine' },
+      { value: 'beta', label: 'Beta' },
+    ]
+    render(<SelectField label="Letter" value="beta" options={letters} onChange={() => {}} />)
+
+    const trigger = screen.getByRole('combobox', { name: 'Letter' })
+    trigger.focus()
+    await user.keyboard('a')
+    expect(trigger).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getByRole('option', { name: 'Alpha' }).id,
+    )
+
+    await user.keyboard('a')
+    expect(trigger).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getByRole('option', { name: 'Alpine' }).id,
+    )
+  })
+
   it('does not open when disabled', async () => {
     const user = userEvent.setup()
     render(

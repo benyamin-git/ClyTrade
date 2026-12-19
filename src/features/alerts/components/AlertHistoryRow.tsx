@@ -1,7 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import type { AlertEvent } from '@/data/models/price'
 import { useI18n } from '@/i18n/I18nContext'
-import { formatDate, formatTime } from '@/lib/dates'
+import { formatDate, formatTime, toDateTimeAttr } from '@/lib/dates'
 import { formatPrice } from '@/lib/format'
 import { Chip } from '@/ui/components/Chip'
 import { IconButton } from '@/ui/components/IconButton'
@@ -39,7 +39,7 @@ export function AlertHistoryRow({ event, onDelete }: AlertHistoryRowProps) {
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <time
-          dateTime={new Date(event.at).toISOString()}
+          dateTime={toDateTimeAttr(event.at)}
           className="text-end text-2xs text-on-surface-variant"
         >
           {t('alerts.at', { date: formatDate(event.at), time: formatTime(event.at) })}

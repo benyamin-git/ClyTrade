@@ -37,7 +37,8 @@ function MarketKeyField({ storedKey }: { storedKey: string | null | undefined })
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'alert'; text: string } | null>(null)
   const lastStoredRef = useRef<string | null | undefined>(storedKey)
   const lastSavedRef = useRef(storedKey ?? '')
-  const savingRef = useRef(false)
+  const queueRef = useRef<Promise<void>>(Promise.resolve())
+  const pendingRef = useRef(0)
 
   useEffect(() => {
     if (storedKey === undefined || storedKey === lastStoredRef.current) return
@@ -46,30 +47,40 @@ function MarketKeyField({ storedKey }: { storedKey: string | null | undefined })
     setValue(storedKey ?? '')
   }, [storedKey])
 
-  async function saveKey(raw: string): Promise<boolean> {
-    const next = raw.trim()
-    if (next === lastSavedRef.current) return true
-    if (savingRef.current) return false
-    savingRef.current = true
+  function enqueueSave(raw: string): Promise<boolean> {
+    pendingRef.current += 1
     setBusy(true)
-    setFeedback(null)
-    try {
-      await setMarketApiKey(next === '' ? null : next)
-      lastSavedRef.current = next
-      lastStoredRef.current = next === '' ? null : next
-      setFeedback({ tone: 'ok', text: t('preferences.keySaved') })
-      return true
-    } catch {
-      setFeedback({ tone: 'alert', text: t('preferences.keySaveFailed') })
-      return false
-    } finally {
-      savingRef.current = false
-      setBusy(false)
-    }
+    const run = queueRef.current.then(async () => {
+      const next = raw.trim()
+      if (next === lastSavedRef.current) return true
+      setFeedback(null)
+      try {
+        await setMarketApiKey(next === '' ? null : next)
+        lastSavedRef.current = next
+        lastStoredRef.current = next === '' ? null : next
+        setFeedback({ tone: 'ok', text: t('preferences.keySaved') })
+        return true
+      } catch {
+        setFeedback({ tone: 'alert', text: t('preferences.keySaveFailed') })
+        return false
+      }
+    })
+    queueRef.current = run.then(
+      () => undefined,
+      () => undefined,
+    )
+    return run.finally(() => {
+      pendingRef.current -= 1
+      if (pendingRef.current === 0) setBusy(false)
+    })
+  }
+
+  async function saveKey(raw: string): Promise<boolean> {
+    return enqueueSave(raw)
   }
 
   async function clearKey() {
-    if (await saveKey('')) setValue('')
+    if (await enqueueSave('')) setValue('')
   }
 
   return (
@@ -89,7 +100,7 @@ function MarketKeyField({ storedKey }: { storedKey: string | null | undefined })
         <Button size="sm" variant="outlined" onClick={() => setVisible((current) => !current)}>
           {visible ? t('preferences.hideKey') : t('preferences.showKey')}
         </Button>
-        <Button size="sm" variant="text" onClick={() => void clearKey()} disabled={busy}>
+        <Button size="sm" variant="text" onClick={() => void clearKey()}>
           {t('preferences.clearKey')}
         </Button>
       </div>
@@ -126,8 +137,8 @@ export function PreferencesSettingsCards({
   const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
-    onValidityChange?.(accountError === null && riskError === null)
-  }, [accountError, riskError, onValidityChange])
+    onValidityChange?.(accountError === null && riskError === null && saveError === null)
+  }, [accountError, riskError, saveError, onValidityChange])
 
   function persist(patch: Parameters<typeof updatePreferences>[0]) {
     setSaveError(null)
@@ -222,7 +233,8 @@ export function PreferencesSettingsCards({
             label={t('fields.leverage')}
             unit="×"
             value={preferences.leverage}
-            onChange={(value) => {
+            onChange={() => undefined}
+            onCommit={(value) => {
               if (value !== null) {
                 persist({ leverage: clampPreference('leverage', value) })
               }
@@ -234,7 +246,8 @@ export function PreferencesSettingsCards({
             label={t('fields.feePerSide')}
             unit="%"
             value={preferences.feePercent}
-            onChange={(value) => {
+            onChange={() => undefined}
+            onCommit={(value) => {
               if (value !== null) {
                 persist({ feePercent: clampPreference('feePercent', value) })
               }
@@ -246,7 +259,8 @@ export function PreferencesSettingsCards({
             label={t('fields.maintenanceMargin')}
             unit="%"
             value={preferences.maintenanceMarginPercent}
-            onChange={(value) => {
+            onChange={() => undefined}
+            onCommit={(value) => {
               if (value !== null) {
                 persist({
                   maintenanceMarginPercent: clampPreference('maintenanceMarginPercent', value),

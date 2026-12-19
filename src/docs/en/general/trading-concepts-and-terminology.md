@@ -4,7 +4,7 @@ Common trading terms and how ClyTrade names them.
 
 ## Trades and positions
 
-- **Trade** — also called position, fill, lot — is a futures or perpetual position.
+- **Trade** — also called position, fill, lot — is a leveraged position recorded in Journal.
 - **Holding** — also called coin, token, bag — is a spot asset.
 - **Long / Short** — also called long, buy, bullish; short, sell, bearish — is the direction of a trade.
 - **Entry price** — also called fill price, open price — is the price a trade opens at.

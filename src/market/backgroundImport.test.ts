@@ -4,11 +4,14 @@ import type { TradeDraft } from '@/data/models/trade'
 import {
   clearAlertEvents,
   createAlert,
+  deleteAlertEvent,
   getAlert,
   getAlertEvent,
   importAlertEvent,
   listAlertDedupe,
   listAlertEvents,
+  replaceAllAlertDedupe,
+  updateAlert,
 } from '@/data/repositories/alerts.repo'
 import { clearPriceCache, putPriceCache } from '@/data/repositories/prices.repo'
 import {
@@ -20,6 +23,7 @@ import {
 import { setDataGeneration } from '@/data/coordinator'
 import type { BackgroundEvent } from './background'
 import { importBackgroundEvents, QUEUED_EVENT_MAX_AGE_MS } from './backgroundImport'
+import { tradeConfigKey, tradeDedupeKey } from './dedupe'
 import { runAlertEvaluation } from './engine'
 
 const NOW = 1_700_000_000_000
@@ -314,6 +318,86 @@ describe('importBackgroundEvents', () => {
     expect(await getAlertEvent(queued.id)).toBeUndefined()
   })
 
+  it('creates a conflict when the event symbol no longer matches the trade', async () => {
+    const trade = await createTrade(tradeDraft({ symbol: 'ETH', binanceSymbol: 'ETHUSDT' }))
+    const queued = event({ tradeId: trade.id, symbol: 'BTC' })
+    const note = noteMock()
+
+    const summary = await importBackgroundEvents([queued], NOW, note)
+
+    expect(summary).toEqual({ imported: 0, closed: 0, reviews: 1 })
+    expect(note).not.toHaveBeenCalled()
+    expect(await getTrade(trade.id)).toMatchObject({ status: 'open' })
+    expect(await getAlertEvent(queued.id)).toBeUndefined()
+    expect(await getAlertEvent(`conflict:${queued.id}`)).toMatchObject({ kind: 'conflict' })
+  })
+
+  it.each([
+    ['binance', { binanceSymbol: null, coingeckoId: 'bitcoin' }],
+    ['coingecko', { binanceSymbol: 'BTCUSDT', coingeckoId: null }],
+  ] as const)(
+    'creates a conflict when the trade no longer has the %s mapping',
+    async (provider, patch) => {
+      const trade = await createTrade(tradeDraft(patch))
+      const queued = event({ tradeId: trade.id, provider })
+      const note = noteMock()
+
+      const summary = await importBackgroundEvents([queued], NOW, note)
+
+      expect(summary).toEqual({ imported: 0, closed: 0, reviews: 1 })
+      expect(note).not.toHaveBeenCalled()
+      expect(await getTrade(trade.id)).toMatchObject({ status: 'open' })
+      expect(await getAlertEvent(queued.id)).toBeUndefined()
+      expect(await getAlertEvent(`conflict:${queued.id}`)).toMatchObject({ kind: 'conflict' })
+    },
+  )
+
+  it('creates a conflict when the trade same-provider mapping changed', async () => {
+    const trade = await createTrade(tradeDraft({ binanceSymbol: 'BTCUSDC' }))
+    const queued = event({
+      tradeId: trade.id,
+      provider: 'binance',
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: null,
+    })
+    const note = noteMock()
+
+    const summary = await importBackgroundEvents([queued], NOW, note)
+
+    expect(summary).toEqual({ imported: 0, closed: 0, reviews: 1 })
+    expect(note).not.toHaveBeenCalled()
+    expect(await getTrade(trade.id)).toMatchObject({ status: 'open' })
+    expect(await getAlertEvent(queued.id)).toBeUndefined()
+    expect(await getAlertEvent(`conflict:${queued.id}`)).toMatchObject({ kind: 'conflict' })
+  })
+
+  it('creates a conflict when the rule same-provider mapping changed', async () => {
+    const rule = await createAlert(alertDraft({ level: 3000 }))
+    await updateAlert(rule.id, { binanceSymbol: 'ETHUSDC' })
+    const queued = event({
+      id: 'native-rule-mapping',
+      kind: 'level',
+      tradeId: null,
+      ruleId: rule.id,
+      symbol: 'ETH',
+      price: 3050,
+      level: 3000,
+      targetPrice: null,
+      stopPrice: null,
+      direction: 'long',
+      provider: 'binance',
+      binanceSymbol: 'ETHUSDT',
+      coingeckoId: null,
+      at: NOW - 1_000,
+    })
+
+    const summary = await importBackgroundEvents([queued], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 0, closed: 0, reviews: 1 })
+    expect(await getAlertEvent(queued.id)).toBeUndefined()
+    expect(await getAlertEvent(`conflict:${queued.id}`)).toMatchObject({ kind: 'conflict' })
+  })
+
   it('creates a conflict when the event level does not match its level field', async () => {
     const trade = await createTrade(tradeDraft())
     const queued = event({ tradeId: trade.id, level: 121 })
@@ -559,5 +643,522 @@ describe('importBackgroundEvents', () => {
       closed: 1,
       reviews: 1,
     })
+  })
+
+  it('bounds dedupe claims when a batch imports many rule state transitions', async () => {
+    const rule = await createAlert(alertDraft())
+    const batch = Array.from({ length: 250 }, (_, index) =>
+      event({
+        id: `native-rule-batch-${index}`,
+        kind: 'level',
+        tradeId: null,
+        ruleId: rule.id,
+        symbol: 'ETH',
+        price: 3050,
+        level: 3000,
+        targetPrice: null,
+        stopPrice: null,
+        direction: 'long',
+        at: NOW - 1_000,
+        ruleState: {
+          armed: true,
+          lastPrice: 3050,
+          lastFiredAt: NOW - 1_000_000 + index,
+          referencePrice: null,
+          enabled: true,
+          ruleUpdatedAt: rule.updatedAt,
+        },
+      }),
+    )
+
+    const summary = await importBackgroundEvents(batch, NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 250, closed: 0, reviews: 0 })
+    expect(await listAlertDedupe()).toHaveLength(1)
+  })
+
+  it('suppresses a duplicate native trade hit already claimed by foreground evaluation', async () => {
+    const trade = await createTrade(tradeDraft())
+    await putPriceCache([
+      {
+        key: 'binance:BTCUSDT',
+        symbol: 'BTC',
+        provider: 'binance',
+        price: 130,
+        fetchedAt: NOW,
+        sourceTimestamp: null,
+      },
+    ])
+    expect(await runAlertEvaluation({ now: NOW, note: noteMock() })).toEqual({
+      events: 1,
+      closes: 1,
+      reviews: 0,
+    })
+
+    const summary = await importBackgroundEvents(
+      [event({ id: 'native-trade-dup', tradeId: trade.id })],
+      NOW,
+      noteMock(),
+    )
+
+    expect(summary).toEqual({ imported: 0, closed: 0, reviews: 0 })
+    expect(await listAlertEvents()).toHaveLength(1)
+  })
+
+  it('suppresses a duplicate native rule hit already claimed by foreground evaluation', async () => {
+    const rule = await createAlert(
+      alertDraft({
+        symbol: 'BTC',
+        binanceSymbol: 'BTCUSDT',
+        priceMode: 'above',
+        level: 100,
+        repeat: 'cooldown',
+      }),
+    )
+    await putPriceCache([
+      {
+        key: 'binance:BTCUSDT',
+        symbol: 'BTC',
+        provider: 'binance',
+        price: 130,
+        fetchedAt: NOW,
+        sourceTimestamp: null,
+      },
+    ])
+    expect(await runAlertEvaluation({ now: NOW, note: noteMock() })).toEqual({
+      events: 1,
+      closes: 0,
+      reviews: 0,
+    })
+
+    const queued = event({
+      id: 'native-rule-dup',
+      kind: 'level',
+      tradeId: null,
+      ruleId: rule.id,
+      symbol: 'BTC',
+      price: 130,
+      level: 100,
+      targetPrice: null,
+      stopPrice: null,
+      direction: 'long',
+      at: NOW - 1_000,
+      ruleState: {
+        armed: true,
+        lastPrice: 130,
+        lastFiredAt: NOW - 1_000,
+        referencePrice: null,
+        enabled: true,
+        ruleUpdatedAt: rule.updatedAt,
+      },
+    })
+    const summary = await importBackgroundEvents([queued], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 0, closed: 0, reviews: 0 })
+    expect((await listAlertEvents()).filter((row) => row.ruleId === rule.id)).toHaveLength(1)
+  })
+
+  it('does not resurrect a deleted trade event from a replayed native hit', async () => {
+    const trade = await createTrade(tradeDraft({ autoClose: false }))
+    const first = event({ id: 'native-trade-first', tradeId: trade.id })
+    expect(await importBackgroundEvents([first], NOW, noteMock())).toEqual({
+      imported: 1,
+      closed: 0,
+      reviews: 0,
+    })
+    const stored = await getAlertEvent(first.id)
+    await deleteAlertEvent(stored!.id)
+    expect(await listAlertEvents()).toEqual([])
+
+    const replay = event({ id: 'native-trade-replay', tradeId: trade.id })
+    expect(await importBackgroundEvents([replay], NOW, noteMock())).toEqual({
+      imported: 0,
+      closed: 0,
+      reviews: 0,
+    })
+    expect(await listAlertEvents()).toEqual([])
+  })
+
+  it('does not resurrect a deleted rule event from a replayed native hit', async () => {
+    const rule = await createAlert(alertDraft({ repeat: 'cooldown' }))
+    const ruleState = {
+      armed: true,
+      lastPrice: 3050,
+      lastFiredAt: NOW - 1_000,
+      referencePrice: null,
+      enabled: true,
+      ruleUpdatedAt: rule.updatedAt,
+    }
+    const first = event({
+      id: 'native-rule-first',
+      kind: 'level',
+      tradeId: null,
+      ruleId: rule.id,
+      symbol: 'ETH',
+      price: 3050,
+      level: 3000,
+      targetPrice: null,
+      stopPrice: null,
+      direction: 'long',
+      at: NOW - 1_000,
+      ruleState,
+    })
+    expect(await importBackgroundEvents([first], NOW, noteMock())).toEqual({
+      imported: 1,
+      closed: 0,
+      reviews: 0,
+    })
+    const stored = await getAlertEvent(first.id)
+    await deleteAlertEvent(stored!.id)
+    expect(await listAlertEvents()).toEqual([])
+
+    const replay = event({
+      ...first,
+      id: 'native-rule-replay',
+    })
+    expect(await importBackgroundEvents([replay], NOW, noteMock())).toEqual({
+      imported: 0,
+      closed: 0,
+      reviews: 0,
+    })
+    expect(await listAlertEvents()).toEqual([])
+  })
+
+  it('does not overwrite an existing dedupe claim or import its duplicate', async () => {
+    const trade = await createTrade(tradeDraft({ autoClose: false }))
+    const key = tradeDedupeKey(trade, 'target', 120)
+    const existing = {
+      key,
+      kind: 'target' as const,
+      ownerId: trade.id,
+      createdAt: NOW - 1_000,
+      updatedAt: NOW - 1_000,
+      configKey: tradeConfigKey(trade),
+    }
+    await replaceAllAlertDedupe([existing])
+
+    const summary = await importBackgroundEvents(
+      [event({ id: 'native-claimed', tradeId: trade.id })],
+      NOW,
+      noteMock(),
+    )
+
+    expect(summary).toEqual({ imported: 0, closed: 0, reviews: 0 })
+    expect(await listAlertDedupe()).toEqual([existing])
+    expect(await listAlertEvents()).toEqual([])
+  })
+
+  it('imports a fresh range event outside the rule bounds', async () => {
+    const rule = await createAlert(
+      alertDraft({
+        priceMode: 'range',
+        level: null,
+        rangeLow: 100,
+        rangeHigh: 200,
+      }),
+    )
+    const queued = event({
+      id: 'native-range-valid',
+      kind: 'level',
+      tradeId: null,
+      ruleId: rule.id,
+      symbol: 'ETH',
+      price: 250,
+      level: null,
+      targetPrice: null,
+      stopPrice: null,
+      direction: 'long',
+    })
+
+    const summary = await importBackgroundEvents([queued], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 1, closed: 0, reviews: 0 })
+    expect(await getAlertEvent(queued.id)).toMatchObject({ kind: 'level', level: null })
+  })
+
+  it('reviews a stale range event whose price is inside the edited range', async () => {
+    const rule = await createAlert(
+      alertDraft({
+        priceMode: 'range',
+        level: null,
+        rangeLow: 100,
+        rangeHigh: 200,
+      }),
+    )
+    await updateAlert(rule.id, { rangeLow: 100, rangeHigh: 300 })
+    const queued = event({
+      id: 'native-range-stale',
+      kind: 'level',
+      tradeId: null,
+      ruleId: rule.id,
+      symbol: 'ETH',
+      price: 250,
+      level: null,
+      targetPrice: null,
+      stopPrice: null,
+      direction: 'long',
+    })
+
+    const summary = await importBackgroundEvents([queued], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 0, closed: 0, reviews: 1 })
+    expect(await getAlertEvent(queued.id)).toBeUndefined()
+    expect(await getAlertEvent(`conflict:${queued.id}`)).toMatchObject({ kind: 'conflict' })
+  })
+
+  it('imports a fresh percent event matching direction and reference', async () => {
+    const rule = await createAlert(
+      alertDraft({
+        kind: 'percent',
+        priceMode: null,
+        level: null,
+        rangeLow: null,
+        rangeHigh: null,
+        percent: 5,
+        percentDirection: 'up',
+        referencePrice: 100,
+      }),
+    )
+    const queued = event({
+      id: 'native-percent-valid',
+      kind: 'percent',
+      tradeId: null,
+      ruleId: rule.id,
+      symbol: 'ETH',
+      price: 106,
+      level: null,
+      targetPrice: null,
+      stopPrice: null,
+      direction: 'long',
+    })
+
+    const summary = await importBackgroundEvents([queued], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 1, closed: 0, reviews: 0 })
+    expect(await getAlertEvent(queued.id)).toMatchObject({ kind: 'percent' })
+  })
+
+  it('reviews a stale percent event after its direction changes', async () => {
+    const rule = await createAlert(
+      alertDraft({
+        kind: 'percent',
+        priceMode: null,
+        level: null,
+        rangeLow: null,
+        rangeHigh: null,
+        percent: 5,
+        percentDirection: 'up',
+        referencePrice: 100,
+      }),
+    )
+    await updateAlert(rule.id, { percentDirection: 'down' })
+    const queued = event({
+      id: 'native-percent-direction',
+      kind: 'percent',
+      tradeId: null,
+      ruleId: rule.id,
+      symbol: 'ETH',
+      price: 106,
+      level: null,
+      targetPrice: null,
+      stopPrice: null,
+      direction: 'long',
+    })
+
+    const summary = await importBackgroundEvents([queued], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 0, closed: 0, reviews: 1 })
+    expect(await getAlertEvent(queued.id)).toBeUndefined()
+    expect(await getAlertEvent(`conflict:${queued.id}`)).toMatchObject({ kind: 'conflict' })
+  })
+
+  it('reviews a stale percent event after its reference changes', async () => {
+    const rule = await createAlert(
+      alertDraft({
+        kind: 'percent',
+        priceMode: null,
+        level: null,
+        rangeLow: null,
+        rangeHigh: null,
+        percent: 5,
+        percentDirection: 'up',
+        referencePrice: 100,
+      }),
+    )
+    await updateAlert(rule.id, { referencePrice: 110 })
+    const queued = event({
+      id: 'native-percent-reference',
+      kind: 'percent',
+      tradeId: null,
+      ruleId: rule.id,
+      symbol: 'ETH',
+      price: 106,
+      level: null,
+      targetPrice: null,
+      stopPrice: null,
+      direction: 'long',
+    })
+
+    const summary = await importBackgroundEvents([queued], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 0, closed: 0, reviews: 1 })
+    expect(await getAlertEvent(queued.id)).toBeUndefined()
+    expect(await getAlertEvent(`conflict:${queued.id}`)).toMatchObject({ kind: 'conflict' })
+  })
+
+  it('reviews a stale level event after an above-to-below mode change', async () => {
+    const rule = await createAlert(alertDraft({ priceMode: 'above', level: 100 }))
+    const edited = await updateAlert(rule.id, { priceMode: 'below' })
+    const queued = event({
+      id: 'native-mode-changed',
+      kind: 'level',
+      tradeId: null,
+      ruleId: rule.id,
+      symbol: 'ETH',
+      price: 110,
+      level: 100,
+      targetPrice: null,
+      stopPrice: null,
+      direction: 'long',
+      ruleState: {
+        armed: true,
+        lastPrice: 110,
+        lastFiredAt: NOW - 1_000,
+        referencePrice: null,
+        enabled: true,
+        ruleUpdatedAt: edited.updatedAt,
+      },
+    })
+
+    const summary = await importBackgroundEvents([queued], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 0, closed: 0, reviews: 1 })
+    expect(await getAlertEvent(queued.id)).toBeUndefined()
+    expect(await getAlertEvent(`conflict:${queued.id}`)).toMatchObject({ kind: 'conflict' })
+  })
+
+  it('imports a legitimate rapid cross-back re-fire within five minutes', async () => {
+    const rule = await createAlert(alertDraft({ repeat: 'cross-back' }))
+    const first = event({
+      id: 'native-cross-first',
+      kind: 'level',
+      tradeId: null,
+      ruleId: rule.id,
+      symbol: 'ETH',
+      price: 3050,
+      level: 3000,
+      targetPrice: null,
+      stopPrice: null,
+      direction: 'long',
+      at: NOW - 10_000,
+      ruleState: {
+        armed: false,
+        lastPrice: 3050,
+        lastFiredAt: NOW - 10_000,
+        referencePrice: null,
+        enabled: true,
+        ruleUpdatedAt: rule.updatedAt,
+      },
+    })
+    const second = event({
+      id: 'native-cross-second',
+      kind: 'level',
+      tradeId: null,
+      ruleId: rule.id,
+      symbol: 'ETH',
+      price: 3060,
+      level: 3000,
+      targetPrice: null,
+      stopPrice: null,
+      direction: 'long',
+      at: NOW - 5_000,
+      ruleState: {
+        armed: false,
+        lastPrice: 3060,
+        lastFiredAt: NOW - 5_000,
+        referencePrice: null,
+        enabled: true,
+        ruleUpdatedAt: rule.updatedAt,
+      },
+    })
+
+    const summary = await importBackgroundEvents([first, second], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 2, closed: 0, reviews: 0 })
+    expect((await listAlertEvents()).map((row) => row.id).sort()).toEqual([
+      'native-cross-first',
+      'native-cross-second',
+    ])
+  })
+
+  it('does not resurrect a deleted cross-back rule event from an identical replay', async () => {
+    const rule = await createAlert(alertDraft({ repeat: 'cross-back' }))
+    const ruleState = {
+      armed: false,
+      lastPrice: 3050,
+      lastFiredAt: NOW - 1_000,
+      referencePrice: null,
+      enabled: true,
+      ruleUpdatedAt: rule.updatedAt,
+    }
+    const first = event({
+      id: 'native-cross-original',
+      kind: 'level',
+      tradeId: null,
+      ruleId: rule.id,
+      symbol: 'ETH',
+      price: 3050,
+      level: 3000,
+      targetPrice: null,
+      stopPrice: null,
+      direction: 'long',
+      at: NOW - 1_000,
+      ruleState,
+    })
+    expect(await importBackgroundEvents([first], NOW, noteMock())).toEqual({
+      imported: 1,
+      closed: 0,
+      reviews: 0,
+    })
+    const stored = await getAlertEvent(first.id)
+    await deleteAlertEvent(stored!.id)
+
+    const replay = event({ ...first, id: 'native-cross-replay' })
+    expect(await importBackgroundEvents([replay], NOW, noteMock())).toEqual({
+      imported: 0,
+      closed: 0,
+      reviews: 0,
+    })
+    expect(await listAlertEvents()).toEqual([])
+  })
+
+  it('reviews a rule event queued from an older rule revision', async () => {
+    const rule = await createAlert(alertDraft({ priceMode: 'above', level: 100 }))
+    const queued = event({
+      id: 'native-old-revision',
+      kind: 'level',
+      tradeId: null,
+      ruleId: rule.id,
+      symbol: 'ETH',
+      price: 110,
+      level: 100,
+      targetPrice: null,
+      stopPrice: null,
+      direction: 'long',
+      ruleState: {
+        armed: true,
+        lastPrice: 110,
+        lastFiredAt: NOW - 1_000,
+        referencePrice: null,
+        enabled: true,
+        ruleUpdatedAt: rule.updatedAt - 1,
+      },
+    })
+
+    const summary = await importBackgroundEvents([queued], NOW, noteMock())
+
+    expect(summary).toEqual({ imported: 0, closed: 0, reviews: 1 })
+    expect(await getAlertEvent(queued.id)).toBeUndefined()
+    expect(await getAlertEvent(`conflict:${queued.id}`)).toMatchObject({ kind: 'conflict' })
   })
 })

@@ -7,14 +7,15 @@ export interface BudgetConfig {
 }
 
 export interface TokenBucket {
-  canSpend(weight: number, now: number): boolean
-  spend(weight: number, now: number): void
-  nextAvailableAt(weight: number, now: number): number
+  canSpend(weight: number, now: number, requests?: number): boolean
+  spend(weight: number, now: number, requests?: number): void
+  nextAvailableAt(weight: number, now: number, requests?: number): number
 }
 
 interface SpendEvent {
   at: number
   weight: number
+  requests: number
 }
 
 export function createTokenBucket(config: BudgetConfig): TokenBucket {
@@ -31,9 +32,13 @@ export function createTokenBucket(config: BudgetConfig): TokenBucket {
     return events.reduce((total, event) => total + event.weight, 0)
   }
 
-  function canSpend(weight: number, now: number): boolean {
+  function totalRequests(): number {
+    return events.reduce((total, event) => total + event.requests, 0)
+  }
+
+  function canSpend(weight: number, now: number, requests = 1): boolean {
     prune(now)
-    if (events.length >= config.maxRequestsPerMinute) return false
+    if (totalRequests() + requests > config.maxRequestsPerMinute) return false
     if (totalWeight() + weight > config.maxWeightPerMinute) return false
     if (lastSpendAt !== null && now - lastSpendAt < config.minSpacingMs) return false
     return true
@@ -42,23 +47,29 @@ export function createTokenBucket(config: BudgetConfig): TokenBucket {
   return {
     canSpend,
 
-    spend(weight: number, now: number): void {
+    spend(weight: number, now: number, requests = 1): void {
       prune(now)
-      events.push({ at: now, weight })
+      events.push({ at: now, weight, requests })
       lastSpendAt = now
     },
 
-    nextAvailableAt(weight: number, now: number): number {
-      if (canSpend(weight, now)) return now
+    nextAvailableAt(weight: number, now: number, requests = 1): number {
+      if (canSpend(weight, now, requests)) return now
 
       let next = now
       if (lastSpendAt !== null) {
         next = Math.max(next, lastSpendAt + config.minSpacingMs)
       }
 
-      if (events.length >= config.maxRequestsPerMinute) {
-        const event = events[events.length - config.maxRequestsPerMinute]
-        if (event) next = Math.max(next, event.at + WINDOW_MS)
+      if (totalRequests() + requests > config.maxRequestsPerMinute) {
+        let remaining = totalRequests()
+        for (const event of events) {
+          remaining -= event.requests
+          if (remaining + requests <= config.maxRequestsPerMinute) {
+            next = Math.max(next, event.at + WINDOW_MS)
+            break
+          }
+        }
       }
 
       const currentWeight = totalWeight()

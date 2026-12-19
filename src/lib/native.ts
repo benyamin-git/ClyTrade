@@ -5,10 +5,43 @@ export interface NativeBackgroundStatus {
   month: string
   coingeckoRequests: number
   limit: number
+  lastRunAt: number | null
+  lastRunOk: boolean | null
+  lastError: string | null
 }
+
+export const NATIVE_NOTIFICATION_ROUTE_EVENT = 'clytrade:notification-route'
+
+export type WindowsNotificationPermission = 'granted' | 'denied'
 
 export function isAndroid(): boolean {
   return APP_PLATFORM === 'android' || APP_PLATFORM === 'androideabi'
+}
+
+export async function readWindowsNotificationPermission(): Promise<WindowsNotificationPermission> {
+  if (APP_PLATFORM !== 'windows') throw new Error('Windows notifications are unavailable')
+  const state = await invoke<string>('notification_permission_state')
+  if (state === 'granted' || state === 'denied') return state
+  throw new Error('Invalid Windows notification permission state')
+}
+
+export async function showWindowsNotification(
+  title: string,
+  body: string,
+  route: string,
+): Promise<void> {
+  if (APP_PLATFORM !== 'windows') throw new Error('Windows notifications are unavailable')
+  await invoke('show_foreground_notification', { title, body, route })
+}
+
+export function subscribeNativeNotificationRoute(listener: (route: string) => void): () => void {
+  if (!isAndroid() || typeof window === 'undefined') return () => undefined
+  const handler = (event: Event) => {
+    const detail = (event as CustomEvent<unknown>).detail
+    if (typeof detail === 'string' && detail.length > 0) listener(detail)
+  }
+  window.addEventListener(NATIVE_NOTIFICATION_ROUTE_EVENT, handler)
+  return () => window.removeEventListener(NATIVE_NOTIFICATION_ROUTE_EVENT, handler)
 }
 
 export function openNotificationSettings(): void {
@@ -70,13 +103,20 @@ export async function ackNativeEvents(ids: string[]): Promise<void> {
   }
 }
 
-export async function resetNativeBackgroundState(): Promise<void> {
+export interface ResetNativeBackgroundStateOptions {
+  preserveUsage?: boolean
+}
+
+export async function resetNativeBackgroundState(
+  options: ResetNativeBackgroundStateOptions = {},
+): Promise<void> {
+  const preserveUsage = options.preserveUsage === true
   if (APP_PLATFORM === 'windows') {
-    await invoke('reset_background_state')
+    await invoke('reset_background_state', { preserveUsage })
     return
   }
   if (isAndroid()) {
-    window.ClyTradeNative?.resetBackgroundState?.()
+    window.ClyTradeNative?.resetBackgroundState?.(preserveUsage)
   }
 }
 
@@ -104,10 +144,22 @@ export async function readNativeBackgroundStatus(): Promise<NativeBackgroundStat
   ) {
     return null
   }
+  const lastRunAt =
+    typeof value.lastRunAt === 'number' && Number.isFinite(value.lastRunAt) && value.lastRunAt > 0
+      ? Math.floor(value.lastRunAt)
+      : null
+  const lastRunOk = typeof value.lastRunOk === 'boolean' ? value.lastRunOk : null
+  const lastError =
+    typeof value.lastError === 'string' && value.lastError.trim().length > 0
+      ? value.lastError.slice(0, 500)
+      : null
   return {
     month: value.month,
     coingeckoRequests: Math.floor(value.coingeckoRequests),
     limit: value.limit,
+    lastRunAt,
+    lastRunOk,
+    lastError,
   }
 }
 

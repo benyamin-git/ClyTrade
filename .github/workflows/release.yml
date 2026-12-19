@@ -30,6 +30,9 @@ jobs:
       - name: Verify manifest versions
         run: node scripts/bump-version.mjs --check
 
+      - name: Verify CHANGELOG entry
+        run: node scripts/check-changelog.mjs
+
       - name: Verify ref and tag match package.json version
         id: verify
         env:
@@ -273,6 +276,9 @@ jobs:
             exit 1
           fi
 
+      - name: Generate SHA-256 checksums
+        run: node scripts/generate-checksums.mjs release
+
       - name: Build release notes
         run: |
           set -euo pipefail
@@ -296,7 +302,8 @@ jobs:
             printf '| Web (PWA) | [![Open the PWA](https://img.shields.io/badge/Open-PWA-0550ae?logo=pwa&logoColor=white)](https://benyamin-git.github.io/ClyTrade/) |\n'
             printf '| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](%s/ClyTrade-%s-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](%s/ClyTrade-%s-windows-x64-setup.exe) |\n' "$download" "$GITHUB_REF_NAME" "$download" "$GITHUB_REF_NAME"
             printf '| Android | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](%s/ClyTrade-%s-android-universal.apk) |\n' "$download" "$GITHUB_REF_NAME"
-            printf '\nWindows builds are unsigned; Android APKs are signed with the release key.\n\n'
+            printf '\nSHA-256 checksums are published in [SHA256SUMS](%s/SHA256SUMS).\n\n' "$download"
+            printf 'Windows builds are unsigned; Android APKs are signed with the release key.\n\n'
             cat "$RUNNER_TEMP/changelog-section.md"
           } > "$notes"
           cat "$notes"

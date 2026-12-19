@@ -3,7 +3,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import type { Asset } from '@/data/models/asset'
 import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
-import { formatTime } from '@/lib/dates'
+import { formatDateTime, toDateTimeAttr } from '@/lib/dates'
 import { formatCurrency, formatNumber, formatPercent, formatPrice } from '@/lib/format'
 import type { ProviderPrice } from '@/market/types'
 import { Chip } from '@/ui/components/Chip'
@@ -27,13 +27,17 @@ interface HoldingMetricProps {
   label: string
   value: ReactNode
   tone?: string
+  hint?: ReactNode
 }
 
-function HoldingMetric({ label, value, tone }: HoldingMetricProps) {
+function HoldingMetric({ label, value, tone, hint }: HoldingMetricProps) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <dt className="type-label text-on-surface-variant">{label}</dt>
-      <dd className={cn('tabular truncate text-sm text-on-surface', tone)}>{value}</dd>
+      <dd className="flex min-w-0 flex-col gap-0.5">
+        <span className={cn('tabular truncate text-sm text-on-surface', tone)}>{value}</span>
+        {hint ? <span className="text-2xs text-on-surface-variant">{hint}</span> : null}
+      </dd>
     </div>
   )
 }
@@ -71,7 +75,12 @@ function PortfolioHoldingRow({
     <li className="min-w-0">
       <article className="glass-sub p-3 sm:px-4 sm:py-3">
         <div className="flex items-start gap-3">
-          <button type="button" onClick={() => onEdit(asset)} className="min-w-0 flex-1 text-start">
+          <button
+            type="button"
+            aria-label={t('portfolio.holdingCardAria', { symbol: asset.symbol })}
+            onClick={() => onEdit(asset)}
+            className="min-w-0 flex-1 text-start"
+          >
             <div className="flex flex-wrap items-center gap-2">
               {allocation ? (
                 <span
@@ -106,6 +115,13 @@ function PortfolioHoldingRow({
                     formatPrice(displayPrice)
                   )
                 }
+                hint={
+                  updatedAt !== null ? (
+                    <time dateTime={toDateTimeAttr(updatedAt)}>
+                      {t('portfolio.priceUpdatedAt', { time: formatDateTime(updatedAt) })}
+                    </time>
+                  ) : null
+                }
               />
               <HoldingMetric
                 label={t('portfolio.stats.allocation')}
@@ -113,22 +129,15 @@ function PortfolioHoldingRow({
               />
             </dl>
 
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 text-2xs text-on-surface-variant">
-              {updatedAt !== null ? (
-                <time
-                  dateTime={new Date(updatedAt).toISOString()}
-                  aria-label={t('portfolio.priceUpdatedAt', {
-                    time: formatTime(updatedAt),
-                  })}
-                >
-                  {formatTime(updatedAt)}
-                </time>
-              ) : missingMapping ? (
-                <span title={t('portfolio.priceUnavailable')}>{t('portfolio.priceMissing')}</span>
-              ) : manual ? (
-                <span>{t('portfolio.autoPriceOff')}</span>
-              ) : null}
-            </p>
+            {updatedAt === null && (missingMapping || manual) ? (
+              <p className="mt-2 flex flex-wrap items-center gap-x-2 text-2xs text-on-surface-variant">
+                {missingMapping ? (
+                  <span title={t('portfolio.priceUnavailable')}>{t('portfolio.priceMissing')}</span>
+                ) : (
+                  <span>{t('portfolio.autoPriceOff')}</span>
+                )}
+              </p>
+            ) : null}
 
             {asset.notes ? (
               <p className="mt-3 border-t border-outline-soft pt-3 text-sm whitespace-pre-wrap text-on-surface-variant">

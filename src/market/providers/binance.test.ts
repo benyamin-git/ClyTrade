@@ -146,6 +146,62 @@ describe('binance.fetchPrices', () => {
       provider.fetchPrices([ref({ symbol: 'BTC', binanceSymbol: 'BTCUSDT' })]),
     ).rejects.toMatchObject({ name: 'AbortError' })
   })
+
+  it('isolates an invalid symbol so valid symbols still return prices', async () => {
+    const fetchImpl = vi.fn<FetchLike>(async (input) => {
+      const url = new URL(String(input))
+      const requested = JSON.parse(url.searchParams.get('symbols') ?? '[]') as string[]
+      if (requested.includes('BADUSDT')) {
+        return new Response('', { status: 400 })
+      }
+      return jsonResponse(
+        requested.map((symbol) => ({
+          symbol,
+          price: symbol === 'BTCUSDT' ? '68000' : '3400',
+        })),
+      )
+    })
+    const provider = createBinanceProvider({ fetchImpl, now: () => NOW })
+
+    const prices = await provider.fetchPrices([
+      ref({ symbol: 'BTC', binanceSymbol: 'BTCUSDT' }),
+      ref({ symbol: 'BAD', binanceSymbol: 'BADUSDT' }),
+      ref({ symbol: 'ETH', binanceSymbol: 'ETHUSDT' }),
+    ])
+
+    expect(prices.map((price) => [price.symbol, price.price])).toEqual([
+      ['BTC', 68000],
+      ['ETH', 3400],
+    ])
+    expect(fetchImpl.mock.calls.length).toBeGreaterThan(1)
+  })
+
+  it('rejects when every symbol in a batch is invalid', async () => {
+    const fetchImpl = vi.fn<FetchLike>(async () => new Response('', { status: 400 }))
+    const provider = createBinanceProvider({ fetchImpl, now: () => NOW })
+
+    await expect(
+      provider.fetchPrices([
+        ref({ symbol: 'BAD1', binanceSymbol: 'BAD1USDT' }),
+        ref({ symbol: 'BAD2', binanceSymbol: 'BAD2USDT' }),
+      ]),
+    ).rejects.toMatchObject({ kind: 'invalid', provider: 'binance' })
+  })
+
+  it('does not split a batch on a transient network failure', async () => {
+    const fetchImpl = vi.fn<FetchLike>(async () => {
+      throw new TypeError('fetch failed')
+    })
+    const provider = createBinanceProvider({ fetchImpl, now: () => NOW })
+
+    await expect(
+      provider.fetchPrices([
+        ref({ symbol: 'BTC', binanceSymbol: 'BTCUSDT' }),
+        ref({ symbol: 'ETH', binanceSymbol: 'ETHUSDT' }),
+      ]),
+    ).rejects.toMatchObject({ kind: 'network', provider: 'binance' })
+    expect(fetchImpl).toHaveBeenCalledOnce()
+  })
 })
 
 describe('binance.fetchSymbols', () => {

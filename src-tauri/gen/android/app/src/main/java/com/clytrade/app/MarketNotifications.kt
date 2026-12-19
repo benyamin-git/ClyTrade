@@ -46,6 +46,7 @@ object MarketNotifications {
     const val NOTIFICATION_ID = 1
     const val EXTRA_OPEN_ALERTS = "open_alerts"
     const val ALERTS_ROUTE = "/alerts/overview"
+    const val ROUTE_EVENT = "clytrade:notification-route"
     const val MAX_ITEMS = 5
     private const val TAG = "MarketNotifications"
 
@@ -250,6 +251,12 @@ object MarketNotifications {
         events: List<QueueEvent>,
         allowed: Boolean,
     ): Boolean = events.isNotEmpty() && allowed
+
+    internal fun routeEventScript(route: String): String {
+        val event = JSONObject.quote(ROUTE_EVENT)
+        val detail = JSONObject.quote(route)
+        return "window.dispatchEvent(new CustomEvent($event,{detail:$detail}))"
+    }
 
     private fun canPost(context: Context): Boolean {
         val permissionGranted =

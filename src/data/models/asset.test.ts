@@ -46,6 +46,17 @@ describe('asset schema validation', () => {
     expect(assetSchema.safeParse(asset({ currentPrice: null })).success).toBe(true)
   })
 
+  it('rejects timestamps outside the valid Date range', () => {
+    for (const overrides of [
+      { priceUpdatedAt: 1e20 },
+      { createdAt: 8_640_000_000_000_001 },
+      { updatedAt: -8_640_000_000_000_001 },
+    ]) {
+      expect(assetSchema.safeParse(asset(overrides)).success).toBe(false)
+    }
+    expect(assetSchema.safeParse(asset({ createdAt: 8_640_000_000_000_000 })).success).toBe(true)
+  })
+
   it('validates drafts with the same constraints', () => {
     const { id, createdAt, updatedAt, ...draft } = asset()
     expect([id, createdAt, updatedAt]).toEqual(['asset-1', 1000, 1000])

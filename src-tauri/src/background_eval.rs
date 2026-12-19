@@ -119,6 +119,8 @@ pub struct Trade {
   pub symbol: String,
   #[serde(default = "default_direction")]
   pub direction: String,
+  #[serde(default)]
+  pub entry_price: Option<f64>,
   #[serde(default = "default_status")]
   pub status: String,
   #[serde(default)]
@@ -271,6 +273,10 @@ pub struct QueueEvent {
   pub provider: String,
   #[serde(default = "default_direction")]
   pub direction: String,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub binance_symbol: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub coingecko_id: Option<String>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub rule_state: Option<RuleState>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -605,16 +611,56 @@ fn is_rule_evaluable(rule: &Rule) -> bool {
     return false;
   };
   if mode == RuleMode::Percent {
-    return rule.percent.is_some_and(|percent| percent > 0.0)
-      && rule.percent_direction.is_some()
-      && rule
-        .reference_price
-        .is_some_and(|reference| reference != 0.0);
+    let Some(percent) = rule.percent else {
+      return false;
+    };
+    let Some(reference) = rule.reference_price else {
+      return false;
+    };
+    let Some(direction) = rule.percent_direction.as_deref() else {
+      return false;
+    };
+    if !percent.is_finite() || percent <= 0.0 || !reference.is_finite() || reference <= 0.0 {
+      return false;
+    }
+    if (direction == "down" || direction == "both") && percent >= 100.0 {
+      return false;
+    }
+    return true;
   }
   if mode == RuleMode::Range {
-    return rule.range_low.is_some() && rule.range_high.is_some();
+    let (Some(low), Some(high)) = (rule.range_low, rule.range_high) else {
+      return false;
+    };
+    return low.is_finite() && high.is_finite() && low > 0.0 && low < high;
   }
-  rule.level.is_some()
+  rule.level.is_some_and(|level| level.is_finite() && level > 0.0)
+}
+
+fn valid_trade_geometry(trade: &Trade) -> bool {
+  let Some(entry) = trade.entry_price else {
+    return true;
+  };
+  if let Some(stop) = trade.stop_price {
+    if (trade.direction == "long" && stop >= entry)
+      || (trade.direction != "long" && stop <= entry)
+    {
+      return false;
+    }
+  }
+  if let Some(target) = trade.target_price {
+    if (trade.direction == "long" && target <= entry)
+      || (trade.direction != "long" && target >= entry)
+    {
+      return false;
+    }
+  }
+  true
+}
+
+fn price_is_fresh(price: &Price, now: i64, stale_ms: i64) -> bool {
+  let quote_at = price.source_timestamp.unwrap_or(price.fetched_at);
+  now - quote_at < stale_ms
 }
 
 fn percent_active(rule: &Rule, price: f64) -> bool {
@@ -763,6 +809,9 @@ pub fn evaluate_prices(input: &EvaluationInput) -> EvaluationResult {
     if trade.status != "open" {
       continue;
     }
+    if !has_mapping(&trade.binance_symbol, &trade.coingecko_id) {
+      continue;
+    }
 
     let key = price_key_for(
       trade.binance_symbol.as_deref(),
@@ -779,10 +828,19 @@ pub fn evaluate_prices(input: &EvaluationInput) -> EvaluationResult {
       continue;
     }
 
-    let fresh = input.now - price.fetched_at < input.stale_ms;
+    let fresh = price_is_fresh(price, input.now, input.stale_ms);
 
     if !fresh {
       reviews.push(trade_event("stale", trade, price, input.now, None));
+      continue;
+    }
+
+    if !valid_trade_geometry(trade) {
+      if target.is_some() && stop.is_some() {
+        reviews.push(trade_event("gap", trade, price, input.now, None));
+      } else if target.is_some() || stop.is_some() {
+        reviews.push(trade_event("conflict", trade, price, input.now, None));
+      }
       continue;
     }
 
@@ -829,7 +887,7 @@ pub fn evaluate_prices(input: &EvaluationInput) -> EvaluationResult {
       continue;
     };
 
-    let fresh = input.now - price.fetched_at < input.stale_ms;
+    let fresh = price_is_fresh(price, input.now, input.stale_ms);
 
     if !fresh {
       if rule_condition_active(rule, price.price) {
@@ -945,6 +1003,9 @@ pub fn seed_rule_cache_from_queue(
       continue;
     }
     if state.rule_updated_at != Some(rule.updated_at) {
+      continue;
+    }
+    if event.at < snapshot.generated_at {
       continue;
     }
     if saved_at_by_rule
@@ -1235,6 +1296,7 @@ pub fn parse_binance_prices(payload: &str, refs: &[MarketRef], now: i64) -> Vec<
     };
     let price = row
       .get("price")
+      .or_else(|| row.get("lastPrice"))
       .and_then(|value| {
         value
           .as_f64()
@@ -1244,6 +1306,10 @@ pub fn parse_binance_prices(payload: &str, refs: &[MarketRef], now: i64) -> Vec<
     let Some(price) = price else {
       continue;
     };
+    let source_timestamp = row
+      .get("closeTime")
+      .and_then(|value| value.as_i64())
+      .filter(|value| *value > 0);
     for reference in references {
       prices.push(Price {
         key: reference.key.clone(),
@@ -1251,7 +1317,7 @@ pub fn parse_binance_prices(payload: &str, refs: &[MarketRef], now: i64) -> Vec<
         provider: "binance".to_string(),
         price,
         fetched_at: now,
-        source_timestamp: None,
+        source_timestamp,
       });
     }
   }
@@ -1296,6 +1362,11 @@ pub fn parse_coingecko_prices(payload: &str, refs: &[MarketRef], now: i64) -> Ve
     else {
       continue;
     };
+    let source_timestamp = row
+      .get("last_updated_at")
+      .and_then(serde_json::Value::as_i64)
+      .filter(|value| *value > 0)
+      .and_then(|value| value.checked_mul(1000));
     for reference in references {
       prices.push(Price {
         key: reference.key.clone(),
@@ -1303,7 +1374,7 @@ pub fn parse_coingecko_prices(payload: &str, refs: &[MarketRef], now: i64) -> Ve
         provider: "coingecko".to_string(),
         price,
         fetched_at: now,
-        source_timestamp: None,
+        source_timestamp,
       });
     }
   }
@@ -1377,6 +1448,21 @@ fn queue_event(
     let update = updates.iter().find(|update| update.id == rule_id);
     Some(rule_state_after(rule, update))
   });
+  let (binance_symbol, coingecko_id) = if let Some(trade_id) = event.trade_id.as_deref() {
+    trades
+      .iter()
+      .find(|trade| trade.id == trade_id)
+      .map(|trade| (trade.binance_symbol.clone(), trade.coingecko_id.clone()))
+      .unwrap_or((None, None))
+  } else if let Some(rule_id) = event.rule_id.as_deref() {
+    rules
+      .iter()
+      .find(|rule| rule.id == rule_id)
+      .map(|rule| (rule.binance_symbol.clone(), rule.coingecko_id.clone()))
+      .unwrap_or((None, None))
+  } else {
+    (None, None)
+  };
   QueueEvent {
     id: event_id(event),
     kind: event.kind.clone(),
@@ -1390,6 +1476,8 @@ fn queue_event(
     at: event.at,
     provider: event.provider.clone(),
     direction: event_direction(event, trades),
+    binance_symbol,
+    coingecko_id,
     rule_state,
     note: event.note.clone(),
   }
@@ -1571,7 +1659,7 @@ mod tests {
   fn shared_fixture_has_the_expected_shape() {
     let fixture = fixture();
     assert_eq!(fixture.version, 1);
-    assert_eq!(fixture.cases.len(), 79);
+    assert_eq!(fixture.cases.len(), 83);
   }
 
   #[test]
@@ -2211,4 +2299,178 @@ mod tests {
     let second = run_snapshot_with_state(&snapshot, &prices, "[]", 3_000, &mut cache, &mut seen);
     assert!(second.queued.is_empty());
   }
+  #[test]
+  fn queued_rule_state_older_than_the_snapshot_is_ignored() {
+    let snapshot = Snapshot {
+      generated_at: 3_000,
+      rules: vec![Rule {
+        id: "r1".to_string(),
+        symbol: "BTC".to_string(),
+        kind: "price".to_string(),
+        price_mode: Some("above".to_string()),
+        level: Some(100.0),
+        repeat: "once".to_string(),
+        cooldown_minutes: 60,
+        armed: true,
+        enabled: true,
+        binance_symbol: Some("BTCUSDT".to_string()),
+        updated_at: 1,
+        ..Rule::default()
+      }],
+      ..Snapshot::default()
+    };
+    let old = QueueEvent {
+      id: "bg:2000:level:rule:r1:100".to_string(),
+      kind: "level".to_string(),
+      rule_id: Some("r1".to_string()),
+      at: 2_000,
+      rule_state: Some(RuleState {
+        armed: false,
+        last_price: Some(99.0),
+        last_fired_at: Some(2_000),
+        reference_price: None,
+        enabled: false,
+        rule_updated_at: Some(1),
+      }),
+      ..QueueEvent::default()
+    };
+    let fresh = QueueEvent {
+      id: "bg:3001:level:rule:r1:100".to_string(),
+      at: 3_001,
+      rule_state: Some(RuleState {
+        armed: true,
+        last_price: Some(105.0),
+        last_fired_at: Some(3_001),
+        reference_price: None,
+        enabled: false,
+        rule_updated_at: Some(1),
+      }),
+      ..old.clone()
+    };
+    let mut cache = RuleStateCache::default();
+    seed_rule_cache_from_queue(
+      &mut cache,
+      &snapshot,
+      &serde_json::to_string(&[old]).unwrap(),
+      &HashMap::new(),
+    );
+    assert!(cache.is_empty());
+    seed_rule_cache_from_queue(
+      &mut cache,
+      &snapshot,
+      &serde_json::to_string(&[fresh]).unwrap(),
+      &HashMap::new(),
+    );
+    let state = cache.states.get("r1").unwrap();
+    assert_eq!(state.last_fired_at, Some(3_001));
+    assert_eq!(state.last_price, Some(105.0));
+    assert!(!state.enabled);
+  }
+
+
+  #[test]
+  fn provider_timestamps_are_parsed_into_source_timestamp() {
+    let refs = vec![MarketRef {
+      key: "binance:BTCUSDT".to_string(),
+      symbol: "BTC".to_string(),
+      binance_symbol: Some("BTCUSDT".to_string()),
+      coingecko_id: Some("bitcoin".to_string()),
+    }];
+    let binance = parse_binance_prices(
+      r#"[{"symbol":"BTCUSDT","lastPrice":"101.5","closeTime":1700000000000}]"#,
+      &refs,
+      5,
+    );
+    assert_eq!(binance.len(), 1);
+    assert_eq!(binance[0].price, 101.5);
+    assert_eq!(binance[0].fetched_at, 5);
+    assert_eq!(binance[0].source_timestamp, Some(1_700_000_000_000));
+
+    let coingecko = parse_coingecko_prices(
+      r#"{"bitcoin":{"usd":100.25,"last_updated_at":1700000000}}"#,
+      &refs,
+      7,
+    );
+    assert_eq!(coingecko.len(), 1);
+    assert_eq!(coingecko[0].price, 100.25);
+    assert_eq!(coingecko[0].source_timestamp, Some(1_700_000_000_000));
+  }
+
+  #[test]
+  fn old_source_timestamp_triggers_stale_review_without_close() {
+    let snapshot = Snapshot {
+      stale_ms: 900_000,
+      trades: vec![Trade {
+        id: "t1".to_string(),
+        symbol: "BTC".to_string(),
+        direction: "long".to_string(),
+        status: "open".to_string(),
+        target_price: Some(100.0),
+        stop_price: Some(90.0),
+        auto_close: true,
+        binance_symbol: Some("BTCUSDT".to_string()),
+        entry_price: Some(95.0),
+        ..Trade::default()
+      }],
+      ..Snapshot::default()
+    };
+    let mut prices = HashMap::new();
+    prices.insert(
+      "binance:BTCUSDT".to_string(),
+      Price {
+        key: "binance:BTCUSDT".to_string(),
+        provider: "binance".to_string(),
+        price: 105.0,
+        fetched_at: 1_999_000,
+        source_timestamp: Some(1_000),
+        ..Price::default()
+      },
+    );
+    let run = run_snapshot(&snapshot, &prices, "[]", 2_000_000, &mut RuleStateCache::default());
+    assert!(run.events.is_empty());
+    assert_eq!(run.reviews.len(), 1);
+    assert_eq!(run.reviews[0].kind, "stale");
+    assert_eq!(run.queued.len(), 1);
+    assert_eq!(run.queued[0].kind, "stale");
+    assert_eq!(run.queued[0].binance_symbol.as_deref(), Some("BTCUSDT"));
+  }
+
+  #[test]
+  fn invalid_trade_geometry_becomes_conflict_review() {
+    let snapshot = Snapshot {
+      stale_ms: 900_000,
+      trades: vec![Trade {
+        id: "t1".to_string(),
+        symbol: "BTC".to_string(),
+        direction: "long".to_string(),
+        status: "open".to_string(),
+        target_price: Some(120.0),
+        stop_price: Some(110.0),
+        auto_close: true,
+        binance_symbol: Some("BTCUSDT".to_string()),
+        entry_price: Some(100.0),
+        ..Trade::default()
+      }],
+      ..Snapshot::default()
+    };
+    let mut prices = HashMap::new();
+    prices.insert(
+      "binance:BTCUSDT".to_string(),
+      Price {
+        key: "binance:BTCUSDT".to_string(),
+        provider: "binance".to_string(),
+        price: 125.0,
+        fetched_at: 1_000,
+        ..Price::default()
+      },
+    );
+    let run = run_snapshot(&snapshot, &prices, "[]", 2_000, &mut RuleStateCache::default());
+    assert!(run.events.is_empty());
+    assert_eq!(run.reviews.len(), 1);
+    assert_eq!(run.reviews[0].kind, "conflict");
+    assert_eq!(run.reviews[0].level, None);
+    assert_eq!(run.queued.len(), 1);
+    assert_eq!(run.queued[0].kind, "conflict");
+  }
+
 }

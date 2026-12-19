@@ -111,9 +111,11 @@ describe('factoryReset', () => {
       resetAppearance: vi.fn(),
       resetLanguage: vi.fn(),
       resetOnboarding: vi.fn(),
+      resetSampleNotice: vi.fn(),
+      resetCalculatorInputs: vi.fn(),
       resetNativeBackground: vi.fn(async () => undefined),
     }
-    await factoryReset(env)
+    await expect(factoryReset(env)).resolves.toEqual({ nativeResetFailed: false })
 
     for (const table of [
       db.trades,
@@ -133,6 +135,77 @@ describe('factoryReset', () => {
     expect(env.resetAppearance).toHaveBeenCalledOnce()
     expect(env.resetLanguage).toHaveBeenCalledOnce()
     expect(env.resetOnboarding).toHaveBeenCalledOnce()
+    expect(env.resetSampleNotice).toHaveBeenCalledOnce()
+    expect(env.resetCalculatorInputs).toHaveBeenCalledOnce()
     expect(env.resetNativeBackground).toHaveBeenCalledOnce()
+  })
+
+  it('always runs UI resets after commit and reports native reset failure separately', async () => {
+    await setSetting('lastExportAt', 999)
+    const order: string[] = []
+    const env = {
+      resetAppearance: vi.fn(() => {
+        order.push('appearance')
+      }),
+      resetLanguage: vi.fn(() => {
+        order.push('language')
+      }),
+      resetOnboarding: vi.fn(() => {
+        order.push('onboarding')
+      }),
+      resetSampleNotice: vi.fn(() => {
+        order.push('sampleNotice')
+      }),
+      resetCalculatorInputs: vi.fn(() => {
+        order.push('calculator')
+      }),
+      resetNativeBackground: vi.fn(async () => {
+        order.push('native')
+        throw new Error('native reset failed')
+      }),
+    }
+
+    await expect(factoryReset(env)).resolves.toEqual({ nativeResetFailed: true })
+
+    expect(env.resetAppearance).toHaveBeenCalledOnce()
+    expect(env.resetLanguage).toHaveBeenCalledOnce()
+    expect(env.resetOnboarding).toHaveBeenCalledOnce()
+    expect(env.resetSampleNotice).toHaveBeenCalledOnce()
+    expect(env.resetCalculatorInputs).toHaveBeenCalledOnce()
+    expect(env.resetNativeBackground).toHaveBeenCalledOnce()
+    expect(order).toEqual([
+      'appearance',
+      'language',
+      'sampleNotice',
+      'calculator',
+      'onboarding',
+      'native',
+    ])
+    expect(await db.settings.toArray()).toEqual([
+      expect.objectContaining({ key: 'dataGeneration', value: 2 }),
+    ])
+  })
+
+  it('does not run UI or native resets when the database transaction fails', async () => {
+    const clearSpy = vi.spyOn(db.settings, 'clear').mockRejectedValueOnce(new Error('disk full'))
+    const env = {
+      resetAppearance: vi.fn(),
+      resetLanguage: vi.fn(),
+      resetOnboarding: vi.fn(),
+      resetSampleNotice: vi.fn(),
+      resetCalculatorInputs: vi.fn(),
+      resetNativeBackground: vi.fn(async () => undefined),
+    }
+    try {
+      await expect(factoryReset(env)).rejects.toThrow('disk full')
+      expect(env.resetAppearance).not.toHaveBeenCalled()
+      expect(env.resetLanguage).not.toHaveBeenCalled()
+      expect(env.resetOnboarding).not.toHaveBeenCalled()
+      expect(env.resetSampleNotice).not.toHaveBeenCalled()
+      expect(env.resetCalculatorInputs).not.toHaveBeenCalled()
+      expect(env.resetNativeBackground).not.toHaveBeenCalled()
+    } finally {
+      clearSpy.mockRestore()
+    }
   })
 })

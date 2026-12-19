@@ -7,6 +7,7 @@ use crate::background_files::{clear_events_file, read_events_file, write_atomic}
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
@@ -17,12 +18,13 @@ pub const EVENTS_FILE: &str = "background-events.json";
 pub const RULE_STATE_FILE: &str = "background-rule-state.json";
 pub const TRADE_STATE_FILE: &str = "background-trade-state.json";
 pub const USAGE_FILE: &str = "background-usage.json";
+pub const STATUS_FILE: &str = "background-status.json";
 pub const COINGECKO_MONTHLY_LIMIT: u64 = 10_000;
 pub const ALERTS_ROUTE: &str = "/alerts/overview";
 
 const POLL_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const HTTP_TIMEOUT: Duration = Duration::from_secs(15);
-const BINANCE_URL: &str = "https://api.binance.com/api/v3/ticker/price";
+const BINANCE_URL: &str = "https://api.binance.com/api/v3/ticker/24hr";
 const COINGECKO_URL: &str = "https://api.coingecko.com/api/v3/simple/price";
 
 static BACKGROUND_LOCK: Mutex<()> = Mutex::new(());
@@ -88,6 +90,10 @@ fn usage_path(app: &AppHandle) -> Result<PathBuf, String> {
   Ok(app_data_dir(app)?.join(USAGE_FILE))
 }
 
+fn status_path(app: &AppHandle) -> Result<PathBuf, String> {
+  Ok(app_data_dir(app)?.join(STATUS_FILE))
+}
+
 fn default_generation() -> i64 {
   1
 }
@@ -142,6 +148,48 @@ struct UsageState {
   month: String,
   #[serde(default)]
   native_coingecko_requests: u64,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+struct RunStatusFile {
+  #[serde(default)]
+  version: u32,
+  #[serde(default)]
+  last_run_at: Option<i64>,
+  #[serde(default)]
+  last_run_ok: Option<bool>,
+  #[serde(default)]
+  last_error: Option<String>,
+}
+
+fn read_run_status_file(path: &Path) -> RunStatusFile {
+  std::fs::read_to_string(path)
+    .ok()
+    .and_then(|raw| serde_json::from_str::<RunStatusFile>(&raw).ok())
+    .unwrap_or_default()
+}
+
+fn write_run_status_file(path: &Path, status: &RunStatusFile) -> Result<(), String> {
+  let serialized = serde_json::to_string(status).map_err(|error| error.to_string())?;
+  write_atomic(path, serialized.as_bytes())
+}
+
+fn record_poll_status(path: &Path, now: i64, ran: bool, outcome: &Result<PollSummary, String>) {
+  let (ok, error) = match outcome {
+    Ok(_) if !ran => return,
+    Ok(_) => (true, None),
+    Err(error) => (false, Some(error.chars().take(500).collect())),
+  };
+  let status = RunStatusFile {
+    version: 1,
+    last_run_at: Some(now),
+    last_run_ok: Some(ok),
+    last_error: error,
+  };
+  if let Err(write_error) = write_run_status_file(path, &status) {
+    eprintln!("background status write failed: {write_error}");
+  }
 }
 
 fn read_usage_file(path: &Path, now: i64) -> UsageState {
@@ -222,7 +270,7 @@ fn read_rule_state(
   let Ok(file) = serde_json::from_str::<RuleStateFile>(&raw) else {
     return HashMap::new();
   };
-  if file.generation != snapshot.generation {
+  if file.generation != snapshot.generation || file.saved_at < snapshot.generated_at {
     return HashMap::new();
   }
   let mut applied = HashMap::new();
@@ -349,14 +397,13 @@ fn reset_state_if_generation_changed(
   }
 }
 
-fn reset_background_files(directory: &Path) -> Result<(), String> {
+fn reset_background_runtime_files(directory: &Path, preserve_usage: bool) -> Result<(), String> {
   clear_events_file(&directory.join(EVENTS_FILE))?;
-  for name in [
-    SNAPSHOT_FILE,
-    RULE_STATE_FILE,
-    TRADE_STATE_FILE,
-    USAGE_FILE,
-  ] {
+  let mut files = vec![SNAPSHOT_FILE, RULE_STATE_FILE, TRADE_STATE_FILE, STATUS_FILE];
+  if !preserve_usage {
+    files.push(USAGE_FILE);
+  }
+  for name in files {
     let path = directory.join(name);
     match std::fs::remove_file(&path) {
       Ok(()) => {}
@@ -365,6 +412,10 @@ fn reset_background_files(directory: &Path) -> Result<(), String> {
     }
   }
   Ok(())
+}
+
+fn reset_background_files(directory: &Path) -> Result<(), String> {
+  reset_background_runtime_files(directory, false)
 }
 
 fn ack_event_file(path: &Path, ids: &[String]) -> Result<(), String> {
@@ -391,10 +442,15 @@ pub fn write_background_snapshot(app: AppHandle, json: String) -> Result<(), Str
   if !value.is_object() {
     return Err("invalid background snapshot: expected an object".to_string());
   }
-  let _guard = BACKGROUND_LOCK
-    .lock()
-    .unwrap_or_else(|error| error.into_inner());
-  write_atomic(&snapshot_path(&app)?, json.as_bytes())
+  let path = snapshot_path(&app)?;
+  {
+    let _guard = BACKGROUND_LOCK
+      .lock()
+      .unwrap_or_else(|error| error.into_inner());
+    write_atomic(&path, json.as_bytes())?;
+  }
+  sync_timer(app);
+  Ok(())
 }
 
 #[tauri::command]
@@ -411,21 +467,30 @@ pub fn ack_background_events(app: AppHandle, ids: Vec<String>) -> Result<(), Str
 }
 
 #[tauri::command]
-pub fn reset_background_state(app: AppHandle) -> Result<(), String> {
-  let _guard = BACKGROUND_LOCK
-    .lock()
-    .unwrap_or_else(|error| error.into_inner());
-  reset_background_files(&app_data_dir(&app)?)
+pub fn reset_background_state(app: AppHandle, preserve_usage: Option<bool>) -> Result<(), String> {
+  let directory = app_data_dir(&app)?;
+  {
+    let _guard = BACKGROUND_LOCK
+      .lock()
+      .unwrap_or_else(|error| error.into_inner());
+    reset_background_runtime_files(&directory, preserve_usage.unwrap_or(false))?;
+  }
+  sync_timer(app);
+  Ok(())
 }
 
 #[tauri::command]
 pub fn read_background_status(app: AppHandle) -> Result<serde_json::Value, String> {
   let now = now_ms();
   let usage = read_usage_file(&usage_path(&app)?, now);
+  let status = read_run_status_file(&status_path(&app)?);
   Ok(serde_json::json!({
     "month": month_key(now),
     "coingeckoRequests": usage.native_coingecko_requests,
-    "limit": COINGECKO_MONTHLY_LIMIT
+    "limit": COINGECKO_MONTHLY_LIMIT,
+    "lastRunAt": status.last_run_at,
+    "lastRunOk": status.last_run_ok,
+    "lastError": status.last_error
   }))
 }
 
@@ -434,34 +499,105 @@ struct FetchOutcome {
   coingecko_requests: u64,
 }
 
-async fn fetch_binance(
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum BinanceChunkError {
+  InvalidRequest,
+  Failed(String),
+}
+
+impl BinanceChunkError {
+  fn message(self) -> String {
+    match self {
+      Self::InvalidRequest => "binance returned 400".to_string(),
+      Self::Failed(message) => message,
+    }
+  }
+}
+
+fn combine_binance_chunk_errors(
+  left: BinanceChunkError,
+  right: BinanceChunkError,
+) -> BinanceChunkError {
+  match (left, right) {
+    (BinanceChunkError::Failed(message), _) | (_, BinanceChunkError::Failed(message)) => {
+      BinanceChunkError::Failed(message)
+    }
+    _ => BinanceChunkError::InvalidRequest,
+  }
+}
+
+async fn fetch_binance_chunk(
   client: &reqwest::Client,
+  base_url: &str,
+  refs: &[MarketRef],
+  symbols: &[String],
+) -> Result<Vec<Price>, BinanceChunkError> {
+  let symbols_payload = serde_json::to_string(symbols)
+    .map_err(|error| BinanceChunkError::Failed(error.to_string()))?;
+  let response = client
+    .get(base_url)
+    .query(&[("symbols", symbols_payload.as_str())])
+    .send()
+    .await
+    .map_err(|error| BinanceChunkError::Failed(error.to_string()))?;
+  let status = response.status();
+  if !status.is_success() {
+    if status.as_u16() == 400 && symbols.len() > 1 {
+      let middle = (symbols.len() + 1) / 2;
+      let left = Box::pin(fetch_binance_chunk(client, base_url, refs, &symbols[..middle])).await;
+      let right = Box::pin(fetch_binance_chunk(client, base_url, refs, &symbols[middle..])).await;
+      return match (left, right) {
+        (Ok(mut left), Ok(right)) => {
+          left.extend(right);
+          Ok(left)
+        }
+        (Ok(left), Err(BinanceChunkError::InvalidRequest))
+        | (Err(BinanceChunkError::InvalidRequest), Ok(left)) => Ok(left),
+        (Ok(_), Err(error)) | (Err(error), Ok(_)) => Err(error),
+        (Err(left), Err(right)) => Err(combine_binance_chunk_errors(left, right)),
+      };
+    }
+    if status.as_u16() == 400 {
+      return Err(BinanceChunkError::InvalidRequest);
+    }
+    return Err(BinanceChunkError::Failed(format!(
+      "binance returned {status}"
+    )));
+  }
+  let payload = response
+    .text()
+    .await
+    .map_err(|error| BinanceChunkError::Failed(error.to_string()))?;
+  Ok(parse_binance_prices(&payload, refs, now_ms()))
+}
+
+async fn fetch_binance_at(
+  client: &reqwest::Client,
+  base_url: &str,
   refs: &[MarketRef],
 ) -> Result<Vec<Price>, String> {
-  let symbols: Vec<&str> = refs
+  let mut seen = HashSet::new();
+  let symbols: Vec<String> = refs
     .iter()
     .filter_map(|reference| {
       reference
         .binance_symbol
         .as_deref()
         .filter(|value| !value.is_empty())
+        .map(str::to_string)
     })
+    .filter(|symbol| seen.insert(symbol.clone()))
     .collect();
   if symbols.is_empty() {
     return Ok(Vec::new());
   }
-  let symbols = serde_json::to_string(&symbols).map_err(|error| error.to_string())?;
-  let response = client
-    .get(BINANCE_URL)
-    .query(&[("symbols", symbols.as_str())])
-    .send()
+  fetch_binance_chunk(client, base_url, refs, &symbols)
     .await
-    .map_err(|error| error.to_string())?;
-  if !response.status().is_success() {
-    return Err(format!("binance returned {}", response.status()));
-  }
-  let payload = response.text().await.map_err(|error| error.to_string())?;
-  Ok(parse_binance_prices(&payload, refs, now_ms()))
+    .map_err(BinanceChunkError::message)
+}
+
+async fn fetch_binance(client: &reqwest::Client, refs: &[MarketRef]) -> Result<Vec<Price>, String> {
+  fetch_binance_at(client, BINANCE_URL, refs).await
 }
 
 async fn fetch_coingecko(
@@ -485,6 +621,7 @@ async fn fetch_coingecko(
   let mut request = client.get(COINGECKO_URL).query(&[
     ("ids", ids.as_str()),
     ("vs_currencies", "usd"),
+    ("include_last_updated_at", "true"),
   ]);
   if let Some(api_key) = api_key.map(str::trim).filter(|value| !value.is_empty()) {
     request = request.header("x-cg-demo-api-key", api_key);
@@ -549,37 +686,17 @@ async fn fetch_prices(
   }
 }
 
-#[cfg(target_os = "windows")]
-fn notify_windows(app: &AppHandle, payload: &NotificationPayload) {
-  use notify_rust::Notification;
-  use tauri::Emitter;
-
-  let mut notification = Notification::new();
-  notification
-    .summary(&payload.title)
-    .body(&payload.body)
-    .app_id(&app.config().identifier);
-  match notification.show() {
-    Ok(handle) => {
-      let app_handle = app.clone();
-      let route = payload.route.clone();
-      std::thread::spawn(move || {
-        handle.wait_for_response(|response: &notify_rust::NotificationResponse| {
-          if response.is_default_action() {
-            crate::tray::show_main(&app_handle);
-            let _ = app_handle.emit("notification-route", route.clone());
-          }
-        });
-      });
-    }
-    Err(error) => eprintln!("background notification failed: {error}"),
-  }
-}
-
 fn notify(app: &AppHandle, payload: &NotificationPayload) {
   #[cfg(target_os = "windows")]
   {
-    notify_windows(app, payload);
+    if let Err(error) = crate::notifications::show_windows_notification(
+      app,
+      &payload.title,
+      &payload.body,
+      &payload.route,
+    ) {
+      eprintln!("background notification failed: {error}");
+    }
   }
   #[cfg(not(target_os = "windows"))]
   {
@@ -605,6 +722,20 @@ fn notify(app: &AppHandle, payload: &NotificationPayload) {
 }
 
 pub async fn poll_once(
+  app: &AppHandle,
+  client: &reqwest::Client,
+  cache: &mut RuleStateCache,
+  webview_active: bool,
+) -> Result<PollSummary, String> {
+  let outcome = poll_once_inner(app, client, cache, webview_active).await;
+  if let Ok(directory) = app_data_dir(app) {
+    let ran = outcome.as_ref().is_ok_and(|summary| summary.ran);
+    record_poll_status(&directory.join(STATUS_FILE), now_ms(), ran, &outcome);
+  }
+  outcome
+}
+
+async fn poll_once_inner(
   app: &AppHandle,
   client: &reqwest::Client,
   cache: &mut RuleStateCache,
@@ -715,18 +846,46 @@ pub async fn poll_once(
   })
 }
 
-pub fn spawn_timer(app: AppHandle) {
+static TIMER_ACTIVE: AtomicBool = AtomicBool::new(false);
+static TIMER_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+fn snapshot_monitoring_enabled(json: Option<&str>) -> bool {
+  json
+    .and_then(|raw| serde_json::from_str::<Snapshot>(raw).ok())
+    .is_some_and(|snapshot| snapshot.background_monitoring)
+}
+
+fn timer_current(generation: u64) -> bool {
+  TIMER_ACTIVE.load(Ordering::SeqCst) && TIMER_GENERATION.load(Ordering::SeqCst) == generation
+}
+
+pub fn stop_timer() {
+  TIMER_ACTIVE.store(false, Ordering::SeqCst);
+  TIMER_GENERATION.fetch_add(1, Ordering::SeqCst);
+}
+
+fn start_timer(app: AppHandle) {
+  if TIMER_ACTIVE.swap(true, Ordering::SeqCst) {
+    return;
+  }
+  let generation = TIMER_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
   tauri::async_runtime::spawn(async move {
     let client = match reqwest::Client::builder().timeout(HTTP_TIMEOUT).build() {
       Ok(client) => client,
       Err(error) => {
         eprintln!("background http client failed: {error}");
+        if timer_current(generation) {
+          stop_timer();
+        }
         return;
       }
     };
     let mut cache = RuleStateCache::default();
     tokio::time::sleep(Duration::from_secs(5)).await;
     loop {
+      if !timer_current(generation) {
+        break;
+      }
       match poll_once(&app, &client, &mut cache, main_window_active(&app)).await {
         Ok(_) => {}
         Err(error) => eprintln!("background poll failed: {error}"),
@@ -734,6 +893,20 @@ pub fn spawn_timer(app: AppHandle) {
       tokio::time::sleep(POLL_INTERVAL).await;
     }
   });
+}
+
+pub fn sync_timer(app: AppHandle) {
+  #[cfg(target_os = "windows")]
+  crate::tray::refresh_labels(&app);
+  let enabled = snapshot_path(&app)
+    .ok()
+    .and_then(|path| std::fs::read_to_string(path).ok())
+    .is_some_and(|raw| snapshot_monitoring_enabled(Some(&raw)));
+  if enabled {
+    start_timer(app);
+  } else {
+    stop_timer();
+  }
 }
 
 #[cfg(test)]

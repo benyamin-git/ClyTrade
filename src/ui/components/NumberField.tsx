@@ -26,6 +26,7 @@ export interface NumberFieldProps {
   error?: string | null
   min?: number
   max?: number
+  rejectOutOfRange?: boolean
   disabled?: boolean
   className?: string
 }
@@ -49,6 +50,7 @@ export function NumberField({
   error,
   min,
   max,
+  rejectOutOfRange = false,
   disabled,
   className,
 }: NumberFieldProps) {
@@ -94,6 +96,14 @@ export function NumberField({
       }
       setRaw(toRaw(value))
       onCommit?.(value)
+      return
+    }
+    if (
+      rejectOutOfRange &&
+      ((min !== undefined && parsed < min) || (max !== undefined && parsed > max))
+    ) {
+      if (parsed !== value) onChange(parsed)
+      onCommit?.(parsed)
       return
     }
     const clamped = clamp(parsed, min ?? -Infinity, max ?? Infinity)

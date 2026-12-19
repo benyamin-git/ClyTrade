@@ -62,7 +62,7 @@ export function AppShell() {
         <div className="glass-chrome-stack absolute inset-x-0 top-0 z-30">
           <TopBar
             title={t(tab.labelKey)}
-            subtitle={subtab ? t(subtab.labelKey) : undefined}
+            subtitle={hasSubTabs && subtab ? t(subtab.labelKey) : undefined}
             onOpenNav={() => setNavOpen(true)}
             chromeEnd={!hasSubTabs}
           />

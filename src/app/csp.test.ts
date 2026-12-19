@@ -56,11 +56,23 @@ describe('web CSP', () => {
   it('keeps Tauri CSP frame-ancestors and IPC origins in tauri.conf.json', () => {
     const config = JSON.parse(
       readFileSync(resolve(process.cwd(), 'src-tauri/tauri.conf.json'), 'utf8'),
-    ) as { app: { security: { csp: string } } }
-    expect(config.app.security.csp).toContain('ipc:')
-    expect(config.app.security.csp).toContain('http://ipc.localhost')
-    expect(config.app.security.csp).toContain("frame-ancestors 'none'")
-    expect(config.app.security.csp).toContain('https://api.binance.com')
-    expect(config.app.security.csp).toContain("object-src 'none'")
+    ) as {
+      app: { security: { csp: string; devCsp?: string } }
+    }
+    const csp = config.app.security.csp
+    expect(csp).toContain('ipc:')
+    expect(csp).toContain('http://ipc.localhost')
+    expect(csp).toContain("frame-ancestors 'none'")
+    expect(csp).toContain('https://api.binance.com')
+    expect(csp).toContain("object-src 'none'")
+    const directives = new Map(
+      csp.split(';').map((directive) => {
+        const [name = '', ...sources] = directive.trim().split(/\s+/)
+        return [name, sources] as const
+      }),
+    )
+    expect(directives.get('script-src')).toEqual(["'self'"])
+    expect(directives.get('style-src')).toContain("'unsafe-inline'")
+    expect(config.app.security.devCsp).toContain("script-src 'self' 'unsafe-inline'")
   })
 })

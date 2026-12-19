@@ -1,7 +1,9 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PriceAlert, PriceAlertDraft } from '@/data/models/price'
+import { clearSettings, setPreferences } from '@/data/repositories/settings.repo'
+import { DEFAULT_PREFERENCES } from '@/data/models/settings'
 import {
   createAlert,
   deleteAlert,
@@ -185,6 +187,7 @@ afterEach(() => {
 
 beforeEach(async () => {
   await replaceAllAlerts([])
+  await clearSettings()
   symbolState.bySymbol.clear()
   priceState.prices.clear()
   priceState.keys.clear()
@@ -224,6 +227,30 @@ describe('AlertRuleFormSheet price rules', () => {
       lastFiredAt: null,
     })
     expect(priceState.reasons.has('detail')).toBe(true)
+  })
+
+  it('auto-selects a CoinGecko mapping when CoinGecko is pinned', async () => {
+    await setPreferences({
+      ...DEFAULT_PREFERENCES,
+      priceProvider: 'coingecko',
+    })
+    symbolState.bySymbol.set('BTC', [binanceCandidate(), coinGeckoOnlyCandidate()])
+    const user = userEvent.setup()
+    const { onClose } = await renderForm(null)
+
+    await user.type(screen.getByLabelText('Coin'), 'BTC')
+    await waitFor(() => expect(priceState.keys.has('coingecko:bitcoin')).toBe(true))
+    expect(priceState.keys.has('binance:BTCUSDT')).toBe(false)
+    await user.type(screen.getByLabelText('Level'), '68000')
+    await createRule(user)
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    const [alert] = await savedAlerts()
+    expect(alert).toMatchObject({
+      symbol: 'BTC',
+      binanceSymbol: null,
+      coingeckoId: 'bitcoin',
+    })
   })
 
   it.each([
@@ -503,6 +530,33 @@ describe('AlertRuleFormSheet validation', () => {
     ).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()
     expect(await listAlerts()).toHaveLength(0)
+  })
+
+  it('clears validation errors when the invalid fields are corrected', async () => {
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const user = userEvent.setup()
+    await renderForm(null)
+
+    await createRule(user)
+    expect(await screen.findByText('Choose a coin and its market symbol.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Coin'), 'BTC')
+    await waitFor(() =>
+      expect(screen.queryByText('Choose a coin and its market symbol.')).not.toBeInTheDocument(),
+    )
+    await waitFor(() => expect(priceState.keys.has('binance:BTCUSDT')).toBe(true))
+
+    await chooseOption(user, screen.getByLabelText('Price mode'), 'Range')
+    await user.type(screen.getByLabelText('Range low'), '70000')
+    await user.type(screen.getByLabelText('Range high'), '60000')
+    await createRule(user)
+    expect(
+      await screen.findByText('The range low must be below the range high.'),
+    ).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Range high'))
+    await user.type(screen.getByLabelText('Range high'), '80000')
+    expect(
+      screen.queryByText('The range low must be below the range high.'),
+    ).not.toBeInTheDocument()
   })
 
   it('rejects a percent over 1000', async () => {
@@ -960,6 +1014,36 @@ describe('AlertRuleFormSheet live truth feedback', () => {
       await screen.findByText('The range low must be below the range high.'),
     ).toBeInTheDocument()
     expect(await listAlerts()).toHaveLength(1)
+  })
+})
+
+describe('AlertRuleFormSheet dirty close confirmation', () => {
+  it('asks before discarding edits and keeps them on cancel', async () => {
+    const user = userEvent.setup()
+    const { onClose } = await renderForm(null)
+    await user.type(screen.getByLabelText('Note'), 'watch breakout')
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onClose).not.toHaveBeenCalled()
+    const confirm = await screen.findByRole('dialog', { name: 'Discard changes?' })
+    await user.click(within(confirm).getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByLabelText('Note')).toHaveValue('watch breakout')
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    const retry = await screen.findByRole('dialog', { name: 'Discard changes?' })
+    await user.click(within(retry).getByRole('button', { name: 'Discard changes' }))
+
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('closes without a prompt when untouched', async () => {
+    const user = userEvent.setup()
+    const { onClose } = await renderForm(null)
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onClose).toHaveBeenCalledOnce()
   })
 })
 

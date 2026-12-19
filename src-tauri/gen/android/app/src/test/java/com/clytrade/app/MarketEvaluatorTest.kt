@@ -42,7 +42,7 @@ class MarketEvaluatorTest {
     fun shared_fixture_has_the_expected_shape() {
         val fixture = fixture()
         assertEquals(1, fixture.getInt("version"))
-        assertEquals(79, fixture.getJSONArray("cases").length())
+        assertEquals(83, fixture.getJSONArray("cases").length())
     }
 
     @Test
@@ -385,6 +385,8 @@ class MarketEvaluatorTest {
         assertEquals(100.0, event.level)
         assertEquals("binance", event.provider)
         assertEquals("long", event.direction)
+        assertEquals("BTCUSDT", event.binanceSymbol)
+        assertEquals(null, event.coingeckoId)
         assertEquals("bg:2000:level:rule:r1:100", event.id)
         assertFalse(event.ruleState!!.enabled)
         assertEquals(true, event.ruleState!!.armed)
@@ -429,6 +431,7 @@ class MarketEvaluatorTest {
         val seen = mutableSetOf<String>()
         val first = runSnapshot(snapshot, prices, "[]", 2_000, RuleStateCache(), seen)
         assertEquals(1, first.queued.size)
+        assertEquals("BTCUSDT", first.queued[0].binanceSymbol)
         assertTrue("t1|long|100|90|target|100" in seen)
         val second = runSnapshot(snapshot, prices, "[]", 3_000, RuleStateCache(), seen)
         assertTrue(second.queued.isEmpty())

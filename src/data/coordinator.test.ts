@@ -71,4 +71,76 @@ describe('data generation coordinator', () => {
     expect(await getAsset(asset.id)).toMatchObject({ currentPrice: null })
     expect(await getTrade(trade.id)).toMatchObject({ notes: null })
   })
+
+  it('blocks guarded asset writes when the expected symbol or mapping changed', async () => {
+    const asset = await createAsset({
+      symbol: 'BTC',
+      market: 'crypto',
+      name: null,
+      quantity: 1,
+      averageCost: 100,
+      currentPrice: null,
+      notes: null,
+      autoPrice: true,
+      binanceSymbol: null,
+      coingeckoId: null,
+    })
+    await expect(
+      updateAsset(asset.id, { currentPrice: 101 }, { expectedSymbol: 'ETH' }),
+    ).rejects.toThrow('asset symbol changed')
+    await expect(
+      updateAsset(asset.id, { currentPrice: 101 }, { expectedBinanceSymbol: 'BTCUSDT' }),
+    ).rejects.toThrow('asset mapping changed')
+    await expect(
+      updateAsset(asset.id, { currentPrice: 101 }, { expectedCoingeckoId: 'bitcoin' }),
+    ).rejects.toThrow('asset mapping changed')
+    expect((await getAsset(asset.id))?.currentPrice).toBeNull()
+
+    const updated = await updateAsset(
+      asset.id,
+      { currentPrice: 101 },
+      { expectedSymbol: 'BTC', expectedBinanceSymbol: null, expectedCoingeckoId: null },
+    )
+    expect(updated.currentPrice).toBe(101)
+  })
+
+  it('blocks guarded trade writes when the expected symbol or mapping changed', async () => {
+    const trade = await createTrade({
+      symbol: 'BTC',
+      market: 'crypto',
+      direction: 'long',
+      status: 'open',
+      entryPrice: 100,
+      exitPrice: null,
+      size: 1,
+      leverage: 1,
+      stopPrice: 90,
+      targetPrice: 120,
+      fees: 0,
+      openedAt: 1,
+      closedAt: null,
+      strategy: null,
+      notes: null,
+      tags: [],
+      binanceSymbol: null,
+      coingeckoId: null,
+    })
+    await expect(
+      updateTrade(trade.id, { notes: 'race' }, { expectedSymbol: 'ETH' }),
+    ).rejects.toThrow('trade symbol changed')
+    await expect(
+      updateTrade(trade.id, { notes: 'race' }, { expectedBinanceSymbol: 'BTCUSDT' }),
+    ).rejects.toThrow('trade mapping changed')
+    await expect(
+      updateTrade(trade.id, { notes: 'race' }, { expectedCoingeckoId: 'bitcoin' }),
+    ).rejects.toThrow('trade mapping changed')
+    expect((await getTrade(trade.id))?.notes).toBeNull()
+
+    const updated = await updateTrade(
+      trade.id,
+      { notes: 'race' },
+      { expectedSymbol: 'BTC', expectedBinanceSymbol: null, expectedCoingeckoId: null },
+    )
+    expect(updated.notes).toBe('race')
+  })
 })

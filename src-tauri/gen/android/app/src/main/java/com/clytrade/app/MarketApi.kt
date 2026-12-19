@@ -15,6 +15,43 @@ data class FetchOutcome(
     val coingeckoRequests: Int = 0,
 )
 
+internal sealed interface FetchResult {
+    data class Success(
+        val prices: List<Price>,
+    ) : FetchResult
+
+    data class Failure(
+        val transient: Boolean,
+        val invalidRequest: Boolean = false,
+    ) : FetchResult
+}
+
+internal fun isolateBinanceSymbols(
+    symbols: List<String>,
+    fetch: (List<String>) -> FetchResult,
+): FetchResult {
+    if (symbols.isEmpty()) return FetchResult.Success(emptyList())
+    val result = fetch(symbols)
+    if (symbols.size <= 1 || result !is FetchResult.Failure || !result.invalidRequest) {
+        return result
+    }
+    val middle = (symbols.size + 1) / 2
+    val left = isolateBinanceSymbols(symbols.subList(0, middle), fetch)
+    val right = isolateBinanceSymbols(symbols.subList(middle, symbols.size), fetch)
+    return when {
+        left is FetchResult.Success && right is FetchResult.Success ->
+            FetchResult.Success(left.prices + right.prices)
+        left is FetchResult.Success -> left
+        right is FetchResult.Success -> right
+        left is FetchResult.Failure && right is FetchResult.Failure ->
+            FetchResult.Failure(
+                transient = left.transient || right.transient,
+                invalidRequest = left.invalidRequest && right.invalidRequest,
+            )
+        else -> left
+    }
+}
+
 class MarketApi(
     private val client: OkHttpClient = defaultClient(),
 ) {
@@ -68,19 +105,23 @@ class MarketApi(
 
     private fun fetchBinance(refs: List<MarketRef>, now: Long): FetchResult {
         val symbols =
-            refs.mapNotNull { reference ->
-                reference.binanceSymbol?.takeIf { it.isNotEmpty() }
-            }
+            refs
+                .mapNotNull { reference ->
+                    reference.binanceSymbol?.takeIf { it.isNotEmpty() }
+                }
+                .distinct()
         if (symbols.isEmpty()) return FetchResult.Success(emptyList())
 
-        val url =
-            BINANCE_URL
-                .toHttpUrl()
-                .newBuilder()
-                .addQueryParameter("symbols", JSONArray(symbols).toString())
-                .build()
-        val request = Request.Builder().url(url).build()
-        return execute(request) { payload -> parseBinancePrices(payload, refs, now) }
+        return isolateBinanceSymbols(symbols) { batch ->
+            val url =
+                BINANCE_URL
+                    .toHttpUrl()
+                    .newBuilder()
+                    .addQueryParameter("symbols", JSONArray(batch).toString())
+                    .build()
+            val request = Request.Builder().url(url).build()
+            execute(request) { payload -> parseBinancePrices(payload, refs, now) }
+        }
     }
 
     private fun fetchCoinGecko(
@@ -100,6 +141,7 @@ class MarketApi(
                 .newBuilder()
                 .addQueryParameter("ids", ids.joinToString(","))
                 .addQueryParameter("vs_currencies", "usd")
+                .addQueryParameter("include_last_updated_at", "true")
                 .build()
         val builder = Request.Builder().url(url)
         val key = apiKey?.trim()?.takeIf { it.isNotEmpty() }
@@ -115,7 +157,7 @@ class MarketApi(
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     val transient = response.code == 408 || response.code == 429 || response.code >= 500
-                    return FetchResult.Failure(transient)
+                    return FetchResult.Failure(transient, invalidRequest = response.code == 400)
                 }
                 val payload = response.body?.string() ?: ""
                 FetchResult.Success(parse(payload))
@@ -125,18 +167,8 @@ class MarketApi(
         }
     }
 
-    private sealed interface FetchResult {
-        data class Success(
-            val prices: List<Price>,
-        ) : FetchResult
-
-        data class Failure(
-            val transient: Boolean,
-        ) : FetchResult
-    }
-
     companion object {
-        private const val BINANCE_URL = "https://api.binance.com/api/v3/ticker/price"
+        private const val BINANCE_URL = "https://api.binance.com/api/v3/ticker/24hr"
         private const val COINGECKO_URL = "https://api.coingecko.com/api/v3/simple/price"
 
         fun defaultClient(): OkHttpClient =
@@ -174,13 +206,15 @@ fun parseBinancePrices(
         val row = rows.opt(index) as? JSONObject ?: continue
         val symbol = row.opt("symbol") as? String ?: continue
         val references = bySymbol[symbol] ?: continue
+        val rawPrice = if (row.has("price") && !row.isNull("price")) row.opt("price") else row.opt("lastPrice")
         val price =
-            when (val raw = row.opt("price")) {
-                is Number -> raw.toDouble()
-                is String -> raw.toDoubleOrNull()
+            when (rawPrice) {
+                is Number -> rawPrice.toDouble()
+                is String -> rawPrice.toDoubleOrNull()
                 else -> null
             } ?: continue
         if (!price.isFinite() || price <= 0.0) continue
+        val sourceTimestamp = (row.opt("closeTime") as? Number)?.toLong()?.takeIf { it > 0L }
         for (reference in references) {
             prices.add(
                 Price(
@@ -189,7 +223,7 @@ fun parseBinancePrices(
                     provider = "binance",
                     price = price,
                     fetchedAt = now,
-                    sourceTimestamp = null,
+                    sourceTimestamp = sourceTimestamp,
                 ),
             )
         }
@@ -226,6 +260,8 @@ fun parseCoinGeckoPrices(
         val row = root.optJSONObject(id) ?: continue
         val price = (row.opt("usd") as? Number)?.toDouble() ?: continue
         if (!price.isFinite() || price <= 0.0) continue
+        val sourceTimestamp =
+            (row.opt("last_updated_at") as? Number)?.toLong()?.takeIf { it > 0L }?.let { it * 1000L }
         for (reference in references) {
             prices.add(
                 Price(
@@ -234,7 +270,7 @@ fun parseCoinGeckoPrices(
                     provider = "coingecko",
                     price = price,
                     fetchedAt = now,
-                    sourceTimestamp = null,
+                    sourceTimestamp = sourceTimestamp,
                 ),
             )
         }

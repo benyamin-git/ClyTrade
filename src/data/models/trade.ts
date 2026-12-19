@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DEFAULT_MARKET, marketSchema } from './market'
+import { timestampSchema } from './timestamp'
 
 export const directionSchema = z.enum(['long', 'short'])
 export type Direction = z.infer<typeof directionSchema>
@@ -36,8 +37,8 @@ const tradeBase = z.object({
   stopPrice: finiteNumber.positive().nullable(),
   targetPrice: finiteNumber.positive().nullable(),
   fees: finiteNumber.min(0),
-  openedAt: finiteNumber,
-  closedAt: finiteNumber.nullable(),
+  openedAt: timestampSchema,
+  closedAt: timestampSchema.nullable(),
   strategy: z.string().max(2000).nullable(),
   notes: z.string().max(10_000).nullable(),
   tags: z.array(z.string().max(64)).max(100).transform(normalizeTags),
@@ -45,8 +46,8 @@ const tradeBase = z.object({
   binanceSymbol: z.string().max(128).nullable().default(null),
   coingeckoId: z.string().max(128).nullable().default(null),
   isSample: z.boolean().optional(),
-  createdAt: finiteNumber,
-  updatedAt: finiteNumber,
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
 })
 
 function refineTrade(

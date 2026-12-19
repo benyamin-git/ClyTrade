@@ -8,6 +8,9 @@ export interface WriteGuard {
   expectedMarket?: Market
   expectedAutoPrice?: boolean
   expectedStatus?: TradeStatus
+  expectedSymbol?: string
+  expectedBinanceSymbol?: string | null
+  expectedCoingeckoId?: string | null
 }
 
 function parseGeneration(value: unknown): number {

@@ -2,9 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import {
   consumeNativePendingRoute,
   isBackgroundPlatform,
+  NATIVE_NOTIFICATION_ROUTE_EVENT,
   openNotificationSettings,
+  readNativeBackgroundStatus,
   readNativeEvents,
+  readWindowsNotificationPermission,
+  resetNativeBackgroundState,
   setNativeBackgroundMonitoring,
+  showWindowsNotification,
+  subscribeNativeNotificationRoute,
   writeNativeSnapshot,
 } from './native'
 
@@ -29,6 +35,8 @@ interface FakeBridge {
   setBackgroundMonitoring: Mock<(enabled: boolean) => void>
   writeBackgroundSnapshot: Mock<(json: string) => void>
   readBackgroundEvents: Mock<() => string>
+  readBackgroundStatus: Mock<() => string>
+  resetBackgroundState: Mock<(preserveUsage?: boolean) => void>
   consumePendingRoute: Mock<() => string>
   openNotificationSettings: Mock<() => void>
 }
@@ -39,6 +47,8 @@ function installBridge(overrides: Partial<FakeBridge> = {}): FakeBridge {
     setBackgroundMonitoring: vi.fn<(enabled: boolean) => void>(),
     writeBackgroundSnapshot: vi.fn<(json: string) => void>(),
     readBackgroundEvents: vi.fn<() => string>(() => '[]'),
+    readBackgroundStatus: vi.fn<() => string>(() => '{}'),
+    resetBackgroundState: vi.fn<(preserveUsage?: boolean) => void>(),
     consumePendingRoute: vi.fn<() => string>(() => ''),
     openNotificationSettings: vi.fn<() => void>(),
     ...overrides,
@@ -163,6 +173,24 @@ describe('background native bridge', () => {
     expect(tauri.invoke).not.toHaveBeenCalled()
   })
 
+  it('resets background state while preserving usage only when requested', async () => {
+    platform.current = 'windows'
+    await resetNativeBackgroundState({ preserveUsage: true })
+    await resetNativeBackgroundState()
+    expect(tauri.invoke.mock.calls).toEqual([
+      ['reset_background_state', { preserveUsage: true }],
+      ['reset_background_state', { preserveUsage: false }],
+    ])
+
+    tauri.invoke.mockClear()
+    platform.current = 'android'
+    const bridge = installBridge()
+    await resetNativeBackgroundState({ preserveUsage: true })
+    await resetNativeBackgroundState({ preserveUsage: false })
+    expect(bridge.resetBackgroundState.mock.calls).toEqual([[true], [false]])
+    expect(tauri.invoke).not.toHaveBeenCalled()
+  })
+
   it('consumes the pending route through the Android bridge', () => {
     platform.current = 'android'
     const bridge = installBridge({
@@ -246,5 +274,143 @@ describe('background native bridge', () => {
     platform.current = 'android'
 
     expect(() => openNotificationSettings()).not.toThrow()
+  })
+
+  it('reads the Windows notification setting through Tauri', async () => {
+    platform.current = 'windows'
+    tauri.invoke.mockResolvedValueOnce('denied')
+
+    await expect(readWindowsNotificationPermission()).resolves.toBe('denied')
+    expect(tauri.invoke).toHaveBeenCalledWith('notification_permission_state')
+
+    tauri.invoke.mockResolvedValueOnce('granted')
+    await expect(readWindowsNotificationPermission()).resolves.toBe('granted')
+  })
+
+  it('rejects an invalid Windows permission state', async () => {
+    platform.current = 'windows'
+    tauri.invoke.mockResolvedValueOnce('unknown')
+
+    await expect(readWindowsNotificationPermission()).rejects.toThrow()
+  })
+
+  it('does not read Windows notification settings off Windows', async () => {
+    platform.current = 'android'
+
+    await expect(readWindowsNotificationPermission()).rejects.toThrow()
+    expect(tauri.invoke).not.toHaveBeenCalled()
+  })
+
+  it('shows Windows foreground notifications through Tauri', async () => {
+    platform.current = 'windows'
+
+    await expect(
+      showWindowsNotification('ClyTrade alerts', 'BTC hit target', '/alerts/overview'),
+    ).resolves.toBeUndefined()
+    expect(tauri.invoke).toHaveBeenCalledWith('show_foreground_notification', {
+      title: 'ClyTrade alerts',
+      body: 'BTC hit target',
+      route: '/alerts/overview',
+    })
+  })
+
+  it('does not show Windows notifications off Windows', async () => {
+    platform.current = 'android'
+
+    await expect(
+      showWindowsNotification('ClyTrade alerts', 'BTC hit target', '/alerts/overview'),
+    ).rejects.toThrow()
+    expect(tauri.invoke).not.toHaveBeenCalled()
+  })
+
+  it('reads native background run and error status fields', async () => {
+    platform.current = 'windows'
+    tauri.invoke.mockResolvedValueOnce({
+      month: '2026-01',
+      coingeckoRequests: 3,
+      limit: 10_000,
+      lastRunAt: 1_700_000_000_000,
+      lastRunOk: false,
+      lastError: 'fetch-failed',
+    })
+
+    await expect(readNativeBackgroundStatus()).resolves.toEqual({
+      month: '2026-01',
+      coingeckoRequests: 3,
+      limit: 10_000,
+      lastRunAt: 1_700_000_000_000,
+      lastRunOk: false,
+      lastError: 'fetch-failed',
+    })
+    expect(tauri.invoke).toHaveBeenCalledWith('read_background_status')
+
+    tauri.invoke.mockClear()
+    platform.current = 'android'
+    const bridge = installBridge({
+      readBackgroundStatus: vi.fn(() =>
+        JSON.stringify({
+          month: '2026-01',
+          coingeckoRequests: 4,
+          limit: 10_000,
+          lastRunAt: 1_700_000_000_000,
+          lastRunOk: true,
+          lastError: null,
+        }),
+      ),
+    })
+    await expect(readNativeBackgroundStatus()).resolves.toMatchObject({
+      coingeckoRequests: 4,
+      lastRunAt: 1_700_000_000_000,
+      lastRunOk: true,
+      lastError: null,
+    })
+    expect(bridge.readBackgroundStatus).toHaveBeenCalledOnce()
+  })
+
+  it('defaults missing native run status fields to null', async () => {
+    platform.current = 'windows'
+    tauri.invoke.mockResolvedValueOnce({ month: '2026-01', coingeckoRequests: 0, limit: 10_000 })
+
+    await expect(readNativeBackgroundStatus()).resolves.toEqual({
+      month: '2026-01',
+      coingeckoRequests: 0,
+      limit: 10_000,
+      lastRunAt: null,
+      lastRunOk: null,
+      lastError: null,
+    })
+  })
+
+  it('subscribes to immediate Android route events and unsubscribes', () => {
+    platform.current = 'android'
+    const listener = vi.fn<(route: string) => void>()
+
+    const unsubscribe = subscribeNativeNotificationRoute(listener)
+    window.dispatchEvent(
+      new CustomEvent(NATIVE_NOTIFICATION_ROUTE_EVENT, { detail: '/alerts/overview' }),
+    )
+    expect(listener).toHaveBeenCalledWith('/alerts/overview')
+
+    window.dispatchEvent(new CustomEvent(NATIVE_NOTIFICATION_ROUTE_EVENT, { detail: 42 }))
+    window.dispatchEvent(new CustomEvent(NATIVE_NOTIFICATION_ROUTE_EVENT, { detail: '' }))
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    unsubscribe()
+    window.dispatchEvent(
+      new CustomEvent(NATIVE_NOTIFICATION_ROUTE_EVENT, { detail: '/alerts/overview' }),
+    )
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not subscribe to native route events off Android', () => {
+    platform.current = 'windows'
+    const listener = vi.fn<(route: string) => void>()
+
+    const unsubscribe = subscribeNativeNotificationRoute(listener)
+    window.dispatchEvent(
+      new CustomEvent(NATIVE_NOTIFICATION_ROUTE_EVENT, { detail: '/alerts/overview' }),
+    )
+    expect(listener).not.toHaveBeenCalled()
+    expect(() => unsubscribe()).not.toThrow()
   })
 })

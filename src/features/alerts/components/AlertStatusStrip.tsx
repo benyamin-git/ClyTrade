@@ -1,9 +1,9 @@
 import { useI18n } from '@/i18n/I18nContext'
-import { formatTime } from '@/lib/dates'
+import { formatDateTime } from '@/lib/dates'
 import { formatNumber } from '@/lib/format'
 import type { SchedulerStatus } from '@/market/scheduler'
 import { Stat } from '@/ui/components/Stat'
-import { errorKey, providerLabel } from '../logic/status'
+import { errorKey, providerLabel, statusError } from '../logic/status'
 import { useCooldownActive } from '../logic/useCooldownActive'
 
 export interface AlertStatusStripProps {
@@ -14,6 +14,7 @@ export interface AlertStatusStripProps {
 export function AlertStatusStrip({ status, hasActiveChecks = true }: AlertStatusStripProps) {
   const { t } = useI18n()
   const coolingDown = useCooldownActive(status.nextAllowedAt)
+  const error = statusError(status)
   const activeProvider =
     status.activeProvider === null ? '—' : providerLabel(status.activeProvider, t)
   const source =
@@ -40,7 +41,7 @@ export function AlertStatusStrip({ status, hasActiveChecks = true }: AlertStatus
             ? t('alerts.status.noChecks')
             : status.lastSuccessAt === null
               ? t('alerts.status.never')
-              : formatTime(status.lastSuccessAt)
+              : formatDateTime(status.lastSuccessAt)
         }
       />
       <Stat
@@ -50,7 +51,7 @@ export function AlertStatusStrip({ status, hasActiveChecks = true }: AlertStatus
           !hasActiveChecks
             ? '—'
             : coolingDown && status.nextAllowedAt !== null
-              ? formatTime(status.nextAllowedAt)
+              ? formatDateTime(status.nextAllowedAt)
               : t('alerts.status.now')
         }
       />
@@ -71,9 +72,9 @@ export function AlertStatusStrip({ status, hasActiveChecks = true }: AlertStatus
           })}
         />
       ) : null}
-      {status.error ? (
+      {error ? (
         <p role="status" className="w-full text-xs text-error">
-          {t(errorKey(status.error))}
+          {t(errorKey(error))}
         </p>
       ) : null}
     </div>

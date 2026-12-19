@@ -10,13 +10,23 @@ export function alertStatusHealth(
   hasActiveChecks = true,
   now = Date.now(),
 ): AlertStatusHealth {
-  if (status.error) return 'error'
+  if (statusError(status, now)) return 'error'
   if (!hasActiveChecks) return 'empty'
   const stale = status.lastSuccessAt !== null && now - status.lastSuccessAt > STALE_MS
   if (status.priceSource === 'cache') return stale ? 'stale' : 'cache'
   if (status.priceSource === 'live') return stale ? 'stale' : 'live'
   if (status.lastSuccessAt === null) return 'waiting'
   return stale ? 'stale' : 'live'
+}
+
+export function statusError(status: SchedulerStatus, now = Date.now()): string | null {
+  if (
+    status.error === 'manual-cooldown' &&
+    (status.nextAllowedAt === null || status.nextAllowedAt <= now)
+  ) {
+    return null
+  }
+  return status.error
 }
 
 export function providerLabel(provider: SchedulerStatus['provider'], t: Translator): string {

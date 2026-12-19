@@ -24,6 +24,20 @@ const plugin = vi.hoisted(() => ({
 
 vi.mock('@tauri-apps/plugin-notification', () => plugin)
 
+const nativeApi = vi.hoisted(() => ({
+  readWindowsNotificationPermission: vi.fn<() => Promise<'granted' | 'denied'>>(
+    async () => 'granted',
+  ),
+}))
+
+vi.mock('@/lib/native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/native')>()
+  return {
+    ...actual,
+    readWindowsNotificationPermission: nativeApi.readWindowsNotificationPermission,
+  }
+})
+
 class FakeNotification {
   static permission: NotificationPermission = 'default'
   static requestPermission = vi.fn(async () => 'granted' as NotificationPermission)
@@ -59,6 +73,8 @@ beforeEach(() => {
   plugin.isPermissionGranted.mockResolvedValue(true)
   plugin.requestPermission.mockReset()
   plugin.requestPermission.mockResolvedValue('granted')
+  nativeApi.readWindowsNotificationPermission.mockReset()
+  nativeApi.readWindowsNotificationPermission.mockResolvedValue('granted')
   clearNotificationFailure()
 })
 
@@ -102,17 +118,15 @@ describe('AlertNotificationsCard', () => {
 
   it('points denied Windows users to Windows Settings without browser-site guidance', async () => {
     platform.current = 'windows'
-    plugin.isPermissionGranted.mockResolvedValue(false)
-    plugin.requestPermission.mockResolvedValue('denied')
-    const user = userEvent.setup()
+    nativeApi.readWindowsNotificationPermission.mockResolvedValue('denied')
     renderCard()
 
-    await waitFor(() => expect(plugin.isPermissionGranted).toHaveBeenCalled())
-    await user.click(screen.getByRole('button', { name: 'Enable notifications' }))
-
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Blocked'))
+    expect(nativeApi.readWindowsNotificationPermission).toHaveBeenCalled()
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(/Windows Settings/)
     expect(alert).not.toHaveTextContent(/browser settings/i)
+    expect(screen.queryByRole('button', { name: 'Enable notifications' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Open settings' })).not.toBeInTheDocument()
   })
 
@@ -133,6 +147,15 @@ describe('AlertNotificationsCard', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Could not show a system notification. Alerts still appear in Alerts activity.',
+    )
+  })
+
+  it('surfaces a notification routing failure honestly', () => {
+    act(() => recordNotificationFailure('routing'))
+    renderCard()
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Notification taps cannot open Alerts in this app. Alerts remain available in Alerts activity.',
     )
   })
 })

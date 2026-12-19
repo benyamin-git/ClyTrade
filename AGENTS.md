@@ -5,7 +5,7 @@ Tauri v2. See `masterplan.md` for product direction.
 
 ## Commands
 
-Node 22 is required (installed via nvm). Prefix commands in non-interactive shells:
+Node 22 is required (installed via nvm; `.nvmrc` pins 22). Prefix commands in non-interactive shells:
 
 ```bash
 export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
@@ -16,7 +16,7 @@ export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 | `npm run dev`                          | Vite dev server                                                                                                                                                           |
 | `npm run dev:lan`                      | Vite dev server on `0.0.0.0:7401` (strict) for LAN/phone testing                                                                                                          |
 | `./scripts/live.sh`                    | Background live server on `0.0.0.0:7401` (strict); `LIVE_SERVER_PORT` overrides, log `/tmp/clytrade-liveserver.log`, stop with `kill $(cat /tmp/clytrade-liveserver.pid)` |
-| `npm run build`                        | Typecheck + production build + PWA service worker                                                                                                                         |
+| `npm run build`                        | Typecheck + production build + PWA service worker + `check-pwa-build` assertions                                                                                          |
 | `npm run preview`                      | Serve the production build                                                                                                                                                |
 | `npm run typecheck`                    | `tsc -b` across app and node configs                                                                                                                                      |
 | `npm run lint`                         | ESLint (flat config)                                                                                                                                                      |
@@ -26,9 +26,11 @@ export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 | `npm run splash`                       | Regenerate Apple touch splash screens into `public/splash/`                                                                                                               |
 | `npm run icons:native`                 | Regenerate Tauri/Android icons from `public/icons/icon-512.png`                                                                                                           |
 | `npm run accents`                      | Regenerate accent palettes into `src/theme/accents.css`                                                                                                                   |
+| `npm run notices`                      | Regenerate third-party notices with license texts for JS/Rust/declared Android deps                                                                                       |
 | `npm run a11y`                         | Local axe matrix (routes × en/fa × themes × desktop/mobile × glass on/off + onboarding; `A11Y_URL` reuses a server)                                                       |
 | `npm run a11y:ci`                      | Blocking accessibility gate used by CI (same matrix with forced-colors focus check)                                                                                       |
 | `npm run test:tz`                      | Vitest under Asia/Tehran and America/New_York                                                                                                                             |
+| `npm run test:shuffle`                 | Vitest in deterministic shuffled order (seed 1234)                                                                                                                        |
 | `npm run test:fixtures`                | Verify shared evaluator fixtures have no drift                                                                                                                            |
 | `npm run test:coverage`                | Vitest with coverage and global floors (T33)                                                                                                                              |
 | `npm run test:rust`                    | Rust unit tests (`cargo test --manifest-path src-tauri/Cargo.toml`)                                                                                                       |
@@ -39,7 +41,8 @@ export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 | `npm run tauri:build`                  | Windows desktop build (needs Windows + Rust)                                                                                                                              |
 | `npm run android:apk`                  | Android release APK (needs JDK 17, Android SDK/NDK, Rust)                                                                                                                 |
 | `./scripts/android-signing.sh --setup` | Create/verify the Android release keystore and set the four GitHub secrets                                                                                                |
-| `npm run version:set -- <version>`     | Bump and validate `package.json`, `package-lock.json`, `Cargo.toml` and `Cargo.lock` (`--check` / `--dry-run` supported)                                                  |
+| `npm run version:set -- <version>`     | Bump manifests, README version refs and CHANGELOG links; validate (`--check` / `--dry-run` supported)                                                                     |
+| `npm run checksums`                    | Write `SHA256SUMS` for the collected files in `release/`                                                                                                                  |
 
 Always run `npm run typecheck`, `npm run lint` and `npm test` before finishing work.
 
@@ -81,8 +84,9 @@ large changes.
 - The app mark is `public/logo.svg` (pure white on pure black); the favicon,
   PWA icons and splash screens all render from it.
 - Never hand-edit generated files (`public/icons/`, `public/splash/`,
-  `src/theme/accents.css`). Regenerate them with `npm run icons` /
-  `npm run splash` / `npm run accents`. Accent ids and labels live in
+  `src/theme/accents.css`, `THIRD_PARTY_NOTICES.md`,
+  `public/third-party-notices.txt`). Regenerate them with `npm run icons` /
+  `npm run splash` / `npm run accents` / `npm run notices`. Accent ids and labels live in
   `src/theme/accents.ts` and must stay in sync with the seed table in
   `scripts/generate-accents.mjs`; a test fails if the generated CSS drifts.
   The light blue `primary-surface` is pinned to the house `#ecf4ff` in the
@@ -129,20 +133,27 @@ large changes.
   template `activity_main.xml` layout were deliberately removed;
   `app/proguard-rules.pro` keeps `@android.webkit.JavascriptInterface` methods
   so the bridge survives release minification;
-  `scripts/patch-android-icons.mjs` sets the adaptive launcher background to
-  black and insets the foreground into the 72dp mask after `tauri icon`, and
-  `generate-icons.mjs` keeps the mark inside the maskable safe zone.
+  `scripts/patch-android-icons.mjs` patches the adaptive launcher background to
+  black with an 18dp foreground inset in both `src-tauri/gen/android/.../res`
+  and the `src-tauri/icons/android` source tree after `tauri icon`, and removes
+  the unused template drawables/colors; `generate-icons.mjs` keeps the mark
+  inside the maskable safe zone.
 - Releases: the version lives in `package.json`; `src-tauri/tauri.conf.json`
-  reads it from there and Tauri derives the Android `versionCode`. Use
-  `npm run version:set -- <version>`, add a `CHANGELOG.md` `## [<version>]`
-  entry, then tag `v<version>` from the main checkout. The version script
-  validates every manifest (`package.json`, `package-lock.json`, `Cargo.toml`,
-  `Cargo.lock`) and supports `--check`/`--dry-run`; release artifact names are
-  produced strictly by `scripts/collect-artifacts.mjs` and carry the tag
-  (`ClyTrade-v<version>-...`); do not rename builds by hand. The draft release
-  body requires the matching non-empty `CHANGELOG.md` section and links the
-  badge download table; release notes/artifact assertions fail rather than
-  silently falling back.
+  reads it from there and Tauri derives the Android `versionCode`. Add the
+  `CHANGELOG.md` `## [<version>]` section (non-empty), run
+  `npm run version:set -- <version>` (updates manifests, README version refs and
+  CHANGELOG links; refresh README "What's new" highlights for the release), then
+  tag `v<version>` from the main checkout. The version
+  script validates every manifest (`package.json`, `package-lock.json`,
+  `Cargo.toml`, `Cargo.lock`), README artifact links and the changelog section,
+  and supports `--check`/`--dry-run`; release artifact names are produced
+  strictly by `scripts/collect-artifacts.mjs` and carry the tag
+  (`ClyTrade-v<version>-...`); do not rename builds by hand. Release preflight
+  checks the changelog entry early; the release job publishes `SHA256SUMS`
+  alongside the three native artifacts, and the draft release body requires the
+  matching non-empty `CHANGELOG.md` section and links the badge download table
+  plus checksums; release notes/artifact assertions fail rather than silently
+  falling back.
 - Workflows: branch pushes run `.github/workflows/ci.yml` (web checks, timezone
   and fixture checks, production/audit gates, Rust tests, Android JVM tests,
   Windows `cargo check`, accessibility matrix). A `v*` tag runs the single
@@ -267,7 +278,14 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   the app is tray-resident and skips a poll while the main window is visible;
   `src-tauri/src/tray.rs` owns the tray menu and the close decision
   (`unset`/`tray`/`quit` from the snapshot), `lib.rs` wires the close prompt, and
-  `tauri-plugin-notification` posts the grouped toast.
+  `src-tauri/src/notifications.rs` posts grouped foreground/background toasts
+  through notify-rust, checks Windows notification settings for permission
+  state, and emits `notification-route` for `/alerts/overview`; foreground taps
+  use `show_foreground_notification` and `notification_permission_state`.
+  `tauri-plugin-notification` stays matched at JS/Rust 2.8.1 and is used for
+  non-Windows native permission/action listeners. Android `onNewIntent`
+  dispatches `clytrade:notification-route` for immediate foreground routing
+  while `consumePendingRoute` remains the cold-start fallback.
 - Android: `MarketWorker` schedules unique periodic work every 15 minutes with a
   connected-network constraint and is cancelled when background monitoring is
   off. `MarketSnapshot`, `MarketApi`, `MarketEvaluator`, `MarketRuleState` and
@@ -304,7 +322,7 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 - Forced colors restore 2px `Highlight` outlines for inputs/selects/buttons (`@layer utilities`); Markdown renders GFM tables in overflow wrappers (numeric tables LTR), block code once inside `<pre><code>`, strips duplicate leading doc title; KaTeX inline/display math keeps MathML, display math is `dir="ltr"` and horizontally scrollable; NumberField/DateField values are `dir="ltr"`; CollapsibleSection omits dangling `aria-controls` and syncs `autoOpen`.
 - Enter/Next field navigation runs through `focusNextFieldOnEnter` in `src/ui/components/enterNextField.ts`, attached to multi-field containers (calculator, Preferences/onboarding, Trade/Asset/AlertRule forms, FilterSheet); single-line `TextField` and `NumberField` inputs set `enterKeyHint="next"`.
 - `npm run a11y:ci` runs full axe WCAG 2.x A/AA rules (serious/critical/moderate) across all main routes/overlays × en/fa × Light/Dark/OLED × desktop/mobile × glass on/off, seeds onboarding complete for route runs, audits fresh onboarding separately, and includes a real Playwright forced-colors focus check. Allowlist is narrow: accepted H-12 `meta-viewport` (`meta[name="viewport"]`) and, only for glass-on light theme, documented M-39 glass colour contrast classes. Glass-off full contrast must pass with no color-contrast exclusions.
-- Tests: `npm test`, `npm run test:tz`, `npm run test:fixtures`, `npm run test:coverage`; native scripts `npm run test:rust` and `npm run test:android` (local Android/Gradle or emulator work requires explicit owner approval per global rules; CI runs them on ubuntu/windows). Release/artifact script tests live in `scripts/*.test.mjs` and workflow static tests in `src/app/workflows.test.ts`.
+- Tests: `npm test`, `npm run test:tz`, `npm run test:shuffle`, `npm run test:fixtures`, `npm run test:coverage`; native scripts `npm run test:rust` and `npm run test:android` (local Android/Gradle or emulator work requires explicit owner approval per global rules; CI runs them on ubuntu/windows). Release/artifact script tests live in `scripts/*.test.mjs` and workflow static tests in `src/app/workflows.test.ts`.
 - Deferred low/polish backlog is recorded in `docs/superpowers/plans/2026-12-15-v1.0.0-readiness.md` (top summary: e.g. L-01, L-02, L-04–L-10, L-48, L-53, L-58, L-64 JS splitting, P-01, P-05 checksums; do not fold into v1.0 work accidentally).
 
 ## Design
@@ -447,12 +465,21 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   `<link rel="preload">` tags for JetBrains Mono latin, Vazirmatn arabic and
   Vazirmatn latin: node_modules URLs in dev, the emitted hashed WOFF2 assets in
   builds. Do not hard-code font URLs in `index.html`.
-- PWA updates are prompt-mode: `vite.config.ts` sets `registerType: 'prompt'` and
-  `injectRegister: false`, and `src/app/UpdateBanner.tsx` — mounted once in
-  `AppRoot` — registers the service worker and offers the reload. With
-  `injectRegister: false`, unmounting the banner silently stops the PWA from
-  updating at all. Native builds disable the plugin, so the banner never shows
-  there.
+- PWA updates are prompt-mode: `vite.config.ts` sets `registerType: 'prompt'`,
+  `injectRegister: false` and precaches `third-party-notices.txt`; `src/app/UpdateBanner.tsx`
+  — mounted once in `AppRoot` outside `OnboardingGate` — registers the service worker
+  independently of onboarding, offers the reload, checks for updates hourly and when
+  returning to visibility at most every 15 minutes (skipped offline), and reports
+  registration failures. With `injectRegister: false`, unmounting the banner silently
+  stops the PWA from updating at all. Native builds disable the plugin, so the banner
+  never shows there. Web builds run `scripts/check-pwa-build.mjs` to assert the built
+  worker precaches the notices and the production CSP includes the inline-script hash.
+- Tauri production CSP keeps `style-src 'self' 'unsafe-inline'` for React inline
+  styles but omits `script-src 'unsafe-inline'` so Tauri's build-time inline-script
+  hashes apply; `devCsp` keeps `'unsafe-inline'` for Vite dev.
+  `src-tauri/capabilities/default.json` grants only event listen/unlisten and the
+  notification permissions the web app calls (no `core:default`), and Windows-only
+  Rust commands are registered behind `#[cfg(target_os = "windows")]`.
 - User-facing documentation lives at `src/docs/{en,fa}/general/<slug>.md` and
   explains usage and formulas in plain behavior language, with concise rationale
   only where behavior would otherwise surprise or affect trust. It is complete

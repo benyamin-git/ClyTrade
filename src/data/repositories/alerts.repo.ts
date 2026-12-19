@@ -1,7 +1,11 @@
 import Dexie from 'dexie'
 import { newId } from '@/lib/id'
 import { db } from '../db'
-import { alertDedupeRowSchema, type AlertDedupeRow } from '../models/alertDedupe'
+import {
+  alertDedupeRowSchema,
+  pruneAlertDedupeRows,
+  type AlertDedupeRow,
+} from '../models/alertDedupe'
 import {
   alertEventSchema,
   priceAlertSchema,
@@ -129,12 +133,14 @@ export async function createAlertEvent(draft: AlertEventDraft): Promise<AlertEve
 }
 
 export async function markAlertEventRead(id: string): Promise<void> {
-  const existing = await db.alertEvents.get(id)
-  if (!existing) return
-  const now = Date.now()
-  await db.alertEvents.update(id, {
-    status: existing.status === 'unread' ? 'read' : existing.status,
-    readAt: existing.readAt ?? now,
+  await db.transaction('rw', db.alertEvents, async () => {
+    const existing = await db.alertEvents.get(id)
+    if (!existing) return
+    const now = Date.now()
+    await db.alertEvents.update(id, {
+      status: existing.status === 'unread' ? 'read' : existing.status,
+      readAt: existing.readAt ?? now,
+    })
   })
 }
 
@@ -236,6 +242,13 @@ export async function claimAlertDedupeRow(row: AlertDedupeRow): Promise<boolean>
 
 export async function listAlertDedupe(): Promise<AlertDedupeRow[]> {
   return db.alertDedupe.toArray()
+}
+
+export async function pruneAlertDedupe(now: number, newestKeys?: readonly string[]): Promise<void> {
+  const rows = await db.alertDedupe.toArray()
+  const keptKeys = new Set(pruneAlertDedupeRows(rows, { now, newestKeys }).map((row) => row.key))
+  const dropKeys = rows.filter((row) => !keptKeys.has(row.key)).map((row) => row.key)
+  if (dropKeys.length > 0) await db.alertDedupe.bulkDelete(dropKeys)
 }
 
 export async function replaceAllAlertDedupe(rows: AlertDedupeRow[]): Promise<void> {

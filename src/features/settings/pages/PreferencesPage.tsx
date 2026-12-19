@@ -1,3 +1,5 @@
+import { BackgroundMonitoringCard } from '@/features/alerts/components/BackgroundMonitoringCard'
+import { SymbolMappingNotice } from '@/features/alerts/components/SymbolMappingNotice'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { PreferencesSettingsCards } from '@/features/settings/components/PreferencesSettingsCards'
 import { useI18n } from '@/i18n/I18nContext'
@@ -16,6 +18,9 @@ function PreferencesForm() {
     <ViewportPage className="gap-4 overflow-y-auto">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
         <PreferencesSettingsCards className="flex flex-col gap-4" />
+
+        <SymbolMappingNotice />
+        <BackgroundMonitoringCard />
 
         <Card title={t('preferences.setupTitle')}>
           <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">

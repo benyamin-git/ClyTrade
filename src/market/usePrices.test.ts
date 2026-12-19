@@ -127,6 +127,21 @@ describe('usePrices', () => {
     expect(scheduler?.refreshNow).toHaveBeenCalledWith([btc])
     expect(result.current.prices.get(btc.key)?.price).toBe(70000)
   })
+
+  it('clears local prices and resets the scheduler when the last refs become empty', async () => {
+    const btc = ref()
+    const { rerender } = renderHook(({ refs }) => usePrices(refs, 'portfolio'), {
+      initialProps: { refs: [btc] },
+    })
+
+    await waitFor(() => expect(harness.schedulers).toHaveLength(1))
+    const scheduler = harness.schedulers[0]
+    scheduler?.request.mockResolvedValueOnce([price(btc)])
+    await waitFor(() => expect(scheduler?.request).toHaveBeenCalledTimes(1))
+
+    rerender({ refs: [] })
+    await waitFor(() => expect(scheduler?.request).toHaveBeenLastCalledWith([], 'portfolio'))
+  })
 })
 
 const FIVE_MINUTES = 5 * 60_000

@@ -246,6 +246,7 @@ describe('calculatePosition', () => {
     ['negative account size', { ...base, accountSize: -1 }],
     ['negative stop', { ...base, stopPrice: -1 }],
     ['negative fee', { ...base, feePercent: -0.1 }],
+    ['fee above 100 percent', { ...base, feePercent: 100.1 }],
     ['leverage below one', { ...base, leverage: 0.5 }],
     ['negative maintenance margin', { ...base, maintenanceMarginPercent: -1 }],
     ['win rate above 100', { ...base, winRatePercent: 101 }],
@@ -315,6 +316,41 @@ describe('calculatePosition risk fallbacks and fee unknown', () => {
     })
     for (const value of Object.values(result ?? {})) {
       if (typeof value === 'number') expect(Number.isFinite(value)).toBe(true)
+    }
+  })
+
+  it('hides R/R, break-even and expectancy when fees exceed the target reward', () => {
+    const result = calculatePosition({ ...base, feePercent: 20 })
+
+    expect(result).not.toBeNull()
+    expect(result?.rr).toBeNull()
+    expect(result?.breakEvenWinRatePercent).toBeNull()
+    expect(result?.expectancyR).toBeNull()
+    expect(result?.recommendedRiskPercent).toBeNull()
+    expect(result?.pnl).toBeLessThan(0)
+  })
+
+  it('keeps R/R and edge outputs non-negative and bounded for fees up to 100%', () => {
+    for (const feePercent of [0, 0.1, 1, 10, 50, 99, 100]) {
+      for (const targetPrice of [100.1, 105, 115, 200]) {
+        for (const stopPrice of [99.9, 95, 50]) {
+          const result = calculatePosition({ ...base, feePercent, targetPrice, stopPrice })
+          expect(result).not.toBeNull()
+          if (result?.rr !== null && result?.rr !== undefined) {
+            expect(result.rr).toBeGreaterThanOrEqual(0)
+          }
+          if (result?.breakEvenWinRatePercent !== null) {
+            expect(result?.breakEvenWinRatePercent).toBeGreaterThanOrEqual(0)
+            expect(result?.breakEvenWinRatePercent).toBeLessThanOrEqual(100)
+          }
+          if (result?.expectancyR !== null) {
+            expect(result?.expectancyR).toBeGreaterThanOrEqual(-1)
+          }
+          for (const value of Object.values(result ?? {})) {
+            if (typeof value === 'number') expect(Number.isFinite(value)).toBe(true)
+          }
+        }
+      }
     }
   })
 })

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import type { SubTabDef, TabDef } from '@/navigation/types'
 import { SubTabBar } from './SubTabBar'
@@ -40,6 +40,20 @@ const stats: SubTabDef = {
   element: EmptyPage,
 }
 
+function rect(left: number, top: number, width: number, height: number): DOMRect {
+  return {
+    x: left,
+    y: top,
+    left,
+    top,
+    width,
+    height,
+    right: left + width,
+    bottom: top + height,
+    toJSON: () => ({}),
+  } as DOMRect
+}
+
 describe('SubTabBar', () => {
   it('renders nothing for a tab with a single subtab', () => {
     const { container } = renderBar(tab([overview]), '/journal/overview')
@@ -53,5 +67,45 @@ describe('SubTabBar', () => {
     expect(screen.getByRole('navigation', { name: 'Journal sections' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Overview' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Stats' })).toBeInTheDocument()
+  })
+
+  it('does not call scrollIntoView when the active subtab is already visible', () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.tagName === 'NAV') return rect(0, 0, 320, 48)
+        if (this.getAttribute('data-active') === 'true') return rect(24, 0, 80, 32)
+        return rect(0, 0, 0, 0)
+      })
+    try {
+      renderBar(tab([overview, stats]), '/journal/overview')
+
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      expect(screen.getByRole('navigation').scrollLeft).toBe(0)
+    } finally {
+      rectSpy.mockRestore()
+      scrollIntoView.mockRestore()
+    }
+  })
+
+  it('reveals an off-screen active subtab with scrollLeft', () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.tagName === 'NAV') return rect(0, 0, 200, 48)
+        if (this.getAttribute('data-active') === 'true') return rect(220, 0, 80, 32)
+        return rect(0, 0, 0, 0)
+      })
+    try {
+      renderBar(tab([overview, stats]), '/journal/stats')
+
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      expect(screen.getByRole('navigation').scrollLeft).toBe(160)
+    } finally {
+      rectSpy.mockRestore()
+      scrollIntoView.mockRestore()
+    }
   })
 })

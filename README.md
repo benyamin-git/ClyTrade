@@ -95,7 +95,8 @@ release-key APKs install in place without losing local data.
 
 ## Development
 
-Requires Node 22.12 or newer (Node 22 via nvm in non-interactive shells).
+Requires Node 22.12 or newer (`nvm use` reads `.nvmrc`; Node 22 via nvm in
+non-interactive shells).
 
 ```bash
 npm install
@@ -126,9 +127,11 @@ Windows `cargo check` and the accessibility matrix. A `v*` tag runs the single
 consolidated `release.yml` workflow (preflight, shared checks, Windows/Android
 builds, draft release and Pages build/deploy); no separate Pages workflow exists.
 Manual dispatch is limited to tags/default branch and never publishes for a
-non-matching version. Version bumps use `npm run version:set -- <version>` with
-`--check`/`--dry-run` support. See [`AGENTS.md`](./AGENTS.md) for architecture,
-native signing and workflow details.
+non-matching version. Version bumps use `npm run version:set -- <version>` (with `--check`/`--dry-run`
+support), which updates every manifest plus README version references and
+CHANGELOG links and requires a non-empty `CHANGELOG.md` `## [<version>]` section.
+Each release also publishes a `SHA256SUMS` file next to the downloads. See
+[`AGENTS.md`](./AGENTS.md) for architecture, native signing and workflow details.
 
 ## Documentation
 
@@ -150,6 +153,7 @@ and README/AGENTS.
   stronger contrast. Opaque controls use a 3:1 outline; canvas/browser zoom is
   intentionally locked in this release (accepted H-12 exception).
 - The Windows build is unsigned. Android builds are signed with the release key.
+  Verify downloads against the official GitHub release and its `SHA256SUMS` file.
 - Each install has its own storage sandbox, so the PWA, Windows and Android
   builds do not share data. Move data with export and import.
 - There is no cloud sync or account. iOS is PWA-only.
@@ -164,7 +168,11 @@ documentation are AI-generated.
 
 Copyright (C) 2026 benyamin-git. ClyTrade is free software, licensed under the
 **GNU General Public License v3.0**; see [`LICENSE`](./LICENSE) for the full
-text. Third-party font and dependency notices are in
+text. Third-party font and dependency notices are generated into
 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) and shipped with the app.
+They include full license texts for the listed JavaScript and Rust
+dependencies and the declared Android runtime dependencies; Android transitive
+dependency versions resolved by Gradle are covered by the Apache-2.0 text
+rather than listed individually.
 It is distributed without any warranty, without even the implied warranty of
 merchantability or fitness for a particular purpose.

@@ -3,13 +3,13 @@
   "description": "Shared evaluation contract for the web, Windows and Android price-alert evaluators. Each case is self-contained: build a Map from prices keyed by key, convert trades and rules to the platform models, call evaluatePrices({ now, prices, trades, rules, staleMs }), and compare the complete result with expected.",
   "schema": {
     "price": "ProviderPrice: key, symbol, provider, price, fetchedAt, sourceTimestamp.",
-    "trade": "Trade subset used by the evaluator: id, symbol, direction, status, targetPrice, stopPrice, autoClose, binanceSymbol, coingeckoId. Other Trade fields are irrelevant and defaulted by each platform.",
+    "trade": "Trade subset used by the evaluator: id, symbol, direction, status, targetPrice, stopPrice, autoClose, binanceSymbol, coingeckoId, and optional entryPrice for geometry validation. Other Trade fields are irrelevant and defaulted by each platform.",
     "rule": "PriceAlert subset used by the evaluator: id, kind, symbol, binanceSymbol, coingeckoId, priceMode, level, rangeLow, rangeHigh, percent, percentDirection, repeat, cooldownMinutes, referencePrice, lastPrice, armed, enabled, lastFiredAt. note, createdAt and updatedAt are irrelevant and defaulted.",
     "event": "AlertEventDraft with every field: kind, tradeId, ruleId, symbol, price, level, targetPrice, stopPrice, at, provider, status, resolution, readAt.",
     "close": "AutoCloseDraft: tradeId, level, reason, at, price.",
     "ruleUpdate": "id plus a patch containing only armed, lastPrice, lastFiredAt, enabled and referencePrice.",
     "ordering": "events and reviews preserve trade order then rule order; closes preserve trade order; ruleUpdates preserve rule order.",
-    "freshness": "now - fetchedAt < staleMs is fresh; exactly staleMs is stale.",
+    "freshness": "now - (sourceTimestamp ?? fetchedAt) < staleMs is fresh; exactly staleMs is stale. A positive sourceTimestamp overrides fetchedAt as the quote time.",
     "stale": "A stale crossed level emits one stale review with level null and no event or close. Stale takes precedence over gap when both trade levels are crossed. Task 13 dedupes stale reviews by trade/rule and kind.",
     "patches": "A rule patch contains only fields whose value changes.",
     "cross-back": "Above, below, range and percent re-arm when the condition is no longer true. A crossing rule re-arms on the crossing-back evaluation and does not fire on that evaluation; the next crossing back to the fired side may fire."
@@ -4632,6 +4632,257 @@
             "resolution": null,
             "readAt": null
           },
+          {
+            "kind": "stale",
+            "tradeId": null,
+            "ruleId": "r1",
+            "symbol": "BTC",
+            "price": 205,
+            "level": null,
+            "targetPrice": null,
+            "stopPrice": null,
+            "at": 1700000000000,
+            "provider": "binance",
+            "status": "unread",
+            "resolution": null,
+            "readAt": null
+          }
+        ],
+        "ruleUpdates": []
+      }
+    },
+    {
+      "name": "trade-invalid-geometry-conflict",
+      "description": "A legacy trade whose target is on the wrong side of entry becomes a conflict review and never closes.",
+      "now": 1700000000000,
+      "staleMs": 900000,
+      "prices": [
+        {
+          "key": "binance:BTCUSDT",
+          "symbol": "BTCUSDT",
+          "provider": "binance",
+          "price": 125,
+          "fetchedAt": 1699999999000,
+          "sourceTimestamp": null
+        }
+      ],
+      "trades": [
+        {
+          "id": "t1",
+          "symbol": "BTC",
+          "direction": "long",
+          "status": "open",
+          "targetPrice": 120,
+          "stopPrice": 110,
+          "autoClose": true,
+          "binanceSymbol": "BTCUSDT",
+          "coingeckoId": null,
+          "entryPrice": 100
+        }
+      ],
+      "rules": [],
+      "expected": {
+        "events": [],
+        "closes": [],
+        "reviews": [
+          {
+            "kind": "conflict",
+            "tradeId": "t1",
+            "ruleId": null,
+            "symbol": "BTC",
+            "price": 125,
+            "level": null,
+            "targetPrice": 120,
+            "stopPrice": 110,
+            "at": 1700000000000,
+            "provider": "binance",
+            "status": "unread",
+            "resolution": null,
+            "readAt": null
+          }
+        ],
+        "ruleUpdates": []
+      }
+    },
+    {
+      "name": "rule-invalid-geometry-guards",
+      "description": "Rules with inverted range bounds, a 100%+ down/either percent, or a non-positive reference are skipped.",
+      "now": 1700000000000,
+      "staleMs": 900000,
+      "prices": [
+        {
+          "key": "binance:BTCUSDT",
+          "symbol": "BTCUSDT",
+          "provider": "binance",
+          "price": 105,
+          "fetchedAt": 1699999999000,
+          "sourceTimestamp": null
+        }
+      ],
+      "trades": [],
+      "rules": [
+        {
+          "id": "r1",
+          "kind": "price",
+          "symbol": "BTC",
+          "binanceSymbol": "BTCUSDT",
+          "coingeckoId": null,
+          "priceMode": "range",
+          "level": null,
+          "rangeLow": 110,
+          "rangeHigh": 90,
+          "percent": null,
+          "percentDirection": null,
+          "repeat": "once",
+          "cooldownMinutes": 60,
+          "referencePrice": null,
+          "lastPrice": 95,
+          "armed": true,
+          "enabled": true,
+          "lastFiredAt": null
+        },
+        {
+          "id": "r2",
+          "kind": "percent",
+          "symbol": "BTC",
+          "binanceSymbol": "BTCUSDT",
+          "coingeckoId": null,
+          "priceMode": null,
+          "level": null,
+          "rangeLow": null,
+          "rangeHigh": null,
+          "percent": 150,
+          "percentDirection": "both",
+          "repeat": "once",
+          "cooldownMinutes": 60,
+          "referencePrice": 100,
+          "lastPrice": 95,
+          "armed": true,
+          "enabled": true,
+          "lastFiredAt": null
+        },
+        {
+          "id": "r3",
+          "kind": "percent",
+          "symbol": "BTC",
+          "binanceSymbol": "BTCUSDT",
+          "coingeckoId": null,
+          "priceMode": null,
+          "level": null,
+          "rangeLow": null,
+          "rangeHigh": null,
+          "percent": 5,
+          "percentDirection": "up",
+          "repeat": "once",
+          "cooldownMinutes": 60,
+          "referencePrice": -100,
+          "lastPrice": 95,
+          "armed": true,
+          "enabled": true,
+          "lastFiredAt": null
+        }
+      ],
+      "expected": {
+        "events": [],
+        "closes": [],
+        "reviews": [],
+        "ruleUpdates": []
+      }
+    },
+    {
+      "name": "trade-old-source-timestamp-stale",
+      "description": "An old provider source timestamp makes a freshly fetched trade quote stale and prevents a close.",
+      "now": 1700000000000,
+      "staleMs": 900000,
+      "prices": [
+        {
+          "key": "binance:BTCUSDT",
+          "symbol": "BTCUSDT",
+          "provider": "binance",
+          "price": 205,
+          "fetchedAt": 1699999999000,
+          "sourceTimestamp": 1699999099999
+        }
+      ],
+      "trades": [
+        {
+          "id": "t1",
+          "symbol": "BTC",
+          "direction": "long",
+          "status": "open",
+          "targetPrice": 100,
+          "stopPrice": 90,
+          "autoClose": true,
+          "binanceSymbol": "BTCUSDT",
+          "coingeckoId": null
+        }
+      ],
+      "rules": [],
+      "expected": {
+        "events": [],
+        "closes": [],
+        "reviews": [
+          {
+            "kind": "stale",
+            "tradeId": "t1",
+            "ruleId": null,
+            "symbol": "BTC",
+            "price": 205,
+            "level": null,
+            "targetPrice": 100,
+            "stopPrice": 90,
+            "at": 1700000000000,
+            "provider": "binance",
+            "status": "unread",
+            "resolution": null,
+            "readAt": null
+          }
+        ],
+        "ruleUpdates": []
+      }
+    },
+    {
+      "name": "rule-old-source-timestamp-stale",
+      "description": "An old provider source timestamp makes a freshly fetched rule quote stale and prevents firing.",
+      "now": 1700000000000,
+      "staleMs": 900000,
+      "prices": [
+        {
+          "key": "binance:BTCUSDT",
+          "symbol": "BTCUSDT",
+          "provider": "binance",
+          "price": 205,
+          "fetchedAt": 1699999999000,
+          "sourceTimestamp": 1699999099999
+        }
+      ],
+      "trades": [],
+      "rules": [
+        {
+          "id": "r1",
+          "kind": "price",
+          "symbol": "BTC",
+          "binanceSymbol": "BTCUSDT",
+          "coingeckoId": null,
+          "priceMode": "above",
+          "level": 200,
+          "rangeLow": null,
+          "rangeHigh": null,
+          "percent": null,
+          "percentDirection": null,
+          "repeat": "once",
+          "cooldownMinutes": 60,
+          "referencePrice": null,
+          "lastPrice": 95,
+          "armed": true,
+          "enabled": true,
+          "lastFiredAt": null
+        }
+      ],
+      "expected": {
+        "events": [],
+        "closes": [],
+        "reviews": [
           {
             "kind": "stale",
             "tradeId": null,

@@ -76,6 +76,15 @@ export function formatDate(timestamp: number | Date): string {
   return formatter.format(date)
 }
 
+export function formatChartDate(timestamp: number | Date): string {
+  return `\u2068${formatDate(timestamp)}\u2069`
+}
+
+export function toDateTimeAttr(timestamp: number): string | undefined {
+  const date = new Date(timestamp)
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
+}
+
 export function formatTime(timestamp: number | Date): string {
   const date = typeof timestamp === 'number' ? new Date(timestamp) : timestamp
   if (Number.isNaN(date.getTime())) return '—'
@@ -84,6 +93,23 @@ export function formatTime(timestamp: number | Date): string {
   let formatter = dateFormatters.get(key)
   if (!formatter) {
     formatter = new Intl.DateTimeFormat(locale, { timeStyle: 'short', calendar })
+    dateFormatters.set(key, formatter)
+  }
+  return formatter.format(date)
+}
+
+export function formatDateTime(timestamp: number | Date): string {
+  const date = typeof timestamp === 'number' ? new Date(timestamp) : timestamp
+  if (Number.isNaN(date.getTime())) return '—'
+  const { locale, calendar } = getIntlContext()
+  const key = `${locale}|${calendar ?? ''}|datetime`
+  let formatter = dateFormatters.get(key)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      calendar,
+    })
     dateFormatters.set(key, formatter)
   }
   return formatter.format(date)

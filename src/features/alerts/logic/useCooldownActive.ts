@@ -1,17 +1,36 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
+
+const MAX_TIMEOUT_MS = 2 ** 31 - 1
 
 export function useCooldownActive(nextAllowedAt: number | null): boolean {
-  const [now, setNow] = useState(() => Date.now())
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (nextAllowedAt === null) return () => undefined
+      const remaining = nextAllowedAt - Date.now()
+      if (remaining <= 0) return () => undefined
+      let timer: number | undefined
+      let cancelled = false
+      const schedule = () => {
+        if (cancelled) return
+        const left = nextAllowedAt - Date.now()
+        if (left <= 0) {
+          onChange()
+          return
+        }
+        timer = window.setTimeout(schedule, Math.min(left, MAX_TIMEOUT_MS))
+      }
+      schedule()
+      return () => {
+        cancelled = true
+        if (timer !== undefined) window.clearTimeout(timer)
+      }
+    },
+    [nextAllowedAt],
+  )
 
-  useEffect(() => {
-    if (nextAllowedAt === null || nextAllowedAt <= Date.now()) return
-    const timer = window.setInterval(() => {
-      const current = Date.now()
-      setNow(current)
-      if (current >= nextAllowedAt) window.clearInterval(timer)
-    }, 1_000)
-    return () => window.clearInterval(timer)
-  }, [nextAllowedAt])
-
-  return nextAllowedAt !== null && nextAllowedAt > now
+  return useSyncExternalStore(
+    subscribe,
+    () => nextAllowedAt !== null && nextAllowedAt > Date.now(),
+    () => false,
+  )
 }

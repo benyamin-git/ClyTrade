@@ -5,6 +5,11 @@ import { BACKUP_APP_ID, BACKUP_SCHEMA_VERSION } from '@/data/backup'
 import { db } from '@/data/db'
 import { DATA_GENERATION_KEY, PREFERENCES_KEY } from '@/data/models/settings'
 import {
+  setCalculatorInput,
+  useCalculatorInputs,
+} from '@/features/calculations/logic/calculatorInputs'
+import { showSampleUndoNotice, useSampleUndoNotice } from '@/features/onboarding/sampleNotice'
+import {
   clearSettings,
   getLastExportAt,
   getSetting,
@@ -12,9 +17,13 @@ import {
   setSetting,
 } from '@/data/repositories/settings.repo'
 import { createTrade, listTrades } from '@/data/repositories/trades.repo'
-import { ONBOARDING_DONE_KEY } from '@/features/onboarding/state'
 import { LANGUAGE_STORAGE_KEY } from '@/i18n/locales'
 import { I18nProvider } from '@/i18n/I18nProvider'
+import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
+import { OnboardingGate } from '@/features/onboarding/OnboardingGate'
+import { OnboardingProvider } from '@/features/onboarding/OnboardingContext'
+import { completeOnboarding, ONBOARDING_DONE_KEY } from '@/features/onboarding/state'
+import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import { DataControlsPage } from './DataControlsPage'
 
@@ -196,6 +205,45 @@ describe('DataControlsPage', () => {
     expect(screen.getByTestId('last-backup')).not.toHaveTextContent('Never exported')
   })
 
+  it('keeps download success when recording the backup timestamp fails', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByTestId('last-backup')
+    const spy = vi.spyOn(db.settings, 'put').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await user.click(screen.getByRole('button', { name: 'Export backup' }))
+      expect(await screen.findByText('Backup downloaded.')).toBeInTheDocument()
+      expect(
+        await screen.findByText('The backup was saved, but its date could not be recorded.'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Export failed.')).not.toBeInTheDocument()
+      expect(await getLastExportAt()).toBeNull()
+      expect(screen.getByTestId('last-backup')).toHaveTextContent('Never exported')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('shows a specific error when a backup cannot be exported within size limits', async () => {
+    await db.settings.bulkPut(
+      Array.from({ length: 53 }, (_, index) => ({
+        key: `pad-${index}`,
+        value: 'x'.repeat(99_000),
+        updatedAt: index + 1,
+      })),
+    )
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(screen.getByRole('button', { name: 'Export backup' }))
+    expect(
+      await screen.findByText(
+        'This backup is too large to export. Remove some data and try again.',
+      ),
+    ).toBeInTheDocument()
+    expect(downloadBackupMock).not.toHaveBeenCalled()
+    expect(await getLastExportAt()).toBeNull()
+  })
+
   it('confirms replace before writing and applies backup settings and appearance after confirm', async () => {
     await setSetting(PREFERENCES_KEY, { currency: 'EUR' })
     const user = userEvent.setup()
@@ -249,6 +297,7 @@ describe('DataControlsPage', () => {
     ).toBeInTheDocument()
     expect((await listTrades()).map((trade) => trade.id)).toEqual(['backup-trade'])
     expect((await db.settings.get(PREFERENCES_KEY))?.value).toEqual({ currency: 'JPY' })
+    expect(nativeMocks.resetNativeBackgroundState).toHaveBeenCalledWith({ preserveUsage: true })
     await waitFor(() => {
       expect(document.documentElement.dataset.theme).toBe('dark')
       expect(document.documentElement.dataset.accent).toBe('teal')
@@ -350,9 +399,56 @@ describe('DataControlsPage', () => {
     expect(localStorage.getItem('clytrade.theme')).toBeNull()
     expect(nativeMocks.setNativeBackgroundMonitoring).toHaveBeenCalledWith(false)
     expect(nativeMocks.resetNativeBackgroundState).toHaveBeenCalledOnce()
+    expect(nativeMocks.resetNativeBackgroundState).toHaveBeenCalledWith({ preserveUsage: false })
     expect(document.documentElement.dataset.accent).toBe('blue')
     expect(document.documentElement.dataset.font).toBe('app')
     expect(document.documentElement.dataset.glass).toBe('on')
+  })
+
+  it('surfaces native background reset failure after onboarding re-triggers', async () => {
+    function ResetProbe() {
+      const sampleNotice = useSampleUndoNotice()
+      const inputs = useCalculatorInputs()
+      return (
+        <p data-testid="reset-probe">
+          {sampleNotice ? 'notice' : 'quiet'}:{inputs.risk ?? 'empty'}
+        </p>
+      )
+    }
+    await setSetting(PREFERENCES_KEY, { currency: 'EUR' })
+    completeOnboarding()
+    showSampleUndoNotice()
+    setCalculatorInput('risk', 250)
+    nativeMocks.resetNativeBackgroundState.mockRejectedValueOnce(new Error('native failed'))
+    const user = userEvent.setup()
+    render(
+      <ThemeProvider>
+        <SettingsProvider>
+          <SettingsI18nBridge>
+            <OnboardingProvider>
+              <OnboardingGate>
+                <DataControlsPage />
+              </OnboardingGate>
+              <ResetProbe />
+            </OnboardingProvider>
+          </SettingsI18nBridge>
+        </SettingsProvider>
+      </ThemeProvider>,
+    )
+    await screen.findByRole('button', { name: 'Reset all data' })
+    await user.click(screen.getByRole('button', { name: 'Reset all data' }))
+    await user.click(screen.getByRole('button', { name: 'Delete everything' }))
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Welcome to ClyTrade' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'All data cleared, but background state could not be reset on this device.',
+    )
+    expect(screen.queryByText('Could not clear all data.')).not.toBeInTheDocument()
+    expect(await getSetting(PREFERENCES_KEY)).toBeUndefined()
+    expect(localStorage.getItem(ONBOARDING_DONE_KEY)).toBeNull()
+    expect(screen.getByTestId('reset-probe')).toHaveTextContent('quiet:empty')
   })
 
   it('keeps the reset confirmation open and reports failure', async () => {

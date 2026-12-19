@@ -1,13 +1,13 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
 import { db } from '@/data/db'
-import type { AssetDraft } from '@/data/models/asset'
+import type { Asset, AssetDraft } from '@/data/models/asset'
 import { clearAssets, createAsset } from '@/data/repositories/assets.repo'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
-import { formatTime } from '@/lib/dates'
+import { formatDateTime } from '@/lib/dates'
 import type { ProviderPrice } from '@/market/types'
 import { PortfolioOverviewPage } from './PortfolioOverviewPage'
 
@@ -161,6 +161,52 @@ describe('PortfolioOverviewPage filters', () => {
   })
 })
 
+describe('PortfolioOverviewPage query states', () => {
+  beforeEach(async () => {
+    await clearAssets()
+  })
+
+  it('shows loading without flashing the empty state while assets load', async () => {
+    let release: (() => void) | undefined
+    const spy = vi.spyOn(db.assets, 'orderBy').mockImplementationOnce(
+      () =>
+        ({
+          toArray: () =>
+            new Promise<Asset[]>((resolve) => {
+              release = () => resolve([])
+            }),
+        }) as unknown as ReturnType<typeof db.assets.orderBy>,
+    )
+    try {
+      renderPage()
+      await waitFor(() => expect(release).toBeDefined())
+      expect(screen.getByText('Loading…')).toBeInTheDocument()
+      expect(screen.queryByText('No assets yet')).not.toBeInTheDocument()
+      await act(async () => release?.())
+      expect(await screen.findByText('No assets yet')).toBeInTheDocument()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('shows an in-page load error with retry', async () => {
+    const spy = vi.spyOn(db.assets, 'orderBy').mockImplementation(() => {
+      throw new Error('query failed')
+    })
+    const user = userEvent.setup()
+    try {
+      renderPage()
+      expect(await screen.findByRole('alert')).toHaveTextContent('Could not load this data.')
+      expect(screen.queryByText('No assets yet')).not.toBeInTheDocument()
+      spy.mockRestore()
+      await user.click(screen.getByRole('button', { name: 'Retry' }))
+      expect(await screen.findByText('No assets yet')).toBeInTheDocument()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+})
+
 describe('PortfolioOverviewPage glass', () => {
   beforeEach(async () => {
     await clearAssets()
@@ -308,7 +354,7 @@ describe('PortfolioOverviewPage automatic prices', () => {
     renderPage()
 
     expect(await screen.findByText('68,000')).toBeInTheDocument()
-    expect(screen.getByText(formatTime(fetchedAt))).toBeInTheDocument()
+    expect(screen.getByText(`Price updated ${formatDateTime(fetchedAt)}`)).toBeInTheDocument()
     expect(screen.queryByText('Stale')).not.toBeInTheDocument()
   })
 
@@ -330,7 +376,7 @@ describe('PortfolioOverviewPage automatic prices', () => {
 
     expect(await screen.findByText('at cost')).toBeInTheDocument()
     expect(screen.queryByText('Stale')).not.toBeInTheDocument()
-    expect(screen.queryByText(formatTime(fetchedAt))).not.toBeInTheDocument()
+    expect(screen.queryByText(`Price updated ${formatDateTime(fetchedAt)}`)).not.toBeInTheDocument()
   })
 
   it('does not show provider timestamps for non-crypto assets', async () => {
@@ -351,7 +397,7 @@ describe('PortfolioOverviewPage automatic prices', () => {
 
     expect(await screen.findByText('at cost')).toBeInTheDocument()
     expect(screen.queryByText('Stale')).not.toBeInTheDocument()
-    expect(screen.queryByText(formatTime(fetchedAt))).not.toBeInTheDocument()
+    expect(screen.queryByText(`Price updated ${formatDateTime(fetchedAt)}`)).not.toBeInTheDocument()
   })
 
   it('ignores fresh provider prices for manual and non-crypto rows', async () => {
@@ -406,8 +452,26 @@ describe('PortfolioOverviewPage automatic prices', () => {
     renderPage()
 
     expect(await screen.findByText('Stale')).toBeInTheDocument()
-    expect(screen.getByText(formatTime(fetchedAt))).toBeInTheDocument()
+    expect(screen.getByText(`Price updated ${formatDateTime(fetchedAt)}`)).toBeInTheDocument()
     expect(screen.getByText('at cost')).toBeInTheDocument()
+  })
+
+  it('shows a truthful no-auto-priced state for manual-only portfolios', async () => {
+    await createAsset(
+      draft({
+        symbol: 'BTC',
+        market: 'crypto',
+        autoPrice: false,
+        currentPrice: 68000,
+      }),
+    )
+    renderPage()
+    await ready()
+
+    const status = screen.getByTestId('portfolio-price-status')
+    expect(within(status).getByText('No auto-priced holdings')).toBeInTheDocument()
+    expect(within(status).queryByText('No prices loaded yet')).not.toBeInTheDocument()
+    expect(within(status).queryByRole('button', { name: 'Refresh prices' })).not.toBeInTheDocument()
   })
 })
 

@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { alertDedupeRowSchema } from './alertDedupe'
+import { MAX_ALERT_DEDUPE_ROWS, alertDedupeRowSchema } from './alertDedupe'
+import { timestampSchema } from './timestamp'
 
 export const MAX_SETTING_VALUE_CHARS = 100_000
 
@@ -15,7 +16,7 @@ export const settingRowSchema = z.object({
     },
     { message: 'setting value is too large' },
   ),
-  updatedAt: z.number().finite(),
+  updatedAt: timestampSchema,
 })
 
-export const alertDedupeListSchema = z.array(alertDedupeRowSchema).max(1000)
+export const alertDedupeListSchema = z.array(alertDedupeRowSchema).max(MAX_ALERT_DEDUPE_ROWS)

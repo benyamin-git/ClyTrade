@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus } from 'lucide-react'
 import type { Trade } from '@/data/models/trade'
 import { deleteTrade, listTrades } from '@/data/repositories/trades.repo'
+import { useLiveData } from '@/data/useLiveData'
 import { FilterBar } from '@/features/filters/FilterBar'
 import { activeGroupCount } from '@/features/filters/filterUtils'
 import { useFilterState } from '@/features/filters/useFilterState'
@@ -13,6 +13,7 @@ import { formatCurrency, formatNumber } from '@/lib/format'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { EmptyState } from '@/ui/components/EmptyState'
+import { QueryState } from '@/ui/components/QueryState'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { Sheet } from '@/ui/components/Sheet'
 import { VIEWPORT_CARD_MIN_HEIGHT, ViewportPage } from '@/ui/layout/ViewportPage'
@@ -63,7 +64,8 @@ function pnlTone(value: number): 'default' | 'profit' | 'loss' {
 export function JournalOverviewPage() {
   const { preferences } = usePreferences()
   const { t } = useI18n()
-  const trades = useLiveQuery(() => listTrades(), [], undefined)
+  const query = useLiveData(() => listTrades())
+  const trades = query.status === 'ready' ? query.data : null
   const rows = useMemo(
     () => toTradeRows(trades ?? [], preferences.feesInRisk),
     [trades, preferences.feesInRisk],
@@ -135,6 +137,14 @@ export function JournalOverviewPage() {
     </>
   )
 
+  if (query.status !== 'ready') {
+    return (
+      <ViewportPage className="mx-auto w-full max-w-[1120px] gap-6 overflow-y-auto">
+        <QueryState status={query.status} onRetry={query.retry} />
+      </ViewportPage>
+    )
+  }
+
   return (
     <ViewportPage className="mx-auto w-full max-w-[1120px] gap-6 overflow-y-auto">
       <FilterBar
@@ -186,7 +196,7 @@ export function JournalOverviewPage() {
                     value: formatNumber(stats.averageR, { maximumFractionDigits: 2 }),
                   })
             }
-            hint={t('journal.snapshot.perClosedTrade')}
+            hint={t('journal.snapshot.averageRHint')}
           />
           <SnapshotKpi
             label={t('journal.snapshot.openRisk')}

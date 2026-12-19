@@ -23,6 +23,9 @@ import { factoryReset } from '@/data/factoryReset'
 import { getLastExportAt, markExported } from '@/data/repositories/settings.repo'
 import { hasSampleData, loadSampleData, removeSampleData } from '@/data/sampleData'
 import { clearStoredLanguage } from '@/i18n/locales'
+import { resetCalculatorInputs } from '@/features/calculations/logic/calculatorInputs'
+import { clearResetWarning, showResetWarning } from '@/features/onboarding/resetWarning'
+import { dismissSampleUndoNotice } from '@/features/onboarding/sampleNotice'
 import { resetOnboarding } from '@/features/onboarding/state'
 import { resetNativeBackgroundState, setNativeBackgroundMonitoring } from '@/lib/native'
 import { ImportModeCards } from '@/features/settings/components/ImportModeCards'
@@ -35,7 +38,7 @@ import { Card } from '@/ui/components/Card'
 import { Sheet } from '@/ui/components/Sheet'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 
-type Message = { tone: 'ok' | 'error'; text: string; undo?: boolean } | null
+type Message = { tone: 'ok' | 'error'; text: string; undo?: boolean; warning?: string } | null
 
 const BACKUP_REMINDER_MS = 14 * 24 * 60 * 60 * 1000
 const THIRD_PARTY_NOTICES_URL = `${import.meta.env.BASE_URL}third-party-notices.txt`
@@ -131,16 +134,22 @@ export function DataControlsPage() {
         setMessage(null)
         return
       }
+      let timestampFailed = false
       const now = Date.now()
-      await markExported(now)
-      setLastExportAt(now)
-      setBackupStale(false)
+      try {
+        await markExported(now)
+        setLastExportAt(now)
+        setBackupStale(false)
+      } catch {
+        timestampFailed = true
+      }
       setMessage({
         tone: 'ok',
         text: result === 'shared' ? t('data.export.shared') : t('data.export.downloaded'),
+        warning: timestampFailed ? t('data.export.timestampFailed') : undefined,
       })
-    } catch {
-      setMessage({ tone: 'error', text: t('data.export.failed') })
+    } catch (error) {
+      setMessage({ tone: 'error', text: errorText(error, t('data.export.failed')) })
     } finally {
       setBusy(false)
     }
@@ -220,19 +229,23 @@ export function DataControlsPage() {
     if (busy) return
     setBusy(true)
     setSheetError(null)
+    clearResetWarning()
     try {
-      await factoryReset({
+      const result = await factoryReset({
         resetAppearance,
         resetLanguage: clearStoredLanguage,
         resetOnboarding,
+        resetSampleNotice: dismissSampleUndoNotice,
+        resetCalculatorInputs: () => resetCalculatorInputs(),
         resetNativeBackground: async () => {
           await setNativeBackgroundMonitoring(false)
-          await resetNativeBackgroundState()
+          await resetNativeBackgroundState({ preserveUsage: false })
         },
       })
       setLastExportAt(null)
       setBackupStale(true)
       setConfirmReset(false)
+      if (result?.nativeResetFailed) showResetWarning()
       setMessage({ tone: 'ok', text: t('data.reset.cleared') })
     } catch {
       setSheetError(t('data.reset.failed'))
@@ -413,26 +426,33 @@ export function DataControlsPage() {
         </div>
 
         {message ? (
-          <div
-            role={message.tone === 'error' ? 'alert' : 'status'}
-            className={
-              message.tone === 'ok'
-                ? 'flex flex-wrap items-center gap-2 text-xs text-profit'
-                : 'text-xs text-error'
-            }
-          >
-            <span>{message.text}</span>
-            {message.undo ? (
-              <Button
-                size="sm"
-                variant="text"
-                onClick={() => void handleRemoveSample()}
-                disabled={busy}
-              >
-                {t('data.sample.undo')}
-              </Button>
+          <>
+            <div
+              role={message.tone === 'error' ? 'alert' : 'status'}
+              className={
+                message.tone === 'ok'
+                  ? 'flex flex-wrap items-center gap-2 text-xs text-profit'
+                  : 'text-xs text-error'
+              }
+            >
+              <span>{message.text}</span>
+              {message.undo ? (
+                <Button
+                  size="sm"
+                  variant="text"
+                  onClick={() => void handleRemoveSample()}
+                  disabled={busy}
+                >
+                  {t('data.sample.undo')}
+                </Button>
+              ) : null}
+            </div>
+            {message.warning ? (
+              <p role="alert" className="text-xs text-error">
+                {message.warning}
+              </p>
             ) : null}
-          </div>
+          </>
         ) : null}
 
         <Sheet

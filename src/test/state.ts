@@ -1,7 +1,9 @@
 import { act } from '@testing-library/react'
 import { vi } from 'vitest'
 import { db } from '@/data/db'
+import { clearDatabaseBlockState } from '@/data/dbBlock'
 import { resetCalculatorInputs } from '@/features/calculations/logic/calculatorInputs'
+import { clearResetWarning } from '@/features/onboarding/resetWarning'
 import { dismissSampleUndoNotice } from '@/features/onboarding/sampleNotice'
 import { resetDateFormatterCache } from '@/lib/dates'
 import { resetFormatCaches } from '@/lib/format'
@@ -29,6 +31,7 @@ export async function resetTestState(): Promise<void> {
   resetDateFormatterCache()
   resetFormatCaches()
   resetCalculatorInputs()
+  clearResetWarning()
   dismissSampleUndoNotice()
   resetSymbolRefreshAccounting()
   resetSymbolMappingStatus()
@@ -52,6 +55,7 @@ export async function resetTestState(): Promise<void> {
   } catch {
     // next operation will surface schema errors
   }
+  clearDatabaseBlockState()
 }
 
 export async function advanceTimersAndFlush(ms = 0): Promise<void> {

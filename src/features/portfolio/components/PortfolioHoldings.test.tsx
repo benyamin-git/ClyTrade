@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Asset } from '@/data/models/asset'
 import { I18nProvider } from '@/i18n/I18nProvider'
+import { formatDateTime } from '@/lib/dates'
 import type { ProviderPrice } from '@/market/types'
 import { toAssetRows } from '../logic/assetFilters'
 import { PortfolioHoldings } from './PortfolioHoldings'
@@ -39,7 +40,7 @@ function renderHoldings(
   const onDelete = overrides.onDelete ?? vi.fn()
   render(
     <PortfolioHoldings
-      rows={toAssetRows(overrides.assets ?? [])}
+      rows={toAssetRows(overrides.assets ?? [], overrides.prices ?? new Map())}
       allocationById={
         overrides.allocationById ??
         new Map([
@@ -87,6 +88,25 @@ describe('PortfolioHoldings', () => {
     expect(onEdit).toHaveBeenCalledTimes(1)
   })
 
+  it('gives the whole-card edit button a concise accessible name without notes', () => {
+    const manual = asset({
+      id: 'usdt',
+      symbol: 'USDT',
+      market: 'forex',
+      name: 'Tether',
+      quantity: 500,
+      averageCost: 1,
+      currentPrice: 1,
+      notes: 'private note',
+    })
+    renderHoldings({ assets: [manual] })
+
+    const cardButton = screen.getByRole('button', { name: 'Edit USDT holding' })
+    expect(cardButton).toBeInTheDocument()
+    expect(cardButton).not.toHaveAccessibleName(/private note/)
+    expect(cardButton).not.toHaveAccessibleName(/Tether/)
+  })
+
   it('renders invalid rows without an allocation share or dot', () => {
     const broken = asset({
       id: 'broken',
@@ -121,5 +141,52 @@ describe('PortfolioHoldings', () => {
 
     expect(screen.getByText('No rows')).toBeInTheDocument()
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+  })
+
+  it('labels the price timestamp with its date inside the price metric', () => {
+    const fetchedAt = Date.now()
+    const btc = asset({
+      id: 'btc',
+      symbol: 'BTC',
+      autoPrice: true,
+      binanceSymbol: 'BTCUSDT',
+    })
+    renderHoldings({
+      assets: [btc],
+      prices: new Map([
+        [
+          'binance:BTCUSDT',
+          {
+            key: 'binance:BTCUSDT',
+            symbol: 'BTC',
+            provider: 'binance',
+            price: 68000,
+            fetchedAt,
+            sourceTimestamp: null,
+          },
+        ],
+      ]),
+    })
+
+    const row = screen.getAllByRole('listitem')[0]!
+    const time = row.querySelector('time')
+    expect(time).not.toBeNull()
+    expect(time).toHaveTextContent(`Price updated ${formatDateTime(fetchedAt)}`)
+    const priceLabel = within(row).getByText('Price')
+    expect(priceLabel.parentElement).toContainElement(time)
+  })
+
+  it('renders a finite but out-of-range timestamp without throwing', () => {
+    const btc = asset({
+      id: 'btc',
+      symbol: 'BTC',
+      currentPrice: 68000,
+      priceUpdatedAt: 1e20,
+    })
+
+    expect(() => renderHoldings({ assets: [btc] })).not.toThrow()
+    const time = screen.getAllByRole('listitem')[0]!.querySelector('time')
+    expect(time).toHaveTextContent('Price updated —')
+    expect(time).not.toHaveAttribute('dateTime')
   })
 })

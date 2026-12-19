@@ -2,9 +2,14 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { changelogSection } from './check-changelog.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
 
 function packageVersion(packageJson) {
   return JSON.parse(packageJson).version
@@ -52,6 +57,8 @@ function readManifests(projectRoot) {
     packageLock: join(projectRoot, 'package-lock.json'),
     cargo: join(projectRoot, 'src-tauri', 'Cargo.toml'),
     cargoLock: join(projectRoot, 'src-tauri', 'Cargo.lock'),
+    readme: join(projectRoot, 'README.md'),
+    changelog: join(projectRoot, 'CHANGELOG.md'),
   }
   for (const [name, file] of Object.entries(paths)) {
     if (!existsSync(file)) throw new Error(`Missing ${name} manifest: ${file}`)
@@ -60,6 +67,8 @@ function readManifests(projectRoot) {
   const packageLockJson = readFileSync(paths.packageLock, 'utf8')
   const cargo = readFileSync(paths.cargo, 'utf8')
   const cargoLock = readFileSync(paths.cargoLock, 'utf8')
+  const readme = readFileSync(paths.readme, 'utf8')
+  const changelog = readFileSync(paths.changelog, 'utf8')
 
   const pkg = JSON.parse(packageJson)
   const lock = JSON.parse(packageLockJson)
@@ -73,7 +82,18 @@ function readManifests(projectRoot) {
     cargo: cargoPackageVersion(cargo),
     cargoLock: cargoLockVersion(cargoLock),
   }
-  return { paths, packageJson, packageLockJson, cargo, cargoLock, pkg, lock, versions }
+  return {
+    paths,
+    packageJson,
+    packageLockJson,
+    cargo,
+    cargoLock,
+    readme,
+    changelog,
+    pkg,
+    lock,
+    versions,
+  }
 }
 
 function assertCleanTree(projectRoot) {
@@ -92,7 +112,79 @@ function assertCleanTree(projectRoot) {
   }
 }
 
+function readmeProblem(readme, version) {
+  const expected = [
+    `ClyTrade-v${version}-windows-x64.exe`,
+    `ClyTrade-v${version}-windows-x64-setup.exe`,
+    `ClyTrade-v${version}-android-universal.apk`,
+  ]
+  for (const artifact of expected) {
+    if (!readme.includes(artifact)) return `missing ${artifact}`
+  }
+  if (!readme.includes(version)) return `missing version ${version}`
+  const artifactVersions = [
+    ...readme.matchAll(
+      /ClyTrade-v([0-9A-Za-z][0-9A-Za-z.-]*?)-(?:windows-x64(?:-setup)?\.exe|android-universal\.apk)/g,
+    ),
+  ].map((match) => match[1])
+  for (const referenced of artifactVersions) {
+    if (referenced !== version) return `stale artifact version v${referenced}`
+  }
+  const downloadTags = [...readme.matchAll(/releases\/download\/v([^/]+)\//g)].map(
+    (match) => match[1],
+  )
+  for (const tag of downloadTags) {
+    if (tag !== version) return `stale download tag v${tag}`
+  }
+  return null
+}
+
+function verifyReadme(readme, version) {
+  const problem = readmeProblem(readme, version)
+  if (problem) throw new Error(`README.md is not current for ${version}: ${problem}`)
+}
+
+function verifyChangelog(changelog, version) {
+  if (!changelogSection(changelog, version)) {
+    throw new Error(`CHANGELOG.md is missing a non-empty ## [${version}] section`)
+  }
+}
+
+function verifyDocs(manifests, version) {
+  verifyReadme(manifests.readme, version)
+  verifyChangelog(manifests.changelog, version)
+}
+
+function updateReadme(readme, previousVersion, version) {
+  if (previousVersion === version) return readme
+  return readme.split(previousVersion).join(version)
+}
+
+function updateChangelog(changelog, previousVersion, version) {
+  let updated = changelog
+  if (previousVersion !== version) {
+    const comparePattern = new RegExp(
+      `^(\\[Unreleased\\]:.*\\/compare\\/)v${escapeRegExp(previousVersion)}(\\.\\.\\.HEAD)$`,
+      'm',
+    )
+    updated = updated.replace(comparePattern, `$1v${version}$2`)
+  }
+  if (!new RegExp(`^\\[${escapeRegExp(version)}\\]:`, 'm').test(updated)) {
+    const compare = updated.match(/^\[Unreleased\]:\s+(\S+)\/compare\//m)
+    const release = updated.match(/^\[[^\]]+\]:\s+(\S+)\/releases\/tag\/v[^\s]+$/m)
+    const base = compare?.[1] ?? release?.[1] ?? 'https://github.com/benyamin-git/ClyTrade'
+    const link = `[${version}]: ${base}/releases/tag/v${version}`
+    if (/^\[Unreleased\]:.*$/m.test(updated)) {
+      updated = updated.replace(/^\[Unreleased\]:.*$/m, (line) => `${line}\n${link}`)
+    } else {
+      updated = `${updated.trimEnd()}\n${link}\n`
+    }
+  }
+  return updated
+}
+
 function buildUpdated(manifests, version) {
+  const previousVersion = manifests.versions.package
   const pkg = { ...manifests.pkg, version }
   const lock = {
     ...manifests.lock,
@@ -107,6 +199,8 @@ function buildUpdated(manifests, version) {
     packageLockJson: `${JSON.stringify(lock, null, 2)}\n`,
     cargo: updateCargo(manifests.cargo, version),
     cargoLock: updateCargoLock(manifests.cargoLock, version),
+    readme: updateReadme(manifests.readme, previousVersion, version),
+    changelog: updateChangelog(manifests.changelog, previousVersion, version),
   }
 }
 
@@ -136,16 +230,14 @@ export function bumpVersion({
     throw new Error(`Invalid semver version: ${version ?? ''}`)
   }
   if (check) {
-    verifyManifests(projectRoot, version)
+    const manifests = verifyManifests(projectRoot, version)
+    verifyDocs(manifests, version)
     return { version, check: true, dryRun: false, changedFiles: [] }
   }
   if (!allowDirty && !dryRun) assertCleanTree(projectRoot)
   const updated = buildUpdated(currentPackage, version)
+  verifyUpdatedVersions(currentPackage, updated, version)
   if (dryRun) {
-    const preview = verifyUpdatedVersions(currentPackage, updated, version)
-    if (preview.mismatched.length > 0) {
-      throw new Error(`Version update would not match ${preview.mismatched.join(', ')}`)
-    }
     return {
       version,
       check: false,
@@ -157,6 +249,8 @@ export function bumpVersion({
   writeFileSync(currentPackage.paths.packageLock, updated.packageLockJson)
   writeFileSync(currentPackage.paths.cargo, updated.cargo)
   writeFileSync(currentPackage.paths.cargoLock, updated.cargoLock)
+  writeFileSync(currentPackage.paths.readme, updated.readme)
+  writeFileSync(currentPackage.paths.changelog, updated.changelog)
   const verified = readManifests(projectRoot)
   const mismatched = Object.entries(verified.versions).filter(([, value]) => value !== version)
   if (mismatched.length > 0) {
@@ -166,6 +260,7 @@ export function bumpVersion({
         .join(', ')}`,
     )
   }
+  verifyDocs(verified, version)
   return {
     version,
     check: false,
@@ -191,6 +286,11 @@ function verifyUpdatedVersions(_manifests, updated, version) {
   } catch {
     mismatched.push('Cargo.lock')
   }
+  verifyReadme(updated.readme, version)
+  verifyChangelog(updated.changelog, version)
+  if (mismatched.length > 0) {
+    throw new Error(`Version update would not match ${mismatched.join(', ')}`)
+  }
   return { mismatched }
 }
 
@@ -206,7 +306,7 @@ function main() {
     return
   }
   if (result.dryRun) {
-    console.log(`Dry run: would set ${result.version} in every manifest.`)
+    console.log(`Dry run: would set ${result.version} in every manifest and README/CHANGELOG.`)
     return
   }
   console.log(`Version set to ${result.version}.`)

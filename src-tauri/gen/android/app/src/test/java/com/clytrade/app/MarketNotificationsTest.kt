@@ -88,6 +88,7 @@ class MarketNotificationsTest {
         assertEquals(1, MarketNotifications.NOTIFICATION_ID)
         assertEquals("open_alerts", MarketNotifications.EXTRA_OPEN_ALERTS)
         assertEquals("/alerts/overview", MarketNotifications.ALERTS_ROUTE)
+        assertEquals("clytrade:notification-route", MarketNotifications.ROUTE_EVENT)
         assertEquals(5, MarketNotifications.MAX_ITEMS)
         assertEquals("clytrade_alerts", MarketNotifications.GROUP_KEY)
         assertEquals(R.drawable.ic_stat_clytrade, MarketNotifications.SMALL_ICON)
@@ -134,6 +135,18 @@ class MarketNotificationsTest {
 
         assertEquals("ClyTrade", payload.title)
         assertEquals(MarketNotifications.CHANNEL_ID, payload.channelId)
+    }
+
+    @Test
+    fun route_event_script_quotes_the_allowlisted_route() {
+        assertEquals(
+            """window.dispatchEvent(new CustomEvent("clytrade:notification-route",{detail:"/alerts/overview"}))""",
+            MarketNotifications.routeEventScript("/alerts/overview"),
+        )
+        assertTrue(
+            MarketNotifications.routeEventScript("/alerts\";alert(1)//")
+                .contains("detail:\"/alerts\\\";alert(1)//\""),
+        )
     }
 
     @Test

@@ -28,25 +28,30 @@ Translation is implemented; the structure is small and type-checked:
 - **UI strings** live in `src/i18n/`. `en.ts` is the source of truth. A new
   language is a dictionary (for example `src/i18n/de.ts`) implementing the same
   keys, registered in `src/i18n/locales.ts` with its `intlLocale`, text direction
-  and calendar, plus the language detection in the `index.html` pre-paint script.
-- **Documentation** lives in `src/docs/<locale>/`. Copy `src/docs/en/**` and
-  translate page by page; a missing file falls back to English. A new page also
-  needs an entry in `src/docs/registry.ts` — the registry is a hardcoded, typed
-  list so no page can exist without a group, title and summary. Those titles and
-  summaries go in the dictionary next to the other `docs.items.*` keys.
+  and calendar. Locale detection and the pre-paint language/direction setup are
+  generated from `src/i18n/localeInit.ts` by `src/theme/themeInit.ts` during the
+  Vite build; keep `index.html` free of hand-written locale logic.
+- **Documentation** lives in `src/docs/<locale>/general/<slug>.md`. Copy
+  `src/docs/en/general/` and translate page by page; content tests require
+  complete English and Persian bodies with matching headings and display-math
+  counts. A new page also needs an entry in `src/docs/registry.ts` — the
+  registry is a hardcoded, typed list so no page can exist without a group, title
+  and summary. Those titles and summaries go in the dictionary next to the other
+  `docs.items.*` keys.
 - **Tests** for dictionary parity, number parsing and locale detection live next
   to the code. Run `npm test` and `npm run typecheck`.
 
 Persian's opinionated choices (Latin digits, Gregorian dates with Persian
-labels, left-to-right charts) are explained in `src/docs/en/general/language.md`.
-Open a GitHub Issue or Discussion before starting so the locale list stays
-coherent.
+labels, left-to-right charts, right-to-left layout) are documented in
+`AGENTS.md` under Conventions and in the in-app guides. Open a GitHub Issue or
+Discussion before starting so the locale list stays coherent.
 
 ## Development setup
 
-Requirements: Node 22+ and npm.
+Requirements: Node 22.12+ and npm (`.nvmrc` pins Node 22 for nvm users).
 
 ```bash
+nvm use
 npm install
 npm run dev        # dev server
 npm run dev:lan    # dev server reachable on the local network (0.0.0.0:7401, PORT overrides)

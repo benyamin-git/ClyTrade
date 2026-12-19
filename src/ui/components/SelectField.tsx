@@ -68,6 +68,7 @@ export function SelectField<T extends string>({
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
   const [placement, setPlacement] = useState<MenuPlacement | null>(null)
+  const typeaheadRef = useRef({ query: '', at: 0 })
   const selectedIndex = options.findIndex((option) => option.value === value)
   const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : undefined
   const activeOption =
@@ -120,8 +121,50 @@ export function SelectField<T extends string>({
     setOpen(false)
   }
 
+  function handleTypeahead(event: KeyboardEvent<HTMLButtonElement>): boolean {
+    if (event.key.length !== 1 || event.key === ' ') return false
+    if (event.ctrlKey || event.metaKey || event.altKey) return false
+    const count = options.length
+    if (count === 0) return false
+
+    const char = event.key.toLocaleLowerCase()
+    const now = Date.now()
+    const previous = typeaheadRef.current
+    const active = now - previous.at <= 500
+    const previousQuery = active ? previous.query : ''
+    const repeats = previousQuery.length > 0 && [...previousQuery].every((entry) => entry === char)
+    const query = repeats ? char : previousQuery + char
+    typeaheadRef.current = { query, at: now }
+
+    const current = open ? activeIndex : selectedIndex
+    const start = repeats ? (current >= 0 ? current + 1 : 0) : current >= 0 ? current : 0
+    const normalizedStart = ((start % count) + count) % count
+    let match = -1
+    for (let offset = 0; offset < count; offset += 1) {
+      const index = (normalizedStart + offset) % count
+      const option = options[index]
+      if (option?.label.toLocaleLowerCase().startsWith(query)) {
+        match = index
+        break
+      }
+    }
+    if (match < 0) return false
+
+    event.preventDefault()
+    setActiveIndex(match)
+    if (!open) setOpen(true)
+    return true
+  }
+
   function handleTriggerKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (disabled) return
+    const isTypeaheadKey =
+      event.key.length === 1 &&
+      event.key !== ' ' &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    if (!isTypeaheadKey) typeaheadRef.current = { query: '', at: 0 }
     if (!open) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()
@@ -130,7 +173,9 @@ export function SelectField<T extends string>({
           selectedIndex >= 0 ? selectedIndex : event.key === 'ArrowDown' ? 0 : options.length - 1,
         )
         setOpen(true)
+        return
       }
+      if (isTypeaheadKey) handleTypeahead(event)
       return
     }
     const count = options.length
@@ -166,6 +211,7 @@ export function SelectField<T extends string>({
         setOpen(false)
         break
       default:
+        if (isTypeaheadKey) handleTypeahead(event)
         break
     }
   }

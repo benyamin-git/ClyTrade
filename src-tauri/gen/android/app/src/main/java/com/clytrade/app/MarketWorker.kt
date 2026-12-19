@@ -28,7 +28,7 @@ class MarketWorker(
         }
 
         val refs = marketRefs(snapshot)
-        if (refs.isEmpty()) return Result.success()
+        if (refs.isEmpty()) return finish(Result.success(), ok = true)
 
         val now = System.currentTimeMillis()
         val usageFile = MarketQuota.path(applicationContext)
@@ -42,7 +42,7 @@ class MarketWorker(
                 throw error
             } catch (error: Exception) {
                 Log.w(TAG, "background fetch failed", error)
-                return Result.retry()
+                return finish(Result.retry(), ok = false, error = "fetch-failed")
             }
 
         if (outcome.coingeckoRequests > 0) {
@@ -56,7 +56,11 @@ class MarketWorker(
         }
 
         if (outcome.prices.isEmpty()) {
-            return if (outcome.transientFailure) Result.retry() else Result.success()
+            return if (outcome.transientFailure) {
+                finish(Result.retry(), ok = false, error = "no-prices")
+            } else {
+                finish(Result.success(), ok = true)
+            }
         }
 
         val ruleFile = MarketRuleStateStore.path(applicationContext)
@@ -69,8 +73,13 @@ class MarketWorker(
         var run: SnapshotRun? = null
         var queueWriteFailed = false
         var ruleStateChanged = false
+        var foregroundSkip = false
 
         MarketQueue.withLock {
+            if (shouldSkipForForeground(ProcessLifecycleOwner.get().lifecycle.currentState)) {
+                foregroundSkip = true
+                return@withLock
+            }
             val existing = MarketQueue.read(applicationContext)
             ruleStateChanged =
                 MarketRuleStateStore.seed(applicationContext, snapshot, cache, existing)
@@ -84,33 +93,47 @@ class MarketWorker(
             }
         }
 
+        if (foregroundSkip) return Result.success()
         if (queueWriteFailed) {
             Log.w(TAG, "failed to write background events")
-            return Result.retry()
+            return finish(Result.retry(), ok = false, error = "queue-write-failed")
         }
-        val result = run ?: return Result.retry()
+        val result = run ?: return finish(Result.retry(), ok = false, error = "queue-write-failed")
 
-        if (result.queued.isNotEmpty()) {
+        val foregroundAfterLock =
+            shouldSkipForForeground(ProcessLifecycleOwner.get().lifecycle.currentState)
+        if (result.queued.isNotEmpty() && !foregroundAfterLock) {
             if (!MarketNotifications.show(applicationContext, snapshot, result.queued)) {
                 Log.i(TAG, "background notification not shown")
             }
         }
 
         if (tradeKeys != loadedTradeKeys) {
-            if (!MarketTradeStateStore.write(tradeFile, snapshot, tradeKeys, now)) {
+            val savedAt = System.currentTimeMillis()
+            if (!MarketTradeStateStore.write(tradeFile, snapshot, tradeKeys, savedAt)) {
                 Log.w(TAG, "failed to write background trade state")
-                return Result.retry()
+                return finish(Result.retry(), ok = false, error = "trade-state-write-failed")
             }
         }
 
         if (result.ruleUpdates.isNotEmpty() || ruleStateChanged) {
-            if (!MarketRuleStateStore.write(ruleFile, snapshot, cache, now)) {
+            val savedAt = System.currentTimeMillis()
+            if (!MarketRuleStateStore.write(ruleFile, snapshot, cache, savedAt)) {
                 Log.w(TAG, "failed to write background rule state")
-                return Result.retry()
+                return finish(Result.retry(), ok = false, error = "rule-state-write-failed")
             }
         }
 
-        return Result.success()
+        return finish(Result.success(), ok = true)
+    }
+
+    private fun finish(
+        result: Result,
+        ok: Boolean,
+        error: String? = null,
+    ): Result {
+        MarketRunStatus.record(applicationContext, ok = ok, error = error)
+        return result
     }
 
     companion object {

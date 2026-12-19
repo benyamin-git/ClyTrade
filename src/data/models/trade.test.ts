@@ -73,6 +73,14 @@ describe('trade schema validation', () => {
     expect(tradeSchema.safeParse(trade({ tags: ['x'.repeat(65)] })).success).toBe(false)
   })
 
+  it('rejects timestamps outside the valid Date range', () => {
+    expect(tradeSchema.safeParse(trade({ openedAt: 1e20 })).success).toBe(false)
+    expect(
+      tradeSchema.safeParse(trade({ closedAt: 1e20, status: 'closed', exitPrice: 105 })).success,
+    ).toBe(false)
+    expect(tradeSchema.safeParse(trade({ createdAt: -8_640_000_000_000_001 })).success).toBe(false)
+  })
+
   it('trims and dedupes tags case-insensitively preserving the first spelling', () => {
     const parsed = tradeSchema.parse(trade({ tags: [' swing ', 'Swing', 'btc', '', '  '] }))
     expect(parsed.tags).toEqual(['swing', 'btc'])

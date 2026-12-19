@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { calculateJournalStats } from '@/calculations/journalStats'
 import { calculateTradeMetrics } from '@/calculations/tradeMetrics'
+import { clearAllData, exportBackup, importBackup, parseBackup } from '@/data/backup'
 import type { AlertEventDraft, PriceAlertDraft } from '@/data/models/price'
 import type { TradeDraft } from '@/data/models/trade'
 import {
@@ -10,6 +11,7 @@ import {
   deleteAlert,
   dismissAlertEvent,
   getAlert,
+  listAlertDedupe,
   listAlertEvents,
   listAlerts,
   resolveAlertEvent,
@@ -682,5 +684,82 @@ describe('runAlertEvaluation', () => {
     expect(await listAlertEvents()).toEqual([])
     expect(await getTrade(trade.id)).toMatchObject({ status: 'open', exitPrice: null })
     expect(await getAlert(rule.id)).toMatchObject({ lastPrice: 95, enabled: true })
+  })
+
+  it('bounds dedupe claims across thousands of cooldown firings and round-trips export', async () => {
+    const RULES = 50
+    const CYCLES = 40
+    for (let index = 0; index < RULES; index += 1) {
+      await seedRule({ repeat: 'cooldown', level: 100, cooldownMinutes: 15, lastPrice: 95 })
+    }
+    let now = NOW
+    let fired = 0
+    for (let cycle = 0; cycle < CYCLES; cycle += 1) {
+      if (cycle > 0) now += 15 * 60_000
+      await seedPrice(105, now - 60_000)
+      fired += (await runAlertEvaluation({ now, note: noteMock() })).events
+    }
+
+    expect(fired).toBe(RULES * CYCLES)
+    expect((await listAlertDedupe()).length).toBeLessThanOrEqual(RULES)
+    expect((await listAlertEvents()).length).toBe(500)
+
+    const exported = await exportBackup()
+    const parsed = parseBackup(JSON.stringify(exported))
+    expect(parsed.data.alertDedupe.length).toBeLessThanOrEqual(RULES)
+
+    await clearAllData()
+    await importBackup(parsed, 'replace')
+    expect((await listAlertDedupe()).length).toBeLessThanOrEqual(RULES)
+    expect(await listAlerts()).toHaveLength(RULES)
+  }, 60_000)
+
+  it('does not resurrect a trade event after alert history is cleared', async () => {
+    await seedTrade({ autoClose: false })
+    await seedPrice(130)
+    expect((await runAlertEvaluation({ now: NOW, note: noteMock() })).events).toBe(1)
+
+    await clearAlertEvents()
+
+    expect(await runAlertEvaluation({ now: NOW + 1_000, note: noteMock() })).toEqual({
+      events: 0,
+      closes: 0,
+      reviews: 0,
+    })
+    expect(await listAlertEvents()).toEqual([])
+  })
+
+  it('does not resurrect a stale rule review after alert history is cleared', async () => {
+    await seedRule({ level: 100, lastPrice: 95 })
+    await seedPrice(130, STALE_AT)
+    expect((await runAlertEvaluation({ now: NOW, note: noteMock() })).reviews).toBe(1)
+
+    await clearAlertEvents()
+
+    expect(await runAlertEvaluation({ now: NOW + 1_000, note: noteMock() })).toEqual({
+      events: 0,
+      closes: 0,
+      reviews: 0,
+    })
+    expect(await listAlertEvents()).toEqual([])
+  })
+
+  it('does not resurrect a dismissed gap review after alert history is cleared', async () => {
+    const trade = await seedInvalidTrade({ targetPrice: 90, stopPrice: 110 })
+    await seedPrice(100)
+    expect((await runAlertEvaluation({ now: NOW, note: noteMock() })).reviews).toBe(1)
+    const review = (await listAlertEvents())[0]
+    if (!review) throw new Error('missing review')
+    await dismissAlertEvent(review.id)
+
+    await clearAlertEvents()
+
+    expect(await runAlertEvaluation({ now: NOW + 1_000, note: noteMock() })).toEqual({
+      events: 0,
+      closes: 0,
+      reviews: 0,
+    })
+    expect(await listAlertEvents()).toEqual([])
+    expect(await getTrade(trade.id)).toMatchObject({ status: 'open' })
   })
 })

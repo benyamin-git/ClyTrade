@@ -11,5 +11,14 @@ export function shouldWriteAutoPrice(
   if (asset.market !== 'crypto' || !asset.autoPrice) return false
   if (price === undefined) return false
   if (now - price.fetchedAt >= staleMs) return false
-  return price.price !== asset.currentPrice
+  const timestamp = price.sourceTimestamp ?? price.fetchedAt
+  if (
+    price.price === asset.currentPrice &&
+    asset.priceUpdatedAt !== undefined &&
+    asset.priceUpdatedAt !== null &&
+    asset.priceUpdatedAt >= timestamp
+  ) {
+    return false
+  }
+  return true
 }

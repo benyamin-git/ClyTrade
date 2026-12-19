@@ -1,4 +1,4 @@
-import type { MarketSymbol, PriceProviderId } from '@/data/models/price'
+import type { MarketSymbol, PriceProviderChoice, PriceProviderId } from '@/data/models/price'
 import { listMarketSymbols, replaceMarketSymbols } from '@/data/repositories/prices.repo'
 import { ProviderError, isAbortError, type ProviderErrorKind } from './providers/errors'
 import { defaultSymbolRefreshAccounting, type SymbolRefreshAccounting } from './symbolAccounting'
@@ -237,25 +237,30 @@ export async function resolveSymbol(
 
 export function pickPreferredCandidate(
   candidates: readonly SymbolCandidate[],
+  providerChoice: PriceProviderChoice = 'auto',
 ): SymbolCandidate | null {
-  if (candidates.length === 0) return null
-  if (candidates.length === 1) return candidates[0] ?? null
+  const scoped =
+    providerChoice === 'auto'
+      ? candidates
+      : candidates.filter((candidate) => candidate.provider === providerChoice)
+  if (scoped.length === 0) return null
+  if (scoped.length === 1) return scoped[0] ?? null
 
-  const providers = new Set(candidates.map((candidate) => candidate.provider))
+  const providers = new Set(scoped.map((candidate) => candidate.provider))
   if (providers.size > 1) return null
 
-  if (candidates[0]?.provider === 'binance') {
-    const usdt = candidates.filter((candidate) => candidate.quote === 'USDT')
+  if (scoped[0]?.provider === 'binance') {
+    const usdt = scoped.filter((candidate) => candidate.quote === 'USDT')
     return usdt.length === 1 ? (usdt[0] ?? null) : null
   }
 
-  const rankOne = candidates.filter((candidate) => candidate.rank === 1)
+  const rankOne = scoped.filter((candidate) => candidate.rank === 1)
   if (rankOne.length === 1) return rankOne[0] ?? null
 
-  const ranked = candidates.filter((candidate) => candidate.rank !== null)
+  const ranked = scoped.filter((candidate) => candidate.rank !== null)
   if (
     ranked.length === 1 &&
-    candidates.every((candidate) => candidate.rank === null || candidate === ranked[0])
+    scoped.every((candidate) => candidate.rank === null || candidate === ranked[0])
   ) {
     return ranked[0] ?? null
   }
@@ -265,14 +270,19 @@ export function pickPreferredCandidate(
 export function pickAutoCandidate(
   candidates: readonly SymbolCandidate[],
   input: string,
+  providerChoice: PriceProviderChoice = 'auto',
 ): SymbolCandidate | null {
-  const preferred = pickPreferredCandidate(candidates)
+  const scoped =
+    providerChoice === 'auto'
+      ? candidates
+      : candidates.filter((candidate) => candidate.provider === providerChoice)
+  const preferred = pickPreferredCandidate(scoped)
   if (preferred !== null) return preferred
 
   const normalized = input.trim().toUpperCase()
   if (normalized === '') return null
 
-  const exactUsdt = candidates.filter(
+  const exactUsdt = scoped.filter(
     (candidate) =>
       candidate.provider === 'binance' &&
       candidate.quote === 'USDT' &&
@@ -281,7 +291,7 @@ export function pickAutoCandidate(
   )
   if (exactUsdt.length === 1) return exactUsdt[0] ?? null
 
-  const ranked = candidates.filter(
+  const ranked = scoped.filter(
     (candidate) => candidate.provider === 'coingecko' && candidate.rank !== null,
   )
   const best = ranked.reduce<SymbolCandidate | null>((current, candidate) => {

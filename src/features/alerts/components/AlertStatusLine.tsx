@@ -1,10 +1,16 @@
 import { ChevronRight, RefreshCw } from 'lucide-react'
 import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
-import { formatTime } from '@/lib/dates'
+import { formatDateTime } from '@/lib/dates'
 import type { SchedulerStatus } from '@/market/scheduler'
 import { Button } from '@/ui/components/Button'
-import { alertStatusHealth, errorKey, providerLabel, type AlertStatusHealth } from '../logic/status'
+import {
+  alertStatusHealth,
+  errorKey,
+  providerLabel,
+  statusError,
+  type AlertStatusHealth,
+} from '../logic/status'
 import { useCooldownActive } from '../logic/useCooldownActive'
 
 export interface AlertStatusLineProps {
@@ -45,9 +51,10 @@ export function AlertStatusLine({
   const { t } = useI18n()
   const coolingDown = useCooldownActive(status.nextAllowedAt)
   const health = alertStatusHealth(status, hasActiveChecks)
+  const error = statusError(status)
   const label =
-    health === 'error' && status.error
-      ? t(errorKey(status.error))
+    health === 'error' && error
+      ? t(errorKey(error))
       : health === 'empty'
         ? t('alerts.status.noChecks')
         : health === 'cache'
@@ -98,13 +105,13 @@ export function AlertStatusLine({
               <>
                 <span aria-hidden="true">·</span>
                 <span>{t('alerts.status.nextRefresh')}</span>
-                <span>{formatTime(status.nextAllowedAt)}</span>
+                <span>{formatDateTime(status.nextAllowedAt)}</span>
               </>
             ) : status.lastSuccessAt !== null ? (
               <>
                 <span aria-hidden="true">·</span>
                 <span>{t('alerts.status.lastSuccess')}</span>
-                <span>{formatTime(status.lastSuccessAt)}</span>
+                <span>{formatDateTime(status.lastSuccessAt)}</span>
               </>
             ) : null}
             {status.unmappedCount > 0 ? (

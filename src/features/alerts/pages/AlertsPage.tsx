@@ -18,7 +18,7 @@ import { getPriceCache } from '@/data/repositories/prices.repo'
 import { getTrade, listTrades, updateTrade } from '@/data/repositories/trades.repo'
 import { TradeFormSheet } from '@/features/journal/components/TradeFormSheet'
 import { useI18n } from '@/i18n/I18nContext'
-import { formatTime } from '@/lib/dates'
+import { formatDateTime } from '@/lib/dates'
 import { priceKeyFor, STALE_MS, type MarketRef } from '@/market/types'
 import { usePrices } from '@/market/usePrices'
 import { Button } from '@/ui/components/Button'
@@ -31,7 +31,9 @@ import { AlertRuleList } from '../components/AlertRuleList'
 import { AlertStatusLine } from '../components/AlertStatusLine'
 import { AlertStatusStrip } from '../components/AlertStatusStrip'
 import { BackgroundMonitoringCard } from '../components/BackgroundMonitoringCard'
+import { SymbolMappingNotice } from '../components/SymbolMappingNotice'
 import { isReviewEvent } from '../logic/alertActivity'
+import { statusError } from '../logic/status'
 import { useCooldownActive } from '../logic/useCooldownActive'
 
 function mergeRef(byKey: Map<string, MarketRef>, ref: MarketRef): void {
@@ -133,6 +135,7 @@ export function AlertsPage() {
       })
     }
     for (const trade of trades ?? []) {
+      if (trade.isSample === true) continue
       if (trade.market !== 'crypto') continue
       if (trade.status !== 'open') continue
       if (trade.targetPrice === null && trade.stopPrice === null) continue
@@ -190,14 +193,15 @@ export function AlertsPage() {
       }
       await new Promise((resolve) => setTimeout(resolve, 0))
       const latest = statusRef.current
-      if (latest.error === 'manual-cooldown') {
+      const latestError = statusError(latest)
+      if (latestError === 'manual-cooldown') {
         setReviewNotice({ tone: 'alert', text: t('alerts.status.errors.manualCooldown') })
-      } else if (latest.error !== null) {
+      } else if (latestError !== null) {
         setReviewNotice({ tone: 'alert', text: t('alerts.review.refreshFailed') })
       } else if (latest.nextAllowedAt !== null && latest.nextAllowedAt > Date.now()) {
         setReviewNotice({
           tone: 'status',
-          text: t('alerts.review.cooldown', { time: formatTime(latest.nextAllowedAt) }),
+          text: t('alerts.review.cooldown', { time: formatDateTime(latest.nextAllowedAt) }),
         })
       } else {
         setReviewNotice({ tone: 'alert', text: t('alerts.review.stillStale') })
@@ -228,6 +232,7 @@ export function AlertsPage() {
       const unchanged =
         trade !== undefined &&
         trade.status === 'open' &&
+        trade.direction === event.direction &&
         trade.targetPrice === event.targetPrice &&
         trade.stopPrice === event.stopPrice
       if (!unchanged) {
@@ -405,6 +410,8 @@ export function AlertsPage() {
           {actionError}
         </p>
       ) : null}
+
+      <SymbolMappingNotice />
 
       {reviewEvents.length > 0 ? (
         <section className="glass-panel flex flex-col items-start gap-2 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">

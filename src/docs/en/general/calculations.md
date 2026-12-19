@@ -10,7 +10,7 @@ The calculator calculates position size, margin, R/R, net PnL, break-even win ra
 - **Entry price** — required, greater than 0.
 - **Target price** — optional; must be on the correct side of entry for the inferred direction.
 - **Stop price** — optional; must be on the correct side of entry for the inferred direction.
-- **Fee per side %** — blank hides fee-dependent results with a hint; levels, leverage and liquidation still show.
+- **Fee per side %** — 0–100 inclusive; values above 100 show no results. Blank hides fee-dependent results with a hint; levels, leverage and liquidation still show.
 - **Leverage** — blank uses the calculated maximum. A manual value wins and warns if liquidation would come before the stop.
 - **Maintenance margin %** — 0–100, prefilled from Preferences.
 - **Win rate %** — 0–100, optional; used for Kelly and expectancy.
@@ -19,15 +19,15 @@ Account size and risk per trade come from **Preferences**. The currency shown is
 
 ## Results
 
-- **R/R** — net reward per unit divided by loss per unit.
+- **R/R** — net reward per unit divided by loss per unit; stays blank when fees exceed the target reward.
 - **Required margin** — notional divided by the leverage used, with its percentage of account when account size is set.
 - **Notional** — position value (unit size × entry price).
 - **Unit size** — risk amount divided by loss per unit.
 - **Stop distance / Target distance** — price distance from entry and its percentage of entry.
 - **Liquidation distance / Liquidation price** — isolated-margin estimate from leverage and maintenance margin.
 - **Net PnL** — profit at target after fees.
-- **Break-even win rate** — win rate needed to break even at the current R/R.
-- **Expectancy** — expected result in R at the entered win rate and R/R.
+- **Break-even win rate** — win rate needed to break even at the current R/R; stays blank when R/R is unavailable.
+- **Expectancy** — expected result in R at the entered win rate and R/R; stays blank when R/R is unavailable.
 - **Recommended risk** — one-eighth Kelly as a percent of account.
 - **Maximum leverage** — highest multiple of 5 that keeps 20% beyond the stop, shown as the Leverage placeholder when blank.
 

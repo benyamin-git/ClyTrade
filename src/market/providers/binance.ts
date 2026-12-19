@@ -51,12 +51,44 @@ export function createBinanceProvider(options: BinanceOptions = {}): MarketProvi
       if (byBinanceSymbol.size === 0) return []
 
       const symbols = [...byBinanceSymbol.keys()]
-      const query = encodeURIComponent(JSON.stringify(symbols))
-      const response = await request(`${BASE_URL}/api/v3/ticker/price?symbols=${query}`, signal)
-      const payload = await readJson(response)
-      if (!Array.isArray(payload)) {
-        throw new ProviderError('invalid', PROVIDER, 'expected a price array')
+      const fetchRows = async (batch: string[], signal?: AbortSignal): Promise<unknown[]> => {
+        let response: Response
+        try {
+          const query = encodeURIComponent(JSON.stringify(batch))
+          response = await request(`${BASE_URL}/api/v3/ticker/price?symbols=${query}`, signal)
+        } catch (error) {
+          if (batch.length <= 1 || !(error instanceof ProviderError) || error.kind !== 'invalid') {
+            throw error
+          }
+          const middle = Math.ceil(batch.length / 2)
+          const results = await Promise.allSettled([
+            fetchRows(batch.slice(0, middle), signal),
+            fetchRows(batch.slice(middle), signal),
+          ])
+          const rows: unknown[] = []
+          let fulfilled = false
+          let failure: unknown = null
+          for (const result of results) {
+            if (result.status === 'fulfilled') {
+              fulfilled = true
+              rows.push(...result.value)
+            } else if (result.reason instanceof ProviderError && result.reason.kind === 'invalid') {
+              failure = result.reason
+            } else {
+              throw result.reason
+            }
+          }
+          if (!fulfilled) throw failure
+          return rows
+        }
+        const payload = await readJson(response)
+        if (!Array.isArray(payload)) {
+          throw new ProviderError('invalid', PROVIDER, 'expected a price array')
+        }
+        return payload
       }
+
+      const payload = await fetchRows(symbols, signal)
 
       const fetchedAt = now()
       const prices: ProviderPrice[] = []

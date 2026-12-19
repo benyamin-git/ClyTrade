@@ -1,9 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
 import { db } from '@/data/db'
-import type { AssetDraft } from '@/data/models/asset'
+import type { Asset, AssetDraft } from '@/data/models/asset'
 import { clearAssets, createAsset } from '@/data/repositories/assets.repo'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
@@ -163,7 +163,87 @@ describe('PortfolioStatsPage filters', () => {
     renderPage()
 
     expect(await screen.findByText('Nothing to analyze yet')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to Portfolio overview' })).toHaveAttribute(
+      'href',
+      '#/portfolio/overview',
+    )
     expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument()
+  })
+
+  it('shows loading without flashing the empty state while assets load', async () => {
+    let release: (() => void) | undefined
+    const spy = vi.spyOn(db.assets, 'orderBy').mockImplementationOnce(
+      () =>
+        ({
+          toArray: () =>
+            new Promise<Asset[]>((resolve) => {
+              release = () => resolve([])
+            }),
+        }) as unknown as ReturnType<typeof db.assets.orderBy>,
+    )
+    try {
+      renderPage()
+      await waitFor(() => expect(release).toBeDefined())
+      expect(screen.getByText('Loading…')).toBeInTheDocument()
+      expect(screen.queryByText('Nothing to analyze yet')).not.toBeInTheDocument()
+      await act(async () => release?.())
+      expect(await screen.findByText('Nothing to analyze yet')).toBeInTheDocument()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('shows an in-page load error with retry', async () => {
+    const spy = vi.spyOn(db.assets, 'orderBy').mockImplementation(() => {
+      throw new Error('query failed')
+    })
+    const user = userEvent.setup()
+    try {
+      renderPage()
+      expect(await screen.findByRole('alert')).toHaveTextContent('Could not load this data.')
+      expect(screen.queryByText('Nothing to analyze yet')).not.toBeInTheDocument()
+      spy.mockRestore()
+      await user.click(screen.getByRole('button', { name: 'Retry' }))
+      expect(await screen.findByText('Nothing to analyze yet')).toBeInTheDocument()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('hides the valuation note when every holding has a current price', async () => {
+    await createAsset(draft({ symbol: 'BTC', quantity: 1, averageCost: 100, currentPrice: 100 }))
+
+    renderPage()
+    expect(await screen.findByTestId('portfolio-summary')).toBeInTheDocument()
+    expect(screen.queryByText(/valued at cost/)).not.toBeInTheDocument()
+  })
+
+  it('shows the valuation note when a holding has no current price', async () => {
+    await createAsset(draft({ symbol: 'BTC', quantity: 1, averageCost: 100, currentPrice: null }))
+
+    renderPage()
+    expect(await screen.findByTestId('portfolio-summary')).toBeInTheDocument()
+    expect(screen.getByText(/valued at cost/)).toBeInTheDocument()
+  })
+
+  it('lists value, share and PnL in the portfolio map table', async () => {
+    await createAsset(draft({ symbol: 'BIG', quantity: 1, averageCost: 100, currentPrice: 300 }))
+    await createAsset(draft({ symbol: 'SMALL', quantity: 1, averageCost: 100, currentPrice: 100 }))
+
+    renderPage()
+    const map = await screen.findByTestId('portfolio-map')
+    const table = within(map).getByRole('table')
+    expect(within(table).getByRole('columnheader', { name: 'Value' })).toBeInTheDocument()
+    expect(within(table).getByRole('columnheader', { name: 'Share' })).toBeInTheDocument()
+    expect(within(table).getByRole('columnheader', { name: 'PnL' })).toBeInTheDocument()
+    const rows = within(table).getAllByRole('row')
+    expect(rows[1]).toHaveTextContent('BIG')
+    expect(rows[1]).toHaveTextContent('$300.00')
+    expect(rows[1]).toHaveTextContent('75%')
+    expect(rows[1]).toHaveTextContent('$200.00')
+    expect(rows[2]).toHaveTextContent('SMALL')
+    expect(rows[2]).toHaveTextContent('$100.00')
+    expect(rows[2]).toHaveTextContent('25%')
   })
 
   it('shows the filtered-empty message when assets exist but none match', async () => {

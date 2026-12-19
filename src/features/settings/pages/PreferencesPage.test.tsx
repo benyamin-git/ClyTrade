@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
@@ -121,6 +121,14 @@ describe('PreferencesPage', () => {
     expect((firstCard as HTMLElement).previousElementSibling).toBeNull()
   })
 
+  it('shows background monitoring in Preferences', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    renderPage()
+
+    expect(await screen.findByTestId('alerts-background')).toBeInTheDocument()
+    expect(screen.getByText('Background monitoring')).toBeInTheDocument()
+  })
+
   it('shows currency and the default stats range in Display', async () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
     renderPage()
@@ -141,12 +149,46 @@ describe('PreferencesPage', () => {
     const leverage = await screen.findByLabelText('Leverage')
     await user.clear(leverage)
     await user.type(leverage, '0')
+    await user.tab()
 
     await waitFor(async () => {
       const stored = await getSetting<{ currency: string; leverage: number }>(PREFERENCES_KEY)
       expect(stored?.leverage).toBe(1)
       expect(stored?.currency).toBe('EUR')
     })
+  })
+
+  it('commits leverage, fee and maintenance only after blur', async () => {
+    const user = userEvent.setup()
+    await setPreferences({
+      ...DEFAULT_PREFERENCES,
+      language: 'en',
+      leverage: 10,
+      feePercent: 0.05,
+      maintenanceMarginPercent: 0.5,
+    })
+    renderPage()
+
+    const leverage = await screen.findByLabelText('Leverage')
+    await user.clear(leverage)
+    await user.type(leverage, '25')
+    expect((await getPreferences()).leverage).toBe(10)
+    await user.tab()
+    await waitFor(async () => expect((await getPreferences()).leverage).toBe(25))
+
+    const fee = screen.getByLabelText('Fee per side')
+    await user.clear(fee)
+    await user.type(fee, '0.2')
+    expect((await getPreferences()).feePercent).toBe(0.05)
+    await user.tab()
+    await waitFor(async () => expect((await getPreferences()).feePercent).toBe(0.2))
+
+    const maintenance = screen.getByLabelText('Maintenance margin')
+    await user.clear(maintenance)
+    await user.type(maintenance, '2')
+    expect((await getPreferences()).maintenanceMarginPercent).toBe(0.5)
+    await user.tab()
+    await waitFor(async () => expect((await getPreferences()).maintenanceMarginPercent).toBe(2))
   })
 
   it('shows an inline error for risk above 100 and does not persist it', async () => {
@@ -429,6 +471,36 @@ describe('PreferencesPage persistence feedback', () => {
       expect((await getPreferences()).defaultMarket).toBe('unspecified')
     } finally {
       spy.mockRestore()
+    }
+  })
+
+  it('clears the key even when a blur save is still in flight', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    await setMarketApiKey('old-key')
+    const user = userEvent.setup()
+    renderPage()
+
+    const key = await screen.findByLabelText('CoinGecko API key')
+    await waitFor(() => expect(key).toHaveValue('old-key'))
+    let resolvePut: () => void = () => undefined
+    const pendingPut = new Promise<void>((resolve) => {
+      resolvePut = resolve
+    })
+    const putSpy = vi.spyOn(db.settings, 'put').mockImplementationOnce((async () => {
+      await pendingPut
+    }) as never)
+    try {
+      await user.clear(key)
+      await user.type(key, 'edited-key')
+      fireEvent.blur(key)
+      await waitFor(() => expect(putSpy).toHaveBeenCalledOnce())
+      fireEvent.click(screen.getByRole('button', { name: 'Clear key' }))
+      resolvePut()
+      await waitFor(async () => expect(await getMarketApiKey()).toBeNull())
+      expect(key).toHaveValue('')
+    } finally {
+      resolvePut()
+      putSpy.mockRestore()
     }
   })
 })

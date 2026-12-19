@@ -44,6 +44,9 @@ jobs:
       - name: Test timezones
         run: npm run test:tz
 
+      - name: Test shuffled order (fixed seed)
+        run: npm run test:shuffle
+
       - name: Check evaluator fixture drift
         run: npm run test:fixtures
 

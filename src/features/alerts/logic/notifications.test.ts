@@ -27,11 +27,19 @@ const plugin = vi.hoisted(() => ({
 
 vi.mock('@tauri-apps/plugin-notification', () => plugin)
 
+const core = vi.hoisted(() => ({
+  invoke: vi.fn<(command: string, args?: Record<string, unknown>) => Promise<unknown>>(
+    async () => undefined,
+  ),
+}))
+
+vi.mock('@tauri-apps/api/core', () => core)
+
 const NOW = 1_700_000_000_000
 
 const PAYLOAD = {
   title: 'ClyTrade alerts',
-  body: 'BTC · Target hit · 70,000',
+  body: 'BTC · Target hit · 70000',
   tag: 'clytrade-alerts',
 }
 
@@ -119,6 +127,8 @@ beforeEach(() => {
   plugin.isPermissionGranted.mockReset()
   plugin.isPermissionGranted.mockResolvedValue(true)
   plugin.sendNotification.mockReset()
+  core.invoke.mockReset()
+  core.invoke.mockResolvedValue(undefined)
   FakeNotification.permission = 'granted'
   FakeNotification.instances = []
 })
@@ -174,7 +184,7 @@ describe('buildGroupedNotification', () => {
       createTranslator(en),
     )
 
-    expect(payload?.body).toBe('BTC · Target hit · 70,000 · Watch the breakout')
+    expect(payload?.body).toBe('BTC · Target hit · 70000 · Watch the breakout')
   })
 
   it('falls back to the current price when an event has no level', () => {
@@ -183,7 +193,22 @@ describe('buildGroupedNotification', () => {
       createTranslator(en),
     )
 
-    expect(payload?.body).toBe('BTC · Stale price · 65,000')
+    expect(payload?.body).toBe('BTC · Stale price · 65000')
+  })
+
+  it('formats decimal and tiny prices as plain numbers without grouping or exponents', () => {
+    const payload = buildGroupedNotification(
+      [
+        event({ id: 'a', level: 101.5, price: 101.5 }),
+        event({ id: 'b', symbol: 'DOGE', level: 0.0000001, price: 0.0000001 }),
+      ],
+      createTranslator(en),
+    )
+
+    expect(payload?.body.split('\n')).toEqual([
+      'BTC · Target hit · 101.5',
+      'DOGE · Target hit · 0.0000001',
+    ])
   })
 
   it('localizes the title, item and more suffix in Persian', () => {
@@ -201,7 +226,7 @@ describe('buildGroupedNotification', () => {
     const payload = buildGroupedNotification(events, createTranslator(fa))
 
     expect(payload?.title).toBe('هشدارهای ClyTrade')
-    expect(payload?.body.split('\n')[0]).toBe('S1 · برخورد با حد ضرر · 60,000')
+    expect(payload?.body.split('\n')[0]).toBe('S1 · برخورد با حد ضرر · 60000')
     expect(payload?.body.split('\n')[5]).toBe('+1 مورد دیگر')
   })
 })
@@ -358,5 +383,55 @@ describe('showNotification', () => {
       error: 'native',
     })
     expect(getNotificationFailure()).toBe('native')
+  })
+
+  it('sends Windows notifications through the native command and checks Windows settings first', async () => {
+    platform.current = 'windows'
+    core.invoke.mockImplementation(async (command) =>
+      command === 'notification_permission_state' ? 'granted' : undefined,
+    )
+
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({
+      ok: true,
+      channel: 'native',
+    })
+
+    expect(core.invoke.mock.calls).toEqual([
+      ['notification_permission_state'],
+      [
+        'show_foreground_notification',
+        { title: PAYLOAD.title, body: PAYLOAD.body, route: '/alerts/overview' },
+      ],
+    ])
+    expect(plugin.sendNotification).not.toHaveBeenCalled()
+  })
+
+  it('reports permission when Windows notifications are disabled', async () => {
+    platform.current = 'windows'
+    core.invoke.mockImplementation(async (command) =>
+      command === 'notification_permission_state' ? 'denied' : undefined,
+    )
+
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({
+      ok: false,
+      error: 'permission',
+    })
+    expect(core.invoke).toHaveBeenCalledTimes(1)
+    expect(plugin.sendNotification).not.toHaveBeenCalled()
+  })
+
+  it('surfaces Windows native delivery failures', async () => {
+    platform.current = 'windows'
+    core.invoke.mockImplementation(async (command) => {
+      if (command === 'notification_permission_state') return 'granted'
+      throw new Error('toast failed')
+    })
+
+    await expect(showNotification(PAYLOAD)).resolves.toEqual({
+      ok: false,
+      error: 'native',
+    })
+    expect(getNotificationFailure()).toBe('native')
+    expect(plugin.sendNotification).not.toHaveBeenCalled()
   })
 })

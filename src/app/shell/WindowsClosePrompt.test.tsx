@@ -55,22 +55,22 @@ async function openPrompt() {
   return screen.getByRole('dialog', { name: 'Close ClyTrade?' })
 }
 
-describe('WindowsClosePrompt', () => {
-  beforeEach(async () => {
-    platform.current = 'windows'
-    tauri.invoke.mockReset()
-    tauri.invoke.mockResolvedValue(undefined)
-    tauri.handlers.clear()
-    background.flush.mockReset()
-    background.flush.mockResolvedValue(true)
-    tauri.listen.mockReset()
-    tauri.listen.mockImplementation(async (event, handler) => {
-      tauri.handlers.set(event, handler)
-      return () => tauri.handlers.delete(event)
-    })
-    await clearSettings()
+beforeEach(async () => {
+  platform.current = 'windows'
+  tauri.invoke.mockReset()
+  tauri.invoke.mockResolvedValue(undefined)
+  tauri.handlers.clear()
+  background.flush.mockReset()
+  background.flush.mockResolvedValue(true)
+  tauri.listen.mockReset()
+  tauri.listen.mockImplementation(async (event, handler) => {
+    tauri.handlers.set(event, handler)
+    return () => tauri.handlers.delete(event)
   })
+  await clearSettings()
+})
 
+describe('WindowsClosePrompt', () => {
   it('does not listen for the close prompt off Windows', async () => {
     platform.current = 'web'
     renderPrompt()

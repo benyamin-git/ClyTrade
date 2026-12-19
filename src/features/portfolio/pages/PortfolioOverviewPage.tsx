@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus } from 'lucide-react'
 import { buildAllocation, calculatePortfolioTotals } from '@/calculations/portfolioMetrics'
 import type { Asset } from '@/data/models/asset'
 import { deleteAsset, listAssets } from '@/data/repositories/assets.repo'
+import { useLiveData } from '@/data/useLiveData'
 import { FilterBar } from '@/features/filters/FilterBar'
 import { activeGroupCount } from '@/features/filters/filterUtils'
 import { useFilterState } from '@/features/filters/useFilterState'
@@ -15,6 +15,7 @@ import { usePrices } from '@/market/usePrices'
 import { priceKeyFor, type MarketRef } from '@/market/types'
 import { Button } from '@/ui/components/Button'
 import { EmptyState } from '@/ui/components/EmptyState'
+import { QueryState } from '@/ui/components/QueryState'
 import { Sheet } from '@/ui/components/Sheet'
 import { VIEWPORT_CARD_MIN_HEIGHT, ViewportPage } from '@/ui/layout/ViewportPage'
 import { AssetFormSheet } from '../components/AssetFormSheet'
@@ -43,7 +44,8 @@ import {
 export function PortfolioOverviewPage() {
   const { preferences } = usePreferences()
   const { t } = useI18n()
-  const assets = useLiveQuery(() => listAssets(), [], undefined)
+  const query = useLiveData(() => listAssets())
+  const assets = query.status === 'ready' ? query.data : null
   const refs = useMemo<MarketRef[]>(
     () =>
       (assets ?? [])
@@ -140,6 +142,14 @@ export function PortfolioOverviewPage() {
   )
   const barLabel = allocationBarLabel(t('portfolio.stats.allocation'), sortedAllocation)
 
+  if (query.status !== 'ready') {
+    return (
+      <ViewportPage className="mx-auto w-full max-w-[1120px] gap-6 overflow-y-auto">
+        <QueryState status={query.status} onRetry={query.retry} />
+      </ViewportPage>
+    )
+  }
+
   return (
     <ViewportPage className="mx-auto w-full max-w-[1120px] gap-6 overflow-y-auto">
       <FilterBar
@@ -156,6 +166,7 @@ export function PortfolioOverviewPage() {
         refreshing={refreshing}
         now={now}
         onRefresh={() => void handleRefresh()}
+        hasTrackedRefs={refs.length > 0}
       />
 
       <section data-testid="portfolio-hero" className="glass-panel shrink-0 p-3 sm:p-4">

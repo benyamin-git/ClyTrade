@@ -1,6 +1,6 @@
 import type { AlertEvent } from '@/data/models/price'
 import type { Translator } from '@/i18n/translate'
-import { formatPrice } from '@/lib/format'
+import { readWindowsNotificationPermission, showWindowsNotification } from '@/lib/native'
 import { APP_PLATFORM } from '@/lib/version'
 
 export interface NotificationPayload {
@@ -11,7 +11,7 @@ export interface NotificationPayload {
 }
 
 export type NotificationFailureReason =
-  'permission' | 'unsupported' | 'service-worker' | 'web' | 'native'
+  'permission' | 'unsupported' | 'service-worker' | 'web' | 'native' | 'routing'
 
 export interface NotificationResult {
   ok: boolean
@@ -88,7 +88,7 @@ export function buildGroupedNotification(
     const item = t('notifications.item', {
       symbol: event.symbol,
       kind: t(`alerts.kinds.${event.kind}`),
-      level: formatPrice(event.level ?? event.price),
+      level: formatPlainPrice(event.level ?? event.price),
     })
     const note = event.note?.trim()
     return note ? t('notifications.itemNote', { item, note }) : item
@@ -99,6 +99,29 @@ export function buildGroupedNotification(
 
   const title = t('notifications.title').trim() || t('notifications.fallbackTitle')
   return { title, body: items.join('\n'), tag: GROUP_TAG }
+}
+
+function formatPlainPrice(value: number): string {
+  if (!Number.isFinite(value)) return String(value)
+  if (value === 0) return '0'
+  const text = String(value)
+  if (!/[eE]/.test(text)) return text
+  const negative = text.startsWith('-')
+  const unsigned = negative ? text.slice(1) : text
+  const [mantissa = '', exponentText = '0'] = unsigned.toLowerCase().split('e')
+  const exponent = Number(exponentText)
+  const [integerPart = '', fractionPart = ''] = mantissa.split('.')
+  const digits = integerPart + fractionPart
+  const decimalIndex = integerPart.length + exponent
+  let result: string
+  if (decimalIndex <= 0) {
+    result = `0.${'0'.repeat(-decimalIndex)}${digits}`
+  } else if (decimalIndex >= digits.length) {
+    result = `${digits}${'0'.repeat(decimalIndex - digits.length)}`
+  } else {
+    result = `${digits.slice(0, decimalIndex)}.${digits.slice(decimalIndex)}`
+  }
+  return negative ? `-${result}` : result
 }
 
 function openAlerts(route = ALERTS_ROUTE): void {
@@ -181,6 +204,18 @@ async function showNativeNotification(payload: NotificationPayload): Promise<Not
         result = false
       }
       if (result !== false) return { ok: true, channel: 'android-bridge' }
+    }
+  }
+  if (APP_PLATFORM === 'windows') {
+    try {
+      if ((await readWindowsNotificationPermission()) !== 'granted') {
+        return { ok: false, error: 'permission' }
+      }
+      await showWindowsNotification(payload.title, payload.body, payload.route ?? ALERTS_ROUTE)
+      return { ok: true, channel: 'native' }
+    } catch {
+      recordNotificationFailure('native')
+      return { ok: false, error: 'native' }
     }
   }
   try {

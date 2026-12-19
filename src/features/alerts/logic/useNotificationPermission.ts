@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { isAndroid, openNotificationSettings } from '@/lib/native'
+import {
+  isAndroid,
+  openNotificationSettings,
+  readWindowsNotificationPermission,
+} from '@/lib/native'
 import { APP_PLATFORM } from '@/lib/version'
 import { isDesktopWebNotificationsSupported, isMobileWeb } from './notifications'
 
@@ -31,6 +35,9 @@ function webReading(): PermissionReading {
 
 async function nativeReading(): Promise<PermissionReading> {
   try {
+    if (APP_PLATFORM === 'windows') {
+      return { permission: await readWindowsNotificationPermission(), reason: null }
+    }
     const { isPermissionGranted } = await import('@tauri-apps/plugin-notification')
     return {
       permission: (await isPermissionGranted()) ? 'granted' : 'default',
@@ -46,8 +53,8 @@ function applyNative(
   current: NotificationPermissionState,
   reason: NotificationUnavailableReason | null,
 ): PermissionReading {
-  if (next.permission === 'unsupported') return next
-  if (next.permission === 'granted') return next
+  if (next.permission === 'unsupported' || next.permission === 'granted') return next
+  if (next.permission === 'denied') return next
   return {
     permission: current === 'denied' ? 'denied' : 'default',
     reason: current === 'unsupported' ? null : reason,
@@ -130,6 +137,16 @@ export function useNotificationPermission(): NotificationPermissionHook {
     requestVersion.current += 1
 
     if (native) {
+      if (APP_PLATFORM === 'windows') {
+        try {
+          const permission = await readWindowsNotificationPermission()
+          apply({ permission, reason: null })
+          return permission === 'granted'
+        } catch {
+          apply({ permission: 'unsupported', reason: 'native-plugin' })
+          return false
+        }
+      }
       try {
         const { isPermissionGranted, requestPermission } =
           await import('@tauri-apps/plugin-notification')

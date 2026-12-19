@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { buildAllocation, calculatePortfolioTotals } from '@/calculations/portfolioMetrics'
 import { listAssets } from '@/data/repositories/assets.repo'
+import { useLiveData } from '@/data/useLiveData'
 import { FilterBar } from '@/features/filters/FilterBar'
 import { activeGroupCount } from '@/features/filters/filterUtils'
 import { useFilterState } from '@/features/filters/useFilterState'
@@ -14,6 +14,7 @@ import { usePrices } from '@/market/usePrices'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { EmptyState } from '@/ui/components/EmptyState'
+import { QueryState } from '@/ui/components/QueryState'
 import { Stat } from '@/ui/components/Stat'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
 import { PortfolioAllocationBar } from '../components/PortfolioAllocationBar'
@@ -38,10 +39,14 @@ import {
   sortPnlByImpact,
 } from '../logic/portfolioDisplay'
 
+const overviewLinkClass =
+  'state-layer inline-flex h-control shrink-0 items-center justify-center rounded-app-sm border border-outline px-3 text-sm font-semibold whitespace-nowrap text-on-surface transition-colors'
+
 export function PortfolioStatsPage() {
   const { preferences } = usePreferences()
   const { t } = useI18n()
-  const assets = useLiveQuery(() => listAssets(), [], undefined)
+  const query = useLiveData(() => listAssets())
+  const assets = query.status === 'ready' ? query.data : null
   const currency = preferences.currency
 
   const refs = useMemo<MarketRef[]>(
@@ -121,6 +126,25 @@ export function PortfolioStatsPage() {
   )
   const barLabel = allocationBarLabel(t('portfolio.stats.allocation'), allocationEntries)
   const mapLabel = `${t('portfolio.stats.portfolioMap')}: ${t('portfolio.stats.mapHint')}`
+  const hasUnpriced = filteredRows.some((row) => row.effectivePrice.price === null)
+  const shareById = useMemo(
+    () => new Map(allocationEntries.map((entry) => [entry.id, entry.sharePercent])),
+    [allocationEntries],
+  )
+
+  if (query.status !== 'ready') {
+    return (
+      <ViewportPage className="gap-4 overflow-y-auto">
+        <QueryState status={query.status} onRetry={query.retry} />
+      </ViewportPage>
+    )
+  }
+
+  const overviewLink = (
+    <a href="#/portfolio/overview" className={overviewLinkClass}>
+      {t('portfolio.stats.overviewCta')}
+    </a>
+  )
 
   return (
     <ViewportPage className="gap-4 overflow-y-auto">
@@ -138,12 +162,14 @@ export function PortfolioStatsPage() {
         refreshing={refreshing}
         now={now}
         onRefresh={() => void handleRefresh()}
+        hasTrackedRefs={refs.length > 0}
       />
       {rows.length === 0 ? (
         <Card variant="glass-sub" className="flex-1">
           <EmptyState
             title={t('portfolio.stats.nothingToAnalyzeTitle')}
             description={t('portfolio.stats.nothingToAnalyzeDescription')}
+            action={overviewLink}
           />
         </Card>
       ) : filteredRows.length === 0 ? (
@@ -203,16 +229,25 @@ export function PortfolioStatsPage() {
                 <thead>
                   <tr>
                     <th scope="col">{t('portfolio.columns.asset')}</th>
+                    <th scope="col">{t('portfolio.columns.value')}</th>
+                    <th scope="col">{t('portfolio.stats.share')}</th>
                     <th scope="col">{t('portfolio.stats.pnl')}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {pnlData.map((entry) => (
-                    <tr key={entry.id}>
-                      <td>{entry.symbol}</td>
-                      <td>{formatCurrency(entry.pnl, currency)}</td>
-                    </tr>
-                  ))}
+                  {pnlData.map((entry) => {
+                    const row = rowById.get(entry.id)
+                    const rowValue = row?.metrics?.value ?? null
+                    const share = shareById.get(entry.id) ?? null
+                    return (
+                      <tr key={entry.id}>
+                        <td>{entry.symbol}</td>
+                        <td>{rowValue === null ? '—' : formatCurrency(rowValue, currency)}</td>
+                        <td>{share === null ? '—' : formatPercent(share, 1)}</td>
+                        <td>{formatCurrency(entry.pnl, currency)}</td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </Card>
@@ -293,11 +328,13 @@ export function PortfolioStatsPage() {
             </Card>
           </div>
 
-          <p className="text-2xs text-on-surface-variant">
-            {t('portfolio.stats.valuationNote', {
-              zero: formatNumber(0, { maximumFractionDigits: 2 }),
-            })}
-          </p>
+          {hasUnpriced ? (
+            <p className="text-2xs text-on-surface-variant">
+              {t('portfolio.stats.valuationNote', {
+                zero: formatNumber(0, { maximumFractionDigits: 2 }),
+              })}
+            </p>
+          ) : null}
         </>
       )}
 

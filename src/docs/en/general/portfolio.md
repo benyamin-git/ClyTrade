@@ -6,16 +6,17 @@ The Portfolio tracks spot holdings. **Add asset** stores Symbol, Market (one of 
 
 ## Automatic and manual pricing
 
-- Automatic price defaults on for new holdings when Market is Crypto or Unspecified and off for other markets. The Automatic price toggle is shown only for Crypto holdings and can be changed any time; other markets stay manual and hide it.
+- Automatic price defaults on for new holdings when Market is Crypto or Unspecified and off for other markets. The Automatic price toggle is shown only for Crypto holdings and can be changed any time; other markets stay manual and hide it. Sample holdings keep manual prices and show the toggle disabled.
 - Choosing a mapped symbol while Market is Unspecified records Crypto and turns automatic pricing on. Only Crypto has automatic prices.
 - A fresh automatic quote becomes the effective price. A stale quote is not written into the holding: the row shows a stale marker and last update time, and totals fall back to the stored price.
-- Manual prices are never overwritten while automatic pricing is off. With no current price at all, a holding is valued at cost, so its PnL is 0 and totals remain honest.
+- Manual prices are never overwritten while automatic pricing is off. With no current price at all, a holding is valued at cost, so its PnL is 0 and totals remain honest. Saving a current price, editing it manually or receiving a fresh automatic quote updates the last-updated time; clearing the price clears it.
+- Overview and Stats show the price source, errors and **Refresh prices** when automatic-priced crypto holdings exist. Manual-only and sample-only portfolios show a no-auto-priced-holdings state without a Refresh action.
 
 ## Views and stats
 
 - The summary shows total value, unrealized PnL and return, total cost and asset count.
-- Portfolio Stats shows a **Portfolio map** that sizes assets by value and colors them by unrealized PnL; its screen-reader table lists unrealized PnL by asset.
-- **Allocation** lists holdings largest value first with share, value and PnL per asset; the bar and legend use one stable color per asset. Portfolio Overview also shows the allocation bar and share legend.
+- Portfolio Stats shows a **Portfolio map** that sizes assets by value and colors them by unrealized PnL; its screen-reader table lists value, share and unrealized PnL by asset.
+- **Allocation** lists holdings largest value first with share, value and PnL per asset; the bar, legend and holding dots color assets by allocation rank, largest first, and colors repeat after six assets. Portfolio Overview also shows the allocation bar and share legend.
 - All stats and views follow the page filters; see [Other](/documentation/other).
 
 ## Formulas

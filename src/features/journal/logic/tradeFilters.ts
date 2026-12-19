@@ -89,7 +89,14 @@ function matchesTrade(row: TradeRow, filters: TradeFilters): boolean {
   if (filters.direction !== 'all' && trade.direction !== filters.direction) return false
   if (filters.status === 'open' && trade.exitPrice !== null) return false
   if (filters.status === 'closed' && trade.exitPrice === null) return false
-  if (filters.tags.length > 0 && !filters.tags.some((tag) => trade.tags.includes(tag))) return false
+  if (
+    filters.tags.length > 0 &&
+    !filters.tags.some((tag) =>
+      trade.tags.some((tradeTag) => tradeTag.toLowerCase() === tag.toLowerCase()),
+    )
+  ) {
+    return false
+  }
   if (
     filters.strategies.length > 0 &&
     (trade.strategy === null || !filters.strategies.includes(trade.strategy))
@@ -144,11 +151,14 @@ function matchesTrade(row: TradeRow, filters: TradeFilters): boolean {
 }
 
 export function tradeTagOptions(trades: readonly Trade[]): string[] {
-  const tags = new Set<string>()
+  const tags = new Map<string, string>()
   for (const trade of trades) {
-    for (const tag of trade.tags) tags.add(tag)
+    for (const tag of trade.tags) {
+      const key = tag.toLowerCase()
+      if (!tags.has(key)) tags.set(key, tag)
+    }
   }
-  return [...tags].sort((a, b) => a.localeCompare(b))
+  return [...tags.values()].sort((a, b) => a.localeCompare(b))
 }
 
 export function tradeStrategyOptions(trades: readonly Trade[]): string[] {

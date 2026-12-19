@@ -2,7 +2,7 @@ import { RefreshCw } from 'lucide-react'
 import type { TranslationKey } from '@/i18n/types'
 import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
-import { formatTime } from '@/lib/dates'
+import { formatDateTime } from '@/lib/dates'
 import type { SchedulerStatus } from '@/market/scheduler'
 import { Button } from '@/ui/components/Button'
 
@@ -11,6 +11,7 @@ export interface PortfolioPriceStatusProps {
   refreshing: boolean
   now: number
   onRefresh: () => void
+  hasTrackedRefs?: boolean
 }
 
 function errorKey(error: string): TranslationKey {
@@ -41,6 +42,7 @@ export function PortfolioPriceStatus({
   refreshing,
   now,
   onRefresh,
+  hasTrackedRefs = true,
 }: PortfolioPriceStatusProps) {
   const { t } = useI18n()
   const provider =
@@ -52,8 +54,14 @@ export function PortfolioPriceStatus({
   const source = status.priceSource ?? null
   const unmappedCount = status.unmappedCount ?? 0
   const cooldown = status.nextAllowedAt !== null && status.nextAllowedAt > now
-  const sourceLabel =
-    source === 'live'
+  const error =
+    status.error === 'manual-cooldown' &&
+    (status.nextAllowedAt === null || status.nextAllowedAt <= now)
+      ? null
+      : status.error
+  const sourceLabel = !hasTrackedRefs
+    ? t('portfolio.priceStatus.noAuto')
+    : source === 'live'
       ? t('portfolio.priceStatus.live', { provider })
       : source === 'cache'
         ? t('portfolio.priceStatus.cache', { provider })
@@ -66,40 +74,46 @@ export function PortfolioPriceStatus({
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="font-medium text-on-surface">{sourceLabel}</p>
-        <p className="flex flex-wrap gap-x-3 gap-y-0.5">
-          {status.lastSuccessAt !== null ? (
-            <span>
-              {t('portfolio.priceStatus.lastSuccess', {
-                time: formatTime(status.lastSuccessAt),
-              })}
-            </span>
-          ) : null}
-          {unmappedCount > 0 ? (
-            <span>{t('portfolio.priceStatus.unmapped', { count: unmappedCount })}</span>
-          ) : null}
-        </p>
-        {cooldown && status.nextAllowedAt !== null ? (
-          <p>
-            {t('portfolio.priceStatus.cooldown', {
-              time: formatTime(status.nextAllowedAt),
-            })}
-          </p>
-        ) : null}
-        {status.error !== null ? (
-          <p role="alert" className={cn('text-error')}>
-            {t(errorKey(status.error))}
-          </p>
+        {hasTrackedRefs ? (
+          <>
+            <p className="flex flex-wrap gap-x-3 gap-y-0.5">
+              {status.lastSuccessAt !== null ? (
+                <span>
+                  {t('portfolio.priceStatus.lastSuccess', {
+                    time: formatDateTime(status.lastSuccessAt),
+                  })}
+                </span>
+              ) : null}
+              {unmappedCount > 0 ? (
+                <span>{t('portfolio.priceStatus.unmapped', { count: unmappedCount })}</span>
+              ) : null}
+            </p>
+            {cooldown && status.nextAllowedAt !== null ? (
+              <p>
+                {t('portfolio.priceStatus.cooldown', {
+                  time: formatDateTime(status.nextAllowedAt),
+                })}
+              </p>
+            ) : null}
+            {error !== null ? (
+              <p role="alert" className={cn('text-error')}>
+                {t(errorKey(error))}
+              </p>
+            ) : null}
+          </>
         ) : null}
       </div>
-      <Button
-        size="sm"
-        variant="tonal"
-        icon={<RefreshCw className={refreshing ? 'animate-spin' : undefined} />}
-        disabled={refreshing || cooldown}
-        onClick={onRefresh}
-      >
-        {refreshing ? t('portfolio.priceStatus.refreshing') : t('portfolio.priceStatus.refresh')}
-      </Button>
+      {hasTrackedRefs ? (
+        <Button
+          size="sm"
+          variant="tonal"
+          icon={<RefreshCw className={refreshing ? 'animate-spin' : undefined} />}
+          disabled={refreshing || cooldown}
+          onClick={onRefresh}
+        >
+          {refreshing ? t('portfolio.priceStatus.refreshing') : t('portfolio.priceStatus.refresh')}
+        </Button>
+      ) : null}
     </section>
   )
 }

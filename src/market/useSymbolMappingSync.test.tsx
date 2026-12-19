@@ -1,12 +1,16 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssetDraft } from '@/data/models/asset'
 import type { TradeDraft } from '@/data/models/trade'
-import { clearAssets, createAsset, listAssets } from '@/data/repositories/assets.repo'
-import { clearTrades, createTrade, listTrades } from '@/data/repositories/trades.repo'
-import { clearSettings } from '@/data/repositories/settings.repo'
+import { SymbolMappingNotice } from '@/features/alerts/components/SymbolMappingNotice'
+import { I18nProvider } from '@/i18n/I18nProvider'
+import { clearAssets, createAsset, listAssets, updateAsset } from '@/data/repositories/assets.repo'
+import { clearTrades, createTrade, listTrades, updateTrade } from '@/data/repositories/trades.repo'
+import { clearSettings, setPreferences } from '@/data/repositories/settings.repo'
+import { DEFAULT_PREFERENCES } from '@/data/models/settings'
 import type { SymbolCandidate } from './symbols'
-import { useSymbolMappingSync } from './useSymbolMappingSync'
+import { retrySymbolMapping, useSymbolMappingSync } from './useSymbolMappingSync'
 import { useSymbolMappingStatus } from './symbolMappingStatus'
 
 const symbols = vi.hoisted(() => ({
@@ -140,6 +144,176 @@ describe('useSymbolMappingSync', () => {
     expect(symbols.resolveSymbol).toHaveBeenCalledOnce()
     expect((await listAssets())[0]?.binanceSymbol).toBeNull()
   })
+
+  it('persists a CoinGecko mapping when CoinGecko is pinned', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, priceProvider: 'coingecko' })
+    await createAsset(assetDraft())
+    symbols.resolveSymbol.mockResolvedValue([
+      candidate({ binanceSymbol: 'BTCUSDT', coingeckoId: null }),
+      candidate({
+        provider: 'coingecko',
+        priceId: 'bitcoin',
+        symbol: 'BTC',
+        quote: null,
+        rank: 1,
+        binanceSymbol: null,
+        coingeckoId: 'bitcoin',
+      }),
+    ])
+
+    renderHook(() => useSymbolMappingSync())
+
+    await waitFor(async () => {
+      const [stored] = await listAssets()
+      expect(stored?.binanceSymbol).toBeNull()
+      expect(stored?.coingeckoId).toBe('bitcoin')
+    })
+  })
+
+  it('persists a Binance mapping when Binance is pinned', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, priceProvider: 'binance' })
+    await createAsset(assetDraft())
+    symbols.resolveSymbol.mockResolvedValue([
+      candidate({
+        provider: 'coingecko',
+        priceId: 'bitcoin',
+        symbol: 'BTC',
+        quote: null,
+        rank: 1,
+        binanceSymbol: null,
+        coingeckoId: 'bitcoin',
+      }),
+      candidate({
+        priceId: 'BTCUSDC',
+        symbol: 'BTCUSDC',
+        quote: 'USDC',
+        binanceSymbol: 'BTCUSDC',
+        coingeckoId: null,
+      }),
+    ])
+
+    renderHook(() => useSymbolMappingSync())
+
+    await waitFor(async () => {
+      const [stored] = await listAssets()
+      expect(stored?.binanceSymbol).toBe('BTCUSDC')
+      expect(stored?.coingeckoId).toBeNull()
+    })
+  })
+
+  it('does not overwrite an asset mapping chosen while resolution is in flight', async () => {
+    const asset = await createAsset(assetDraft())
+    let resolveFirst: (value: SymbolCandidate[]) => void = () => undefined
+    symbols.resolveSymbol.mockImplementationOnce(
+      () =>
+        new Promise<SymbolCandidate[]>((resolve) => {
+          resolveFirst = resolve
+        }),
+    )
+
+    renderHook(() => useSymbolMappingSync())
+    await waitFor(() => expect(symbols.resolveSymbol).toHaveBeenCalledTimes(1))
+
+    await act(async () => {
+      await updateAsset(asset.id, { binanceSymbol: 'MANUALUSDT', coingeckoId: null })
+      resolveFirst([candidate()])
+    })
+
+    await waitFor(async () => {
+      expect((await listAssets())[0]).toMatchObject({
+        symbol: 'BTC',
+        binanceSymbol: 'MANUALUSDT',
+        coingeckoId: null,
+      })
+    })
+    expect(symbols.resolveSymbol).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not overwrite a trade mapping chosen while resolution is in flight', async () => {
+    const trade = await createTrade(tradeDraft())
+    let resolveFirst: (value: SymbolCandidate[]) => void = () => undefined
+    symbols.resolveSymbol.mockImplementationOnce(
+      () =>
+        new Promise<SymbolCandidate[]>((resolve) => {
+          resolveFirst = resolve
+        }),
+    )
+
+    renderHook(() => useSymbolMappingSync())
+    await waitFor(() => expect(symbols.resolveSymbol).toHaveBeenCalledTimes(1))
+
+    await act(async () => {
+      await updateTrade(trade.id, { binanceSymbol: 'MANUALUSDT', coingeckoId: null })
+      resolveFirst([candidate()])
+    })
+
+    await waitFor(async () => {
+      expect((await listTrades())[0]).toMatchObject({
+        symbol: 'BTC',
+        binanceSymbol: 'MANUALUSDT',
+        coingeckoId: null,
+      })
+    })
+    expect(symbols.resolveSymbol).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not apply a resolved mapping after the symbol changed in flight', async () => {
+    const asset = await createAsset(assetDraft({ symbol: 'BTC' }))
+    let resolveFirst: (value: SymbolCandidate[]) => void = () => undefined
+    symbols.resolveSymbol.mockImplementationOnce(
+      () =>
+        new Promise<SymbolCandidate[]>((resolve) => {
+          resolveFirst = resolve
+        }),
+    )
+
+    renderHook(() => useSymbolMappingSync())
+    await waitFor(() => expect(symbols.resolveSymbol).toHaveBeenCalledTimes(1))
+
+    await act(async () => {
+      await updateAsset(asset.id, { symbol: 'ETH' })
+      resolveFirst([candidate()])
+    })
+
+    await waitFor(() => expect(symbols.resolveSymbol).toHaveBeenCalledTimes(2))
+    await waitFor(async () => {
+      expect((await listAssets())[0]).toMatchObject({
+        symbol: 'ETH',
+        binanceSymbol: null,
+        coingeckoId: null,
+      })
+    })
+  })
+
+  it('does not apply a resolved mapping after the trade symbol changed in flight', async () => {
+    const trade = await createTrade(tradeDraft({ symbol: 'BTC' }))
+    let resolveFirst: (value: SymbolCandidate[]) => void = () => undefined
+    symbols.resolveSymbol
+      .mockImplementationOnce(
+        () =>
+          new Promise<SymbolCandidate[]>((resolve) => {
+            resolveFirst = resolve
+          }),
+      )
+      .mockResolvedValue([])
+
+    renderHook(() => useSymbolMappingSync())
+    await waitFor(() => expect(symbols.resolveSymbol).toHaveBeenCalledTimes(1))
+
+    await act(async () => {
+      await updateTrade(trade.id, { symbol: 'ETH' })
+      resolveFirst([candidate()])
+    })
+
+    await waitFor(() => expect(symbols.resolveSymbol).toHaveBeenCalledTimes(2))
+    await waitFor(async () => {
+      expect((await listTrades())[0]).toMatchObject({
+        symbol: 'ETH',
+        binanceSymbol: null,
+        coingeckoId: null,
+      })
+    })
+  })
 })
 
 describe('useSymbolMappingSync retry status', () => {
@@ -214,5 +388,59 @@ describe('useSymbolMappingSync retry status', () => {
     await waitFor(() => expect(result.current.failures).toHaveLength(1))
     expect(result.current.failures[0]).toMatchObject({ symbol: 'BTC', error: 'network' })
     expect((await listAssets())[0]?.binanceSymbol).toBeNull()
+  })
+
+  it('forces a retry beyond the active backoff window', async () => {
+    await createAsset(assetDraft())
+    symbols.resolveSymbol
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValueOnce([candidate()])
+    const { result } = renderHook(() => {
+      useSymbolMappingSync()
+      return useSymbolMappingStatus()
+    })
+    await waitFor(() => expect(result.current.failures).toHaveLength(1))
+    expect(result.current.failures[0]?.nextRetryAt).toBeGreaterThan(Date.now())
+    expect(symbols.resolveSymbol).toHaveBeenCalledTimes(1)
+
+    act(() => {
+      retrySymbolMapping(true)
+    })
+
+    await waitFor(() => expect(symbols.resolveSymbol).toHaveBeenCalledTimes(2), {
+      timeout: 500,
+    })
+    await waitFor(async () => {
+      expect((await listAssets())[0]?.binanceSymbol).toBe('BTCUSDT')
+    })
+    await waitFor(() => expect(result.current.failures).toEqual([]))
+  })
+
+  it('retries from the notice button while the failure is in backoff', async () => {
+    await createAsset(assetDraft())
+    symbols.resolveSymbol
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValueOnce([candidate()])
+    function Harness() {
+      useSymbolMappingSync()
+      return (
+        <I18nProvider preference="en">
+          <SymbolMappingNotice />
+        </I18nProvider>
+      )
+    }
+    const user = userEvent.setup()
+    render(<Harness />)
+
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    expect(symbols.resolveSymbol).toHaveBeenCalledTimes(1)
+    await user.click(retry)
+
+    await waitFor(() => expect(symbols.resolveSymbol).toHaveBeenCalledTimes(2), {
+      timeout: 500,
+    })
+    await waitFor(async () => {
+      expect((await listAssets())[0]?.binanceSymbol).toBe('BTCUSDT')
+    })
   })
 })

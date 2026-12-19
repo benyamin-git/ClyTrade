@@ -4,13 +4,20 @@ import { isAccentId, readStoredAccent, type AccentId } from '@/theme/accents'
 import { isFontId, readStoredFont, type FontId } from '@/theme/fonts'
 import { isGlassMode, readStoredGlass, type GlassMode } from '@/theme/glass'
 import { isFollowingSystemTheme, isThemeId, readStoredTheme, type ThemeId } from '@/theme/theme'
+import { markBackgroundGenerationHandled } from '@/lib/backgroundGeneration'
+import { resetNativeBackgroundState } from '@/lib/native'
 import { getDataGeneration, setDataGeneration } from './coordinator'
 import { db } from './db'
-import { alertDedupeRowSchema } from './models/alertDedupe'
+import { alertDedupeRowSchema, pruneAlertDedupeRows } from './models/alertDedupe'
 import { assetSchema } from './models/asset'
 import { settingRowSchema } from './models/backup-schemas'
 import { alertEventSchema, priceAlertSchema } from './models/price'
-import { LOCAL_ONLY_SETTING_KEYS, PREFERENCES_KEY } from './models/settings'
+import {
+  DEFAULT_PREFERENCES,
+  LOCAL_ONLY_SETTING_KEYS,
+  PREFERENCES_KEY,
+  type Preferences,
+} from './models/settings'
 import { tradeSchema } from './models/trade'
 import {
   listAlertEvents,
@@ -23,7 +30,12 @@ import {
   replaceAllAlerts,
 } from './repositories/alerts.repo'
 import { listAssets, mergeAssets, replaceAllAssets } from './repositories/assets.repo'
-import { listSettings, mergeSettings, replaceAllSettings } from './repositories/settings.repo'
+import {
+  getPreferences,
+  listSettings,
+  mergeSettings,
+  replaceAllSettings,
+} from './repositories/settings.repo'
 import { listTrades, mergeTrades, replaceAllTrades } from './repositories/trades.repo'
 
 export { MARKET_API_KEY } from './models/settings'
@@ -31,8 +43,8 @@ export { MARKET_API_KEY } from './models/settings'
 export const BACKUP_APP_ID = 'clytrade'
 export const BACKUP_SCHEMA_VERSION = 4
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024
-const MAX_BACKUP_ROWS = 10_000
-const MAX_BACKUP_SETTINGS = 500
+export const MAX_BACKUP_ROWS = 10_000
+export const MAX_BACKUP_SETTINGS = 500
 
 export const backupEnvelopeSchema = z.object({
   app: z.literal(BACKUP_APP_ID),
@@ -72,8 +84,43 @@ export interface ImportSummary {
   alertDedupe: number
 }
 
-function filteredSettings<T extends { key: string }>(rows: T[]): T[] {
-  return rows.filter((row) => !LOCAL_ONLY_SETTING_KEYS.has(row.key))
+const DEVICE_LOCAL_PREFERENCE_KEYS = ['backgroundMonitoring', 'windowsCloseBehavior'] as const
+
+type DeviceLocalPreferences = Pick<Preferences, 'backgroundMonitoring' | 'windowsCloseBehavior'>
+
+function stripDeviceLocalPreferences(value: unknown): unknown {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return value
+  const copy = { ...(value as Record<string, unknown>) }
+  for (const key of DEVICE_LOCAL_PREFERENCE_KEYS) delete copy[key]
+  return copy
+}
+
+function localDevicePreferenceOverrides(local: DeviceLocalPreferences): Record<string, unknown> {
+  const overrides: Record<string, unknown> = {}
+  if (local.backgroundMonitoring !== DEFAULT_PREFERENCES.backgroundMonitoring) {
+    overrides.backgroundMonitoring = local.backgroundMonitoring
+  }
+  if (local.windowsCloseBehavior !== DEFAULT_PREFERENCES.windowsCloseBehavior) {
+    overrides.windowsCloseBehavior = local.windowsCloseBehavior
+  }
+  return overrides
+}
+
+function applyLocalDevicePreferences(value: unknown, overrides: Record<string, unknown>): unknown {
+  if (Object.keys(overrides).length === 0) return value
+  const base =
+    value !== null && typeof value === 'object' && !Array.isArray(value)
+      ? { ...(value as Record<string, unknown>) }
+      : {}
+  return { ...base, ...overrides }
+}
+
+function filteredSettings<T extends { key: string; value: unknown }>(rows: T[]): T[] {
+  return rows
+    .filter((row) => !LOCAL_ONLY_SETTING_KEYS.has(row.key))
+    .map((row) =>
+      row.key === PREFERENCES_KEY ? { ...row, value: stripDeviceLocalPreferences(row.value) } : row,
+    )
 }
 
 export async function exportBackup(): Promise<BackupFile> {
@@ -92,17 +139,32 @@ export async function exportBackup(): Promise<BackupFile> {
       return { trades, assets, settings, priceAlerts, alertEvents, alertDedupe }
     },
   )
-  return {
+  const settings = filteredSettings(data.settings)
+  const alertDedupe = pruneAlertDedupeRows(data.alertDedupe, {
+    now: Date.now(),
+    maxAgeMs: Number.POSITIVE_INFINITY,
+  })
+  if (
+    data.trades.length > MAX_BACKUP_ROWS ||
+    data.assets.length > MAX_BACKUP_ROWS ||
+    settings.length > MAX_BACKUP_SETTINGS ||
+    data.priceAlerts.length > MAX_BACKUP_ROWS ||
+    data.alertEvents.length > MAX_BACKUP_ROWS ||
+    alertDedupe.length > MAX_BACKUP_ROWS
+  ) {
+    throw new BackupError('export-too-many-rows')
+  }
+  const backup: BackupFile = {
     app: BACKUP_APP_ID,
     schemaVersion: BACKUP_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     data: {
       trades: data.trades,
       assets: data.assets,
-      settings: filteredSettings(data.settings),
+      settings,
       priceAlerts: data.priceAlerts,
       alertEvents: data.alertEvents,
-      alertDedupe: data.alertDedupe,
+      alertDedupe,
       ui: {
         theme: readStoredTheme(),
         accent: readStoredAccent(),
@@ -112,6 +174,14 @@ export async function exportBackup(): Promise<BackupFile> {
       },
     },
   }
+  if (new TextEncoder().encode(serializeBackup(backup)).byteLength > MAX_BACKUP_BYTES) {
+    throw new BackupError('export-too-large')
+  }
+  return backup
+}
+
+function serializeBackup(backup: BackupFile): string {
+  return JSON.stringify(backup, null, 2)
 }
 
 export function backupFilename(now = new Date()): string {
@@ -122,7 +192,7 @@ export function backupFilename(now = new Date()): string {
 export type BackupExportResult = 'shared' | 'downloaded' | 'cancelled'
 
 export async function downloadBackup(backup: BackupFile): Promise<BackupExportResult> {
-  const json = JSON.stringify(backup, null, 2)
+  const json = serializeBackup(backup)
   const filename = backupFilename()
   if (
     isIos() &&
@@ -152,7 +222,13 @@ export async function downloadBackup(backup: BackupFile): Promise<BackupExportRe
 }
 
 export type BackupErrorCode =
-  'invalid-json' | 'invalid-backup' | 'future-version' | 'duplicate-id' | 'file-too-large'
+  | 'invalid-json'
+  | 'invalid-backup'
+  | 'future-version'
+  | 'duplicate-id'
+  | 'file-too-large'
+  | 'export-too-large'
+  | 'export-too-many-rows'
 
 export class BackupError extends Error {
   readonly code: BackupErrorCode
@@ -241,12 +317,18 @@ export async function readBackupFile(file: File): Promise<BackupFile> {
 export async function importBackup(backup: BackupFile, mode: ImportMode): Promise<ImportSummary> {
   const { trades, assets, settings, priceAlerts, alertEvents, alertDedupe } = backup.data
   const importableSettings = filteredSettings(settings)
-  return db.transaction(
-    'rw',
-    [db.trades, db.assets, db.settings, db.priceAlerts, db.alertEvents, db.alertDedupe],
-    async () => {
-      if (mode === 'replace') {
+  if (mode === 'replace') {
+    await resetNativeBackgroundState({ preserveUsage: true })
+    const { summary, nextGeneration } = await db.transaction(
+      'rw',
+      [db.trades, db.assets, db.settings, db.priceAlerts, db.alertEvents, db.alertDedupe],
+      async () => {
         const previousGeneration = await getDataGeneration()
+        const localPreferences = await getPreferences()
+        const localDevice: DeviceLocalPreferences = {
+          backgroundMonitoring: localPreferences.backgroundMonitoring,
+          windowsCloseBehavior: localPreferences.windowsCloseBehavior,
+        }
         await replaceAllTrades(trades)
         await replaceAllAssets(assets)
         await replaceAllAlerts(priceAlerts)
@@ -257,18 +339,43 @@ export async function importBackup(backup: BackupFile, mode: ImportMode): Promis
         )
         await db.settings.clear()
         if (localRows.length > 0) await db.settings.bulkAdd(localRows)
-        const settingsToImport = filteredSettings(settings)
+        const localOverrides = localDevicePreferenceOverrides(localDevice)
+        const settingsToImport = importableSettings.map((row) =>
+          row.key === PREFERENCES_KEY
+            ? { ...row, value: applyLocalDevicePreferences(row.value, localOverrides) }
+            : row,
+        )
+        if (
+          Object.keys(localOverrides).length > 0 &&
+          !settingsToImport.some((row) => row.key === PREFERENCES_KEY)
+        ) {
+          settingsToImport.push({
+            key: PREFERENCES_KEY,
+            value: { ...DEFAULT_PREFERENCES, ...localOverrides },
+            updatedAt: Date.now(),
+          })
+        }
         if (settingsToImport.length > 0) await mergeSettings(settingsToImport)
-        await setDataGeneration(previousGeneration + 1)
-        return {
+        const generation = previousGeneration + 1
+        await setDataGeneration(generation)
+        const result: ImportSummary = {
           trades: trades.length,
           assets: assets.length,
-          settings: settingsToImport.length,
+          settings: importableSettings.length,
           priceAlerts: priceAlerts.length,
           alertEvents: alertEvents.length,
           alertDedupe: alertDedupe.length,
         }
-      }
+        return { summary: result, nextGeneration: generation }
+      },
+    )
+    markBackgroundGenerationHandled(nextGeneration)
+    return summary
+  }
+  return db.transaction(
+    'rw',
+    [db.trades, db.assets, db.settings, db.priceAlerts, db.alertEvents, db.alertDedupe],
+    async () => {
       const mergeableSettings = importableSettings.filter((row) => row.key !== PREFERENCES_KEY)
       await mergeTrades(trades)
       await mergeAssets(assets)

@@ -2,7 +2,7 @@
 
 ## What it records
 
-The Journal records futures and perp trades. **Add trade** stores:
+The Journal records trades across the nine supported markets: Crypto, Forex, Stocks, Futures, Commodities, Indices, Bonds, Options and Unspecified. **Add trade** stores:
 
 - Symbol, Market (prefills from Preferences; choosing a mapped symbol while Market is Unspecified records Crypto) and Direction (long or short).
 - Entry price > 0, Size > 0, Leverage ≥ 1 and Fees (total absolute cost, ≥ 0).
@@ -14,7 +14,7 @@ Entry price prefills from the live quote once the symbol is mapped unless you ty
 
 ## Dates and derived metrics
 
-Opened and Closed are date-only fields; editing a date preserves the stored clock time. Strategy and notes are trimmed (empty values stored blank), tags are normalized as above, and all metrics are derived from the trade values.
+Opened and Closed are date-only fields; editing a date preserves the stored clock time. A new Closed date is saved at the end of that day (23:59:59.999), so a same-day close stays after its open time. Stale cached quotes are labeled with their time instead of as the current price. Strategy and notes are trimmed (empty values stored blank), tags are normalized as above, and all metrics are derived from the trade values.
 
 ## Overview and list
 
@@ -24,7 +24,7 @@ Opened and Closed are date-only fields; editing a date preserves the stored cloc
 
 ## Auto-close
 
-- The auto-close toggle is available only for an open crypto trade with a symbol mapping and at least one target or stop. Otherwise it is disabled with a visible reason and saved off. New trades default from Preferences **Include auto-close for new trades**.
+- The auto-close toggle is available only for an open crypto trade with a symbol mapping and at least one target or stop. Otherwise it is disabled with a visible reason and saved off. Sample trades cannot use auto-close. New trades default from Preferences **Include auto-close for new trades**.
 - A close needs a fresh live price and exactly one level hit. It closes at the exact target or stop as the exit price, records the close time, adds the `auto-closed` tag (shown as `#auto-closed`) and appends a localized note naming the symbol, level, reason, market price and time.
 - If both target and stop are crossed in one refresh, the trade stays open and an [Alerts](/documentation/alerts) gap review lets you choose target or stop. A stale price closes nothing and creates a stale review; a changed or missing trade, or invalid geometry, creates a conflict review.
 - Closed trades remain editable; the `auto-closed` tag and note are a record, not a lock.

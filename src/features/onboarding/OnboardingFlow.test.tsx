@@ -5,13 +5,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
 import { SampleUndoBanner } from '@/app/SampleUndoBanner'
 import { db } from '@/data/db'
+import { setDatabaseBlockState } from '@/data/dbBlock'
 import { DEFAULT_PREFERENCES, PREFERENCES_KEY } from '@/data/models/settings'
 import { getPreferences, setPreferences } from '@/data/repositories/settings.repo'
 import { clearTrades, createTrade, listTrades } from '@/data/repositories/trades.repo'
 import { hasSampleData } from '@/data/sampleData'
 import { PreferencesPage } from '@/features/settings/pages/PreferencesPage'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
+import { chooseOption } from '@/test/chooseOption'
 import { ThemeProvider } from '@/theme/ThemeProvider'
+
+const nativeMocks = vi.hoisted(() => ({
+  resetNativeBackgroundState: vi.fn<(options?: { preserveUsage?: boolean }) => Promise<undefined>>(
+    async () => undefined,
+  ),
+}))
+
+vi.mock('@/lib/native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/native')>()
+  return { ...actual, resetNativeBackgroundState: nativeMocks.resetNativeBackgroundState }
+})
 import { OnboardingGate } from './OnboardingGate'
 import { OnboardingProvider, useOnboarding } from './OnboardingContext'
 import { OnboardingFlow } from './OnboardingFlow'
@@ -143,6 +156,7 @@ function backupTrade(id: string, symbol: string) {
 }
 
 beforeEach(async () => {
+  nativeMocks.resetNativeBackgroundState.mockClear()
   await clearTrades()
 })
 
@@ -203,6 +217,35 @@ describe('Onboarding first-run flow', () => {
     expect(await screen.findByTestId('runtime')).toBeInTheDocument()
     expect(isOnboardingComplete()).toBe(true)
     expect(onFirstRunComplete).toHaveBeenCalledOnce()
+  })
+
+  it('blocks onboarding Continue when saving a preference fails', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await screen.findByRole('heading', { level: 1, name: 'Welcome to ClyTrade' })
+    await nextStep()
+    await nextStep()
+    await screen.findByRole('heading', { level: 1, name: 'Preferences' })
+    const market = await screen.findByLabelText('Default market')
+    const spy = vi.spyOn(db.settings, 'put').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await chooseOption(user, market, 'Forex')
+      expect(await screen.findByText('Could not save preferences. Try again.')).toBeInTheDocument()
+      expect(screen.getByTestId('onboarding-next')).toBeDisabled()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('shows a blocked database message instead of loading forever during onboarding', async () => {
+    setDatabaseBlockState('blocked')
+    renderApp()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Another ClyTrade tab is using a different version. Close other tabs, then reload.',
+    )
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
   })
 
   it('keeps existing data and prefilled preferences for an upgrade', async () => {
@@ -282,6 +325,7 @@ describe('Onboarding first-run flow', () => {
 
     expect((await listTrades()).map((trade) => trade.id)).toEqual(['backup-trade'])
     expect((await getPreferences()).currency).toBe('EUR')
+    expect(nativeMocks.resetNativeBackgroundState).toHaveBeenCalledWith({ preserveUsage: true })
     await waitFor(() => {
       expect(document.documentElement.dataset.theme).toBe('light')
       expect(document.documentElement.dataset.accent).toBe('rose')
@@ -467,11 +511,15 @@ describe('Onboarding reopen and reset lifecycle', () => {
     expect(screen.getByTestId('runtime')).toBeInTheDocument()
   })
 
-  it('resets the setup scroll position when moving between steps', async () => {
+  it('uses the flow as its viewport-height scroll container and resets scroll between steps', async () => {
     const user = userEvent.setup()
     renderApp()
     await screen.findByRole('heading', { level: 1, name: 'Welcome to ClyTrade' })
     const flow = screen.getByTestId('onboarding-flow')
+    expect(flow).toHaveClass('h-dvh')
+    expect(flow).not.toHaveClass('min-h-dvh')
+    expect(flow).toHaveClass('overflow-y-auto')
+    expect(flow.querySelector('footer')).toHaveClass('sticky')
     flow.scrollTop = 240
 
     await user.click(screen.getByTestId('onboarding-next'))

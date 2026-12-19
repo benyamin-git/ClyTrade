@@ -163,6 +163,16 @@ describe('filterTrades', () => {
     expect(ids(filterTrades(rows, withFilters({ tags: ['a', 'c'] })))).toEqual(['a', 'b', 'c'])
   })
 
+  it('matches selected tags case-insensitively across trades', () => {
+    const rows = [
+      makeRow({ id: 'upper', tags: ['Scalp'] }),
+      makeRow({ id: 'lower', tags: ['scalp'] }),
+      makeRow({ id: 'other', tags: ['swing'] }),
+    ]
+    expect(ids(filterTrades(rows, withFilters({ tags: ['Scalp'] })))).toEqual(['upper', 'lower'])
+    expect(ids(filterTrades(rows, withFilters({ tags: ['scalp'] })))).toEqual(['upper', 'lower'])
+  })
+
   it('matches any selected strategy and excludes null strategies', () => {
     const rows = [
       makeRow({ id: 'breakout', strategy: 'Breakout' }),
@@ -357,6 +367,15 @@ describe('tradeTagOptions', () => {
       makeTrade({ id: '3', tags: [] }),
     ]
     expect(tradeTagOptions(trades)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('collapses case variants into one option preserving the first spelling', () => {
+    const trades = [
+      makeTrade({ id: '1', tags: ['Scalp', 'Swing'] }),
+      makeTrade({ id: '2', tags: ['scalp', 'swing'] }),
+      makeTrade({ id: '3', tags: ['SCALP'] }),
+    ]
+    expect(tradeTagOptions(trades)).toEqual(['Scalp', 'Swing'])
   })
 })
 

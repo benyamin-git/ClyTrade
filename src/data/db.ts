@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { clearDatabaseBlockState, setDatabaseBlockState } from './dbBlock'
 import { DEFAULT_MARKET, marketSchema } from './models/market'
 import {
   type AlertEvent,
@@ -393,6 +394,16 @@ export class ClyTradeDatabase extends Dexie {
         if (deletedEventIds.length > 0) await tx.table('alertEvents').bulkDelete(deletedEventIds)
         if (keptEvents.length > 0) await tx.table('alertEvents').bulkPut(keptEvents)
       })
+    this.on('blocked', () => {
+      setDatabaseBlockState('blocked')
+    })
+    this.on('versionchange', () => {
+      setDatabaseBlockState('versionchange')
+      this.close({ disableAutoOpen: false })
+    })
+    this.on.ready.subscribe(() => {
+      clearDatabaseBlockState()
+    }, true)
   }
 }
 

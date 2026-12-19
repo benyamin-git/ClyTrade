@@ -11,8 +11,13 @@ export interface SymbolMappingStatus {
   failures: readonly SymbolMappingFailure[]
 }
 
+export interface SymbolMappingRetryRequest {
+  tick: number
+  force: boolean
+}
+
 let state: SymbolMappingStatus = { failures: [] }
-let retryTick = 0
+let retryRequest: SymbolMappingRetryRequest = { tick: 0, force: false }
 const listeners = new Set<() => void>()
 
 function emit(): void {
@@ -31,7 +36,11 @@ export function useSymbolMappingStatus(): SymbolMappingStatus {
 }
 
 export function useSymbolMappingRetryTick(): number {
-  return useSyncExternalStore(subscribe, () => retryTick)
+  return useSyncExternalStore(subscribe, () => retryRequest.tick)
+}
+
+export function useSymbolMappingRetryRequest(): SymbolMappingRetryRequest {
+  return useSyncExternalStore(subscribe, () => retryRequest)
 }
 
 export function reportSymbolMappingFailure(
@@ -54,13 +63,14 @@ export function clearSymbolMappingFailure(symbol: string): void {
   emit()
 }
 
-export function retrySymbolMapping(): void {
-  retryTick += 1
+export function retrySymbolMapping(force = false): void {
+  retryRequest = { tick: retryRequest.tick + 1, force }
   emit()
 }
 
 export function resetSymbolMappingStatus(): void {
+  if (state.failures.length === 0 && retryRequest.tick === 0 && !retryRequest.force) return
   state = { failures: [] }
-  retryTick = 0
+  retryRequest = { tick: 0, force: false }
   emit()
 }

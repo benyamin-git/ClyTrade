@@ -2,9 +2,11 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
+import { db } from '@/data/db'
 import { DEFAULT_PREFERENCES } from '@/data/models/settings'
 import { clearSettings, setPreferences } from '@/data/repositories/settings.repo'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
+import { chooseOption } from '@/test/chooseOption'
 import { PreferencesGate } from './PreferencesGate'
 import { PreferencesSettingsCards } from './PreferencesSettingsCards'
 
@@ -65,6 +67,25 @@ describe('PreferencesSettingsCards', () => {
       await screen.findByText('Risk per trade must be greater than 0 and at most 100.'),
     ).toBeInTheDocument()
     await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(false))
+  })
+
+  it('reports invalid validity when a preference save fails', async () => {
+    const onValidityChange = vi.fn()
+    const user = userEvent.setup()
+    renderCards({ onValidityChange })
+
+    await screen.findByLabelText('Default market')
+    await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(true))
+    const spy = vi.spyOn(db.settings, 'put').mockRejectedValueOnce(new Error('write failed'))
+    try {
+      await chooseOption(user, screen.getByLabelText('Default market'), 'Forex')
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not save preferences. Try again.',
+      )
+      await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(false))
+    } finally {
+      spy.mockRestore()
+    }
   })
 
   it('moves focus to the next field on Enter', async () => {

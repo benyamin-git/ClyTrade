@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
 import {
   Area,
   AreaChart,
@@ -14,17 +13,25 @@ import {
 } from 'recharts'
 import { buildEquityCurve, calculateJournalStats } from '@/calculations/journalStats'
 import { listTrades } from '@/data/repositories/trades.repo'
+import { useLiveData } from '@/data/useLiveData'
 import { FilterBar } from '@/features/filters/FilterBar'
 import { activeGroupCount } from '@/features/filters/filterUtils'
 import { useFilterState } from '@/features/filters/useFilterState'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
-import { formatDate, isWithinRange, TIME_RANGES, type TimeRange } from '@/lib/dates'
+import {
+  formatChartDate,
+  formatDate,
+  isWithinRange,
+  TIME_RANGES,
+  type TimeRange,
+} from '@/lib/dates'
 import { formatCompact, formatCurrency, formatNumber } from '@/lib/format'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { EmptyState } from '@/ui/components/EmptyState'
+import { QueryState } from '@/ui/components/QueryState'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { Stat, type StatTone } from '@/ui/components/Stat'
 import { ViewportPage } from '@/ui/layout/ViewportPage'
@@ -38,6 +45,9 @@ import {
   tradeTagOptions,
 } from '../logic/tradeFilters'
 import { toTradeRows } from '../logic/tradeRows'
+
+const overviewLinkClass =
+  'state-layer inline-flex h-control shrink-0 items-center justify-center rounded-app-sm border border-outline px-3 text-sm font-semibold whitespace-nowrap text-on-surface transition-colors'
 
 const tooltipStyle = {
   backgroundColor: 'var(--md-sys-color-surface-container-high)',
@@ -63,7 +73,8 @@ export function JournalStatsPage() {
   const [range, setRange] = useState<TimeRange>(preferences.defaultTimeRange)
   const [sheetOpen, setSheetOpen] = useState(false)
   const { filters, patch, reset } = useFilterState(DEFAULT_TRADE_FILTERS)
-  const trades = useLiveQuery(() => listTrades(), [], undefined)
+  const query = useLiveData(() => listTrades())
+  const trades = query.status === 'ready' ? query.data : null
 
   const allRows = useMemo(
     () => toTradeRows(trades ?? [], preferences.feesInRisk),
@@ -75,15 +86,17 @@ export function JournalStatsPage() {
     [allRows, filters],
   )
 
+  const closedRows = useMemo(
+    () => filteredRows.filter((row) => row.trade.exitPrice !== null && row.trade.closedAt !== null),
+    [filteredRows],
+  )
+
   const rows = useMemo(
     () =>
-      filteredRows.filter(
-        (row) =>
-          row.trade.exitPrice !== null &&
-          row.trade.closedAt !== null &&
-          isWithinRange(row.trade.closedAt, range),
+      closedRows.filter(
+        (row) => row.trade.closedAt !== null && isWithinRange(row.trade.closedAt, range),
       ),
-    [filteredRows, range],
+    [closedRows, range],
   )
 
   const openRows = useMemo(
@@ -121,8 +134,6 @@ export function JournalStatsPage() {
     setRange(preferences.defaultTimeRange)
   }
 
-  const filteredEmpty = allRows.length > 0 && activeCount > 0 && stats.closed === 0
-
   const currency = preferences.currency
   const firstPoint = curve[0]
   const lastPoint = curve[curve.length - 1]
@@ -132,6 +143,20 @@ export function JournalStatsPage() {
         ? formatDate(firstPoint.t)
         : `${formatDate(firstPoint.t)} – ${formatDate(lastPoint.t)}`
       : null
+
+  if (query.status !== 'ready') {
+    return (
+      <ViewportPage className="gap-4 overflow-y-auto">
+        <QueryState status={query.status} onRetry={query.retry} />
+      </ViewportPage>
+    )
+  }
+
+  const overviewLink = (
+    <a href="#/journal/overview" className={overviewLinkClass}>
+      {t('journal.stats.overviewCta')}
+    </a>
+  )
 
   return (
     <ViewportPage className="gap-4 overflow-y-auto">
@@ -158,7 +183,13 @@ export function JournalStatsPage() {
 
       {stats.closed === 0 ? (
         <Card variant="glass-sub" className="flex-1">
-          {filteredEmpty ? (
+          {allRows.length === 0 ? (
+            <EmptyState
+              title={t('journal.emptyTitle')}
+              description={t('journal.emptyDescription')}
+              action={overviewLink}
+            />
+          ) : activeCount > 0 && filteredRows.length === 0 ? (
             <EmptyState
               title={t('filters.noMatchTitle')}
               description={t('filters.noMatchDescription')}
@@ -168,10 +199,17 @@ export function JournalStatsPage() {
                 </Button>
               }
             />
+          ) : openRows.length > 0 && closedRows.length === 0 ? (
+            <EmptyState
+              title={t('journal.stats.openOnlyTitle')}
+              description={t('journal.stats.openOnlyDescription')}
+              action={overviewLink}
+            />
           ) : (
             <EmptyState
               title={t('journal.stats.emptyTitle')}
               description={t('journal.stats.emptyDescription')}
+              action={overviewLink}
             />
           )}
         </Card>
@@ -235,7 +273,7 @@ export function JournalStatsPage() {
                   />
                   <XAxis
                     dataKey="t"
-                    tickFormatter={(value) => formatDate(Number(value))}
+                    tickFormatter={(value) => formatChartDate(Number(value))}
                     tick={{ fill: 'var(--md-sys-color-on-surface-variant)', fontSize: 11 }}
                     stroke="var(--md-sys-color-outline-variant)"
                     minTickGap={24}
@@ -248,7 +286,7 @@ export function JournalStatsPage() {
                   />
                   <Tooltip
                     contentStyle={tooltipStyle}
-                    labelFormatter={(value) => formatDate(Number(value))}
+                    labelFormatter={(value) => formatChartDate(Number(value))}
                     formatter={(value) => [
                       formatCurrency(Number(value), currency),
                       t('journal.stats.cumulativePnl'),
@@ -268,7 +306,7 @@ export function JournalStatsPage() {
               <caption>{t('journal.stats.equityCurve')}</caption>
               <thead>
                 <tr>
-                  <th scope="col">{t('journal.columns.opened')}</th>
+                  <th scope="col">{t('journal.columns.closed')}</th>
                   <th scope="col">{t('journal.stats.cumulativePnl')}</th>
                 </tr>
               </thead>
@@ -326,7 +364,7 @@ export function JournalStatsPage() {
                       })
                 }
                 tone={statTone(stats.averageR)}
-                hint={t('journal.stats.perClosedTrade')}
+                hint={t('journal.stats.averageRHint')}
               />
               <Stat
                 label={t('journal.stats.averageWinLoss')}

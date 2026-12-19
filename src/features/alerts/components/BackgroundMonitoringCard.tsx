@@ -1,10 +1,17 @@
-import { useId, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
 import type { Translator } from '@/i18n/translate'
 import { cn } from '@/lib/cn'
-import { isBackgroundPlatform, setNativeBackgroundMonitoring } from '@/lib/native'
+import { formatDateTime } from '@/lib/dates'
+import {
+  isBackgroundPlatform,
+  readNativeBackgroundStatus,
+  setNativeBackgroundMonitoring,
+  type NativeBackgroundStatus,
+} from '@/lib/native'
 import { APP_PLATFORM } from '@/lib/version'
+import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import {
   flushBackgroundSnapshot,
@@ -30,6 +37,7 @@ export function BackgroundMonitoringCard() {
   const { permission, request, openSettings } = useNotificationPermission()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [runStatus, setRunStatus] = useState<NativeBackgroundStatus | null>(null)
   const syncError = useSyncExternalStore(
     subscribeBackgroundSyncError,
     getBackgroundSyncError,
@@ -43,6 +51,27 @@ export function BackgroundMonitoringCard() {
     APP_PLATFORM === 'ios'
       ? t('alerts.background.unavailableIos')
       : t('alerts.background.unavailable')
+
+  useEffect(() => {
+    if (!available || !enabled) return
+    let active = true
+    const load = async () => {
+      const next = await readNativeBackgroundStatus()
+      if (active) setRunStatus((current) => (current === next ? current : next))
+    }
+    void load()
+    const onFocus = () => void load()
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void load()
+    }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      active = false
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [available, enabled])
 
   async function applyMonitoring(next: boolean) {
     setBusy(true)
@@ -114,6 +143,31 @@ export function BackgroundMonitoringCard() {
         <p id={descriptionId} className="text-xs text-on-surface-variant">
           {available ? `${t('alerts.background.extraNative')} ${cadenceLabel(t)}` : unavailable}
         </p>
+        {available && enabled ? (
+          <p
+            data-testid="alerts-background-last-run"
+            className={cn(
+              'text-xs',
+              runStatus?.lastRunOk === false ? 'text-error' : 'text-on-surface-variant',
+            )}
+          >
+            {runStatus?.lastRunAt !== null && runStatus?.lastRunAt !== undefined
+              ? t(
+                  runStatus.lastRunOk === false
+                    ? 'alerts.background.lastRunFailed'
+                    : 'alerts.background.lastRun',
+                  { time: formatDateTime(runStatus.lastRunAt) },
+                )
+              : t('alerts.background.lastRunNever')}
+          </p>
+        ) : null}
+        {openSettings !== null && permission === 'denied' ? (
+          <div>
+            <Button size="sm" variant="outlined" onClick={openSettings}>
+              {t('notifications.permission.openSettings')}
+            </Button>
+          </div>
+        ) : null}
         {(error ?? (syncError !== null ? t('alerts.background.saveFailed') : null)) ? (
           <p role="alert" className="text-xs text-error">
             {error ?? t('alerts.background.saveFailed')}

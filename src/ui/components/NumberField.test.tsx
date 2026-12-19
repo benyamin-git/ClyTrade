@@ -137,6 +137,22 @@ describe('NumberField', () => {
     await user.type(screen.getByLabelText('Risk'), '1.50')
     expect(screen.getByLabelText('Risk')).toHaveValue('1.50')
   })
+  it('keeps an out-of-range value on blur when rejectOutOfRange is set', async () => {
+    const user = userEvent.setup()
+    function Controlled() {
+      const [value, setValue] = useState<number | null>(5)
+      return <NumberField label="Risk" value={value} onChange={setValue} min={0} rejectOutOfRange />
+    }
+    render(<Controlled />, { wrapper: I18nProvider })
+
+    const input = screen.getByLabelText('Risk')
+    await user.clear(input)
+    await user.type(input, '-1')
+    await user.tab()
+
+    expect(input).toHaveValue('-1')
+  })
+
   it('restores the value when allowEmpty is false', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()

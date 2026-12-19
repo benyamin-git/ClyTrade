@@ -1,5 +1,7 @@
+import { listen } from '@tauri-apps/api/event'
 import { useEffect } from 'react'
 import { RouterProvider } from 'react-router'
+import { recordNotificationFailure } from '@/features/alerts/logic/notifications'
 import { useBackgroundSync } from '@/features/alerts/logic/useBackgroundSync'
 import { useForegroundAlerts } from '@/features/alerts/logic/useForegroundAlerts'
 import { useAutoPriceSync } from '@/features/portfolio/logic/useAutoPriceSync'
@@ -7,7 +9,7 @@ import { useSymbolMappingSync } from '@/market/useSymbolMappingSync'
 import { DEFAULT_CALCULATOR_PATH } from '@/features/calculations/registry'
 import { OnboardingGate } from '@/features/onboarding/OnboardingGate'
 import { OnboardingProvider } from '@/features/onboarding/OnboardingContext'
-import { consumeNativePendingRoute } from '@/lib/native'
+import { consumeNativePendingRoute, subscribeNativeNotificationRoute } from '@/lib/native'
 import { requestPersistentStorage } from '@/lib/storage'
 import { APP_PLATFORM } from '@/lib/version'
 import { SettingsI18nBridge } from './SettingsI18nBridge'
@@ -61,12 +63,18 @@ export function AppRoot() {
   }, [])
 
   useEffect(() => {
-    const openPendingRoute = () => {
-      const route = consumeNativePendingRoute()
+    const openRoute = (route: string | null) => {
       if (route) void router.navigate(route)
+    }
+    const openPendingRoute = () => {
+      openRoute(consumeNativePendingRoute())
+    }
+    const openImmediateRoute = (route: string) => {
+      openRoute(consumeNativePendingRoute() ?? route)
     }
 
     openPendingRoute()
+    const unsubscribeRoute = subscribeNativeNotificationRoute(openImmediateRoute)
     const onVisibility = () => {
       if (document.visibilityState === 'visible') openPendingRoute()
     }
@@ -74,6 +82,7 @@ export function AppRoot() {
     window.addEventListener('focus', openPendingRoute)
 
     return () => {
+      unsubscribeRoute()
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('focus', openPendingRoute)
     }
@@ -99,14 +108,13 @@ export function AppRoot() {
         }
         unlisten = () => void listener.unregister()
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (active) recordNotificationFailure('routing')
+      })
 
-    void import('@tauri-apps/api/event')
-      .then(({ listen }) =>
-        listen<string>('notification-route', (event) => {
-          if (event.payload === '/alerts/overview') void router.navigate(event.payload)
-        }),
-      )
+    void listen<string>('notification-route', (event) => {
+      if (event.payload === '/alerts/overview') void router.navigate(event.payload)
+    })
       .then((stop) => {
         if (!active) {
           stop()
@@ -114,7 +122,9 @@ export function AppRoot() {
         }
         unlistenRoute = stop
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (active) recordNotificationFailure('routing')
+      })
 
     return () => {
       active = false
@@ -130,6 +140,7 @@ export function AppRoot() {
           void router.navigate(DEFAULT_CALCULATOR_PATH, { replace: true })
         }}
       >
+        <UpdateBanner />
         <OnboardingGate>
           <BackgroundSync />
           <ForegroundAlerts />
@@ -137,7 +148,6 @@ export function AppRoot() {
           <SymbolMappingSync />
           <RouterProvider router={router} />
           <SampleUndoBanner />
-          <UpdateBanner />
           <WindowsClosePrompt />
         </OnboardingGate>
       </OnboardingProvider>

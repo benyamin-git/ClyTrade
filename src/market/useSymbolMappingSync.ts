@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { getDataGeneration, isDataGenerationCurrent } from '@/data/coordinator'
 import { listAssets, updateAsset } from '@/data/repositories/assets.repo'
-import { getMarketApiKey } from '@/data/repositories/settings.repo'
+import { getMarketApiKey, getPreferences } from '@/data/repositories/settings.repo'
 import { listTrades, updateTrade } from '@/data/repositories/trades.repo'
 import { createMarketProviders } from './providers'
 import {
@@ -10,7 +10,7 @@ import {
   reportSymbolMappingFailure,
   resetSymbolMappingStatus,
   retrySymbolMapping,
-  useSymbolMappingRetryTick,
+  useSymbolMappingRetryRequest,
   useSymbolMappingStatus,
 } from './symbolMappingStatus'
 import { pickAutoCandidate, resolveSymbol, type SymbolCandidate } from './symbols'
@@ -39,15 +39,19 @@ function unpack(raw: unknown): { candidates: SymbolCandidate[]; error: string | 
 
 export function useSymbolMappingSync(): void {
   const apiKey = useLiveQuery(() => getMarketApiKey(), [])
+  const preferences = useLiveQuery(() => getPreferences(), [])
+  const providerChoice = preferences?.priceProvider
   const assets = useLiveQuery(() => listAssets(), [])
   const trades = useLiveQuery(() => listTrades(), [])
   const providers = useMemo(() => createMarketProviders(apiKey ?? null), [apiKey])
   const { failures } = useSymbolMappingStatus()
-  const retryTick = useSymbolMappingRetryTick()
+  const retryRequest = useSymbolMappingRetryRequest()
   const attempted = useRef(new Set<string>())
   const running = useRef(false)
   const rerunRef = useRef(false)
   const failuresRef = useRef(failures)
+  const handledRetryTick = useRef(retryRequest.tick)
+  const forceRetryRef = useRef(false)
 
   useEffect(() => {
     failuresRef.current = failures
@@ -66,7 +70,13 @@ export function useSymbolMappingSync(): void {
   }, [])
 
   useEffect(() => {
+    if (providerChoice === undefined) return
+    if (retryRequest.tick !== handledRetryTick.current) {
+      handledRetryTick.current = retryRequest.tick
+      if (retryRequest.force) forceRetryRef.current = true
+    }
     if (running.current) {
+      if (retryRequest.force) forceRetryRef.current = true
       rerunRef.current = true
       return
     }
@@ -91,8 +101,13 @@ export function useSymbolMappingSync(): void {
         pending.push({ key, kind: 'trade', id: trade.id, symbol: trade.symbol })
       }
     }
-    if (pending.length === 0) return
+    if (pending.length === 0) {
+      forceRetryRef.current = false
+      return
+    }
 
+    const forceRetry = forceRetryRef.current
+    forceRetryRef.current = false
     running.current = true
     rerunRef.current = false
     const timers: number[] = []
@@ -106,7 +121,7 @@ export function useSymbolMappingSync(): void {
           const existingFailure = failuresRef.current.find(
             (failure) => failure.symbol === symbolKey,
           )
-          if (existingFailure && Date.now() < existingFailure.nextRetryAt) {
+          if (existingFailure && !forceRetry && Date.now() < existingFailure.nextRetryAt) {
             const delay = existingFailure.nextRetryAt - Date.now()
             timers.push(window.setTimeout(() => retrySymbolMapping(), delay))
             continue
@@ -121,7 +136,7 @@ export function useSymbolMappingSync(): void {
           if (cancelled) break
           const { candidates, error } =
             raw === undefined ? { candidates: [], error: failedError } : unpack(raw)
-          const preferred = pickAutoCandidate(candidates, item.symbol)
+          const preferred = pickAutoCandidate(candidates, item.symbol, providerChoice)
           const usable =
             preferred !== null &&
             (preferred.binanceSymbol !== null || preferred.coingeckoId !== null)
@@ -149,12 +164,18 @@ export function useSymbolMappingSync(): void {
                 generation,
                 expectedMarket: 'crypto',
                 expectedAutoPrice: true,
+                expectedSymbol: item.symbol,
+                expectedBinanceSymbol: null,
+                expectedCoingeckoId: null,
               })
             } else {
               await updateTrade(item.id, patch, {
                 generation,
                 expectedMarket: 'crypto',
                 expectedStatus: 'open',
+                expectedSymbol: item.symbol,
+                expectedBinanceSymbol: null,
+                expectedCoingeckoId: null,
               })
             }
           } catch {
@@ -176,5 +197,5 @@ export function useSymbolMappingSync(): void {
       cancelled = true
       for (const timer of timers) window.clearTimeout(timer)
     }
-  }, [assets, trades, providers, retryTick])
+  }, [assets, trades, providers, retryRequest, providerChoice])
 }

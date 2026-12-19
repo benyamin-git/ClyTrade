@@ -5,6 +5,8 @@ import {
   BackupError,
   backupFilename,
   MAX_BACKUP_BYTES,
+  MAX_BACKUP_ROWS,
+  MAX_BACKUP_SETTINGS,
   clearAllData,
   downloadBackup,
   exportBackup,
@@ -13,9 +15,10 @@ import {
   readBackupFile,
   type BackupFile,
 } from './backup'
+import { MAX_ALERT_DEDUPE_ROWS } from './models/alertDedupe'
 import type { Asset } from './models/asset'
 import type { AlertEvent, AlertEventDraft, PriceAlert, PriceAlertDraft } from './models/price'
-import { MARKET_API_KEY } from './models/settings'
+import { MARKET_API_KEY, PREFERENCES_KEY } from './models/settings'
 import { listAssets } from './repositories/assets.repo'
 import {
   claimAlertDedupeRow,
@@ -25,10 +28,18 @@ import {
   listAlertEvents,
   listAlerts,
 } from './repositories/alerts.repo'
-import { setSetting } from './repositories/settings.repo'
+import { getPreferences, setSetting } from './repositories/settings.repo'
 import { listTrades } from './repositories/trades.repo'
 import { db } from './db'
 import type { Trade } from './models/trade'
+
+const nativeMocks = vi.hoisted(() => ({
+  resetNativeBackgroundState: vi.fn<(options?: { preserveUsage?: boolean }) => Promise<undefined>>(
+    async () => undefined,
+  ),
+}))
+
+vi.mock('@/lib/native', () => nativeMocks)
 
 const validBackup: BackupFile = {
   app: BACKUP_APP_ID,
@@ -196,6 +207,30 @@ describe('parseBackup', () => {
         }),
       ),
     ).toBe('duplicate-id')
+  })
+
+  it('strips device-local preference fields when parsing a backup', () => {
+    const backup = parseBackup(
+      JSON.stringify({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          settings: [
+            {
+              key: PREFERENCES_KEY,
+              value: {
+                currency: 'JPY',
+                backgroundMonitoring: true,
+                windowsCloseBehavior: 'tray',
+              },
+              updatedAt: 1,
+            },
+          ],
+        },
+      }),
+    )
+
+    expect(backup.data.settings[0]?.value).toEqual({ currency: 'JPY' })
   })
 
   it('strips the market API key and device usage counter from imported settings', () => {
@@ -493,6 +528,20 @@ describe('exportBackup', () => {
     })
   })
 
+  it('omits device-local preference fields from exported preferences', async () => {
+    await setSetting(PREFERENCES_KEY, {
+      currency: 'EUR',
+      backgroundMonitoring: true,
+      windowsCloseBehavior: 'tray',
+    })
+
+    const backup = await exportBackup()
+
+    expect(backup.data.settings.find((row) => row.key === PREFERENCES_KEY)?.value).toEqual({
+      currency: 'EUR',
+    })
+  })
+
   it('includes alert rules and history but excludes the market API key', async () => {
     await createAlert(makeAlertDraft())
     await createAlertEvent(makeAlertEventDraft())
@@ -503,6 +552,78 @@ describe('exportBackup', () => {
     expect(backup.data.priceAlerts).toHaveLength(1)
     expect(backup.data.alertEvents).toHaveLength(1)
     expect(backup.data.settings.some((row) => row.key === MARKET_API_KEY)).toBe(false)
+  })
+
+  it('caps oversized dedupe tables so exports parse and import within limits', async () => {
+    await db.alertDedupe.bulkPut(
+      Array.from({ length: 1_200 }, (_, index) => ({
+        key: `trade:t${index}:target:120:long|120|90`,
+        kind: 'target' as const,
+        ownerId: `t${index}`,
+        createdAt: index + 1,
+        updatedAt: index + 1,
+        configKey: 'long|120|90',
+      })),
+    )
+
+    const backup = await exportBackup()
+
+    expect(backup.data.alertDedupe).toHaveLength(MAX_ALERT_DEDUPE_ROWS)
+    expect(
+      backup.data.alertDedupe.some((row) => row.key === 'trade:t0:target:120:long|120|90'),
+    ).toBe(false)
+    expect(
+      backup.data.alertDedupe.some((row) => row.key === 'trade:t1199:target:120:long|120|90'),
+    ).toBe(true)
+    expect(() => parseBackup(JSON.stringify(backup))).not.toThrow()
+  })
+
+  it('accepts a backup at the row limit and rejects exports one row over', async () => {
+    await db.assets.bulkPut(
+      Array.from({ length: MAX_BACKUP_ROWS }, (_, index) => makeAsset(`asset-${index}`)),
+    )
+
+    const exported = await exportBackup()
+    expect(exported.data.assets).toHaveLength(MAX_BACKUP_ROWS)
+    expect(() => parseBackup(JSON.stringify(exported))).not.toThrow()
+
+    await db.assets.put(makeAsset('overflow-asset'))
+    await expect(exportBackup()).rejects.toMatchObject({ code: 'export-too-many-rows' })
+  }, 20_000)
+
+  it('rejects exports above the settings limit', async () => {
+    await db.settings.bulkPut(
+      Array.from({ length: MAX_BACKUP_SETTINGS + 1 }, (_, index) => ({
+        key: `setting-${index}`,
+        value: index,
+        updatedAt: index + 1,
+      })),
+    )
+
+    await expect(exportBackup()).rejects.toMatchObject({ code: 'export-too-many-rows' })
+  })
+
+  it('enforces the exact export byte boundary shared with parseBackup', async () => {
+    await db.settings.bulkPut([
+      ...Array.from({ length: 52 }, (_, index) => ({
+        key: `pad-${String(index).padStart(3, '0')}`,
+        value: 'x'.repeat(99_000),
+        updatedAt: index + 1,
+      })),
+      { key: 'pad-last', value: '', updatedAt: 100 },
+    ])
+    const baseText = JSON.stringify(await exportBackup(), null, 2)
+    const remaining = MAX_BACKUP_BYTES - new TextEncoder().encode(baseText).byteLength
+    expect(remaining).toBeGreaterThan(0)
+
+    await db.settings.put({ key: 'pad-last', value: 'x'.repeat(remaining), updatedAt: 100 })
+    const exact = await exportBackup()
+    const exactText = JSON.stringify(exact, null, 2)
+    expect(new TextEncoder().encode(exactText).byteLength).toBe(MAX_BACKUP_BYTES)
+    expect(() => parseBackup(exactText)).not.toThrow()
+
+    await db.settings.put({ key: 'pad-last', value: 'x'.repeat(remaining + 1), updatedAt: 100 })
+    await expect(exportBackup()).rejects.toMatchObject({ code: 'export-too-large' })
   })
 })
 
@@ -589,6 +710,73 @@ describe('importBackup', () => {
 
     expect(await listAlerts()).toEqual([alert])
     expect(await listAlertEvents()).toEqual([event])
+  })
+
+  it.each([
+    {
+      local: { backgroundMonitoring: true, windowsCloseBehavior: 'tray' },
+      imported: { backgroundMonitoring: false, windowsCloseBehavior: 'quit' },
+    },
+    {
+      local: { backgroundMonitoring: false, windowsCloseBehavior: 'unset' },
+      imported: { backgroundMonitoring: true, windowsCloseBehavior: 'tray' },
+    },
+  ])(
+    'preserves local device-local preferences on replace instead of importing them',
+    async ({ local, imported }) => {
+      await setSetting(PREFERENCES_KEY, { currency: 'EUR', ...local })
+      const backup: BackupFile = {
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          settings: [
+            {
+              key: PREFERENCES_KEY,
+              value: { currency: 'JPY', feesInRisk: false, ...imported },
+              updatedAt: 1,
+            },
+          ],
+        },
+      }
+
+      await importBackup(backup, 'replace')
+
+      const preferences = await getPreferences()
+      expect(preferences.currency).toBe('JPY')
+      expect(preferences.feesInRisk).toBe(false)
+      expect(preferences.backgroundMonitoring).toBe(local.backgroundMonitoring)
+      expect(preferences.windowsCloseBehavior).toBe(local.windowsCloseBehavior)
+    },
+  )
+
+  it('keeps non-default local device-local preferences when replace has no preferences row', async () => {
+    await setSetting(PREFERENCES_KEY, {
+      currency: 'EUR',
+      backgroundMonitoring: true,
+      windowsCloseBehavior: 'tray',
+    })
+    const backup: BackupFile = {
+      ...validBackup,
+      data: { ...validBackup.data, settings: [] },
+    }
+
+    const summary = await importBackup(backup, 'replace')
+
+    expect(summary.settings).toBe(0)
+    const preferences = await getPreferences()
+    expect(preferences.currency).toBe('USD')
+    expect(preferences.backgroundMonitoring).toBe(true)
+    expect(preferences.windowsCloseBehavior).toBe('tray')
+  })
+
+  it('resets native background state while preserving usage on replace only', async () => {
+    nativeMocks.resetNativeBackgroundState.mockClear()
+
+    await importBackup(validBackup, 'merge')
+    expect(nativeMocks.resetNativeBackgroundState).not.toHaveBeenCalled()
+
+    await importBackup(validBackup, 'replace')
+    expect(nativeMocks.resetNativeBackgroundState).toHaveBeenCalledWith({ preserveUsage: true })
   })
 
   it('imports alert rules and history and clears them with all data', async () => {

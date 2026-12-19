@@ -178,7 +178,8 @@ describe('documentation content', () => {
 
   it('describes journal behavior, auto-close and formulas', () => {
     const journal = read('src/docs/en/general/journal.md')
-    expect(journal).toContain('futures and perp trades')
+    expect(journal).toContain('nine supported markets')
+    expect(journal).not.toContain('futures and perp trades')
     expect(journal).toContain('clock time')
     expect(journal).toContain('2W · 1L · 1BE')
     expect(journal).toContain('auto-closed')
@@ -199,6 +200,8 @@ describe('documentation content', () => {
     expect(journal).not.toContain('/alerts/overview')
 
     const faJournal = read('src/docs/fa/general/journal.md')
+    expect(faJournal).toContain('نُه بازار پشتیبانی‌شده')
+    expect(faJournal).not.toContain('فیوچرز (futures) و پرپ')
     expect(faJournal).toContain('auto-closed')
     expect(faJournal).toContain('شامل کارمزد در ریسک')
     expect(faJournal).toContain('نقشه‌برداری نماد (symbol mapping)')
@@ -224,7 +227,11 @@ describe('documentation content', () => {
     expect(alerts).toContain('price unavailable')
     expect(alerts).toContain('Windows Settings')
     expect(alerts).toContain('Mobile browsers')
+    expect(alerts).toContain('installed mobile PWAs')
+    expect(alerts).toContain("app's notification settings on Android")
     expect(alerts).toContain('+N more')
+    expect(alerts).not.toContain('Android/iOS system settings')
+    expect(alerts).not.toContain('installed PWAs hide OS notification controls')
     expect(alerts).not.toContain('single-column')
     expect(alerts).not.toContain('Mark all read')
     expect(alerts).not.toContain('Clear history')
@@ -254,6 +261,9 @@ describe('documentation content', () => {
     expect(faAlerts).toContain('تارگت')
     expect(faAlerts).toContain('حد ضرر')
     expect(faAlerts).toContain('نیازمند بررسی')
+    expect(faAlerts).toContain('PWAهای موبایل نصب‌شده')
+    expect(faAlerts).toContain('تنظیمات اعلان برنامه در اندروید')
+    expect(faAlerts).not.toContain('اندروید/iOS')
     expect(faAlerts).toContain('+N مورد دیگر')
     expect(faAlerts).not.toContain('+N more')
     expect(faAlerts).not.toContain('استاپ')
@@ -303,7 +313,10 @@ describe('documentation content', () => {
     expect(portfolio).toContain('stale')
     expect(portfolio).toContain('Average cost')
     expect(portfolio).toContain('shown only for Crypto holdings')
-    expect(portfolio).toContain('screen-reader table lists unrealized PnL by asset')
+    expect(portfolio).toContain(
+      'screen-reader table lists value, share and unrealized PnL by asset',
+    )
+    expect(portfolio).not.toContain('one stable color per asset')
     expect(portfolio).not.toContain('toggle stays editable for every holding')
     expect(portfolio).not.toContain('PnL by asset chart')
     expect(portfolio).not.toContain('15 minutes')
@@ -314,23 +327,34 @@ describe('documentation content', () => {
     const faPortfolio = read('src/docs/fa/general/portfolio.md')
     expect(faPortfolio).toContain('قیمت مؤثر')
     expect(faPortfolio).toContain('تخصیص')
+    expect(faPortfolio).not.toContain('یک رنگ پایدار برای هر دارایی')
     expect(faPortfolio).not.toContain('نمودار سود و زیان هر دارایی')
     expect(faPortfolio).toContain('| نماد')
   })
 
-  it('keeps README current for v0.13.4 and notices', () => {
+  it('keeps README current for the package version and notices', () => {
+    const version = (JSON.parse(read('package.json')) as { version: string }).version
     const readme = read('README.md')
-    expect(readme).toContain('0.13.4')
-    expect(readme).toContain('ClyTrade-v0.13.4-windows-x64.exe')
-    expect(readme).toContain('ClyTrade-v0.13.4-windows-x64-setup.exe')
-    expect(readme).toContain('ClyTrade-v0.13.4-android-universal.apk')
-    expect(readme).not.toContain('ClyTrade-v0.13.3')
-    expect(readme).not.toContain('ClyTrade-v1.0.0')
+    expect(readme).toContain(version)
+    expect(readme).toContain(`ClyTrade-v${version}-windows-x64.exe`)
+    expect(readme).toContain(`ClyTrade-v${version}-windows-x64-setup.exe`)
+    expect(readme).toContain(`ClyTrade-v${version}-android-universal.apk`)
+    const artifactVersions = [
+      ...readme.matchAll(
+        /ClyTrade-v([0-9A-Za-z][0-9A-Za-z.-]*?)-(?:windows-x64(?:-setup)?\.exe|android-universal\.apk)/g,
+      ),
+    ].map((match) => match[1])
+    expect(new Set(artifactVersions)).toEqual(new Set([version]))
+    const downloadTags = [...readme.matchAll(/releases\/download\/v([^/]+)\//g)].map(
+      (match) => match[1],
+    )
+    expect(new Set(downloadTags)).toEqual(new Set([version]))
     expect(readme).toContain('THIRD_PARTY_NOTICES.md')
+    expect(readme).toContain('SHA256SUMS')
     expect(readme).toContain('PWA-only')
     expect(readme).not.toContain("What's new in v0.9.0")
-    expect(readme).not.toContain('ClyTrade-0.9.0')
     expect(readme).not.toContain('ClyTrade-v0.9.0')
+    expect(readme).not.toContain('ClyTrade-0.9.0')
   })
 
   it('keeps the masterplan marked as historical', () => {

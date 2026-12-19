@@ -11,6 +11,7 @@ const release = read('.github/workflows/release.yml')
 const setup = read('.github/actions/setup/action.yml')
 const dependabot = read('.github/dependabot.yml')
 const security = read('SECURITY.md')
+const pkg = read('package.json')
 
 describe('CI and release workflows', () => {
   it('removes the duplicate Pages workflow and consolidates tag work in release.yml', () => {
@@ -75,6 +76,7 @@ describe('CI and release workflows', () => {
       'npm run test:tz',
       'npm run test:fixtures',
       'npm run test:coverage',
+      'npm run test:shuffle',
       'actions/upload-artifact@',
       'npm run audit:prod',
       'npm audit --audit-level=high',
@@ -88,6 +90,11 @@ describe('CI and release workflows', () => {
     expect(ci).toMatch(/windows:[\s\S]*?timeout-minutes: \d+/)
     expect(ci).toMatch(/a11y:[\s\S]*?timeout-minutes: \d+/)
     expect(ci).toMatch(/checks:[\s\S]*?timeout-minutes: \d+/)
+  })
+
+  it('runs a deterministic shuffled test pass', () => {
+    expect(pkg).toContain('"test:shuffle": "vitest run --sequence.shuffle --sequence.seed=1234"')
+    expect(ci).toMatch(/- name: [^\n]*shuffled[\s\S]*?run: npm run test:shuffle/)
   })
 
   it('gates release and Pages on preflight, checks and exact artifacts', () => {
@@ -115,6 +122,9 @@ describe('CI and release workflows', () => {
       /release:[\s\S]*?if: startsWith\(github\.ref, 'refs\/tags\/v'\)[\s\S]*?needs: \[preflight, windows, android\]/,
     )
     expect(release).toContain('CHANGELOG.md is missing a non-empty ## [${version}] section')
+    expect(release).toMatch(
+      /preflight:[\s\S]*?- name: Verify CHANGELOG entry\n\s+run: node scripts\/check-changelog\.mjs[\s\S]*?\n\s{2}checks:/,
+    )
     expect(release).toContain('Unexpected release artifact set.')
     expect(release).toContain(
       "startsWith(github.ref_name, 'v0.') || contains(github.ref_name, '-')",
@@ -124,6 +134,14 @@ describe('CI and release workflows', () => {
     expect(release).toMatch(/pages-build:[\s\S]*?timeout-minutes: \d+/)
     expect(release).toMatch(/pages-deploy:[\s\S]*?timeout-minutes: \d+/)
     expect(release).toMatch(/release:[\s\S]*?timeout-minutes: \d+/)
+  })
+
+  it('publishes SHA-256 checksums with release artifacts and notes', () => {
+    expect(release).toMatch(
+      /- name: Verify exact release artifacts[\s\S]*?- name: Generate SHA-256 checksums\n\s+run: node scripts\/generate-checksums\.mjs release[\s\S]*?- name: Create draft release/,
+    )
+    expect(release).toContain('SHA256SUMS')
+    expect(release).toContain('SHA-256 checksums')
   })
 
   it('downloads only the native release artifacts into the release job', () => {
@@ -155,6 +173,18 @@ describe('CI and release workflows', () => {
     expect((dependabot.match(/interval: weekly/g) ?? []).length).toBe(4)
     expect(security).toContain('Reporting a vulnerability')
     expect(security).toContain('private vulnerability reporting')
-    expect(security).toContain('1.0.x')
+    expect(security).toContain('Security fixes are provided for the latest release')
+    expect(security).not.toContain('latest 1.0.x release')
+  })
+
+  it('pins the Node version and keeps repo tooling config portable', () => {
+    expect(read('.nvmrc').trim()).toBe('22')
+    expect(setup).toContain('node-version: 22')
+    expect(read('CONTRIBUTING.md')).toContain('Node 22.12+')
+    expect(read('README.md')).toContain('Node 22.12')
+    const opencode = read('opencode.json')
+    expect(opencode).toContain('$schema')
+    expect(opencode).not.toContain('~/')
+    expect(opencode).not.toContain('benyamin-git-skills')
   })
 })

@@ -248,4 +248,114 @@ class MarketRuleStateTest {
         assertEquals(false, loaded.states["r1"]!!.armed)
         assertEquals(105.0, loaded.states["r1"]!!.lastPrice)
     }
+
+    @Test
+    fun stale_state_file_does_not_override_newer_snapshot_runtime_state() {
+        val file = File(temporaryFolder.root, MarketRuleStateStore.STATE_FILE)
+        val base = snapshot()
+        val fresh =
+            base.copy(
+                generatedAt = 5_000,
+                rules =
+                    listOf(
+                        base.rules[0].copy(
+                            priceMode = "crossing",
+                            repeatMode = "once",
+                            lastPrice = 105.0,
+                            armed = true,
+                            lastFiredAt = 4_000,
+                            enabled = true,
+                        ),
+                    ),
+            )
+        val stale = RuleStateCache()
+        stale.states["r1"] =
+            CachedRuleState(
+                updatedAt = 1,
+                lastPrice = 99.0,
+                armed = true,
+                lastFiredAt = 1_000,
+                referencePrice = null,
+                enabled = true,
+            )
+        assertTrue(MarketRuleStateStore.write(file, fresh, stale, 3_000))
+        val queued =
+            QueueEvent(
+                kind = "level",
+                ruleId = "r1",
+                level = 100.0,
+                at = 2_000,
+                ruleState =
+                    RuleState(
+                        armed = true,
+                        lastPrice = 99.0,
+                        lastFiredAt = 1_000,
+                        referencePrice = null,
+                        enabled = true,
+                        ruleUpdatedAt = 1L,
+                    ),
+            )
+        val loaded = RuleStateCache()
+        assertFalse(MarketRuleStateStore.seed(file, fresh, loaded, "[${queued.toJson()}]"))
+        assertTrue(loaded.states.isEmpty())
+
+        val run = runSnapshot(fresh, prices(105.0, 6_000), "[${queued.toJson()}]", 6_000, loaded)
+        assertTrue(run.events.isEmpty())
+        assertTrue(run.reviews.isEmpty())
+        assertTrue(run.queued.isEmpty())
+
+        val tie = RuleStateCache()
+        assertTrue(MarketRuleStateStore.write(file, fresh, stale, 5_000))
+        assertFalse(MarketRuleStateStore.seed(file, fresh, tie, "[]"))
+        assertEquals(99.0, tie.states["r1"]!!.lastPrice)
+    }
+
+    @Test
+    fun queued_rule_state_older_than_the_snapshot_is_ignored() {
+        val fresh =
+            snapshot().copy(
+                generatedAt = 3_000,
+            )
+        val old =
+            QueueEvent(
+                kind = "level",
+                ruleId = "r1",
+                level = 100.0,
+                at = 2_000,
+                ruleState =
+                    RuleState(
+                        armed = false,
+                        lastPrice = 99.0,
+                        lastFiredAt = 2_000,
+                        referencePrice = null,
+                        enabled = false,
+                        ruleUpdatedAt = 1L,
+                    ),
+            )
+        val newer =
+            QueueEvent(
+                kind = "level",
+                ruleId = "r1",
+                level = 100.0,
+                at = 3_001,
+                ruleState =
+                    RuleState(
+                        armed = true,
+                        lastPrice = 105.0,
+                        lastFiredAt = 3_001,
+                        referencePrice = null,
+                        enabled = false,
+                        ruleUpdatedAt = 1L,
+                    ),
+            )
+        val missing = File(temporaryFolder.root, "missing-state.json")
+        val cache = RuleStateCache()
+        MarketRuleStateStore.seed(missing, fresh, cache, "[${old.toJson()}]")
+        assertTrue(cache.states.isEmpty())
+        MarketRuleStateStore.seed(missing, fresh, cache, "[${newer.toJson()}]")
+        val state = cache.states["r1"]!!
+        assertEquals(3_001L, state.lastFiredAt)
+        assertEquals(105.0, state.lastPrice)
+        assertFalse(state.enabled)
+    }
 }

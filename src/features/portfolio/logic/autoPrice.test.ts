@@ -65,8 +65,45 @@ describe('shouldWriteAutoPrice', () => {
     ).toBe(true)
   })
 
-  it('ignores a price that matches the stored current price', () => {
-    expect(shouldWriteAutoPrice(asset({ currentPrice: 68000 }), price(), NOW, STALE_MS)).toBe(false)
+  it('ignores a price with the same value and timestamp as stored', () => {
+    expect(
+      shouldWriteAutoPrice(
+        asset({ currentPrice: 68000, priceUpdatedAt: NOW }),
+        price({ fetchedAt: NOW }),
+        NOW,
+        STALE_MS,
+      ),
+    ).toBe(false)
+  })
+
+  it('advances the stored timestamp when a newer quote repeats the same price', () => {
+    expect(
+      shouldWriteAutoPrice(
+        asset({ currentPrice: 68000, priceUpdatedAt: NOW - 60_000 }),
+        price({ fetchedAt: NOW }),
+        NOW,
+        STALE_MS,
+      ),
+    ).toBe(true)
+  })
+
+  it('compares the stored timestamp with sourceTimestamp when present', () => {
+    expect(
+      shouldWriteAutoPrice(
+        asset({ currentPrice: 68000, priceUpdatedAt: NOW - 60_000 }),
+        price({ fetchedAt: NOW, sourceTimestamp: NOW }),
+        NOW,
+        STALE_MS,
+      ),
+    ).toBe(true)
+    expect(
+      shouldWriteAutoPrice(
+        asset({ currentPrice: 68000, priceUpdatedAt: NOW }),
+        price({ fetchedAt: NOW, sourceTimestamp: NOW }),
+        NOW,
+        STALE_MS,
+      ),
+    ).toBe(false)
   })
 
   it('writes when the stored current price differs', () => {

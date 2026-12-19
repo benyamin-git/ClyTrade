@@ -57,6 +57,17 @@ export async function updateTrade(
       if (guard.expectedStatus !== undefined && existing.status !== guard.expectedStatus) {
         throw new Error('trade status changed')
       }
+      if (guard.expectedSymbol !== undefined && existing.symbol !== guard.expectedSymbol) {
+        throw new Error('trade symbol changed')
+      }
+      if (
+        (guard.expectedBinanceSymbol !== undefined &&
+          existing.binanceSymbol !== guard.expectedBinanceSymbol) ||
+        (guard.expectedCoingeckoId !== undefined &&
+          existing.coingeckoId !== guard.expectedCoingeckoId)
+      ) {
+        throw new Error('trade mapping changed')
+      }
     }
     const updated = tradeSchema.parse({
       ...existing,

@@ -81,6 +81,7 @@ object MarketRuleStateStore {
             } catch (_: JSONException) {
                 0L
             }
+        if (savedAt < snapshot.generatedAt) return emptyMap()
         val rules =
             try {
                 root.objectField("rules")

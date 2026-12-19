@@ -170,6 +170,10 @@ function isRuleEvaluable(rule: PriceAlert): boolean {
   return rule.level !== null && Number.isFinite(rule.level) && rule.level > 0
 }
 
+function isFresh(price: ProviderPrice, now: number, staleMs: number): boolean {
+  return now - (price.sourceTimestamp ?? price.fetchedAt) < staleMs
+}
+
 function validTradeGeometry(trade: Trade): boolean {
   if (trade.stopPrice !== null) {
     if (
@@ -312,7 +316,7 @@ export function evaluatePrices(input: EvaluationInput): EvaluationResult {
     const stop = crossedStop(trade, price.price)
     if (target === null && stop === null) continue
 
-    const fresh = input.now - price.fetchedAt < input.staleMs
+    const fresh = isFresh(price, input.now, input.staleMs)
 
     if (!fresh) {
       reviews.push(tradeEvent('stale', trade, price, input.now, null))
@@ -357,7 +361,7 @@ export function evaluatePrices(input: EvaluationInput): EvaluationResult {
     const price = input.prices.get(priceKeyFor(rule))
     if (!price) continue
 
-    const fresh = input.now - price.fetchedAt < input.staleMs
+    const fresh = isFresh(price, input.now, input.staleMs)
 
     if (!fresh) {
       if (ruleConditionActive(rule, price.price)) {

@@ -31,6 +31,13 @@ describe('AppShell', () => {
     expect(screen.getByRole('link', { name: 'Skip to main content' })).toBeInTheDocument()
   })
 
+  it('omits the Overview subtitle on a single-view tab', () => {
+    renderShell('/calculations/overview', <p>Calculator body</p>)
+
+    expect(screen.getByRole('heading', { name: 'Calculations' })).toBeInTheDocument()
+    expect(screen.queryByText('Overview')).not.toBeInTheDocument()
+  })
+
   it('catches lazy route failures with localized recovery actions', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const BrokenPage = lazy(async () => {

@@ -79,6 +79,29 @@ describe('priceCacheEntrySchema', () => {
       ).toBe(false)
     }
   })
+
+  it('rejects timestamps outside the valid Date range', () => {
+    expect(
+      priceCacheEntrySchema.safeParse({
+        key: 'binance:BTCUSDT',
+        symbol: 'BTCUSDT',
+        provider: 'binance',
+        price: 1,
+        fetchedAt: 1e20,
+        sourceTimestamp: null,
+      }).success,
+    ).toBe(false)
+    expect(
+      priceCacheEntrySchema.safeParse({
+        key: 'binance:BTCUSDT',
+        symbol: 'BTCUSDT',
+        provider: 'binance',
+        price: 1,
+        fetchedAt: 1,
+        sourceTimestamp: 1e20,
+      }).success,
+    ).toBe(false)
+  })
 })
 
 describe('priceProviderChoiceSchema', () => {
@@ -139,6 +162,12 @@ describe('alertEventSchema', () => {
 
   it('rejects a non-positive event price', () => {
     expect(alertEventSchema.safeParse({ ...validAlertEvent, price: 0 }).success).toBe(false)
+  })
+
+  it('rejects timestamps outside the valid Date range', () => {
+    expect(alertEventSchema.safeParse({ ...validAlertEvent, at: 1e20 }).success).toBe(false)
+    expect(alertEventSchema.safeParse({ ...validAlertEvent, createdAt: -1e20 }).success).toBe(false)
+    expect(priceAlertSchema.safeParse({ ...validPriceAlert, updatedAt: 1e20 }).success).toBe(false)
   })
 
   it('accepts the refresh resolution alongside the existing resolutions', () => {

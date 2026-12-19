@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
@@ -11,7 +11,8 @@ import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { chooseOption } from '@/test/chooseOption'
 import type { SymbolCandidate } from '@/market/symbols'
-import type { ProviderPrice } from '@/market/types'
+import { STALE_MS, type ProviderPrice } from '@/market/types'
+import { formatTime } from '@/lib/dates'
 import { TradeFormSheet } from './TradeFormSheet'
 
 const symbolState = vi.hoisted(() => ({
@@ -181,12 +182,16 @@ async function saveChanges(user: ReturnType<typeof userEvent.setup>) {
   return savedTrades()
 }
 
-function renderForm(trade: Trade | null, onSaved?: () => void) {
+function renderForm(
+  trade: Trade | null,
+  onSaved?: () => void,
+  onClose: () => void = () => undefined,
+) {
   return render(
     <SettingsProvider>
       <SettingsI18nBridge>
         <PreferencesGate>
-          <TradeFormSheet trade={trade} onClose={() => undefined} onSaved={onSaved} />
+          <TradeFormSheet trade={trade} onClose={onClose} onSaved={onSaved} />
         </PreferencesGate>
       </SettingsI18nBridge>
     </SettingsProvider>,
@@ -310,6 +315,82 @@ describe('TradeFormSheet validation', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Fees cannot be negative.')
     expect(await listTrades()).toEqual([])
+  })
+
+  it('rejects negative fees after the field blurs', async () => {
+    const user = userEvent.setup()
+    renderForm(null)
+    await user.type(await screen.findByLabelText('Symbol'), 'ETHUSDT')
+    await user.type(screen.getByLabelText('Entry price'), '100')
+    await user.type(screen.getByLabelText('Size'), '1')
+    const fees = screen.getByLabelText('Fees (total)')
+    await user.clear(fees)
+    await user.type(fees, '-5')
+    await user.tab()
+    await user.click(screen.getByRole('button', { name: 'Add trade' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Fees cannot be negative.')
+    expect(await listTrades()).toEqual([])
+  })
+
+  it('rejects leverage below 1 after the field blurs', async () => {
+    const user = userEvent.setup()
+    renderForm(null)
+    await user.type(await screen.findByLabelText('Symbol'), 'ETHUSDT')
+    await user.type(screen.getByLabelText('Entry price'), '100')
+    await user.type(screen.getByLabelText('Size'), '1')
+    const leverage = screen.getByLabelText('Leverage')
+    await user.clear(leverage)
+    await user.type(leverage, '0.5')
+    await user.tab()
+    await user.click(screen.getByRole('button', { name: 'Add trade' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Leverage must be at least 1.')
+    expect(await listTrades()).toEqual([])
+  })
+
+  it('clears top-level validation errors when the invalid fields are corrected', async () => {
+    const user = userEvent.setup()
+    renderForm(null)
+    await screen.findByLabelText('Symbol')
+
+    save()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Symbol is required.')
+    await user.type(await screen.findByLabelText('Symbol'), 'ETHUSDT')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    save()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Entry price must be greater than 0.',
+    )
+    await user.type(screen.getByLabelText('Entry price'), '100')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('clears the closed-date error when the exit price is cleared', async () => {
+    const user = userEvent.setup()
+    renderForm(null)
+    await fillRequiredFields()
+    await user.type(screen.getByLabelText('Exit price'), '110')
+    save()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'A closed date is required when an exit price is set.',
+    )
+    await user.clear(screen.getByLabelText('Exit price'))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('clears geometry errors when the entry price is corrected', async () => {
+    const user = userEvent.setup()
+    renderForm(null)
+    await fillRequiredFields()
+    await user.type(screen.getByLabelText('Stop price'), '105')
+    save()
+
+    expect(await screen.findByText('Long stop must be below entry.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Entry price'), { target: { value: '110' } })
+    expect(screen.queryByText('Long stop must be below entry.')).not.toBeInTheDocument()
   })
 
   it('splits tags on both comma characters', async () => {
@@ -480,6 +561,28 @@ describe('TradeFormSheet auto-close', () => {
       coingeckoId: 'bitcoin',
     })
   })
+
+  it('disables auto-close for sample trades', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
+    const seeded = await seedTrade({
+      market: 'crypto',
+      binanceSymbol: 'BTCUSDT',
+      stopPrice: 90,
+      targetPrice: 120,
+      autoClose: true,
+      isSample: true,
+    })
+    const user = userEvent.setup()
+    renderForm(seeded)
+
+    const autoClose = await screen.findByRole('switch', { name: 'Auto-close' })
+    expect(autoClose).toBeDisabled()
+    expect(autoClose).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByText('Sample trades cannot use auto-close.')).toBeInTheDocument()
+
+    const [trade] = await saveChanges(user)
+    expect(trade?.autoClose).toBe(false)
+  })
 })
 
 describe('TradeFormSheet symbol mapping and entry prefill', () => {
@@ -592,6 +695,27 @@ describe('TradeFormSheet symbol mapping and entry prefill', () => {
     expect(trade).toMatchObject({ binanceSymbol: 'BTCUSDT', coingeckoId: null })
   })
 
+  it('auto-selects a Binance candidate when Binance is pinned', async () => {
+    await setPreferences({
+      ...DEFAULT_PREFERENCES,
+      defaultMarket: 'crypto',
+      priceProvider: 'binance',
+    })
+    symbolState.bySymbol.set('BTC', [coinGeckoOnlyCandidate(), binanceCandidate()])
+    const user = userEvent.setup()
+    renderForm(null)
+
+    await user.type(await screen.findByLabelText('Symbol'), 'BTC')
+    await waitFor(() => expect(priceState.keys.has('binance:BTCUSDT')).toBe(true))
+    expect(priceState.keys.has('coingecko:bitcoin')).toBe(false)
+
+    await user.type(screen.getByLabelText('Entry price'), '100')
+    await user.type(screen.getByLabelText('Size'), '1')
+
+    const [trade] = await saveNewTrade(user)
+    expect(trade).toMatchObject({ binanceSymbol: 'BTCUSDT', coingeckoId: null })
+  })
+
   it('shows usable cached candidates even when a provider refresh reports an error', async () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
     const candidates = [binanceCandidate()] as SymbolCandidate[] & { error?: string }
@@ -668,6 +792,22 @@ describe('TradeFormSheet symbol mapping and entry prefill', () => {
 
     const [trade] = await saveNewTrade(user)
     expect(trade?.entryPrice).toBe(68000)
+  })
+
+  it('labels a stale cached quote as stale with its time instead of current price', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const fetchedAt = Date.now() - STALE_MS - 60_000
+    priceState.prices.set('binance:BTCUSDT', freshPrice({ fetchedAt }))
+    const user = userEvent.setup()
+    renderForm(null)
+
+    await user.type(await screen.findByLabelText('Symbol'), 'BTC')
+    await waitFor(() => expect(priceState.keys.has('binance:BTCUSDT')).toBe(true))
+
+    expect(screen.queryByText(/^Current price:/)).not.toBeInTheDocument()
+    expect(screen.getByText(`Stale price: 68,000 · ${formatTime(fetchedAt)}`)).toBeInTheDocument()
+    expect(screen.getByLabelText('Entry price')).toHaveValue('')
   })
 
   it('does not overwrite an entry price the user typed', async () => {
@@ -941,16 +1081,28 @@ describe('TradeFormSheet timestamps, tags and geometry', () => {
 
   it('accepts a same-day new trade', async () => {
     const user = userEvent.setup()
+    const openedDate = toDateInput(Date.now())
     renderForm(null)
     await user.type(await screen.findByLabelText('Symbol'), 'BTCUSDT')
     await user.type(screen.getByLabelText('Entry price'), '100')
     await user.type(screen.getByLabelText('Size'), '1')
     await user.type(screen.getByLabelText('Exit price'), '110')
     fireEvent.change(screen.getByLabelText('Closed'), {
-      target: { value: toDateInput(Date.now()) },
+      target: { value: openedDate },
+    })
+    fireEvent.change(screen.getByLabelText('Opened'), {
+      target: { value: openedDate },
     })
     const [saved] = await saveNewTrade(user)
-    expect(saved?.closedAt).toBe(saved?.openedAt)
+    expect(saved?.closedAt).not.toBeNull()
+    const closed = new Date(saved!.closedAt!)
+    expect([
+      closed.getHours(),
+      closed.getMinutes(),
+      closed.getSeconds(),
+      closed.getMilliseconds(),
+    ]).toEqual([23, 59, 59, 999])
+    expect(saved?.closedAt).toBeGreaterThan(saved?.openedAt ?? 0)
   })
 
   it('shows inline geometry errors and clears them on edit', async () => {
@@ -995,6 +1147,63 @@ describe('TradeFormSheet direction control', () => {
     renderForm(null)
 
     expect(await screen.findByRole('radiogroup', { name: /Direction/ })).toBeInTheDocument()
+  })
+})
+
+describe('TradeFormSheet dirty close confirmation', () => {
+  beforeEach(async () => {
+    await clearSettings()
+    await clearTrades()
+  })
+
+  it('closes without a prompt when nothing changed', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    renderForm(null, undefined, onClose)
+    await screen.findByLabelText('Symbol')
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
+  })
+
+  it('asks before discarding edits and keeps them when editing continues', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    renderForm(null, undefined, onClose)
+    await screen.findByLabelText('Symbol')
+    await user.type(screen.getByLabelText('Notes'), 'unfinished thesis')
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onClose).not.toHaveBeenCalled()
+    const confirm = await screen.findByRole('dialog', { name: 'Discard changes?' })
+    await user.click(within(confirm).getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Add trade' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Notes')).toHaveValue('unfinished thesis')
+    expect(onClose).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    const retry = await screen.findByRole('dialog', { name: 'Discard changes?' })
+    await user.click(within(retry).getByRole('button', { name: 'Discard changes' }))
+
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('confirms on Escape when the form is dirty', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    renderForm(null, undefined, onClose)
+    await screen.findByLabelText('Symbol')
+    await user.type(screen.getByLabelText('Notes'), 'draft')
+
+    await user.keyboard('{Escape}')
+
+    expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
   })
 })
 

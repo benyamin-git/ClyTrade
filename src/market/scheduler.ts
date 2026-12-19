@@ -4,6 +4,7 @@ import { getPriceCache, putPriceCache } from '@/data/repositories/prices.repo'
 import { getMarketUsage, recordMarketUsage } from '@/data/repositories/settings.repo'
 import { createTokenBucket, type BudgetConfig, type TokenBucket } from './budget'
 import { ProviderError, isAbortError } from './providers/errors'
+import { sharedProviderBucket } from './providerBudget'
 import type { MarketProvider, MarketRef, ProviderPrice } from './types'
 
 const FIVE_MINUTES = 5 * 60_000
@@ -18,11 +19,6 @@ const TTL: Record<PriceRequestReason, number> = {
   timer: FIVE_MINUTES,
   detail: THIRTY_SECONDS,
   manual: SIXTY_SECONDS,
-}
-
-const DEFAULT_BUDGETS: Record<PriceProviderId, BudgetConfig> = {
-  binance: { maxRequestsPerMinute: 60, maxWeightPerMinute: 1200, minSpacingMs: 1_000 },
-  coingecko: { maxRequestsPerMinute: 6, maxWeightPerMinute: 6, minSpacingMs: 10_000 },
 }
 
 export type PriceRequestReason = 'portfolio' | 'journal' | 'detail' | 'timer' | 'manual' | 'alerts'
@@ -93,9 +89,10 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
 
   const buckets = new Map<PriceProviderId, TokenBucket>()
   for (const id of order) {
+    const custom = options.budgets?.[id]
     buckets.set(
       id,
-      createTokenBucket(options.budgets?.[id] ?? defaultBudget(id, options.coingeckoKey)),
+      custom ? createTokenBucket(custom) : sharedProviderBucket(id, options.coingeckoKey),
     )
   }
 
@@ -109,6 +106,7 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
 
   let disposed = false
   let lastManualAt: number | null = null
+  let manualCooldownTimer: ReturnType<typeof setTimeout> | null = null
   let usage: MarketUsage | null = null
   let status: SchedulerStatus = {
     provider: options.providerChoice,
@@ -150,6 +148,37 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
       next = next === null ? candidate : Math.min(next, candidate)
     }
     return next
+  }
+
+  function clearManualCooldownTimer(): void {
+    if (manualCooldownTimer !== null) {
+      clearTimeout(manualCooldownTimer)
+      manualCooldownTimer = null
+    }
+  }
+
+  function scheduleManualCooldownExpiry(expiresAt: number): void {
+    clearManualCooldownTimer()
+    const delay = Math.max(0, expiresAt - now())
+    manualCooldownTimer = setTimeout(() => {
+      manualCooldownTimer = null
+      if (status.error !== 'manual-cooldown') return
+      const current = now()
+      const next = nextAllowedAt(current)
+      emit({ error: null, nextAllowedAt: next !== null && next > current ? next : null })
+    }, delay)
+  }
+
+  function resetStatus(): void {
+    clearManualCooldownTimer()
+    emit({
+      activeProvider: null,
+      lastSuccessAt: null,
+      error: null,
+      priceSource: null,
+      unmappedCount: 0,
+      nextAllowedAt: null,
+    })
   }
 
   async function syncUsage(current: number): Promise<MarketUsage | null> {
@@ -320,14 +349,7 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
     if (disposed) throw new Error('scheduler disposed')
 
     if (refs.length === 0) {
-      emit({
-        activeProvider: null,
-        lastSuccessAt: null,
-        error: null,
-        priceSource: null,
-        unmappedCount: 0,
-        nextAllowedAt: null,
-      })
+      resetStatus()
       return []
     }
 
@@ -394,6 +416,10 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
     let servedAt: number | null = null
     const covered = new Set<string>()
     const errors: ProviderError[] = []
+    const servedPatch = (): Partial<SchedulerStatus> =>
+      servedProvider !== null ? { activeProvider: servedProvider, lastSuccessAt: servedAt } : {}
+    const fallbackSource = (): SchedulerStatus['priceSource'] =>
+      servedProvider !== null ? 'live' : cached.size > 0 ? 'cache' : status.priceSource
 
     for (const id of order) {
       const provider = providerMap.get(id)
@@ -411,8 +437,10 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
 
       try {
         const outcome = await fetchWithProvider(provider, providerNeeded)
-        if (outcome.prices.length > 0) {
-          const entries = outcome.prices.map(toCacheEntry)
+        const neededKeys = new Set(needed.map((ref) => ref.key))
+        const relevant = outcome.prices.filter((price) => neededKeys.has(price.key))
+        if (relevant.length > 0) {
+          const entries = relevant.map(toCacheEntry)
           await writeCache(entries)
           for (const entry of entries) {
             cached.set(entry.key, entry)
@@ -450,9 +478,9 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
         failures.set(id, failureCount)
         unavailableUntil.set(id, now() + backoffDelay(failureCount, random))
         emit({
-          activeProvider: null,
+          ...servedPatch(),
           error: error.kind,
-          priceSource: servedProvider === null ? null : 'live',
+          priceSource: fallbackSource(),
           unmappedCount,
           nextAllowedAt: nextAllowedAt(now()),
         })
@@ -473,31 +501,33 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
 
     if (monthlyBlocked && !budgetBlocked && errors.length === 0) {
       emit({
+        ...servedPatch(),
         error: 'budget',
-        priceSource: servedProvider === null ? null : 'live',
+        priceSource: fallbackSource(),
         unmappedCount,
         nextAllowedAt: nextMonthAt(current),
       })
     } else if (budgetBlocked) {
       emit({
+        ...servedPatch(),
         error: 'budget',
-        priceSource: servedProvider === null ? null : 'live',
+        priceSource: fallbackSource(),
         unmappedCount,
         nextAllowedAt: nextAllowedAt(current),
       })
     } else if (errors.length > 0) {
       emit({
+        ...servedPatch(),
         error: errors[errors.length - 1]?.kind ?? 'network',
-        priceSource: servedProvider === null ? null : 'live',
+        priceSource: fallbackSource(),
         unmappedCount,
         nextAllowedAt: nextAllowedAt(current),
       })
     } else if (needed.length > 0) {
       emit({
-        activeProvider: servedProvider,
-        lastSuccessAt: servedAt,
+        ...servedPatch(),
         error: pinnedUnsupported > 0 && servedProvider === null ? 'unmapped' : 'invalid',
-        priceSource: servedProvider === null ? null : 'live',
+        priceSource: fallbackSource(),
         unmappedCount,
         nextAllowedAt: nextAllowedAt(now()),
       })
@@ -512,16 +542,22 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
 
     async refreshNow(refs) {
       const unique = dedupe(refs)
-      if (unique.length === 0) return []
+      if (unique.length === 0) {
+        resetStatus()
+        return []
+      }
       const current = now()
       if (lastManualAt !== null && current - lastManualAt < SIXTY_SECONDS) {
         const cached = await readCached(unique)
+        const expiresAt = lastManualAt + SIXTY_SECONDS
         emit({
           error: 'manual-cooldown',
-          nextAllowedAt: lastManualAt + SIXTY_SECONDS,
+          nextAllowedAt: expiresAt,
         })
+        scheduleManualCooldownExpiry(expiresAt)
         return [...cached.values()]
       }
+      clearManualCooldownTimer()
       return run(unique, 'manual', true, true)
     },
 
@@ -538,6 +574,7 @@ export function createPriceScheduler(options: SchedulerOptions): PriceScheduler 
 
     dispose() {
       disposed = true
+      clearManualCooldownTimer()
       listeners.clear()
     },
   }
@@ -595,12 +632,4 @@ function backoffDelay(failureCount: number, random: () => number): number {
   const base = steps[Math.min(failureCount - 1, steps.length - 1)] ?? 900_000
   const jitter = 0.8 + random() * 0.4
   return Math.round(base * jitter)
-}
-
-function defaultBudget(id: PriceProviderId, coingeckoKey: string | null | undefined): BudgetConfig {
-  if (id === 'binance') return DEFAULT_BUDGETS.binance
-  if (coingeckoKey) {
-    return { maxRequestsPerMinute: 30, maxWeightPerMinute: 30, minSpacingMs: 2_000 }
-  }
-  return DEFAULT_BUDGETS.coingecko
 }

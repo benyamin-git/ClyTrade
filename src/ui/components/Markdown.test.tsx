@@ -18,7 +18,7 @@ describe('Markdown', () => {
     expect(container.querySelector('.katex-mathml')).not.toBeNull()
   })
 
-  it('renders display math left-to-right without horizontal scrolling in rtl layouts', () => {
+  it('renders display math left-to-right as a focusable scroll region in rtl layouts', () => {
     const { container } = render(
       <div dir="rtl">
         <Markdown>{'$$\nnetPnl = grossPnl - fees\n$$'}</Markdown>
@@ -28,11 +28,48 @@ describe('Markdown', () => {
     const display = container.querySelector('.katex-display')
     expect(display).not.toBeNull()
     expect(display).toHaveAttribute('dir', 'ltr')
-    expect(display).not.toHaveAttribute('tabindex')
-    expect(display).not.toHaveClass('overflow-x-auto')
+    expect(display).toHaveAttribute('tabindex', '0')
+    expect(display).toHaveClass('overflow-x-auto')
+    expect(container.querySelector('.katex-mathml')).not.toBeNull()
   })
 
-  it('applies the fitted font size when display math overflows', () => {
+  it('keeps base font size when display math fits', () => {
+    const clientWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+    const scrollWidth = vi
+      .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        const scale = this.style.fontSize ? Number.parseFloat(this.style.fontSize) : 1
+        return 200 * scale
+      })
+    try {
+      const { container } = render(<Markdown>{'$$\nnetPnl = grossPnl - fees\n$$'}</Markdown>)
+      const display = container.querySelector<HTMLElement>('.katex-display')
+      expect(display?.style.fontSize).toBe('')
+    } finally {
+      clientWidth.mockRestore()
+      scrollWidth.mockRestore()
+    }
+  })
+
+  it('fits overflowing display math above the readable minimum scale', () => {
+    const clientWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(480)
+    const scrollWidth = vi
+      .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        const scale = this.style.fontSize ? Number.parseFloat(this.style.fontSize) : 1
+        return 600 * scale
+      })
+    try {
+      const { container } = render(<Markdown>{'$$\nnetPnl = grossPnl - fees\n$$'}</Markdown>)
+      const display = container.querySelector<HTMLElement>('.katex-display')
+      expect(Number.parseFloat(display?.style.fontSize ?? '')).toBeCloseTo(0.792, 5)
+    } finally {
+      clientWidth.mockRestore()
+      scrollWidth.mockRestore()
+    }
+  })
+
+  it('stops shrinking display math at the readable minimum and scrolls the overflow', () => {
     const clientWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
     const scrollWidth = vi
       .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
@@ -43,7 +80,7 @@ describe('Markdown', () => {
     try {
       const { container } = render(<Markdown>{'$$\nnetPnl = grossPnl - fees\n$$'}</Markdown>)
       const display = container.querySelector<HTMLElement>('.katex-display')
-      expect(display?.style.fontSize).toBe('0.495em')
+      expect(display?.style.fontSize).toBe('0.75em')
     } finally {
       clientWidth.mockRestore()
       scrollWidth.mockRestore()

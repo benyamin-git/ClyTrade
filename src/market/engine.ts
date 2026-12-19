@@ -6,6 +6,7 @@ import {
   createAlertEvent,
   listAlertEvents,
   listAlerts,
+  pruneAlertDedupe,
   pruneAlertEvents,
   updateAlertState,
 } from '@/data/repositories/alerts.repo'
@@ -76,10 +77,15 @@ function shouldSuppressHistory(
   unresolved: ReadonlySet<string>,
   dismissedReviews: ReadonlySet<string>,
 ): boolean {
-  const key = fallbackDedupeKey(event)
-  if (key === null) return false
-  if (unresolved.has(key)) return true
-  return (event.kind === 'gap' || event.kind === 'stale') && dismissedReviews.has(key)
+  const fallback = fallbackDedupeKey(event)
+  const key = dedupeKey(event)
+  if (key !== null && unresolved.has(key)) return true
+  if (fallback !== null && unresolved.has(fallback)) return true
+  if (event.kind !== 'gap' && event.kind !== 'stale') return false
+  return (
+    (key !== null && dismissedReviews.has(key)) ||
+    (fallback !== null && dismissedReviews.has(fallback))
+  )
 }
 
 async function evaluateAndPersist(options: EngineOptions): Promise<EvaluationSummary> {
@@ -91,6 +97,7 @@ async function evaluateAndPersist(options: EngineOptions): Promise<EvaluationSum
       if (options.generation !== undefined && (await getDataGeneration()) !== options.generation) {
         return { events: 0, closes: 0, reviews: 0 }
       }
+      await pruneAlertDedupe(now)
       const [trades, rules, cache, history, claims] = await Promise.all([
         listTrades(),
         listAlerts(),
@@ -192,6 +199,10 @@ async function evaluateAndPersist(options: EngineOptions): Promise<EvaluationSum
       }
 
       if (claimRows.length > 0) await db.alertDedupe.bulkPut(claimRows)
+      await pruneAlertDedupe(
+        now,
+        claimRows.map((row) => row.key),
+      )
       await pruneAlertEvents(HISTORY_LIMIT)
       return { events, closes, reviews }
     },

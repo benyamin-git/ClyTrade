@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DEFAULT_PREFERENCES } from '@/data/models/settings'
 import { setPreferences } from '@/data/repositories/settings.repo'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
@@ -52,7 +52,7 @@ describe('App', () => {
     await screen.findByText('No trades yet')
 
     await user.click(screen.getByRole('link', { name: 'Stats' }))
-    expect(await screen.findByText('No closed trades in this range')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Go to Journal overview' })).toBeInTheDocument()
   })
 
   it('opens the documentation tab with Home and guide pages', async () => {
@@ -125,7 +125,7 @@ describe('App shell navigation and focus', () => {
 
     await user.click(screen.getByRole('button', { name: 'Open navigation' }))
     await user.click(screen.getByRole('link', { name: 'Stats' }))
-    await screen.findByText('No closed trades in this range')
+    await screen.findByRole('link', { name: 'Go to Journal overview' })
 
     expect(document.title).toContain('Stats')
     expect(document.title).toContain('ClyTrade')
@@ -144,5 +144,21 @@ describe('App shell navigation and focus', () => {
     await user.keyboard('{Enter}')
 
     expect(document.getElementById('main')).toHaveFocus()
+  })
+
+  it('keeps the skip link as the first Tab stop on routes with subtabs', async () => {
+    const user = userEvent.setup()
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+    try {
+      renderApp('/journal/overview')
+      await screen.findByText('No trades yet')
+      expect(scrollIntoView).not.toHaveBeenCalled()
+
+      const skip = screen.getByRole('link', { name: 'Skip to main content' })
+      await user.tab()
+      expect(skip).toHaveFocus()
+    } finally {
+      scrollIntoView.mockRestore()
+    }
   })
 })

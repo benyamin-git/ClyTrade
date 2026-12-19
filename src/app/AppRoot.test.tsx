@@ -2,6 +2,10 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '@/theme/ThemeProvider'
+import {
+  clearNotificationFailure,
+  getNotificationFailure,
+} from '@/features/alerts/logic/notifications'
 import { AppRoot } from './AppRoot'
 import { router } from './router'
 
@@ -53,6 +57,9 @@ const calls = vi.hoisted(() => ({
 
 const native = vi.hoisted(() => ({
   consumeNativePendingRoute: vi.fn<() => string | null>(() => null),
+  subscribeNativeNotificationRoute: vi.fn<(listener: (route: string) => void) => () => void>(
+    () => () => undefined,
+  ),
 }))
 
 vi.mock('@/lib/native', () => native)
@@ -76,7 +83,7 @@ vi.mock('./router', async () => {
 })
 
 vi.mock('./UpdateBanner', () => ({
-  UpdateBanner: () => null,
+  UpdateBanner: () => <div data-testid="update-banner" />,
 }))
 
 vi.mock('@/features/settings/SettingsContext', async () => {
@@ -136,15 +143,24 @@ beforeEach(() => {
   calls.persistent = 0
   native.consumeNativePendingRoute.mockReset()
   native.consumeNativePendingRoute.mockReturnValue(null)
-  notificationPlugin.onAction.mockClear()
+  native.subscribeNativeNotificationRoute.mockReset()
+  native.subscribeNativeNotificationRoute.mockImplementation(() => () => undefined)
+  notificationPlugin.onAction.mockReset()
+  notificationPlugin.onAction.mockImplementation(async () => ({ unregister: vi.fn() }))
   eventPlugin.handlers.clear()
-  eventPlugin.listen.mockClear()
+  eventPlugin.listen.mockReset()
+  eventPlugin.listen.mockImplementation(async (event, handler) => {
+    eventPlugin.handlers.set(event, handler)
+    return () => eventPlugin.handlers.delete(event)
+  })
   navigate.mockClear()
+  clearNotificationFailure()
 })
 
 afterEach(() => {
   document.documentElement.dir = ''
   document.documentElement.lang = 'en'
+  clearNotificationFailure()
 })
 
 describe('AppRoot', () => {
@@ -156,6 +172,7 @@ describe('AppRoot', () => {
     expect(calls.autoPrice).toBe(1)
     expect(calls.symbolMapping).toBe(1)
     expect(calls.persistent).toBe(1)
+    expect(screen.getByTestId('update-banner')).toBeInTheDocument()
   })
 
   it('opens Alerts when a native notification action carries the route', async () => {
@@ -240,6 +257,7 @@ describe('AppRoot', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Welcome to ClyTrade' }),
     ).toBeInTheDocument()
+    expect(screen.getByTestId('update-banner')).toBeInTheDocument()
     expect(calls.background).toBe(0)
     await user.click(screen.getByRole('button', { name: 'Skip setup' }))
 
@@ -255,5 +273,42 @@ describe('AppRoot', () => {
     document.dispatchEvent(new Event('visibilitychange'))
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/alerts/overview'))
+  })
+
+  it('opens Alerts immediately when Android emits a foreground route event', async () => {
+    platform.current = 'android'
+    render(<AppRoot />)
+    await waitFor(() => expect(native.subscribeNativeNotificationRoute).toHaveBeenCalledOnce())
+    const listener = native.subscribeNativeNotificationRoute.mock.calls[0]?.[0]
+    if (!listener) throw new Error('missing route listener')
+
+    await act(async () => {
+      listener('/alerts/overview')
+    })
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/alerts/overview'))
+    expect(native.consumeNativePendingRoute).toHaveBeenCalledTimes(2)
+  })
+
+  it('surfaces a notification action listener failure', async () => {
+    platform.current = 'android'
+    notificationPlugin.onAction.mockRejectedValueOnce(new Error('unsupported'))
+
+    render(<AppRoot />)
+
+    await waitFor(() => expect(getNotificationFailure()).toBe('routing'))
+  })
+
+  it('surfaces a notification route event listener failure', async () => {
+    platform.current = 'windows'
+    eventPlugin.listen.mockImplementation(async (event, handler) => {
+      if (event === 'notification-route') throw new Error('unsupported')
+      eventPlugin.handlers.set(event, handler)
+      return () => eventPlugin.handlers.delete(event)
+    })
+
+    render(<AppRoot />)
+
+    await waitFor(() => expect(getNotificationFailure()).toBe('routing'))
   })
 })

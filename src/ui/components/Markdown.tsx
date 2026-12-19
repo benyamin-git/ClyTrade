@@ -11,6 +11,8 @@ import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 
+const MIN_DISPLAY_SCALE = 0.75
+
 function DisplayMath({ className, children, ...props }: ComponentPropsWithoutRef<'span'>) {
   const ref = useRef<HTMLSpanElement>(null)
 
@@ -27,7 +29,12 @@ function DisplayMath({ className, children, ...props }: ComponentPropsWithoutRef
       for (let attempt = 0; attempt < 6; attempt += 1) {
         const needed = element.scrollWidth
         if (needed <= available) break
-        scale *= (available / needed) * 0.99
+        const next = scale * (available / needed) * 0.99
+        if (next <= MIN_DISPLAY_SCALE) {
+          element.style.fontSize = `${MIN_DISPLAY_SCALE}em`
+          break
+        }
+        scale = next
         element.style.fontSize = `${scale}em`
       }
     }
@@ -48,7 +55,13 @@ function DisplayMath({ className, children, ...props }: ComponentPropsWithoutRef
   }, [])
 
   return (
-    <span ref={ref} dir="ltr" className={`max-w-full ${className ?? ''}`} {...props}>
+    <span
+      ref={ref}
+      dir="ltr"
+      tabIndex={0}
+      className={`max-w-full overflow-x-auto ${className ?? ''}`}
+      {...props}
+    >
       {children}
     </span>
   )

@@ -1,8 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MarketSymbol } from '@/data/models/price'
 import { COINGECKO_MONTHLY_LIMIT, MARKET_USAGE_KEY, monthKey } from '@/data/models/settings'
-import { clearSettings, setSetting } from '@/data/repositories/settings.repo'
+import {
+  clearSettings,
+  getMarketUsage,
+  setMarketApiKey,
+  setSetting,
+} from '@/data/repositories/settings.repo'
 import { defaultSymbolRefreshAccounting, resetSymbolRefreshAccounting } from './symbolAccounting'
+import { createPriceScheduler } from './scheduler'
 import {
   clearMarketSymbols,
   listMarketSymbols,
@@ -268,9 +274,133 @@ describe('pickPreferredCandidate', () => {
   })
 })
 
+describe('pickPreferredCandidate pinned providers', () => {
+  it('picks a CoinGecko candidate when CoinGecko is pinned', () => {
+    const binance = candidate({
+      provider: 'binance',
+      priceId: 'BTCUSDT',
+      symbol: 'BTCUSDT',
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: null,
+    })
+    const coingecko = candidate({
+      provider: 'coingecko',
+      priceId: 'bitcoin',
+      symbol: 'BTC',
+      quote: null,
+      rank: 1,
+      binanceSymbol: null,
+      coingeckoId: 'bitcoin',
+    })
+
+    expect(pickPreferredCandidate([binance, coingecko], 'coingecko')).toEqual(coingecko)
+  })
+
+  it('picks a Binance candidate when Binance is pinned', () => {
+    const binance = candidate({
+      provider: 'binance',
+      priceId: 'BTCUSDC',
+      symbol: 'BTCUSDC',
+      quote: 'USDC',
+      binanceSymbol: 'BTCUSDC',
+      coingeckoId: null,
+    })
+    const coingecko = candidate({
+      provider: 'coingecko',
+      priceId: 'bitcoin',
+      symbol: 'BTC',
+      quote: null,
+      rank: 1,
+      binanceSymbol: null,
+      coingeckoId: 'bitcoin',
+    })
+
+    expect(pickPreferredCandidate([coingecko, binance], 'binance')).toEqual(binance)
+  })
+
+  it('returns null when the pinned provider has no candidate', () => {
+    const coingecko = candidate({
+      provider: 'coingecko',
+      priceId: 'bitcoin',
+      symbol: 'BTC',
+      quote: null,
+      rank: 1,
+      binanceSymbol: null,
+      coingeckoId: 'bitcoin',
+    })
+
+    expect(pickPreferredCandidate([coingecko], 'binance')).toBeNull()
+  })
+})
+
 describe('pickAutoCandidate', () => {
   it('uses the preferred candidate when one is clear', () => {
     expect(pickAutoCandidate([candidate()], 'BTC')).toEqual(candidate())
+  })
+
+  it('picks a CoinGecko candidate instead of a Binance USDT pair when CoinGecko is pinned', () => {
+    const binance = candidate({
+      provider: 'binance',
+      priceId: 'BTCUSDT',
+      symbol: 'BTCUSDT',
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: null,
+    })
+    const coingecko = candidate({
+      provider: 'coingecko',
+      priceId: 'bitcoin',
+      symbol: 'BTC',
+      quote: null,
+      rank: 2,
+      binanceSymbol: null,
+      coingeckoId: 'bitcoin',
+    })
+
+    expect(pickAutoCandidate([binance, coingecko], 'BTC', 'coingecko')).toEqual(coingecko)
+  })
+
+  it('picks a Binance candidate instead of a ranked CoinGecko candidate when Binance is pinned', () => {
+    const binance = candidate({
+      provider: 'binance',
+      priceId: 'BTCUSDC',
+      symbol: 'BTCUSDC',
+      quote: 'USDC',
+      binanceSymbol: 'BTCUSDC',
+      coingeckoId: null,
+    })
+    const coingecko = candidate({
+      provider: 'coingecko',
+      priceId: 'bitcoin',
+      symbol: 'BTC',
+      quote: null,
+      rank: 1,
+      binanceSymbol: null,
+      coingeckoId: 'bitcoin',
+    })
+
+    expect(pickAutoCandidate([coingecko, binance], 'BTC', 'binance')).toEqual(binance)
+  })
+
+  it('returns null when the pinned provider has no candidate', () => {
+    const binance = candidate()
+    expect(pickAutoCandidate([binance], 'BTC', 'coingecko')).toBeNull()
+    expect(
+      pickAutoCandidate(
+        [
+          candidate({
+            provider: 'coingecko',
+            priceId: 'bitcoin',
+            symbol: 'BTC',
+            quote: null,
+            rank: 1,
+            binanceSymbol: null,
+            coingeckoId: 'bitcoin',
+          }),
+        ],
+        'BTC',
+        'binance',
+      ),
+    ).toBeNull()
   })
 
   it('picks the Binance USDT pair for a cross-provider tie', () => {
@@ -470,5 +600,62 @@ describe('symbol refresh reliability', () => {
     expect(reserve).toHaveBeenCalledWith('binance', 1, 20, NOW)
     expect(binance.fetchSymbols).not.toHaveBeenCalled()
     expect(result.errors.binance).toBe('rate-limit')
+  })
+
+  it('enforces keyed CoinGecko request limits and records two monthly requests per refresh', async () => {
+    await clearSettings()
+    await setMarketApiKey('demo-key')
+    resetSymbolRefreshAccounting()
+    for (let index = 0; index < 15; index += 1) {
+      await expect(
+        defaultSymbolRefreshAccounting.reserve('coingecko', 2, 2, NOW + index * 2_000),
+      ).resolves.toBe(true)
+    }
+    await expect(
+      defaultSymbolRefreshAccounting.reserve('coingecko', 2, 2, NOW + 30_000),
+    ).resolves.toBe(false)
+    expect((await getMarketUsage(NOW)).coingeckoRequests).toBe(30)
+  })
+
+  it('uses the stricter keyless CoinGecko limit when no key is configured', async () => {
+    await clearSettings()
+    resetSymbolRefreshAccounting()
+    await expect(defaultSymbolRefreshAccounting.reserve('coingecko', 2, 2, NOW)).resolves.toBe(true)
+    await expect(
+      defaultSymbolRefreshAccounting.reserve('coingecko', 2, 2, NOW + 10_000),
+    ).resolves.toBe(true)
+    await expect(
+      defaultSymbolRefreshAccounting.reserve('coingecko', 2, 2, NOW + 20_000),
+    ).resolves.toBe(true)
+    await expect(
+      defaultSymbolRefreshAccounting.reserve('coingecko', 2, 2, NOW + 30_000),
+    ).resolves.toBe(false)
+  })
+
+  it('shares the price scheduler budget for the same provider', async () => {
+    await clearSettings()
+    resetSymbolRefreshAccounting()
+    await expect(defaultSymbolRefreshAccounting.reserve('binance', 1, 1200, NOW)).resolves.toBe(
+      true,
+    )
+    const binance = provider('binance', [])
+    const scheduler = createPriceScheduler({
+      providers: [binance],
+      providerChoice: 'binance',
+      now: () => NOW,
+      readCache: async () => undefined,
+      writeCache: async () => undefined,
+    })
+    const btc = {
+      key: 'binance:BTCUSDT',
+      symbol: 'BTC',
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: null,
+    }
+    const prices = await scheduler.request([btc], 'portfolio')
+
+    expect(prices).toEqual([])
+    expect(binance.fetchPrices).not.toHaveBeenCalled()
+    expect(scheduler.getStatus().error).toBe('budget')
   })
 })

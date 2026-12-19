@@ -8,12 +8,14 @@ import { useI18n } from '@/i18n/I18nContext'
 import { useTheme } from '@/theme/ThemeContext'
 import { useOnboarding, type OnboardingMode } from './OnboardingContext'
 import { OnboardingLayout } from './OnboardingLayout'
+import { clearResetWarning, useResetWarning } from './resetWarning'
 import { showSampleUndoNotice } from './sampleNotice'
 import { AppearanceStep } from './steps/AppearanceStep'
 import { CalculatorStep } from './steps/CalculatorStep'
 import { DataStep, type OnboardingDataChoice, type OnboardingImportMode } from './steps/DataStep'
 import { PreferencesStep } from './steps/PreferencesStep'
 import { WelcomeStep } from './steps/WelcomeStep'
+import { Button } from '@/ui/components/Button'
 
 async function hasExistingData(): Promise<boolean> {
   const [trades, assets, alerts] = await Promise.all([listTrades(), listAssets(), listAlerts()])
@@ -33,6 +35,7 @@ export function OnboardingFlow({ mode: modeProp, onFinish, onSkip }: OnboardingF
   const mode = modeProp ?? onboarding.mode ?? 'first-run'
   const finish = onFinish ?? onboarding.finish
   const skip = onSkip ?? onboarding.skip
+  const resetWarning = useResetWarning()
   const steps = [
     t('onboarding.steps.welcome'),
     t('onboarding.steps.appearance'),
@@ -118,6 +121,7 @@ export function OnboardingFlow({ mode: modeProp, onFinish, onSkip }: OnboardingF
       setBusy(false)
       return
     }
+    clearResetWarning()
     finish()
   }
 
@@ -130,7 +134,10 @@ export function OnboardingFlow({ mode: modeProp, onFinish, onSkip }: OnboardingF
       step={step}
       steps={steps}
       overlay={mode === 'reopen'}
-      onSkip={skip}
+      onSkip={() => {
+        clearResetWarning()
+        skip()
+      }}
       onBack={step > 0 ? () => setStep((current) => current - 1) : undefined}
       onNext={step < 4 ? () => setStep((current) => current + 1) : () => void handleFinish()}
       nextLabel={step === 4 ? t('onboarding.finish') : t('onboarding.continue')}
@@ -144,6 +151,17 @@ export function OnboardingFlow({ mode: modeProp, onFinish, onSkip }: OnboardingF
         ) : null
       }
     >
+      {resetWarning ? (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-app-md border border-error/40 bg-error-container/10 p-3 text-xs text-error"
+        >
+          <span className="min-w-0 flex-1">{t('data.reset.nativeFailed')}</span>
+          <Button size="sm" variant="text" onClick={clearResetWarning}>
+            {t('common.close')}
+          </Button>
+        </div>
+      ) : null}
       {step === 0 ? <WelcomeStep /> : null}
       {step === 1 ? <AppearanceStep /> : null}
       {step === 2 ? <PreferencesStep onValidityChange={setPrefsValid} /> : null}

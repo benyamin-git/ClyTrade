@@ -33,11 +33,8 @@ function TradeMetric({ label, value, tone, ltr = false }: TradeMetricProps) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <dt className="type-label text-on-surface-variant">{label}</dt>
-      <dd
-        className={cn('tabular truncate text-sm text-on-surface', tone)}
-        dir={ltr ? 'ltr' : undefined}
-      >
-        {value}
+      <dd className={cn('tabular truncate text-sm text-on-surface', tone)}>
+        {ltr ? <span dir="ltr">{value}</span> : value}
       </dd>
     </div>
   )
@@ -71,6 +68,11 @@ export function JournalTradeList({
               <div className="flex items-start gap-3">
                 <button
                   type="button"
+                  aria-label={t('journal.tradeCardAria', {
+                    symbol: trade.symbol,
+                    side,
+                    status: isOpen ? t('status.open') : t('status.closed'),
+                  })}
                   onClick={() => onEdit(trade)}
                   className="min-w-0 flex-1 text-start"
                 >

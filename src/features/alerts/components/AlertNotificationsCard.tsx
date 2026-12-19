@@ -97,7 +97,11 @@ export function AlertNotificationsContent({
       ) : null}
       {failure ? (
         <p role="alert" className="text-xs text-error">
-          {t('notifications.permission.failure')}
+          {t(
+            failure === 'routing'
+              ? 'notifications.permission.routingFailure'
+              : 'notifications.permission.failure',
+          )}
         </p>
       ) : null}
     </div>

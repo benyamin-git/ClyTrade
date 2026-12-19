@@ -233,6 +233,30 @@ class MarketQueueTest {
     }
 
     @Test
+    fun queue_round_trips_mapping_identity() {
+        val event =
+            QueueEvent(
+                id = "bg:2000:target:trade:t1:100",
+                kind = "target",
+                tradeId = "t1",
+                symbol = "BTC",
+                price = 105.0,
+                level = 100.0,
+                at = 2_000,
+                provider = "binance",
+                direction = "long",
+                binanceSymbol = "BTCUSDT",
+                coingeckoId = null,
+            )
+        val parsed = MarketQueue.parseEvents(JSONArray().put(event.toJson()).toString())
+        assertEquals(1, parsed.size)
+        assertEquals(event, parsed[0])
+        assertEquals("BTCUSDT", parsed[0].binanceSymbol)
+        assertEquals(null, parsed[0].coingeckoId)
+        assertTrue(event.toJson().has("binanceSymbol"))
+    }
+
+    @Test
     fun queue_drops_events_with_invalid_rule_state() {
         val raw =
             JSONArray()

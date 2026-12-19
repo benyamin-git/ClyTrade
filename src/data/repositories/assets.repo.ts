@@ -47,6 +47,17 @@ export async function updateAsset(
       if (guard.expectedAutoPrice !== undefined && existing.autoPrice !== guard.expectedAutoPrice) {
         throw new Error('asset auto-price changed')
       }
+      if (guard.expectedSymbol !== undefined && existing.symbol !== guard.expectedSymbol) {
+        throw new Error('asset symbol changed')
+      }
+      if (
+        (guard.expectedBinanceSymbol !== undefined &&
+          existing.binanceSymbol !== guard.expectedBinanceSymbol) ||
+        (guard.expectedCoingeckoId !== undefined &&
+          existing.coingeckoId !== guard.expectedCoingeckoId)
+      ) {
+        throw new Error('asset mapping changed')
+      }
     }
     const updated = assetSchema.parse({
       ...existing,

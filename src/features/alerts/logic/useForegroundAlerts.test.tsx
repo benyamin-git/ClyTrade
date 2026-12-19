@@ -380,8 +380,74 @@ describe('useForegroundAlerts', () => {
     rerender()
 
     await waitFor(() => expect(FakeNotification.instances).toHaveLength(1))
-    expect(FakeNotification.instances[0]?.options?.body).toBe('ETH · Target hit · 3,000')
+    expect(FakeNotification.instances[0]?.options?.body).toBe('ETH · Target hit · 3000')
     expect(FakeNotification.instances[0]?.options?.body).not.toContain('BTC')
+  })
+
+  it('does not notify when the app becomes hidden during evaluation', async () => {
+    let resolveRun: ((summary: RunSummary) => void) | undefined
+    engine.runAlertEvaluation.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRun = resolve
+        }),
+    )
+    repo.listAlertEvents.mockResolvedValueOnce([]).mockResolvedValueOnce([event()])
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    try {
+      const { rerender } = renderAlertsHook()
+      state.prices = new Map([['binance:BTCUSDT', price()]])
+      rerender()
+      await waitFor(() => expect(engine.runAlertEvaluation).toHaveBeenCalledOnce())
+
+      visibility.mockReturnValue('hidden')
+      await act(async () => {
+        resolveRun?.({ events: 1, closes: 0, reviews: 0 })
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      await waitFor(() => expect(repo.listAlertEvents).toHaveBeenCalledTimes(2))
+      expect(FakeNotification.instances).toHaveLength(0)
+    } finally {
+      visibility.mockRestore()
+    }
+  })
+
+  it('keeps evaluation order for same-time events before grouping the first five', async () => {
+    const symbols = ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6']
+    state.data = {
+      trades: symbols.map((symbol, index) =>
+        trade({
+          id: `trade-${index}`,
+          symbol,
+          binanceSymbol: `${symbol}USDT`,
+          targetPrice: 120,
+        }),
+      ),
+      rules: [],
+      assets: [],
+    }
+    const created = symbols
+      .map((symbol, index) =>
+        event({
+          id: `event-${symbols.length - index}`,
+          tradeId: `trade-${index}`,
+          symbol,
+          level: 120,
+          targetPrice: 120,
+          stopPrice: 90,
+        }),
+      )
+      .reverse()
+    repo.listAlertEvents.mockResolvedValueOnce([]).mockResolvedValueOnce(created)
+    const { rerender } = renderAlertsHook()
+    state.prices = new Map([['binance:BTCUSDT', price()]])
+    rerender()
+
+    await waitFor(() => expect(FakeNotification.instances).toHaveLength(1))
+    expect(FakeNotification.instances[0]?.options?.body).toBe(
+      'S0 · Target hit · 120\nS1 · Target hit · 120\nS2 · Target hit · 120\nS3 · Target hit · 120\nS4 · Target hit · 120\n+2 more',
+    )
   })
 
   it('does not notify when permission is denied', async () => {

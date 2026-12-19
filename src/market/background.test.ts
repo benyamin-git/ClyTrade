@@ -174,6 +174,7 @@ describe('buildBackgroundSnapshot', () => {
           id: 'trade-1',
           symbol: 'BTC',
           direction: 'long',
+          entryPrice: 100,
           targetPrice: 120,
           stopPrice: 90,
           autoClose: true,

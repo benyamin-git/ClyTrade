@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DEFAULT_MARKET, marketSchema } from './market'
+import { timestampSchema } from './timestamp'
 
 const finiteNumber = z.number().finite()
 
@@ -15,10 +16,10 @@ export const assetSchema = z.object({
   autoPrice: z.boolean().default(false),
   binanceSymbol: z.string().max(128).nullable().default(null),
   coingeckoId: z.string().max(128).nullable().default(null),
-  priceUpdatedAt: finiteNumber.nullable().optional(),
+  priceUpdatedAt: timestampSchema.nullable().optional(),
   isSample: z.boolean().optional(),
-  createdAt: finiteNumber,
-  updatedAt: finiteNumber,
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
 })
 
 export type Asset = z.infer<typeof assetSchema>

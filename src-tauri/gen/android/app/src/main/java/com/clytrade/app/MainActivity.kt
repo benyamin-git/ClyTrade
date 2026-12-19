@@ -14,6 +14,7 @@ class MainActivity : TauriActivity() {
   @Volatile private var darkTheme = false
   private val routeLock = Any()
   private var pendingRoute: String? = null
+  private var alertWebView: WebView? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     darkTheme =
@@ -28,10 +29,13 @@ class MainActivity : TauriActivity() {
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
-    routeFrom(intent)?.let(::setPendingRoute)
+    val route = routeFrom(intent) ?: return
+    setPendingRoute(route)
+    dispatchRouteEvent(route)
   }
 
   override fun onWebViewCreate(webView: WebView) {
+    alertWebView = webView
     webView.addJavascriptInterface(
       object {
         @JavascriptInterface
@@ -59,18 +63,19 @@ class MainActivity : TauriActivity() {
         }
 
         @JavascriptInterface
-        fun resetBackgroundState() {
+        fun resetBackgroundState(preserveUsage: Boolean) {
           MarketQueue.withLock {
             MarketQueue.clear(applicationContext)
             MarketRuleStateStore.reset(applicationContext)
             MarketTradeStateStore.reset(applicationContext)
-            MarketQuota.reset(applicationContext)
+            MarketRunStatus.reset(applicationContext)
+            if (!preserveUsage) MarketQuota.reset(applicationContext)
             MarketSnapshotStore.path(applicationContext).delete()
           }
         }
 
         @JavascriptInterface
-        fun readBackgroundStatus(): String = MarketQuota.statusJson(applicationContext)
+        fun readBackgroundStatus(): String = MarketRunStatus.statusJson(applicationContext)
 
         @JavascriptInterface
         fun showAlertNotification(payloadJson: String): Boolean =
@@ -122,6 +127,11 @@ class MainActivity : TauriActivity() {
     applySystemBarAppearance()
   }
 
+  override fun onDestroy() {
+    alertWebView = null
+    super.onDestroy()
+  }
+
   override fun onWindowFocusChanged(hasFocus: Boolean) {
     super.onWindowFocusChanged(hasFocus)
     if (hasFocus) {
@@ -144,6 +154,12 @@ class MainActivity : TauriActivity() {
     synchronized(routeLock) {
       pendingRoute = route
     }
+  }
+
+  private fun dispatchRouteEvent(route: String) {
+    val webView = alertWebView ?: return
+    val script = MarketNotifications.routeEventScript(route)
+    webView.post { webView.evaluateJavascript(script, null) }
   }
 
   private fun takePendingRoute(): String =

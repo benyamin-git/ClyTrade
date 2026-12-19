@@ -3,7 +3,7 @@ import type { AlertEvent } from '@/data/models/price'
 import type { Trade } from '@/data/models/trade'
 import { useI18n } from '@/i18n/I18nContext'
 import type { Translator } from '@/i18n/translate'
-import { formatDate, formatTime } from '@/lib/dates'
+import { formatDate, formatTime, toDateTimeAttr } from '@/lib/dates'
 import { formatPrice } from '@/lib/format'
 import { Button } from '@/ui/components/Button'
 import { Chip } from '@/ui/components/Chip'
@@ -25,6 +25,7 @@ function gapActionable(event: AlertEvent, trades: readonly Trade[]): boolean {
   if (event.tradeId === null) return false
   const trade = trades.find((entry) => entry.id === event.tradeId)
   if (!trade || trade.status !== 'open') return false
+  if (trade.direction !== event.direction) return false
   return trade.targetPrice === event.targetPrice && trade.stopPrice === event.stopPrice
 }
 
@@ -69,10 +70,7 @@ export function AlertReviewItem({
           <span>{event.symbol}</span>
           <Chip tone="warning">{t(`alerts.kinds.${event.kind}`)}</Chip>
         </p>
-        <time
-          dateTime={new Date(event.at).toISOString()}
-          className="text-2xs text-on-surface-variant"
-        >
+        <time dateTime={toDateTimeAttr(event.at)} className="text-2xs text-on-surface-variant">
           {t('alerts.at', { date: formatDate(event.at), time: formatTime(event.at) })}
         </time>
       </div>

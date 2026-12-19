@@ -89,6 +89,37 @@ describe('useAutoPriceSync', () => {
     )
   })
 
+  it('advances priceUpdatedAt when a fresh quote repeats the stored price', async () => {
+    const seeded = await createAsset(
+      draft({
+        symbol: 'BTC',
+        market: 'crypto',
+        autoPrice: true,
+        binanceSymbol: 'BTCUSDT',
+        currentPrice: 68000,
+        priceUpdatedAt: 1000,
+      }),
+    )
+    const fetchedAt = Date.now()
+    marketState.prices = new Map([
+      ['binance:BTCUSDT', providerPrice({ key: 'binance:BTCUSDT', fetchedAt })],
+    ])
+
+    renderHook(() => useAutoPriceSync())
+
+    await waitFor(() =>
+      expect(vi.mocked(updateAsset)).toHaveBeenCalledWith(
+        seeded.id,
+        { currentPrice: 68000, priceUpdatedAt: fetchedAt },
+        expect.objectContaining({
+          generation: 1,
+          expectedMarket: 'crypto',
+          expectedAutoPrice: true,
+        }),
+      ),
+    )
+  })
+
   it('ignores manual, non-crypto and stale prices', async () => {
     await createAsset(
       draft({ symbol: 'BTC', market: 'crypto', autoPrice: false, binanceSymbol: 'BTCUSDT' }),

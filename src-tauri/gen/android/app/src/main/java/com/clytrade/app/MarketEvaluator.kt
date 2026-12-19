@@ -138,6 +138,9 @@ fun priceKeyFor(binanceSymbol: String?, coingeckoId: String?, symbol: String): S
 private fun hasMapping(rule: Rule): Boolean =
     !rule.binanceSymbol.isNullOrEmpty() || !rule.coingeckoId.isNullOrEmpty()
 
+private fun hasMapping(trade: Trade): Boolean =
+    !trade.binanceSymbol.isNullOrEmpty() || !trade.coingeckoId.isNullOrEmpty()
+
 private fun addMarketRef(
     refs: MutableList<MarketRef>,
     index: MutableMap<String, Int>,
@@ -281,12 +284,38 @@ private fun isRuleEvaluable(rule: Rule): Boolean {
     if (mode == RuleMode.Percent) {
         val percent = rule.percent ?: return false
         val reference = rule.referencePrice ?: return false
-        return percent > 0.0 && rule.percentDirection != null && reference != 0.0
+        val direction = rule.percentDirection ?: return false
+        if (!percent.isFinite() || percent <= 0.0 || !reference.isFinite() || reference <= 0.0) {
+            return false
+        }
+        if ((direction == "down" || direction == "both") && percent >= 100.0) return false
+        return true
     }
     if (mode == RuleMode.Range) {
-        return rule.rangeLow != null && rule.rangeHigh != null
+        val low = rule.rangeLow ?: return false
+        val high = rule.rangeHigh ?: return false
+        return low.isFinite() && high.isFinite() && low > 0.0 && low < high
     }
-    return rule.level != null
+    val level = rule.level ?: return false
+    return level.isFinite() && level > 0.0
+}
+
+private fun validTradeGeometry(trade: Trade): Boolean {
+    val entry = trade.entryPrice ?: return true
+    val stop = trade.stopPrice
+    if (stop != null) {
+        if (if (trade.direction == "long") stop >= entry else stop <= entry) return false
+    }
+    val target = trade.targetPrice
+    if (target != null) {
+        if (if (trade.direction == "long") target <= entry else target >= entry) return false
+    }
+    return true
+}
+
+private fun priceIsFresh(price: Price, now: Long, staleMs: Long): Boolean {
+    val quoteAt = price.sourceTimestamp ?: price.fetchedAt
+    return now - quoteAt < staleMs
 }
 
 private fun percentActive(rule: Rule, price: Double): Boolean {
@@ -397,6 +426,7 @@ fun evaluatePrices(input: EvaluationInput): EvaluationResult {
 
     for (trade in input.trades) {
         if (trade.status != "open") continue
+        if (!hasMapping(trade)) continue
 
         val key = priceKeyFor(trade.binanceSymbol, trade.coingeckoId, trade.symbol)
         val price = input.prices[key] ?: continue
@@ -405,10 +435,20 @@ fun evaluatePrices(input: EvaluationInput): EvaluationResult {
         val stop = crossedStop(trade, price.price)
         if (target == null && stop == null) continue
 
-        val fresh = input.now - price.fetchedAt < input.staleMs
+        val fresh = priceIsFresh(price, input.now, input.staleMs)
 
         if (!fresh) {
             reviews.add(tradeEvent("stale", trade, price, input.now, null))
+            continue
+        }
+
+        if (!validTradeGeometry(trade)) {
+            when {
+                target != null && stop != null ->
+                    reviews.add(tradeEvent("gap", trade, price, input.now, null))
+                target != null || stop != null ->
+                    reviews.add(tradeEvent("conflict", trade, price, input.now, null))
+            }
             continue
         }
 
@@ -442,7 +482,7 @@ fun evaluatePrices(input: EvaluationInput): EvaluationResult {
         val key = priceKeyFor(rule.binanceSymbol, rule.coingeckoId, rule.symbol)
         val price = input.prices[key] ?: continue
 
-        val fresh = input.now - price.fetchedAt < input.staleMs
+        val fresh = priceIsFresh(price, input.now, input.staleMs)
 
         if (!fresh) {
             if (ruleConditionActive(rule, price.price)) {
@@ -538,6 +578,7 @@ fun seedRuleCacheFromQueue(
         val rule = snapshot.rules.firstOrNull { it.id == ruleId } ?: continue
         if (event.at < rule.updatedAt) continue
         if (state.ruleUpdatedAt != rule.updatedAt) continue
+        if (event.at < snapshot.generatedAt) continue
         val savedAt = savedAtByRule[ruleId]
         if (savedAt != null && event.at <= savedAt) continue
         val existing = cache.states[ruleId]
@@ -652,6 +693,14 @@ private fun queueEvent(
             val update = updates.firstOrNull { it.id == ruleId }
             ruleStateAfter(rule, update)
         }
+    val mapping =
+        when {
+            event.tradeId != null ->
+                trades.firstOrNull { it.id == event.tradeId }?.let { it.binanceSymbol to it.coingeckoId }
+            event.ruleId != null ->
+                rules.firstOrNull { it.id == event.ruleId }?.let { it.binanceSymbol to it.coingeckoId }
+            else -> null
+        }
     return QueueEvent(
         id = eventId(event),
         kind = event.kind,
@@ -665,6 +714,8 @@ private fun queueEvent(
         at = event.at,
         provider = event.provider,
         direction = eventDirection(event, trades),
+        binanceSymbol = mapping?.first,
+        coingeckoId = mapping?.second,
         ruleState = ruleState,
         note = event.note,
     )

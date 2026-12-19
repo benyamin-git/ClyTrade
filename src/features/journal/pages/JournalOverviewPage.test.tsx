@@ -1,9 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
 import { db } from '@/data/db'
-import type { TradeDraft } from '@/data/models/trade'
+import type { Trade, TradeDraft } from '@/data/models/trade'
 import { updatePreferences } from '@/data/repositories/settings.repo'
 import {
   applyAutoClose,
@@ -161,6 +161,7 @@ describe('JournalOverviewPage snapshot', () => {
     expect(within(card).getByText('50%')).toBeInTheDocument()
     expect(within(card).getByText('1W · 1L · 0BE')).toBeInTheDocument()
     expect(within(card).getByText('0R')).toBeInTheDocument()
+    expect(within(card).getByText('Across trades with R')).toBeInTheDocument()
     expect(within(card).getByText('$30.00')).toBeInTheDocument()
     expect(within(card).getByText('2 closed')).toBeInTheDocument()
     expect(within(card).getByText('1 position')).toBeInTheDocument()
@@ -284,6 +285,54 @@ describe('JournalOverviewPage auto-closed trades', () => {
     await waitFor(async () => {
       expect((await getTrade(trade.id))?.notes).toBe('Reviewed after auto-close')
     })
+  })
+})
+
+describe('JournalOverviewPage query states', () => {
+  beforeEach(async () => {
+    await clearTrades()
+  })
+
+  it('shows loading without flashing the empty state while trades load', async () => {
+    let release: (() => void) | undefined
+    const spy = vi.spyOn(db.trades, 'orderBy').mockImplementationOnce(
+      () =>
+        ({
+          reverse: () => ({
+            toArray: () =>
+              new Promise<Trade[]>((resolve) => {
+                release = () => resolve([])
+              }),
+          }),
+        }) as unknown as ReturnType<typeof db.trades.orderBy>,
+    )
+    try {
+      renderPage()
+      await waitFor(() => expect(release).toBeDefined())
+      expect(screen.getByText('Loading…')).toBeInTheDocument()
+      expect(screen.queryByText('No trades yet')).not.toBeInTheDocument()
+      await act(async () => release?.())
+      expect(await screen.findByText('No trades yet')).toBeInTheDocument()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('shows an in-page load error with retry', async () => {
+    const spy = vi.spyOn(db.trades, 'orderBy').mockImplementation(() => {
+      throw new Error('query failed')
+    })
+    const user = userEvent.setup()
+    try {
+      renderPage()
+      expect(await screen.findByRole('alert')).toHaveTextContent('Could not load this data.')
+      expect(screen.queryByText('No trades yet')).not.toBeInTheDocument()
+      spy.mockRestore()
+      await user.click(screen.getByRole('button', { name: 'Retry' }))
+      expect(await screen.findByText('No trades yet')).toBeInTheDocument()
+    } finally {
+      spy.mockRestore()
+    }
   })
 })
 

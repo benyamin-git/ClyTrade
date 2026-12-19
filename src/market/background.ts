@@ -22,6 +22,7 @@ export interface BackgroundTrade {
   id: string
   symbol: string
   direction: 'long' | 'short'
+  entryPrice: number
   targetPrice: number | null
   stopPrice: number | null
   autoClose: boolean
@@ -111,6 +112,8 @@ export const backgroundEventSchema = z.object({
   direction: z.enum(['long', 'short']),
   at: z.number(),
   provider: priceProviderSchema,
+  binanceSymbol: z.string().max(128).nullable().optional(),
+  coingeckoId: z.string().max(128).nullable().optional(),
   ruleState: backgroundRuleStateSchema.optional(),
   note: z.string().max(2000).nullable().optional(),
 })
@@ -143,6 +146,7 @@ export function buildBackgroundSnapshot(input: BackgroundSnapshotInput): Backgro
       id: trade.id,
       symbol: trade.symbol,
       direction: trade.direction,
+      entryPrice: trade.entryPrice,
       targetPrice: trade.targetPrice,
       stopPrice: trade.stopPrice,
       autoClose: trade.autoClose,
