@@ -40,13 +40,13 @@ export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 | `npm run test:coverage`                | Vitest with coverage and global floors (T33)                                                                                                                              |
 | `npm run test:rust`                    | Rust unit tests (`cargo test --manifest-path src-tauri/Cargo.toml`)                                                                                                       |
 | `npm run test:android`                 | Android JVM unit tests (use in CI; local Android builds require owner approval)                                                                                           |
-| `npm run screenshots`                  | Capture desktop screenshots of the key pages into `screenshots/desktop/` (`SCREENSHOTS_URL` reuses a running server)                                                      |
+| `npm run screenshots`                  | Capture README screenshots in Light/Dark/OLED for English and Persian into `screenshots/` (`SCREENSHOTS_URL` reuses a running server)                                     |
 | `npm run screenshots:install`          | Fetch the Chromium build Playwright needs (first run only)                                                                                                                |
 | `npm run mockups`                      | Capture the v0.9 design-pass mockups into gitignored `screenshots/v0.9/`                                                                                                  |
 | `npm run tauri:build`                  | Windows desktop build (needs Windows + Rust)                                                                                                                              |
 | `npm run android:apk`                  | Android release APK (needs JDK 17, Android SDK/NDK, Rust)                                                                                                                 |
 | `./scripts/android-signing.sh --setup` | Create/verify the Android release keystore and set the four GitHub secrets                                                                                                |
-| `npm run version:set -- <version>`     | Bump manifests, README version refs and CHANGELOG links; validate (`--check` / `--dry-run` supported)                                                                     |
+| `npm run version:set -- <version>`     | Bump manifests, README/README.fa version refs and CHANGELOG links; validate (`--check` / `--dry-run` supported)                                                           |
 | `npm run checksums`                    | Write `SHA256SUMS` for the collected files in `release/`                                                                                                                  |
 
 Verification before finishing goes through GitHub Actions CI (`.github/workflows/ci.yml`)
@@ -103,10 +103,16 @@ large changes.
   Splash device sizes live in `src/pwa/splash-screens.json`; the generator writes
   both orientations, the Vite plugin injects the `apple-touch-startup-image`
   links, and a test fails if an image is missing.
-- `screenshots/desktop/**` is generated but committed for the README. Never
-  hand-edit the PNGs; regenerate them with `npm run screenshots` after UI changes
-  that affect the captured pages. The `screenshots/v0.9/` mockup set is local and
-  gitignored.
+- `screenshots/desktop/**`, `screenshots/mobile/**` and `screenshots/fa/**` are
+  generated but committed for README.md and README.fa.md. Never hand-edit the
+  PNGs; regenerate them with `npm run screenshots` after UI changes that affect
+  the captured pages (desktop: Journal stats with All, mobile: Journal overview,
+  Light/Dark/OLED, English and Persian). The `screenshots/v0.9/` mockup set is
+  local and gitignored.
+- `assets/readme-banner.png` and `assets/social-preview.png` are the GitHub
+  presentation assets: the README banner (1760×320, displayed at 880×160) and
+  the GitHub social preview card (1280×640, uploaded manually through the
+  repository settings because GitHub has no API for it).
 - Never hand-edit generated native files: `src-tauri/icons/**` (regenerate with
   `npm run icons:native`) and the generated parts of `src-tauri/gen/android/**`
   listed in its own `.gitignore`. `gen/android` is a committed Tauri project and
@@ -149,11 +155,12 @@ large changes.
 - Releases: the version lives in `package.json`; `src-tauri/tauri.conf.json`
   reads it from there and Tauri derives the Android `versionCode`. Add the
   `CHANGELOG.md` `## [<version>]` section (non-empty), run
-  `npm run version:set -- <version>` (updates manifests, README version refs and
-  CHANGELOG links; refresh README "What's new" highlights for the release), then
+  `npm run version:set -- <version>` (updates manifests, README/README.fa version
+  refs and CHANGELOG links; refresh README "What's new" highlights for the
+  release), then
   tag `v<version>` from the main checkout. The version
   script validates every manifest (`package.json`, `package-lock.json`,
-  `Cargo.toml`, `Cargo.lock`), README artifact links and the changelog section,
+  `Cargo.toml`, `Cargo.lock`), README/README.fa artifact links and the changelog section,
   and supports `--check`/`--dry-run`; release artifact names are produced
   strictly by `scripts/collect-artifacts.mjs` and carry the tag
   (`ClyTrade-v<version>-...`); do not rename builds by hand. Release preflight
@@ -399,7 +406,7 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   replace the house status colors; Ban 2 (glass surfaces) — approved app-wide,
   including the first light-theme glass calibration and neutral glass heroes
   instead of `primary-surface` feature panels
-- Opaque-mode control borders use `--app-control-outline` only when `data-glass='off'`; glass-on keeps `outline-variant`. **M-39 glass contrast is a documented known limitation**: light-theme semantic PnL/accent text on translucent glass can fall slightly below AA; glass tokens/look are intentionally untouched. H-12 zoom lock remains accepted. The limitation and opaque-mode guidance live in `README.md` under Limitations and in `src/theme/contrast.test.ts`, which asserts token ratios, the unchanged glass token baseline, per-accent pool tokens and body-text contrast across accents × themes.
+- Opaque-mode control borders use `--app-control-outline` only when `data-glass='off'`; glass-on keeps `outline-variant`. **M-39 glass contrast is a documented known limitation**: light-theme semantic PnL/accent text on translucent glass can fall slightly below AA; glass tokens/look are intentionally untouched. H-12 zoom lock remains accepted. The limitation and opaque-mode guidance live in `README.md`/`README.fa.md` under Limitations and in `src/theme/contrast.test.ts`, which asserts token ratios, the unchanged glass token baseline, per-accent pool tokens and body-text contrast across accents × themes.
 - Approved: 2026-10-08; v0.9 house-style pass 2026-12-04; app-wide glass
   2026-12-12; stats analytics tint and App/System font 2026-12-12; glass off
   switch and light/OLED field calibration 2026-12-12; glass chrome, cards and

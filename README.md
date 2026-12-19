@@ -1,8 +1,12 @@
+![ClyTrade: local-first trade journal, portfolio tracker, price alerts and position calculator for Web PWA, Windows and Android](assets/readme-banner.png)
+
 # ClyTrade
 
-[![Latest release](https://img.shields.io/github/v/release/benyamin-git/ClyTrade?label=release&style=flat-square)](https://github.com/benyamin-git/ClyTrade/releases)
+[![Latest release](https://img.shields.io/github/v/release/benyamin-git/ClyTrade?include_prereleases&label=release&style=flat-square)](https://github.com/benyamin-git/ClyTrade/releases)
 [![Downloads](https://img.shields.io/github/downloads/benyamin-git/ClyTrade/total?style=flat-square)](https://github.com/benyamin-git/ClyTrade/releases)
 [![License](https://img.shields.io/github/license/benyamin-git/ClyTrade?style=flat-square)](LICENSE)
+
+[فارسی](README.fa.md)
 
 ClyTrade is a local-first trading app: a trade journal, a spot portfolio tracker,
 price alerts and a live position calculator in one place. It ships as an
@@ -10,14 +14,8 @@ installable PWA and as Windows and Android apps built with Tauri v2. Everything
 runs on the device, with no account, server or subscription.
 
 > **Status:** ClyTrade **0.13.7** is the current pre-1.0 release; v1.0.0 follows
-> after final native/device verification. This patch makes the glass backdrop
-> pool follow the selected accent across Light, Dark and OLED while keeping the
-> default blue values unchanged. It includes the six-tab app (Journal,
-> Portfolio, Alerts, Calculations, Documentation, Settings), guided first-run
-> onboarding, backups v4, reliable alerts and background monitoring,
-> accessibility work, and the streamlined documentation with mobile-fitted math
-> formulas. Release artifacts carry the version tag in their filenames; `v0.x`
-> tags are published as pre-releases.
+> after final native/device verification. Release artifacts carry the version tag
+> in their filenames; `v0.x` tags are published as pre-releases.
 
 ## Download
 
@@ -31,31 +29,34 @@ The PWA is the reference platform: it installs from Safari on iPhone and iPad,
 and from Chrome or Edge on desktop. iOS is **PWA-only**; no native iOS build is
 planned. Windows builds are unsigned, so SmartScreen warns on first run. Android
 APKs are signed with ClyTrade's release key and install in place over an older
-release-key build. Windows and Android files live on the
-[releases page](https://github.com/benyamin-git/ClyTrade/releases); each release
-lists the portable EXE, the installer and the universal APK.
+release-key build.
+
+SHA-256 checksums are published in
+[SHA256SUMS](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.7/SHA256SUMS).
+Older prereleases remain on the
+[releases page](https://github.com/benyamin-git/ClyTrade/releases).
 
 ## Screenshots
 
+Captured with sample data. Desktop covers the Web PWA on computers and the
+Windows app; Mobile covers the Android app and the PWA on phones. Both show the
+Light, Dark, and OLED themes.
+
 ### Desktop
 
-Captured in the desktop layout with sample data and the Dark theme, at 1440×900.
+| Light                                                                                                                                                    | Dark                                                                                                                                                   | OLED                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ![Journal stats in the Light theme: net PnL, equity curve and risk metrics with the All timeframe selected](screenshots/desktop/journal-stats-light.png) | ![Journal stats in the Dark theme: net PnL, equity curve and risk metrics with the All timeframe selected](screenshots/desktop/journal-stats-dark.png) | ![Journal stats in the OLED theme: net PnL, equity curve and risk metrics with the All timeframe selected](screenshots/desktop/journal-stats-oled.png) |
 
-| Journal stats                                                                            | Portfolio stats                                                                            |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| ![Journal stats — equity curve and PnL per trade](screenshots/desktop/journal-stats.png) | ![Portfolio stats — portfolio map and allocation](screenshots/desktop/portfolio-stats.png) |
+### Mobile
 
-| Journal overview                                                                                        | Calculations                                                                                                                         |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| ![Journal overview — all-time snapshot and carded trade list](screenshots/desktop/journal-overview.png) | ![Calculations — position sizing, margin, R/R, PnL and liquidation from one shared input form](screenshots/desktop/calculations.png) |
-
-![Alerts — create a price or percent rule](screenshots/desktop/alerts.png)
-
-![Settings — theme gallery with accents](screenshots/desktop/settings-themes.png)
+| Light                                                                                                                                                                                 | Dark                                                                                                                                                                                | OLED                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="screenshots/mobile/journal-overview-light.png" width="240" alt="Journal overview on mobile in the Light theme: all-trades summary, status selector and recent trade cards"> | <img src="screenshots/mobile/journal-overview-dark.png" width="240" alt="Journal overview on mobile in the Dark theme: all-trades summary, status selector and recent trade cards"> | <img src="screenshots/mobile/journal-overview-oled.png" width="240" alt="Journal overview on mobile in the OLED theme: all-trades summary, status selector and recent trade cards"> |
 
 ## What's new in v0.13.7
 
-- **Accent-matched glass backdrop** — The quiet-field backdrop pool now follows the selected accent's theme primary at the fixed per-theme alphas across Light, Dark and OLED; default blue keeps its calibrated values.
+- **Accent-matched glass backdrop** — the quiet-field backdrop pool now follows the selected accent's theme primary at the fixed per-theme alphas across Light, Dark and OLED; default blue keeps its calibrated values.
 
 See the [changelog](./CHANGELOG.md) for details.
 
@@ -128,10 +129,11 @@ consolidated `release.yml` workflow (preflight, shared checks, Windows/Android
 builds, draft release and Pages build/deploy); no separate Pages workflow exists.
 Manual dispatch is limited to tags/default branch and never publishes for a
 non-matching version. Version bumps use `npm run version:set -- <version>` (with `--check`/`--dry-run`
-support), which updates every manifest plus README version references and
-CHANGELOG links and requires a non-empty `CHANGELOG.md` `## [<version>]` section.
-Each release also publishes a `SHA256SUMS` file next to the downloads. See
-[`AGENTS.md`](./AGENTS.md) for architecture, native signing and workflow details.
+support), which updates every manifest plus README and README.fa version
+references and CHANGELOG links and requires a non-empty `CHANGELOG.md`
+`## [<version>]` section. Each release also publishes a `SHA256SUMS` file next
+to the downloads. See [`AGENTS.md`](./AGENTS.md) for architecture, native
+signing and workflow details.
 
 ## Documentation
 
@@ -147,11 +149,11 @@ and README/AGENTS.
   account; it only reads public price data when you enable that.
 - Calculations are estimates. Exchange formulas, fees and funding rates can
   differ, so verify the numbers before acting on them.
-- **Glass contrast (M-39, known limitation):** light-theme semantic PnL/accent
-  text on translucent glass can fall slightly below strict AA; glass colors/look
-  are intentionally not retuned. Turn Glass effects off for opaque surfaces and
-  stronger contrast. Opaque controls use a 3:1 outline; canvas/browser zoom is
-  intentionally locked in this release (accepted H-12 exception).
+- **Glass contrast:** in the Light theme, colored PnL and accent text on
+  translucent glass can fall slightly below strict AA contrast. Turn **Glass
+  effects** off in Settings → Themes for opaque surfaces and stronger contrast.
+  Opaque controls use a 3:1 outline; browser zoom is intentionally locked in this
+  release.
 - The Windows build is unsigned. Android builds are signed with the release key.
   Verify downloads against the official GitHub release and its `SHA256SUMS` file.
 - Each install has its own storage sandbox, so the PWA, Windows and Android

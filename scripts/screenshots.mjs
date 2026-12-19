@@ -9,60 +9,41 @@ const HOST = '127.0.0.1'
 const PORT = Number(process.env.SCREENSHOTS_PORT ?? 5199)
 const BASE_URL = process.env.SCREENSHOTS_URL ?? `http://${HOST}:${PORT}`
 const EXTERNAL_SERVER = process.env.SCREENSHOTS_URL !== undefined
-const OUT_DIR = path.join(ROOT, 'screenshots', 'desktop')
-const VIEWPORT = { width: 1440, height: 900 }
 const SETTLE_MS = 900
+const THEMES = ['light', 'dark', 'oled']
+const LANGUAGES = ['en', 'fa']
 
-const PAGES = [
+const PLATFORMS = [
   {
-    slug: 'journal-stats',
-    route: '/journal/stats',
-    ready: (page) => page.getByText('Equity curve'),
-    prepare: async (page) => {
-      await page.getByRole('radio', { name: 'All' }).click()
+    id: 'desktop',
+    context: {
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    },
+    spec: {
+      slug: 'journal-stats',
+      route: '/journal/stats',
+      ready: (page) => page.getByTestId('journal-hero'),
+      prepare: async (page, language) => {
+        await page
+          .getByRole('radio', { name: language === 'fa' ? 'همه' : 'All', exact: true })
+          .click()
+      },
     },
   },
   {
-    slug: 'portfolio-stats',
-    route: '/portfolio/stats',
-    ready: (page) => page.getByText('Portfolio map'),
-  },
-  {
-    slug: 'journal-overview',
-    route: '/journal/overview',
-    ready: (page) => page.getByText('BTCUSDT').first(),
-  },
-  {
-    slug: 'alerts',
-    route: '/alerts/overview',
-    ready: (page) => page.getByRole('heading', { name: 'Alerts' }),
-    prepare: async (page) => {
-      await page.getByRole('button', { name: 'New alert' }).click()
-      const dialog = page.getByRole('dialog', { name: 'New alert' })
-      await dialog.waitFor({ timeout: 15_000 })
-      await dialog.getByLabel('Level').fill('70000')
-      await dialog.getByLabel('Note').fill('Watch the breakout retest')
+    id: 'mobile',
+    context: {
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
     },
-  },
-  {
-    slug: 'calculations',
-    route: '/calculations/overview',
-    ready: (page) => page.getByRole('heading', { name: 'Position Calculator' }),
-    prepare: async (page) => {
-      await page.getByLabel('Risk').fill('250')
-      await page.getByLabel('Entry price').fill('68200')
-      await page.getByLabel('Target price').fill('72000')
-      await page.getByLabel('Stop price').fill('66800')
-      await page.getByLabel('Fee per side').fill('0.05')
-      await page.getByLabel('Leverage').fill('10')
-      await page.getByLabel('Maintenance margin').fill('0.5')
-      await page.getByLabel('Win rate').fill('52')
+    spec: {
+      slug: 'journal-overview',
+      route: '/journal/overview',
+      ready: (page) => page.getByText('BTCUSDT').first(),
     },
-  },
-  {
-    slug: 'settings-themes',
-    route: '/settings/themes',
-    ready: (page) => page.getByText('Light', { exact: true }),
   },
 ]
 
@@ -108,14 +89,31 @@ async function seedSampleData(page) {
   await page.getByText('Sample data loaded.').waitFor({ timeout: 10_000 })
 }
 
-async function capture(page, spec) {
+async function setPreferences(page, language, theme) {
+  await page.evaluate(
+    async ({ language: nextLanguage, theme: nextTheme }) => {
+      localStorage.setItem('clytrade.onboarding.v1', '1')
+      localStorage.setItem('clytrade.theme', nextTheme)
+      localStorage.setItem('clytrade.language', nextLanguage)
+      const settings = await import('/src/data/repositories/settings.repo.ts')
+      await settings.updatePreferences({ language: nextLanguage })
+    },
+    { language, theme },
+  )
+}
+
+async function capture(page, platform, language, theme) {
+  const spec = platform.spec
   const pageErrors = []
   const onPageError = (error) => pageErrors.push(error)
   page.on('pageerror', onPageError)
   try {
-    await page.goto(`${BASE_URL}/#${spec.route}`, { waitUntil: 'load' })
-    await spec.ready(page).first().waitFor({ timeout: 15_000 })
-    if (spec.prepare) await spec.prepare(page)
+    await setPreferences(page, language, theme)
+    await page.goto(`${BASE_URL}/?shot=${language}-${theme}#${spec.route}`, {
+      waitUntil: 'load',
+    })
+    await spec.ready(page).waitFor({ timeout: 15_000 })
+    if (spec.prepare) await spec.prepare(page, language)
     await page.evaluate(async () => {
       await document.fonts.ready
     })
@@ -123,7 +121,14 @@ async function capture(page, spec) {
     if (pageErrors.length > 0) {
       throw new Error(`Page error on ${spec.route}: ${pageErrors[0].message}`)
     }
-    const file = path.join(OUT_DIR, `${spec.slug}.png`)
+    const dir = path.join(
+      ROOT,
+      'screenshots',
+      ...(language === 'en' ? [] : [language]),
+      platform.id,
+    )
+    await mkdir(dir, { recursive: true })
+    const file = path.join(dir, `${spec.slug}-${theme}.png`)
     await page.screenshot({ path: file, animations: 'disabled' })
     console.log(`  saved ${path.relative(ROOT, file)}`)
   } finally {
@@ -132,7 +137,6 @@ async function capture(page, spec) {
 }
 
 async function main() {
-  await mkdir(OUT_DIR, { recursive: true })
   console.log(
     EXTERNAL_SERVER ? `Using running server at ${BASE_URL}` : `Starting Vite on ${BASE_URL}`,
   )
@@ -154,30 +158,33 @@ async function main() {
   try {
     if (server) await waitForServer(server)
     browser = await chromium.launch()
-    const context = await browser.newContext({
-      viewport: VIEWPORT,
-      deviceScaleFactor: 1,
-      colorScheme: 'dark',
-      reducedMotion: 'reduce',
-    })
-    await context.addInitScript(() => {
-      try {
-        localStorage.setItem('clytrade.onboarding.v1', '1')
-        localStorage.setItem('clytrade.theme', 'dark')
-      } catch {
-        // storage unavailable
+    let count = 0
+    for (const platform of PLATFORMS) {
+      const context = await browser.newContext({
+        ...platform.context,
+        colorScheme: 'dark',
+        reducedMotion: 'reduce',
+      })
+      await context.addInitScript(() => {
+        try {
+          localStorage.setItem('clytrade.onboarding.v1', '1')
+          localStorage.setItem('clytrade.language', 'en')
+        } catch {
+          // storage unavailable
+        }
+      })
+      const page = await context.newPage()
+      console.log('Loading sample data')
+      await seedSampleData(page)
+      for (const language of LANGUAGES) {
+        for (const theme of THEMES) {
+          await capture(page, platform, language, theme)
+          count += 1
+        }
       }
-    })
-
-    const page = await context.newPage()
-    console.log('Loading sample data')
-    await seedSampleData(page)
-
-    console.log('Capturing pages')
-    for (const spec of PAGES) {
-      await capture(page, spec)
+      await context.close()
     }
-    console.log(`Done: ${PAGES.length} screenshots in ${path.relative(ROOT, OUT_DIR)}`)
+    console.log(`Done: ${count} screenshots`)
   } finally {
     if (browser) await browser.close()
     shutdown()

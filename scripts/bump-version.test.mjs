@@ -50,6 +50,7 @@ function fixture({
   omitCargoLock = false,
   changelog,
   readme,
+  readmeFa,
   omitChangelog = false,
   omitReadme = false,
 } = {}) {
@@ -86,6 +87,7 @@ function fixture({
       : `version = 4\n\n[[package]]\nname = "serde"\nversion = "1.0.0"\n\n[[package]]\nname = "clytrade"\nversion = "${cargoLockVersion}"\n`,
   )
   if (!omitReadme) writeFileSync(join(root, 'README.md'), readme ?? defaultReadme(packageVersion))
+  if (readmeFa !== undefined) writeFileSync(join(root, 'README.fa.md'), readmeFa)
   if (!omitChangelog) {
     writeFileSync(
       join(root, 'CHANGELOG.md'),
@@ -159,6 +161,22 @@ describe('bump-version', () => {
     )
     expect(changelog).not.toContain('compare/v0.12.0')
     expect(changelog).toContain('## [0.12.0]')
+  })
+
+  it('updates README.fa version references when present', () => {
+    const root = fixture({ packageVersion: '0.12.0', readmeFa: defaultReadme('0.12.0') })
+
+    bumpVersion({ projectRoot: root, version: '1.0.0' })
+
+    const readmeFa = readFileSync(join(root, 'README.fa.md'), 'utf8')
+    expect(readmeFa).toContain('ClyTrade-v1.0.0-windows-x64.exe')
+    expect(readmeFa).not.toContain('0.12.0')
+    expect(bumpVersion({ projectRoot: root, version: '1.0.0', check: true }).check).toBe(true)
+
+    writeFileSync(join(root, 'README.fa.md'), defaultReadme('0.12.0'))
+    expect(() => bumpVersion({ projectRoot: root, version: '1.0.0', check: true })).toThrow(
+      'README.fa.md',
+    )
   })
 
   it('adds the new CHANGELOG release link when only the section is present', () => {

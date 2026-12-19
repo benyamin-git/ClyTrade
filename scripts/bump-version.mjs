@@ -60,6 +60,8 @@ function readManifests(projectRoot) {
     readme: join(projectRoot, 'README.md'),
     changelog: join(projectRoot, 'CHANGELOG.md'),
   }
+  const readmeFaPath = join(projectRoot, 'README.fa.md')
+  if (existsSync(readmeFaPath)) paths.readmeFa = readmeFaPath
   for (const [name, file] of Object.entries(paths)) {
     if (!existsSync(file)) throw new Error(`Missing ${name} manifest: ${file}`)
   }
@@ -68,6 +70,7 @@ function readManifests(projectRoot) {
   const cargo = readFileSync(paths.cargo, 'utf8')
   const cargoLock = readFileSync(paths.cargoLock, 'utf8')
   const readme = readFileSync(paths.readme, 'utf8')
+  const readmeFa = paths.readmeFa ? readFileSync(paths.readmeFa, 'utf8') : null
   const changelog = readFileSync(paths.changelog, 'utf8')
 
   const pkg = JSON.parse(packageJson)
@@ -89,6 +92,7 @@ function readManifests(projectRoot) {
     cargo,
     cargoLock,
     readme,
+    readmeFa,
     changelog,
     pkg,
     lock,
@@ -139,9 +143,14 @@ function readmeProblem(readme, version) {
   return null
 }
 
-function verifyReadme(readme, version) {
+function verifyReadme(readme, version, name = 'README.md') {
   const problem = readmeProblem(readme, version)
-  if (problem) throw new Error(`README.md is not current for ${version}: ${problem}`)
+  if (problem) throw new Error(`${name} is not current for ${version}: ${problem}`)
+}
+
+function verifyReadmeDocs(manifests, version) {
+  verifyReadme(manifests.readme, version)
+  if (manifests.readmeFa !== null) verifyReadme(manifests.readmeFa, version, 'README.fa.md')
 }
 
 function verifyChangelog(changelog, version) {
@@ -151,7 +160,7 @@ function verifyChangelog(changelog, version) {
 }
 
 function verifyDocs(manifests, version) {
-  verifyReadme(manifests.readme, version)
+  verifyReadmeDocs(manifests, version)
   verifyChangelog(manifests.changelog, version)
 }
 
@@ -200,6 +209,10 @@ function buildUpdated(manifests, version) {
     cargo: updateCargo(manifests.cargo, version),
     cargoLock: updateCargoLock(manifests.cargoLock, version),
     readme: updateReadme(manifests.readme, previousVersion, version),
+    readmeFa:
+      manifests.readmeFa === null
+        ? null
+        : updateReadme(manifests.readmeFa, previousVersion, version),
     changelog: updateChangelog(manifests.changelog, previousVersion, version),
   }
 }
@@ -250,6 +263,9 @@ export function bumpVersion({
   writeFileSync(currentPackage.paths.cargo, updated.cargo)
   writeFileSync(currentPackage.paths.cargoLock, updated.cargoLock)
   writeFileSync(currentPackage.paths.readme, updated.readme)
+  if (currentPackage.paths.readmeFa) {
+    writeFileSync(currentPackage.paths.readmeFa, updated.readmeFa)
+  }
   writeFileSync(currentPackage.paths.changelog, updated.changelog)
   const verified = readManifests(projectRoot)
   const mismatched = Object.entries(verified.versions).filter(([, value]) => value !== version)
@@ -287,6 +303,7 @@ function verifyUpdatedVersions(_manifests, updated, version) {
     mismatched.push('Cargo.lock')
   }
   verifyReadme(updated.readme, version)
+  if (updated.readmeFa !== null) verifyReadme(updated.readmeFa, version, 'README.fa.md')
   verifyChangelog(updated.changelog, version)
   if (mismatched.length > 0) {
     throw new Error(`Version update would not match ${mismatched.join(', ')}`)
