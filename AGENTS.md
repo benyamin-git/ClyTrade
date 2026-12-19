@@ -3,6 +3,11 @@
 Local-first trading app: a PWA plus Windows and Android wrappers built with
 Tauri v2. See `masterplan.md` for product direction.
 
+Repository visibility: **public** (`benyamin-git/ClyTrade`). GitHub Actions
+minutes are free, so offload builds, tests, lint/typecheck and
+screenshots/a11y matrices to CI first per the global "offload first" rules;
+local heavy runs need explicit approval.
+
 ## Commands
 
 Node 22 is required (installed via nvm; `.nvmrc` pins 22). Prefix commands in non-interactive shells:
@@ -44,7 +49,10 @@ export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 | `npm run version:set -- <version>`     | Bump manifests, README version refs and CHANGELOG links; validate (`--check` / `--dry-run` supported)                                                                     |
 | `npm run checksums`                    | Write `SHA256SUMS` for the collected files in `release/`                                                                                                                  |
 
-Always run `npm run typecheck`, `npm run lint` and `npm test` before finishing work.
+Verification before finishing goes through GitHub Actions CI (`.github/workflows/ci.yml`)
+whenever feasible; local `npm run typecheck`, `npm run lint` and `npm test`
+follow the global offload-first rule (public repo: CI first, laptop next,
+local only with explicit approval and resource limits).
 
 Full code review reports live in `docs/reviews/`; read the latest one before
 large changes.
