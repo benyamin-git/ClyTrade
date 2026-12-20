@@ -11,8 +11,6 @@ import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 
-const MIN_DISPLAY_SCALE = 0.75
-
 function DisplayMath({ className, children, ...props }: ComponentPropsWithoutRef<'span'>) {
   const ref = useRef<HTMLSpanElement>(null)
 
@@ -20,48 +18,41 @@ function DisplayMath({ className, children, ...props }: ComponentPropsWithoutRef
     const element = ref.current
     if (!element) return
     let active = true
-    const fit = () => {
+    let lastWidth = -1
+    const fit = (force = false) => {
       if (!active) return
-      element.style.fontSize = ''
       const available = element.parentElement?.clientWidth ?? element.clientWidth
       if (available <= 0) return
+      if (!force && available === lastWidth) return
+      lastWidth = available
+      element.style.fontSize = ''
       let scale = 1
       for (let attempt = 0; attempt < 6; attempt += 1) {
         const needed = element.scrollWidth
         if (needed <= available) break
-        const next = scale * (available / needed) * 0.99
-        if (next <= MIN_DISPLAY_SCALE) {
-          element.style.fontSize = `${MIN_DISPLAY_SCALE}em`
-          break
-        }
-        scale = next
+        scale *= (available / needed) * 0.99
         element.style.fontSize = `${scale}em`
       }
     }
-    fit()
+    const refit = () => fit()
+    fit(true)
     const parent = element.parentElement
     const observer =
-      typeof ResizeObserver !== 'undefined' && parent ? new ResizeObserver(fit) : null
+      typeof ResizeObserver !== 'undefined' && parent ? new ResizeObserver(refit) : null
     if (observer && parent) observer.observe(parent)
-    else if (typeof window !== 'undefined') window.addEventListener('resize', fit)
+    else if (typeof window !== 'undefined') window.addEventListener('resize', refit)
     if (typeof document !== 'undefined' && 'fonts' in document) {
-      void document.fonts.ready.then(fit)
+      void document.fonts.ready.then(() => fit(true))
     }
     return () => {
       active = false
       observer?.disconnect()
-      if (!observer && typeof window !== 'undefined') window.removeEventListener('resize', fit)
+      if (!observer && typeof window !== 'undefined') window.removeEventListener('resize', refit)
     }
   }, [])
 
   return (
-    <span
-      ref={ref}
-      dir="ltr"
-      tabIndex={0}
-      className={`max-w-full overflow-x-auto overscroll-none ${className ?? ''}`}
-      {...props}
-    >
+    <span ref={ref} dir="ltr" className={`max-w-full ${className ?? ''}`} {...props}>
       {children}
     </span>
   )

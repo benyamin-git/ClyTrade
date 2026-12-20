@@ -18,7 +18,7 @@ describe('Markdown', () => {
     expect(container.querySelector('.katex-mathml')).not.toBeNull()
   })
 
-  it('renders display math left-to-right as a focusable scroll region in rtl layouts', () => {
+  it('renders display math left-to-right without a scroll region in rtl layouts', () => {
     const { container } = render(
       <div dir="rtl">
         <Markdown>{'$$\nnetPnl = grossPnl - fees\n$$'}</Markdown>
@@ -28,8 +28,8 @@ describe('Markdown', () => {
     const display = container.querySelector('.katex-display')
     expect(display).not.toBeNull()
     expect(display).toHaveAttribute('dir', 'ltr')
-    expect(display).toHaveAttribute('tabindex', '0')
-    expect(display).toHaveClass('overflow-x-auto')
+    expect(display).not.toHaveAttribute('tabindex')
+    expect(display).not.toHaveClass('overflow-x-auto')
     expect(container.querySelector('.katex-mathml')).not.toBeNull()
   })
 
@@ -51,7 +51,7 @@ describe('Markdown', () => {
     }
   })
 
-  it('fits overflowing display math above the readable minimum scale', () => {
+  it('fits overflowing display math', () => {
     const clientWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(480)
     const scrollWidth = vi
       .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
@@ -69,7 +69,7 @@ describe('Markdown', () => {
     }
   })
 
-  it('stops shrinking display math at the readable minimum and scrolls the overflow', () => {
+  it('scales overflowing display math to fit instead of scrolling', () => {
     const clientWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
     const scrollWidth = vi
       .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
@@ -80,7 +80,7 @@ describe('Markdown', () => {
     try {
       const { container } = render(<Markdown>{'$$\nnetPnl = grossPnl - fees\n$$'}</Markdown>)
       const display = container.querySelector<HTMLElement>('.katex-display')
-      expect(display?.style.fontSize).toBe('0.75em')
+      expect(Number.parseFloat(display?.style.fontSize ?? '')).toBeCloseTo(0.495, 5)
     } finally {
       clientWidth.mockRestore()
       scrollWidth.mockRestore()

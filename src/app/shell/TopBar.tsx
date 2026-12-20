@@ -23,8 +23,8 @@ export function TopBar({ title, subtitle, onOpenNav, chromeEnd = false }: TopBar
   return (
     <header
       className={cn(
-        'glass-panel glass-chrome flex h-topbar-safe shrink-0 items-center gap-3 rounded-none border-x-0 border-t-0 px-4 pt-safe-top sm:px-6',
-        chromeEnd && 'glass-chrome-end',
+        'flex h-topbar-safe shrink-0 items-center gap-3 px-4 pt-safe-top sm:px-6',
+        !chromeEnd && 'border-b border-outline-soft',
       )}
     >
       <IconButton label={t('shell.openNavigation')} onClick={onOpenNav}>

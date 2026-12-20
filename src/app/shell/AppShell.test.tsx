@@ -38,6 +38,18 @@ describe('AppShell', () => {
     expect(screen.queryByText('Overview')).not.toBeInTheDocument()
   })
 
+  it('renders the top bar and section tabs on one shared glass chrome material', () => {
+    renderShell('/journal/overview', <p>Journal body</p>)
+
+    const header = screen.getByRole('banner')
+    const nav = screen.getByRole('navigation', { name: 'Journal sections' })
+    const stack = header.parentElement
+    expect(stack).toBe(nav.parentElement?.parentElement)
+    expect(stack).toHaveClass('glass-panel', 'glass-chrome', 'glass-chrome-stack')
+    expect(header).not.toHaveClass('glass-panel')
+    expect(nav.parentElement).not.toHaveClass('glass-panel')
+  })
+
   it('catches lazy route failures with localized recovery actions', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const BrokenPage = lazy(async () => {

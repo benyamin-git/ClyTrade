@@ -24,7 +24,10 @@
 در این فرمول‌ها `quantity`، `averageCost` و `currentPrice` (اختیاری) فیلدهای دارایی‌اند؛ `price` قیمت مؤثر است.
 
 $$
-price = \begin{cases} currentPrice & \text{when a current price is present} \\ averageCost & \text{otherwise} \end{cases}
+\begin{gathered}
+price = \\
+\begin{cases} currentPrice & \text{when a current price is present} \\ averageCost & \text{otherwise} \end{cases}
+\end{gathered}
 $$
 
 $$
@@ -52,7 +55,10 @@ totalsPnl = totalsValue - totalsCost
 $$
 
 $$
-totalsPnlPercent = \begin{cases} \frac{totalsPnl}{totalsCost} \times 100 & \text{when } totalsCost \ne 0 \\ \text{none} & \text{otherwise} \end{cases}
+\begin{gathered}
+totalsPnlPercent = \\
+\begin{cases} \frac{totalsPnl}{totalsCost} \times 100 & \text{when } totalsCost \ne 0 \\ \text{none} & \text{otherwise} \end{cases}
+\end{gathered}
 $$
 
 $$

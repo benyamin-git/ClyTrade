@@ -50,7 +50,10 @@ returnPercent = \frac{netPnl}{margin} \times 100
 $$
 
 $$
-riskAmount = |entry - stop| \times size + \begin{cases} fees & \text{when Include fees in risk is on} \\ 0 & \text{otherwise} \end{cases}
+\begin{gathered}
+riskAmount = |entry - stop| \times size \\
++ \begin{cases} fees & \text{when Include fees in risk is on} \\ 0 & \text{otherwise} \end{cases}
+\end{gathered}
 $$
 
 $$
@@ -96,7 +99,10 @@ averageR = \frac{1}{n} \sum rMultiple
 $$
 
 $$
-bestTrade = \max(netPnl), \quad worstTrade = \min(netPnl)
+\begin{gathered}
+bestTrade = \max(netPnl) \\
+worstTrade = \min(netPnl)
+\end{gathered}
 $$
 
 $$

@@ -56,11 +56,17 @@ targetDistancePercent = 100 \times \frac{targetDistance}{entry}
 $$
 
 $$
-lossPerUnit = stopDistance + (entry + stop) \times feePerSide
+\begin{gathered}
+lossPerUnit = stopDistance \\
++ (entry + stop) \times feePerSide
+\end{gathered}
 $$
 
 $$
-netRewardPerUnit = targetDistance - (entry + target) \times feePerSide
+\begin{gathered}
+netRewardPerUnit = targetDistance \\
+- (entry + target) \times feePerSide
+\end{gathered}
 $$
 
 $$
@@ -76,11 +82,20 @@ kellyFraction = winRate - \frac{1 - winRate}{rr}
 $$
 
 $$
-recommendedRiskPercent = \frac{\max(0, kellyFraction)}{8} \times 100
+\begin{gathered}
+recommendedRiskPercent = \\
+\frac{\max(0, kellyFraction)}{8} \times 100
+\end{gathered}
 $$
 
 $$
-riskAmount = \begin{cases} risk & \text{when Risk is typed} \\ accountSize \times \frac{riskPercent}{100} & \text{when risk per trade is set in Preferences} \\ accountSize \times \frac{recommendedRiskPercent}{100} & \text{otherwise, when Kelly is available} \end{cases}
+\begin{gathered}
+riskAmount = risk \quad \text{when Risk is typed} \\
+accountSize \times \frac{riskPercent}{100} \\
+\text{when risk per trade is set in Preferences} \\
+accountSize \times \frac{recommendedRiskPercent}{100} \\
+\text{otherwise, when Kelly is available}
+\end{gathered}
 $$
 
 $$
@@ -92,15 +107,26 @@ notional = unitSize \times entry
 $$
 
 $$
-maximumSafeLeverage = \frac{100}{stopDistancePercent \times (1 + 0.2) + maintenanceMarginPercent}
+\begin{gathered}
+maximumSafeLeverage = \\
+\frac{100}{\begin{gathered} stopDistancePercent \times (1 + 0.2) \\ + maintenanceMarginPercent \end{gathered}}
+\end{gathered}
 $$
 
 $$
-maximumLeverage = \begin{cases} \max\left(1, \left\lfloor \frac{maximumSafeLeverage}{5} \right\rfloor \times 5\right) & \text{when } maximumSafeLeverage \ge 1 \\ \text{none} & \text{otherwise} \end{cases}
+\begin{gathered}
+maximumLeverage = \max\bigg(1, \\
+\left\lfloor \frac{maximumSafeLeverage}{5} \right\rfloor \times 5\bigg) \\
+\text{when } maximumSafeLeverage \ge 1; \\
+\text{otherwise none}
+\end{gathered}
 $$
 
 $$
-leverageUsed = \begin{cases} leverage & \text{when Leverage is typed} \\ maximumLeverage & \text{otherwise} \end{cases}
+\begin{gathered}
+leverageUsed = leverage \quad \text{when Leverage is typed} \\
+maximumLeverage \quad \text{otherwise}
+\end{gathered}
 $$
 
 $$
@@ -116,19 +142,35 @@ pnl = unitSize \times netRewardPerUnit
 $$
 
 $$
-liquidationDistancePercent = \frac{100}{leverageUsed} - maintenanceMarginPercent
+\begin{gathered}
+liquidationDistancePercent = \frac{100}{leverageUsed} \\
+- maintenanceMarginPercent
+\end{gathered}
 $$
 
 $$
-liquidationDistance = entry \times \frac{liquidationDistancePercent}{100}
+\begin{gathered}
+liquidationDistance = entry \\
+\times \frac{liquidationDistancePercent}{100}
+\end{gathered}
 $$
 
 $$
-liquidationPrice = \begin{cases} entry \times \left(1 - \frac{liquidationDistancePercent}{100}\right) & \text{long} \\ entry \times \left(1 + \frac{liquidationDistancePercent}{100}\right) & \text{short} \end{cases}
+\begin{gathered}
+liquidationPrice = \\
+\begin{cases}
+entry \times \left(1 - \frac{liquidationDistancePercent}{100}\right) & \text{long} \\
+entry \times \left(1 + \frac{liquidationDistancePercent}{100}\right) & \text{short}
+\end{cases}
+\end{gathered}
 $$
 
 $$
-liquidationBeforeStop = liquidationDistancePercent \le stopDistancePercent
+\begin{gathered}
+liquidationBeforeStop = \\
+liquidationDistancePercent \\
+\le stopDistancePercent
+\end{gathered}
 $$
 
 $$

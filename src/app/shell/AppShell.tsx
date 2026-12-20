@@ -59,7 +59,7 @@ export function AppShell() {
       </a>
       <AppBackdrop />
       {tab ? (
-        <div className="glass-chrome-stack absolute inset-x-0 top-0 z-30">
+        <div className="glass-panel glass-chrome glass-chrome-end glass-chrome-stack absolute inset-x-0 top-0 z-30 rounded-none border-x-0 border-t-0">
           <TopBar
             title={t(tab.labelKey)}
             subtitle={hasSubTabs && subtab ? t(subtab.labelKey) : undefined}
