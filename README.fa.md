@@ -15,16 +15,17 @@ ClyTrade یک برنامهٔ معاملاتی محلی است: ژورنال مع
 نصب‌شدنی و برنامه‌های Windows و Android ساخته‌شده با Tauri v2 عرضه می‌شود.
 همه‌چیز روی دستگاه اجرا می‌شود، بدون حساب، سرور یا اشتراک.
 
-> **وضعیت:** ClyTrade **1.13.8** نسخهٔ فعلی است. فایل‌های انتشار برچسب نسخه را در
-> نام خود دارند؛ برچسب‌های قدیمی‌تر `v0.x` به‌صورت پیش‌انتشار منتشر شده‌اند.
+> **وضعیت:** ClyTrade **0.13.8** نسخهٔ فعلی پیش از 1.0 است؛ نسخهٔ v1.0.0 پس از
+> بررسی نهایی نسخه‌های بومی و دستگاه‌ها منتشر می‌شود. فایل‌های انتشار برچسب نسخه را
+> در نام خود دارند؛ برچسب‌های `v0.x` به‌صورت پیش‌انتشار منتشر می‌شوند.
 
 ## دانلود
 
 | پلتفرم           | دانلود                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | وب (PWA)         | [![باز کردن PWA](https://img.shields.io/badge/Open-PWA-0550ae?logo=pwa&logoColor=white)](https://benyamin-git.github.io/ClyTrade/)                                                                                                                                                                                                                                                                                             |
-| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v1.13.8/ClyTrade-v1.13.8-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v1.13.8/ClyTrade-v1.13.8-windows-x64-setup.exe) |
-| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v1.13.8/ClyTrade-v1.13.8-android-universal.apk)                                                                                                                                                                                                          |
+| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.8/ClyTrade-v0.13.8-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.8/ClyTrade-v0.13.8-windows-x64-setup.exe) |
+| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.8/ClyTrade-v0.13.8-android-universal.apk)                                                                                                                                                                                                          |
 
 PWA پلتفرم مرجع است: روی iPhone و iPad از Safari و روی رایانه از Chrome یا Edge
 نصب می‌شود. iOS فقط **PWA** است؛ برنامهٔ بومی iOS در برنامه نیست. نسخه‌های Windows
@@ -33,7 +34,7 @@ PWA پلتفرم مرجع است: روی iPhone و iPad از Safari و روی ر
 کلید نصب می‌شوند.
 
 مجموع‌های SHA-256 در
-[SHA256SUMS](https://github.com/benyamin-git/ClyTrade/releases/download/v1.13.8/SHA256SUMS)
+[SHA256SUMS](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.8/SHA256SUMS)
 منتشر می‌شوند. پیش‌انتشارهای قدیمی‌تر در
 [صفحهٔ انتشارها](https://github.com/benyamin-git/ClyTrade/releases) باقی می‌مانند.
 
@@ -55,7 +56,7 @@ Light، Dark و OLED را نشان می‌دهند.
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | <img src="screenshots/fa/mobile/journal-overview-light.png" width="240" alt="نمای کلی ژورنال روی موبایل در تم Light: خلاصهٔ همهٔ معاملات، انتخاب وضعیت و کارت‌های معاملات اخیر"> | <img src="screenshots/fa/mobile/journal-overview-dark.png" width="240" alt="نمای کلی ژورنال روی موبایل در تم Dark: خلاصهٔ همهٔ معاملات، انتخاب وضعیت و کارت‌های معاملات اخیر"> | <img src="screenshots/fa/mobile/journal-overview-oled.png" width="240" alt="نمای کلی ژورنال روی موبایل در تم OLED: خلاصهٔ همهٔ معاملات، انتخاب وضعیت و کارت‌های معاملات اخیر"> |
 
-## تازه‌های نسخهٔ 1.13.8
+## تازه‌های نسخهٔ 0.13.8
 
 - **قفل سرریز اسکرول** — اسکرول با ترک‌پد یا لمس دیگر برنامه را در هیچ‌یک از دو محور از محدوده‌اش بیرون نمی‌برد یا جابه‌جا نمی‌کند؛ پیمایش صفحه، راه‌اندازی، شیت، فهرست، Markdown و نوار بخش‌ها سرریز را داخل برنامه نگه می‌دارد.
 
@@ -83,13 +84,13 @@ Safari: **اشتراک‌گذاری ← افزودن به صفحهٔ اصلی**.
 
 ### Windows
 
-`ClyTrade-v1.13.8-windows-x64.exe` یا `ClyTrade-v1.13.8-windows-x64-setup.exe` را
+`ClyTrade-v0.13.8-windows-x64.exe` یا `ClyTrade-v0.13.8-windows-x64-setup.exe` را
 از [صفحهٔ انتشارها](https://github.com/benyamin-git/ClyTrade/releases) دانلود کنید.
 نسخه امضا نشده است؛ SmartScreen در اولین اجرا دربارهٔ ناشر ناشناس هشدار می‌دهد.
 
 ### Android
 
-`ClyTrade-v1.13.8-android-universal.apk` را از
+`ClyTrade-v0.13.8-android-universal.apk` را از
 [صفحهٔ انتشارها](https://github.com/benyamin-git/ClyTrade/releases) دانلود و باز
 کنید. وقتی Android خواست، نصب از فایل‌منیجر یا مرورگر را اجازه دهید. APKهای
 جدیدتر با کلید انتشار بدون از دست دادن دادهٔ محلی روی نسخهٔ قبلی نصب می‌شوند.

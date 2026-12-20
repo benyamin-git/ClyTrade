@@ -6,7 +6,7 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.13.8] - 2026-12-20
+## [0.13.8] - 2026-12-20
 
 ### Fixed
 
@@ -660,8 +660,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v1.13.8...HEAD
-[1.13.8]: https://github.com/benyamin-git/ClyTrade/releases/tag/v1.13.8
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.8...HEAD
+[0.13.8]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.8
 [0.13.7]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.7
 [0.13.6]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.6
 [0.13.5]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.5
