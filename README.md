@@ -57,6 +57,7 @@ Light, Dark, and OLED themes.
 ## What's new in v0.13.8
 
 - **Scroll overscroll lock** — trackpad and touch scrolling can no longer bounce or pan the app past its bounds on either axis; page, onboarding, sheet, menu, Markdown and section-tab scrollers keep overscroll locked inside the app.
+- **CoinGecko key input** — text typed before the saved key finishes loading is kept instead of being overwritten when the field loads.
 
 See the [changelog](./CHANGELOG.md) for details.
 

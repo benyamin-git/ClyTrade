@@ -427,7 +427,10 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   utilities (`bg-surface-container`, `text-on-surface-variant`) — never raw hex.
 - Density: 40px controls and 36px table rows on desktop, 48px targets under `pointer: coarse`, 64px top bar, 48px subtab bar. Sizes live as tokens in `src/theme/tokens.css` and are exposed as Tailwind spacing aliases.
 - Pages scroll vertically when content needs it; long lists and tables scroll
-  inside their own region so surrounding controls stay put.
+  inside their own region so surrounding controls stay put. The document
+  viewport is locked (`html, body { overflow: hidden; overscroll-behavior: none }`)
+  and app scroll regions use `overscroll-none` (page scrollers also clip x), so
+  trackpad gestures cannot overscroll or pan the shell past its bounds.
 - Base styles belong inside `@layer base` in `src/styles/global.css`. Never add
   unlayered CSS rules: unlayered rules beat every Tailwind utility and silently
   break padding, button backgrounds and link colors.
