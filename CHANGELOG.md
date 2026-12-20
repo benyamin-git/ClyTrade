@@ -6,6 +6,13 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.10] - 2026-12-20
+
+### Changed
+
+- Calculations guide formulas use shorter variable names defined in the English and Persian legends, so each formula fits mobile widths with less wrapping.
+- Documentation display formulas are separated by a divider with equal spacing above and below each formula.
+
 ## [0.13.9] - 2026-12-20
 
 ### Fixed
@@ -672,7 +679,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.9...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.10...HEAD
+[0.13.10]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.10
 [0.13.9]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.9
 [0.13.8]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.8
 [0.13.7]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.7
