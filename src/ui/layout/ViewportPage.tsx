@@ -16,7 +16,7 @@ export function ViewportPage({ children, className, tabIndex }: ViewportPageProp
       data-viewport-scroll=""
       tabIndex={tabIndex}
       className={cn(
-        'flex h-full min-h-0 flex-col px-gutter pb-gutter pt-[calc(var(--app-viewport-chrome-h,var(--spacing-topbar-safe))+var(--spacing-gutter))]',
+        'flex h-full min-h-0 flex-col overflow-x-hidden overscroll-none px-gutter pb-gutter pt-[calc(var(--app-viewport-chrome-h,var(--spacing-topbar-safe))+var(--spacing-gutter))]',
         className,
       )}
     >

@@ -33,7 +33,7 @@ export function SubTabBar({ tab }: { tab: TabDef }) {
       <nav
         ref={scrollerRef}
         aria-label={t('shell.sections', { tab: t(tab.labelKey) })}
-        className="no-scrollbar scroll-fade-x flex h-subtabbar items-center gap-1 overflow-x-auto px-4 sm:px-6"
+        className="no-scrollbar scroll-fade-x flex h-subtabbar items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-none px-4 sm:px-6"
       >
         {tab.subtabs.map((subtab) => {
           const active = pathname === subtab.path

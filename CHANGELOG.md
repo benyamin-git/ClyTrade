@@ -6,6 +6,12 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.13.8] - 2026-12-20
+
+### Fixed
+
+- Trackpad scrolling no longer overscrolls or pans the app past its bounds on either axis: the document viewport is locked (`overflow: hidden; overscroll-behavior: none`) and the page, onboarding, sheet, select-menu, Markdown and section-tab scroll containers use `overscroll-none` with horizontal overflow clipped on vertical scrollers.
+
 ## [0.13.7] - 2026-12-19
 
 ### Changed

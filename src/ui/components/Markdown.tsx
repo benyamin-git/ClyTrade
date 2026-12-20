@@ -59,7 +59,7 @@ function DisplayMath({ className, children, ...props }: ComponentPropsWithoutRef
       ref={ref}
       dir="ltr"
       tabIndex={0}
-      className={`max-w-full overflow-x-auto ${className ?? ''}`}
+      className={`max-w-full overflow-x-auto overscroll-none ${className ?? ''}`}
       {...props}
     >
       {children}
@@ -143,7 +143,7 @@ export function Markdown({ children }: { children: string }) {
             <div
               dir="ltr"
               tabIndex={0}
-              className="overflow-x-auto rounded-app-sm border border-outline-soft bg-surface-container-high"
+              className="overflow-x-auto overscroll-none rounded-app-sm border border-outline-soft bg-surface-container-high"
             >
               <pre dir="ltr" className="p-3 font-mono text-xs leading-5">
                 <code>{textFromChildren(children)}</code>
@@ -153,7 +153,7 @@ export function Markdown({ children }: { children: string }) {
           table: ({ children, ...props }) => {
             const ltr = !/[\u0590-\u08FF]/.test(textFromChildren(children))
             return (
-              <div tabIndex={0} className="overflow-x-auto">
+              <div tabIndex={0} className="overflow-x-auto overscroll-none">
                 <table
                   dir={ltr ? 'ltr' : undefined}
                   className="w-full border-collapse text-sm"

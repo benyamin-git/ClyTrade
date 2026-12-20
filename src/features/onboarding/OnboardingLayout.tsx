@@ -50,7 +50,7 @@ export function OnboardingLayout({
       aria-modal={overlay ? true : undefined}
       aria-label={overlay ? t('onboarding.title') : undefined}
       className={cn(
-        'isolate flex h-dvh flex-col overflow-y-auto bg-background text-on-surface',
+        'isolate flex h-dvh flex-col overflow-x-hidden overflow-y-auto overscroll-none bg-background text-on-surface',
         overlay ? 'fixed inset-0 z-[60]' : 'relative',
       )}
     >

@@ -259,7 +259,7 @@ export function SelectField<T extends string>({
                     maxHeight: placement.maxHeight,
                   }}
                   onMouseDown={(event) => event.preventDefault()}
-                  className="glass-panel glass-menu fixed z-[60] overflow-y-auto overscroll-contain rounded-app-md p-1"
+                  className="glass-panel glass-menu fixed z-[60] overflow-y-auto overscroll-none rounded-app-md p-1"
                 >
                   <ul
                     id={listboxId}
