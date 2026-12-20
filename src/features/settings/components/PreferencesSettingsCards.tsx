@@ -39,12 +39,13 @@ function MarketKeyField({ storedKey }: { storedKey: string | null | undefined })
   const lastSavedRef = useRef(storedKey ?? '')
   const queueRef = useRef<Promise<void>>(Promise.resolve())
   const pendingRef = useRef(0)
+  const editedRef = useRef(false)
 
   useEffect(() => {
     if (storedKey === undefined || storedKey === lastStoredRef.current) return
     lastStoredRef.current = storedKey
     lastSavedRef.current = storedKey ?? ''
-    setValue(storedKey ?? '')
+    if (!editedRef.current) setValue(storedKey ?? '')
   }, [storedKey])
 
   function enqueueSave(raw: string): Promise<boolean> {
@@ -58,6 +59,7 @@ function MarketKeyField({ storedKey }: { storedKey: string | null | undefined })
         await setMarketApiKey(next === '' ? null : next)
         lastSavedRef.current = next
         lastStoredRef.current = next === '' ? null : next
+        editedRef.current = false
         setFeedback({ tone: 'ok', text: t('preferences.keySaved') })
         return true
       } catch {
@@ -89,7 +91,10 @@ function MarketKeyField({ storedKey }: { storedKey: string | null | undefined })
         label={t('preferences.coingeckoKey')}
         type={visible ? 'text' : 'password'}
         value={value}
-        onChange={setValue}
+        onChange={(next) => {
+          editedRef.current = true
+          setValue(next)
+        }}
         onBlur={() => void saveKey(value)}
         hint={t('preferences.coingeckoKeyHint')}
       />

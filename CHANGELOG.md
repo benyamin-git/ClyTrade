@@ -11,6 +11,7 @@ All notable changes to ClyTrade are documented here. The format follows
 ### Fixed
 
 - Trackpad scrolling no longer overscrolls or pans the app past its bounds on either axis: the document viewport is locked (`overflow: hidden; overscroll-behavior: none`) and the page, onboarding, sheet, select-menu, Markdown and section-tab scroll containers use `overscroll-none` with horizontal overflow clipped on vertical scrollers.
+- The CoinGecko key field keeps text typed before the stored key finishes loading instead of overwriting it when the initial live query resolves.
 
 ## [0.13.7] - 2026-12-19
 
