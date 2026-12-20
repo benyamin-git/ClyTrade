@@ -52,7 +52,12 @@ function DisplayMath({ className, children, ...props }: ComponentPropsWithoutRef
   }, [])
 
   return (
-    <span ref={ref} dir="ltr" className={`max-w-full ${className ?? ''}`} {...props}>
+    <span
+      ref={ref}
+      dir="ltr"
+      className={`my-0! w-full max-w-full border-b border-outline-variant pt-3 pb-6 ${className ?? ''}`}
+      {...props}
+    >
       {children}
     </span>
   )

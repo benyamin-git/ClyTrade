@@ -33,152 +33,123 @@
 
 ## فرمول‌ها
 
-در این فرمول‌ها `entry`، `target` و `stop` قیمت‌های ورودی‌اند، `feePercent` و `maintenanceMarginPercent` درصدند نه کسر، و جهت تشخیص‌داده‌شده لانگ یا شورت است.
+در این فرمول‌ها `entry`، `target` و `stop` قیمت‌های ورودی‌اند، `account` حجم حساب است، `fee%` (کارمزد هر سمت)، `mm%` (مارجین نگهداری)، `risk%` (ریسک هر معامله) و `win%` (نرخ برد) درصدند نه کسر، `fee` نرخ کارمزد به‌صورت کسر است و جهت تشخیص‌داده‌شده لانگ یا شورت است. `recRisk%` ریسک پیشنهادی، `liqD%` و `liqD` فاصلهٔ لیکویید شدن به‌صورت درصد و قیمت، `beWin%` نرخ برد سربه‌سر و `expR` امید ریاضی بر حسب R است.
 
 $$
-feePerSide = \frac{feePercent}{100}
-$$
-
-$$
-stopDistance = \begin{cases} entry - stop & \text{long} \\ stop - entry & \text{short} \end{cases}
+fee = \frac{fee\%}{100}
 $$
 
 $$
-stopDistancePercent = 100 \times \frac{stopDistance}{entry}
+stopD = \begin{cases} entry - stop & \text{long} \\ stop - entry & \text{short} \end{cases}
 $$
 
 $$
-targetDistance = \begin{cases} target - entry & \text{long} \\ entry - target & \text{short} \end{cases}
+stopD\% = 100 \times \frac{stopD}{entry}
 $$
 
 $$
-targetDistancePercent = 100 \times \frac{targetDistance}{entry}
+targetD = \begin{cases} target - entry & \text{long} \\ entry - target & \text{short} \end{cases}
 $$
 
 $$
-\begin{gathered}
-lossPerUnit = stopDistance \\
-+ (entry + stop) \times feePerSide
-\end{gathered}
+targetD\% = 100 \times \frac{targetD}{entry}
 $$
 
 $$
-\begin{gathered}
-netRewardPerUnit = targetDistance \\
-- (entry + target) \times feePerSide
-\end{gathered}
+loss = stopD + (entry + stop) \times fee
 $$
 
 $$
-rr = \frac{netRewardPerUnit}{lossPerUnit}
+reward = targetD - (entry + target) \times fee
 $$
 
 $$
-winRate = \frac{winRatePercent}{100}
+rr = \frac{reward}{loss}
 $$
 
 $$
-kellyFraction = winRate - \frac{1 - winRate}{rr}
+win = \frac{win\%}{100}
 $$
 
 $$
-\begin{gathered}
-recommendedRiskPercent = \\
-\frac{\max(0, kellyFraction)}{8} \times 100
-\end{gathered}
+kelly = win - \frac{1 - win}{rr}
 $$
 
 $$
-\begin{gathered}
-riskAmount = risk \quad \text{when Risk is typed} \\
-accountSize \times \frac{riskPercent}{100} \\
-\text{when risk per trade is set in Preferences} \\
-accountSize \times \frac{recommendedRiskPercent}{100} \\
-\text{otherwise, when Kelly is available}
-\end{gathered}
+recRisk\% = \frac{\max(0, kelly)}{8} \times 100
 $$
 
 $$
-unitSize = \frac{riskAmount}{lossPerUnit}
-$$
-
-$$
-notional = unitSize \times entry
-$$
-
-$$
-\begin{gathered}
-maximumSafeLeverage = \\
-\frac{100}{\begin{gathered} stopDistancePercent \times (1 + 0.2) \\ + maintenanceMarginPercent \end{gathered}}
-\end{gathered}
-$$
-
-$$
-\begin{gathered}
-maximumLeverage = \max\bigg(1, \\
-\left\lfloor \frac{maximumSafeLeverage}{5} \right\rfloor \times 5\bigg) \\
-\text{when } maximumSafeLeverage \ge 1; \\
-\text{otherwise none}
-\end{gathered}
-$$
-
-$$
-\begin{gathered}
-leverageUsed = leverage \quad \text{when Leverage is typed} \\
-maximumLeverage \quad \text{otherwise}
-\end{gathered}
-$$
-
-$$
-requiredMargin = \frac{notional}{leverageUsed}
-$$
-
-$$
-requiredMarginPercent = 100 \times \frac{requiredMargin}{accountSize}
-$$
-
-$$
-pnl = unitSize \times netRewardPerUnit
-$$
-
-$$
-\begin{gathered}
-liquidationDistancePercent = \frac{100}{leverageUsed} \\
-- maintenanceMarginPercent
-\end{gathered}
-$$
-
-$$
-\begin{gathered}
-liquidationDistance = entry \\
-\times \frac{liquidationDistancePercent}{100}
-\end{gathered}
-$$
-
-$$
-\begin{gathered}
-liquidationPrice = \\
-\begin{cases}
-entry \times \left(1 - \frac{liquidationDistancePercent}{100}\right) & \text{long} \\
-entry \times \left(1 + \frac{liquidationDistancePercent}{100}\right) & \text{short}
+riskAmt = \begin{cases}
+risk & \text{typed} \\
+account \times \frac{risk\%}{100} & \text{if set} \\
+account \times \frac{recRisk\%}{100} & \text{if Kelly}
 \end{cases}
-\end{gathered}
 $$
 
 $$
-\begin{gathered}
-liquidationBeforeStop = \\
-liquidationDistancePercent \\
-\le stopDistancePercent
-\end{gathered}
+units = \frac{riskAmt}{loss}
 $$
 
 $$
-breakEvenWinRatePercent = \frac{100}{1 + rr}
+notional = units \times entry
 $$
 
 $$
-expectancyR = winRate \times rr - (1 - winRate)
+safeLev = \frac{100}{stopD\% \times 1.2 + mm\%}
+$$
+
+$$
+maxLev = \begin{cases}
+\max\left(1, \left\lfloor safeLev / 5 \right\rfloor \times 5\right) & safeLev \ge 1 \\
+\text{none} & \text{otherwise}
+\end{cases}
+$$
+
+$$
+lev = \begin{cases}
+leverage & \text{if typed} \\
+maxLev & \text{otherwise}
+\end{cases}
+$$
+
+$$
+margin = \frac{notional}{lev}
+$$
+
+$$
+margin\% = 100 \times \frac{margin}{account}
+$$
+
+$$
+pnl = units \times reward
+$$
+
+$$
+liqD\% = \frac{100}{lev} - mm\%
+$$
+
+$$
+liqD = entry \times \frac{liqD\%}{100}
+$$
+
+$$
+liqPrice = \begin{cases}
+entry \times (1 - liqD\% / 100) & \text{long} \\
+entry \times (1 + liqD\% / 100) & \text{short}
+\end{cases}
+$$
+
+$$
+liqFirst = liqD\% \le stopD\%
+$$
+
+$$
+beWin\% = \frac{100}{1 + rr}
+$$
+
+$$
+expR = win \times rr - (1 - win)
 $$
 
 ## فرض‌ها

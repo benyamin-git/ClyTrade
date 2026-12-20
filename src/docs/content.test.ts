@@ -93,7 +93,7 @@ describe('documentation content', () => {
     expect(calculator).toContain('20%')
     expect(calculator).toContain('per side')
     expect(calculator).toContain('Maintenance margin')
-    expect(calculator).toContain('feePerSide')
+    expect(calculator).toContain('fee\\%')
     expect(calculator).toContain('## Inputs')
     expect(calculator).toContain('## Results')
     expect(calculator).not.toContain('Direction and fallbacks')
