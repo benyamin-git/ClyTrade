@@ -6,6 +6,17 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.9] - 2026-12-20
+
+### Fixed
+
+- Documentation formulas no longer need scrolling: display math scales to fit the available width, long English and Persian formulas stack into readable lines, and the resize observer only refits when the available width changes.
+- Reduced-motion mode no longer turns every style change into an asynchronous transition, keeping synchronous layout measurements accurate.
+
+### Changed
+
+- The main top bar and section tabs share one frosted glass chrome material again, separated only by the intended divider line.
+
 ## [0.13.8] - 2026-12-20
 
 ### Fixed
@@ -661,7 +672,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.8...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.9...HEAD
+[0.13.9]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.9
 [0.13.8]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.8
 [0.13.7]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.7
 [0.13.6]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.6
