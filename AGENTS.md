@@ -358,7 +358,11 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 - Density: 48px mobile / 64px desktop top bar, 36px table rows, 56/64px grouped
   rows, 40px desktop controls / 48px touch targets
 - Lists: trades, holdings, alert rules and alert activity are feed cards;
-  settings are grouped panels
+  settings are grouped panels. Portfolio holding cards put the identity row
+  with edit/delete actions at the end, Value + PnL on their own full-width
+  line, Quantity / Avg cost / Price / Allocation as a full-width 2×2 grid on
+  mobile (4 across on desktop) and full-width notes (approved 2026-12-21;
+  mockups in `docs/mockups/portfolio-card.html`).
 - Glass: on — app-wide Quill quiet-field backdrop (one centered accent pool
   using the active accent's theme primary at the fixed per-theme alphas —
   Light .32/.15, Dark .141/.05, OLED .09/.032 — with default blue reproducing

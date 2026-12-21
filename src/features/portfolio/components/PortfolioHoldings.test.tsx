@@ -191,4 +191,34 @@ describe('PortfolioHoldings', () => {
     expect(() => renderHoldings({ assets: [btc] })).not.toThrow()
     expect(screen.getAllByRole('listitem')[0]!.querySelector('time')).toBeNull()
   })
+
+  it('places actions in the identity header with full-width metrics and notes', () => {
+    const btc = asset({
+      id: 'btc',
+      symbol: 'BTC',
+      name: 'Bitcoin',
+      quantity: 0.15,
+      averageCost: 45257.2,
+      notes: 'Core holding, added on dips.',
+    })
+    renderHoldings({
+      assets: [btc],
+      allocationById: new Map([['btc', { sharePercent: 100, colorIndex: 0 }]]),
+    })
+
+    const row = screen.getAllByRole('listitem')[0]!
+    const card = within(row).getByRole('article')
+    const header = card.querySelector('header')
+    expect(header).not.toBeNull()
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Edit BTC' }))
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Delete BTC' }))
+
+    const metrics = card.querySelector('dl')
+    expect(metrics).not.toBeNull()
+    expect(metrics?.parentElement).toBe(card)
+    expect(metrics).toHaveClass('grid-cols-2', 'sm:grid-cols-4')
+
+    const note = within(card).getByText('Core holding, added on dips.')
+    expect(note.parentElement).toBe(card)
+  })
 })

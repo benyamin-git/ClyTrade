@@ -76,104 +76,100 @@ function PortfolioHoldingRow({
   return (
     <li className="min-w-0">
       <article className="glass-sub p-3 sm:px-4 sm:py-3">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              {allocation ? (
-                <span
-                  aria-hidden="true"
-                  className="size-2.5 shrink-0 rounded-app-full ring-1 ring-outline/60"
-                  style={{ backgroundColor: portfolioColor(allocation.colorIndex) }}
-                />
-              ) : null}
-              <span className="truncate text-sm font-semibold text-on-surface">{asset.symbol}</span>
-              {asset.name ? (
-                <span className="truncate text-2xs text-on-surface-variant">{asset.name}</span>
-              ) : null}
-              <Chip>{t(`markets.${asset.market}`)}</Chip>
-              {stale ? <Chip tone="warning">{t('portfolio.staleBadge')}</Chip> : null}
-            </div>
-
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-              <HoldingMetric
-                label={t('portfolio.columns.quantity')}
-                value={formatNumber(asset.quantity, { maximumFractionDigits: 8 })}
+        <header className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            {allocation ? (
+              <span
+                aria-hidden="true"
+                className="size-2.5 shrink-0 rounded-app-full ring-1 ring-outline/60"
+                style={{ backgroundColor: portfolioColor(allocation.colorIndex) }}
               />
-              <HoldingMetric
-                label={t('portfolio.columns.avgCost')}
-                value={formatPrice(asset.averageCost)}
-              />
-              <HoldingMetric
-                label={t('portfolio.columns.price')}
-                value={
-                  displayPrice === null ? (
-                    <span className="text-on-surface-variant">{t('portfolio.atCost')}</span>
-                  ) : (
-                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-                      <span className="truncate">{formatPrice(displayPrice)}</span>
-                      {priceMove !== null ? (
-                        <span className={cn('text-2xs font-medium', pnlToneClass(priceMove))}>
-                          {formatPercent(priceMove)}
-                        </span>
-                      ) : null}
-                    </span>
-                  )
-                }
-              />
-              <HoldingMetric
-                label={t('portfolio.stats.allocation')}
-                value={allocation === undefined ? '—' : formatPercent(allocation.sharePercent, 1)}
-              />
-            </dl>
-
-            {missingMapping ? (
-              <p className="mt-2 flex flex-wrap items-center gap-x-2 text-2xs text-on-surface-variant">
-                <span title={t('portfolio.priceUnavailable')}>{t('portfolio.priceMissing')}</span>
-              </p>
             ) : null}
-
-            {asset.notes ? (
-              <p className="mt-3 border-t border-outline-soft pt-3 text-sm whitespace-pre-wrap text-on-surface-variant">
-                {asset.notes}
-              </p>
+            <span className="truncate text-sm font-semibold text-on-surface">{asset.symbol}</span>
+            {asset.name ? (
+              <span className="truncate text-2xs text-on-surface-variant">{asset.name}</span>
             ) : null}
+            <Chip>{t(`markets.${asset.market}`)}</Chip>
+            {stale ? <Chip tone="warning">{t('portfolio.staleBadge')}</Chip> : null}
           </div>
+          <div className="flex shrink-0 items-center gap-0.5">
+            <IconButton
+              label={t('portfolio.editAria', { symbol: asset.symbol })}
+              size="sm"
+              onClick={() => onEdit(asset)}
+            >
+              <Pencil />
+            </IconButton>
+            <IconButton
+              label={t('portfolio.deleteAria', { symbol: asset.symbol })}
+              size="sm"
+              onClick={() => onDelete(asset)}
+            >
+              <Trash2 />
+            </IconButton>
+          </div>
+        </header>
 
-          <div className="flex shrink-0 flex-col items-end gap-2">
-            <div className="text-end">
-              <p className="tabular text-lg font-bold text-on-surface">
-                {metrics === null ? '—' : formatCurrency(metrics.value, currency)}
-              </p>
-              <p className="flex items-center justify-end gap-1 tabular text-2xs">
-                <span className={pnlToneClass(pnl)}>
-                  {metrics === null ? '—' : formatCurrency(metrics.pnl, currency)}
-                </span>
-                {metrics === null || pnlPercent === null ? null : (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className={pnlToneClass(pnlPercent)}>{formatPercent(pnlPercent)}</span>
-                  </>
-                )}
-              </p>
-            </div>
-            <div className="flex items-center gap-0.5">
-              <IconButton
-                label={t('portfolio.editAria', { symbol: asset.symbol })}
-                size="sm"
-                onClick={() => onEdit(asset)}
-              >
-                <Pencil />
-              </IconButton>
-              <IconButton
-                label={t('portfolio.deleteAria', { symbol: asset.symbol })}
-                size="sm"
-                onClick={() => onDelete(asset)}
-              >
-                <Trash2 />
-              </IconButton>
-            </div>
-          </div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+          <p className="tabular text-lg font-bold text-on-surface">
+            {metrics === null ? '—' : formatCurrency(metrics.value, currency)}
+          </p>
+          <p className="flex items-center gap-1 tabular text-2xs">
+            <span className={pnlToneClass(pnl)}>
+              {metrics === null ? '—' : formatCurrency(metrics.pnl, currency)}
+            </span>
+            {metrics === null || pnlPercent === null ? null : (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className={pnlToneClass(pnlPercent)}>{formatPercent(pnlPercent)}</span>
+              </>
+            )}
+          </p>
         </div>
+
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+          <HoldingMetric
+            label={t('portfolio.columns.quantity')}
+            value={formatNumber(asset.quantity, { maximumFractionDigits: 8 })}
+          />
+          <HoldingMetric
+            label={t('portfolio.columns.avgCost')}
+            value={formatPrice(asset.averageCost)}
+          />
+          <HoldingMetric
+            label={t('portfolio.columns.price')}
+            value={
+              displayPrice === null ? (
+                <span className="text-on-surface-variant">{t('portfolio.atCost')}</span>
+              ) : (
+                <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+                  <span className="truncate">{formatPrice(displayPrice)}</span>
+                  {priceMove !== null ? (
+                    <span className={cn('text-2xs font-medium', pnlToneClass(priceMove))}>
+                      {formatPercent(priceMove)}
+                    </span>
+                  ) : null}
+                </span>
+              )
+            }
+          />
+          <HoldingMetric
+            label={t('portfolio.stats.allocation')}
+            value={allocation === undefined ? '—' : formatPercent(allocation.sharePercent, 1)}
+          />
+        </dl>
+
+        {missingMapping ? (
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 text-2xs text-on-surface-variant">
+            <span title={t('portfolio.priceUnavailable')}>{t('portfolio.priceMissing')}</span>
+          </p>
+        ) : null}
+
+        {asset.notes ? (
+          <p className="mt-3 border-t border-outline-soft pt-3 text-sm whitespace-pre-wrap text-on-surface-variant">
+            {asset.notes}
+          </p>
+        ) : null}
       </article>
     </li>
   )
