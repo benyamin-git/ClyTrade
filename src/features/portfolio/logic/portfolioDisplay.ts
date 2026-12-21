@@ -131,7 +131,7 @@ export function buildEffectivePriceMap(
   const result = new Map<string, EffectivePrice>()
   for (const asset of assets) {
     const autoPriced = asset.market === 'crypto' && asset.autoPrice
-    const quote = autoPriced && asset.isSample !== true ? prices.get(priceKeyFor(asset)) : undefined
+    const quote = autoPriced ? prices.get(priceKeyFor(asset)) : undefined
     const live =
       quote !== undefined &&
       Number.isFinite(quote.price) &&
@@ -157,7 +157,6 @@ export function buildEffectivePriceMap(
         : (quote?.fetchedAt ?? null)
     const stale =
       autoPriced &&
-      asset.isSample !== true &&
       (persisted !== null || quote !== undefined) &&
       (updatedAt === null || now - updatedAt >= STALE_MS)
     result.set(asset.id, {

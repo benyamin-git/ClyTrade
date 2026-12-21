@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssetDraft } from '@/data/models/asset'
-import { clearAssets, createAsset, updateAsset } from '@/data/repositories/assets.repo'
+import { clearAssets, createAsset, getAsset, updateAsset } from '@/data/repositories/assets.repo'
 import type { ProviderPrice } from '@/market/types'
 import { useAutoPriceSync } from './useAutoPriceSync'
 
@@ -87,6 +87,36 @@ describe('useAutoPriceSync', () => {
         expectedAutoPrice: true,
       }),
     )
+  })
+
+  it('writes a fresh price for a sample asset without clearing isSample', async () => {
+    const seeded = await createAsset(
+      draft({
+        symbol: 'BTC',
+        market: 'crypto',
+        autoPrice: true,
+        binanceSymbol: 'BTCUSDT',
+        isSample: true,
+      }),
+    )
+    const fetchedAt = Date.now()
+    marketState.prices = new Map([
+      ['binance:BTCUSDT', providerPrice({ key: 'binance:BTCUSDT', fetchedAt })],
+    ])
+
+    renderHook(() => useAutoPriceSync())
+
+    await waitFor(() =>
+      expect(vi.mocked(updateAsset)).toHaveBeenCalledWith(
+        seeded.id,
+        { currentPrice: 68000, priceUpdatedAt: fetchedAt },
+        expect.objectContaining({
+          expectedMarket: 'crypto',
+          expectedAutoPrice: true,
+        }),
+      ),
+    )
+    expect(await getAsset(seeded.id)).toMatchObject({ isSample: true, currentPrice: 68000 })
   })
 
   it('advances priceUpdatedAt when a fresh quote repeats the stored price', async () => {

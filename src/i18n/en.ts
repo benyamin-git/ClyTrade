@@ -794,7 +794,6 @@ export const en = {
     autoPrice: 'Automatic price',
     autoPriceHint:
       'Refreshes the current price from the market while the app is open. Turn it off to enter prices manually.',
-    autoPriceSampleHint: 'Sample assets keep manual prices.',
     autoPriceOn: 'Automatic',
     autoPriceOff: 'Manual',
     symbolMapping: 'Market symbol',

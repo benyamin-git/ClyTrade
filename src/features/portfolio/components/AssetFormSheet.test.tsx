@@ -471,7 +471,7 @@ describe('AssetFormSheet automatic prices', () => {
     })
   })
 
-  it('disables automatic prices for sample assets', async () => {
+  it('allows automatic prices for sample assets', async () => {
     const seeded = await seedAsset({
       market: 'crypto',
       autoPrice: true,
@@ -483,12 +483,12 @@ describe('AssetFormSheet automatic prices', () => {
     await renderForm(seeded)
 
     const autoPrice = await screen.findByRole('switch', { name: 'Automatic price' })
-    expect(autoPrice).toBeDisabled()
-    expect(autoPrice).toHaveAttribute('aria-checked', 'false')
-    expect(screen.getByText('Sample assets keep manual prices.')).toBeInTheDocument()
+    expect(autoPrice).toBeEnabled()
+    expect(autoPrice).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByText('Sample assets keep manual prices.')).not.toBeInTheDocument()
 
     const [asset] = await saveChanges(user)
-    expect(asset?.autoPrice).toBe(false)
+    expect(asset).toMatchObject({ autoPrice: true, isSample: true })
   })
 
   it('clears a machine-prefilled current price when the symbol changes', async () => {

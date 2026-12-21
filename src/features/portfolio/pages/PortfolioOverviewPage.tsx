@@ -49,7 +49,7 @@ export function PortfolioOverviewPage() {
   const refs = useMemo<MarketRef[]>(
     () =>
       (assets ?? [])
-        .filter((asset) => asset.isSample !== true && asset.market === 'crypto' && asset.autoPrice)
+        .filter((asset) => asset.market === 'crypto' && asset.autoPrice)
         .map((asset) => ({
           key: priceKeyFor(asset),
           symbol: asset.symbol,

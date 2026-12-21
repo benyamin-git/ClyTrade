@@ -13,7 +13,6 @@ export function useAutoPriceSync(): void {
       (assets ?? [])
         .filter(
           (asset) =>
-            asset.isSample !== true &&
             asset.market === 'crypto' &&
             asset.autoPrice &&
             (asset.binanceSymbol !== null || asset.coingeckoId !== null),
@@ -36,7 +35,6 @@ export function useAutoPriceSync(): void {
       const generation = await getDataGeneration()
       const currentTime = Date.now()
       for (const asset of assets) {
-        if (asset.isSample === true) continue
         const price = prices.get(priceKeyFor(asset))
         if (price === undefined) continue
         if (!shouldWriteAutoPrice(asset, price, currentTime, STALE_MS)) continue

@@ -84,6 +84,16 @@ describe('buildSampleData', () => {
     expect(cryptoAssets.length).toBeGreaterThan(0)
     expect(cryptoAssets.filter((asset) => asset.binanceSymbol !== null).length).toBeGreaterThan(0)
     expect(
+      cryptoAssets.some(
+        (asset) =>
+          asset.isSample === true &&
+          asset.autoPrice &&
+          asset.binanceSymbol !== null &&
+          asset.coingeckoId !== null &&
+          asset.currentPrice !== null,
+      ),
+    ).toBe(true)
+    expect(
       cryptoAssets.every(
         (asset) =>
           asset.currentPrice === null ||

@@ -152,7 +152,7 @@ describe('effective price map', () => {
     expect(toPortfolioInputs(rows)[0]?.currentPrice).toBe(120)
   })
 
-  it('uses persisted price metadata for staleness when offline and skips samples', () => {
+  it('uses persisted price metadata for staleness on regular and sample holdings', () => {
     const stale = {
       ...asset('a', 'BTC', 1, 100, 110),
       autoPrice: true,
@@ -171,6 +171,35 @@ describe('effective price map', () => {
     })
     expect(map.get('b')?.stale).toBe(false)
     expect(map.get('c')?.stale).toBe(false)
-    expect(map.get('d')?.stale).toBe(false)
+    expect(map.get('d')?.stale).toBe(true)
+  })
+
+  it('prefers a fresh quote for automatic-priced sample holdings', () => {
+    const item = {
+      ...asset('sample', 'BTC', 2, 100, null),
+      autoPrice: true,
+      binanceSymbol: 'BTCUSDT',
+      isSample: true,
+    }
+    const prices = new Map([
+      [
+        'binance:BTCUSDT',
+        {
+          key: 'binance:BTCUSDT',
+          symbol: 'BTC',
+          provider: 'binance' as const,
+          price: 120,
+          fetchedAt: NOW,
+          sourceTimestamp: null,
+        },
+      ],
+    ])
+    const rows = toAssetRows([item], prices, NOW)
+    expect(rows[0]?.effectivePrice).toMatchObject({
+      price: 120,
+      source: 'live',
+      stale: false,
+      autoPriced: true,
+    })
   })
 })

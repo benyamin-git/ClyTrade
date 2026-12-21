@@ -147,8 +147,6 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
     coingeckoId: asset?.coingeckoId ?? (null as string | null),
     notes: asset?.notes ?? '',
   })
-  const autoPriceEligible = asset?.isSample !== true
-
   const normalizedSymbol = symbol.trim().toUpperCase()
   const [mappingSymbol, setMappingSymbol] = useState(normalizedSymbol)
   const mappingIsCurrent = mappingSymbol === normalizedSymbol
@@ -342,7 +340,7 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
       currentPrice,
       priceUpdatedAt,
       notes: notes.trim() === '' ? null : notes.trim(),
-      autoPrice: autoPriceEligible && autoPrice,
+      autoPrice,
       binanceSymbol: effectiveBinanceSymbol,
       coingeckoId: effectiveCoingeckoId,
     }
@@ -444,15 +442,9 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
             <ToggleField
               className="col-span-2 sm:col-span-3"
               label={t('portfolio.autoPrice')}
-              hint={
-                autoPriceEligible
-                  ? t('portfolio.autoPriceHint')
-                  : t('portfolio.autoPriceSampleHint')
-              }
-              checked={autoPriceEligible && autoPrice}
-              disabled={!autoPriceEligible}
+              hint={t('portfolio.autoPriceHint')}
+              checked={autoPrice}
               onChange={(checked) => {
-                if (!autoPriceEligible) return
                 autoPriceTouchedRef.current = true
                 setError(null)
                 setAutoPrice(checked)

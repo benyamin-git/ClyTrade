@@ -41,6 +41,10 @@ describe('shouldWriteAutoPrice', () => {
     expect(shouldWriteAutoPrice(asset(), price(), NOW, STALE_MS)).toBe(true)
   })
 
+  it('writes a fresh price for an opted-in sample asset', () => {
+    expect(shouldWriteAutoPrice(asset({ isSample: true }), price(), NOW, STALE_MS)).toBe(true)
+  })
+
   it('ignores assets outside the crypto market', () => {
     expect(shouldWriteAutoPrice(asset({ market: 'forex' }), price(), NOW, STALE_MS)).toBe(false)
   })

@@ -796,7 +796,6 @@ export const fa = {
     autoPrice: 'قیمت خودکار',
     autoPriceHint:
       'قیمت فعلی را هنگام باز بودن برنامه از بازار به‌روزرسانی می‌کند. برای ورود دستی قیمت، آن را خاموش کنید.',
-    autoPriceSampleHint: 'دارایی‌های نمونه قیمت دستی را نگه می‌دارند.',
     autoPriceOn: 'خودکار',
     autoPriceOff: 'دستی',
     symbolMapping: 'نماد بازار',

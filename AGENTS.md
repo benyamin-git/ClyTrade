@@ -241,8 +241,9 @@ and excluded from backups; rules, events, dedupe claims, settings and records
 are backed up (schema v4 carries `alertDedupe` and `ui` appearance).
 `alertEvents` is pruned to the newest 500 after both foreground evaluation and
 background import. Sample records carry backend `isSample` flags (no visible
-tags), stay samples through edits, are excluded from background watching and
-can be removed persistently or undone from the landing banner.
+tags), stay samples through edits, use automatic prices in the Portfolio when
+mapped, are excluded from alerts and background watching, and can be removed
+persistently or undone from the landing banner.
 
 ## Calculations page
 
