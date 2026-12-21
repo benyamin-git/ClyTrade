@@ -244,7 +244,7 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
     const currentAsset = asset
     const liveEnabled = market === 'crypto' && autoPrice
     const keepStoredPrice =
-      currentAsset !== undefined &&
+      currentAsset !== null &&
       liveEnabled &&
       currentAsset.autoPrice &&
       currentAsset.market === 'crypto' &&
@@ -258,9 +258,9 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
       name: name.trim() === '' ? null : name.trim(),
       quantity: quantity as number,
       averageCost: averageCost as number,
-      currentPrice: keepStoredPrice && currentAsset ? currentAsset.currentPrice : null,
+      currentPrice: keepStoredPrice && currentAsset !== null ? currentAsset.currentPrice : null,
       priceUpdatedAt:
-        keepStoredPrice && currentAsset && currentAsset.currentPrice !== null
+        keepStoredPrice && currentAsset !== null && currentAsset.currentPrice !== null
           ? (currentAsset.priceUpdatedAt ?? null)
           : null,
       notes: notes.trim() === '' ? null : notes.trim(),
