@@ -6,6 +6,19 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.11] - 2026-12-21
+
+### Changed
+
+- Portfolio holdings now use live pricing or stay static at average cost: manual current-price entry is removed, non-live holdings are valued at cost with zero PnL, and only crypto assets can enable live pricing. Legacy stored manual prices are ignored without a schema migration, and sample holdings start with static USDT and live-mapped ARB.
+- Portfolio holding cards and Journal trade cards share one layout: edit/delete actions sit in the identity header row, the PnL or entry line spans the card, details use a full-width 2×2 grid on mobile (4 across on desktop), and strategy, tags and notes span the full width. Journal cards now show trade notes, and Alerts active-rule cards and history rows use the same feed-card treatment.
+- The Portfolio price status is compact, appears only when a refresh fails, and wraps the full provider label instead of truncating it.
+- Updated the English and Persian Portfolio and Other guides, README wording, sample data descriptions and in-app strings for live/static pricing and the revised card structure.
+
+### Fixed
+
+- Journal stats chart tooltips use the active theme's text color.
+
 ## [0.13.10] - 2026-12-20
 
 ### Changed
@@ -679,7 +692,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.10...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.11...HEAD
+[0.13.11]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.11
 [0.13.10]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.10
 [0.13.9]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.9
 [0.13.8]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.8
