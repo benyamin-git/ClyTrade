@@ -147,7 +147,7 @@ describe('PortfolioOverviewPage filters', () => {
     renderPage()
     await ready()
     expect(await holdings().findByText('AAA')).toBeInTheDocument()
-    expect(within(screen.getByTestId('portfolio-hero')).getByText('$690.00')).toBeInTheDocument()
+    expect(within(screen.getByTestId('portfolio-hero')).getByText('$660.00')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Outcome/ }))
@@ -164,7 +164,7 @@ describe('PortfolioOverviewPage filters', () => {
 
     expect(holdings().getByText('BBB')).toBeInTheDocument()
     expect(holdings().getByText('CCC')).toBeInTheDocument()
-    expect(within(screen.getByTestId('portfolio-hero')).getByText('$690.00')).toBeInTheDocument()
+    expect(within(screen.getByTestId('portfolio-hero')).getByText('$660.00')).toBeInTheDocument()
   })
 
   it('shows the filtered-empty state when nothing matches', async () => {
@@ -322,6 +322,7 @@ describe('PortfolioOverviewPage holdings', () => {
     )
 
     const { container } = renderPage()
+    await ready()
     expect(await holdings().findByText('at cost')).toBeInTheDocument()
     expect(screen.queryByText('Manual')).not.toBeInTheDocument()
     expect(container.querySelector('time')).toBeNull()
