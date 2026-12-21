@@ -95,4 +95,42 @@ describe('JournalTradeList', () => {
       expect(numeric?.textContent).not.toBe('')
     }
   })
+
+  it('places actions in the identity header with full-width metrics and details', () => {
+    const trade: Trade = {
+      ...closedTrade,
+      notes: 'private thesis details',
+      strategy: 'Breakout',
+      tags: ['scalp'],
+    }
+    render(
+      <I18nProvider preference="en">
+        <JournalTradeList
+          rows={toTradeRows([trade], true)}
+          currency="USD"
+          onEdit={() => undefined}
+          onDelete={() => undefined}
+        />
+      </I18nProvider>,
+    )
+
+    const row = screen.getAllByRole('listitem')[0]!
+    const card = within(row).getByRole('article')
+    const header = card.querySelector('header')
+    expect(header).not.toBeNull()
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Edit BTCUSDT' }))
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Delete BTCUSDT' }))
+
+    const metrics = card.querySelector('dl')
+    expect(metrics).not.toBeNull()
+    expect(metrics?.parentElement).toBe(card)
+    expect(metrics).toHaveClass('grid-cols-2', 'sm:grid-cols-4')
+
+    const footer = card.querySelector('footer')
+    expect(footer).not.toBeNull()
+    expect(footer?.parentElement).toBe(card)
+    expect(footer).toContainElement(within(card).getByText('private thesis details'))
+    expect(footer).toContainElement(within(card).getByText('Breakout'))
+    expect(footer).toContainElement(within(card).getByText('#scalp'))
+  })
 })

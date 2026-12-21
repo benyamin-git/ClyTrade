@@ -64,55 +64,101 @@ export function JournalTradeList({
 
         return (
           <li key={trade.id} className="min-w-0">
-            <article className="glass-sub p-4">
-              <div className="flex items-start gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate text-sm font-semibold text-on-surface">
-                      {trade.symbol}
-                    </span>
-                    <Chip tone={isOpen ? 'primary' : 'neutral'}>
-                      {isOpen ? t('status.open') : t('status.closed')}
-                    </Chip>
-                    <span className="text-2xs text-on-surface-variant">
-                      {side} · {trade.leverage}× · {formatDate(trade.openedAt)}
-                    </span>
-                  </div>
+            <article className="glass-sub p-3 sm:px-4 sm:py-3">
+              <header className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                  <span className="truncate text-sm font-semibold text-on-surface">
+                    {trade.symbol}
+                  </span>
+                  <Chip tone={isOpen ? 'primary' : 'neutral'}>
+                    {isOpen ? t('status.open') : t('status.closed')}
+                  </Chip>
+                  <span className="text-2xs text-on-surface-variant">
+                    {side} · {trade.leverage}× · {formatDate(trade.openedAt)}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <IconButton
+                    label={t('journal.editAria', { symbol: trade.symbol })}
+                    size="sm"
+                    onClick={() => onEdit(trade)}
+                  >
+                    <Pencil />
+                  </IconButton>
+                  <IconButton
+                    label={t('journal.deleteAria', { symbol: trade.symbol })}
+                    size="sm"
+                    onClick={() => onDelete(trade)}
+                  >
+                    <Trash2 />
+                  </IconButton>
+                </div>
+              </header>
 
-                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-                    {isOpen ? null : (
-                      <TradeMetric
-                        label={t('journal.columns.entry')}
-                        value={formatPrice(trade.entryPrice)}
-                        ltr
-                      />
-                    )}
-                    {isOpen ? null : (
-                      <TradeMetric
-                        label={t('journal.columns.exit')}
-                        value={formatPrice(trade.exitPrice ?? trade.entryPrice)}
-                        ltr
-                      />
-                    )}
-                    <TradeMetric
-                      label={t('journal.columns.target')}
-                      value={trade.targetPrice === null ? '—' : formatPrice(trade.targetPrice)}
-                      ltr
-                    />
-                    <TradeMetric
-                      label={t('journal.columns.stop')}
-                      value={trade.stopPrice === null ? '—' : formatPrice(trade.stopPrice)}
-                      ltr
-                    />
-                    <TradeMetric label={t('journal.columns.size')} value={size} />
-                    <TradeMetric
-                      label={t('journal.columns.fees')}
-                      value={formatCurrency(trade.fees, currency)}
-                    />
-                  </dl>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                {isOpen ? (
+                  <>
+                    <p className="tabular text-lg font-bold text-on-surface">
+                      {formatPrice(trade.entryPrice)}
+                    </p>
+                    <p className="type-label text-on-surface-variant">
+                      {t('journal.columns.entry')}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className={cn('tabular text-lg font-bold', valueTone(pnl))}>
+                      {pnl === null ? '—' : formatCurrency(pnl, currency)}
+                    </p>
+                    <p className={cn('tabular text-2xs', valueTone(rMultiple))}>
+                      {rMultiple === null
+                        ? '—'
+                        : t('journal.rValue', {
+                            value: formatNumber(rMultiple, {
+                              maximumFractionDigits: 2,
+                            }),
+                          })}
+                    </p>
+                  </>
+                )}
+              </div>
 
+              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+                {isOpen ? null : (
+                  <TradeMetric
+                    label={t('journal.columns.entry')}
+                    value={formatPrice(trade.entryPrice)}
+                    ltr
+                  />
+                )}
+                {isOpen ? null : (
+                  <TradeMetric
+                    label={t('journal.columns.exit')}
+                    value={formatPrice(trade.exitPrice ?? trade.entryPrice)}
+                    ltr
+                  />
+                )}
+                <TradeMetric
+                  label={t('journal.columns.target')}
+                  value={trade.targetPrice === null ? '—' : formatPrice(trade.targetPrice)}
+                  ltr
+                />
+                <TradeMetric
+                  label={t('journal.columns.stop')}
+                  value={trade.stopPrice === null ? '—' : formatPrice(trade.stopPrice)}
+                  ltr
+                />
+                <TradeMetric label={t('journal.columns.size')} value={size} />
+                <TradeMetric
+                  label={t('journal.columns.fees')}
+                  value={formatCurrency(trade.fees, currency)}
+                />
+              </dl>
+
+              {trade.strategy || tags.length > 0 || trade.notes ? (
+                <footer className="mt-3 flex flex-col gap-2 border-t border-outline-soft pt-3">
                   {trade.strategy || tags.length > 0 ? (
-                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-outline-soft pt-3">
+                    <div className="flex flex-wrap items-center gap-2">
                       {trade.strategy ? <Chip>{trade.strategy}</Chip> : null}
                       {tags.map((tag) => (
                         <span key={tag} className="text-2xs text-on-surface-variant">
@@ -121,54 +167,13 @@ export function JournalTradeList({
                       ))}
                     </div>
                   ) : null}
-                </div>
-
-                <div className="flex shrink-0 flex-col items-end gap-2">
-                  <div className="text-end">
-                    {isOpen ? (
-                      <>
-                        <p className="tabular text-lg font-bold text-on-surface">
-                          {formatPrice(trade.entryPrice)}
-                        </p>
-                        <p className="type-label text-on-surface-variant">
-                          {t('journal.columns.entry')}
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <p className={cn('tabular text-lg font-bold', valueTone(pnl))}>
-                          {pnl === null ? '—' : formatCurrency(pnl, currency)}
-                        </p>
-                        <p className={cn('tabular text-2xs', valueTone(rMultiple))}>
-                          {rMultiple === null
-                            ? '—'
-                            : t('journal.rValue', {
-                                value: formatNumber(rMultiple, {
-                                  maximumFractionDigits: 2,
-                                }),
-                              })}
-                        </p>
-                      </>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-0.5">
-                    <IconButton
-                      label={t('journal.editAria', { symbol: trade.symbol })}
-                      size="sm"
-                      onClick={() => onEdit(trade)}
-                    >
-                      <Pencil />
-                    </IconButton>
-                    <IconButton
-                      label={t('journal.deleteAria', { symbol: trade.symbol })}
-                      size="sm"
-                      onClick={() => onDelete(trade)}
-                    >
-                      <Trash2 />
-                    </IconButton>
-                  </div>
-                </div>
-              </div>
+                  {trade.notes ? (
+                    <p className="text-sm whitespace-pre-wrap text-on-surface-variant">
+                      {trade.notes}
+                    </p>
+                  ) : null}
+                </footer>
+              ) : null}
             </article>
           </li>
         )
