@@ -16,7 +16,7 @@ export function AlertHistoryRow({ event, onDelete }: AlertHistoryRowProps) {
   const unread = event.status === 'unread'
 
   return (
-    <div className="glass-sub flex items-start justify-between gap-3 px-4 py-3">
+    <article className="glass-sub flex items-start justify-between gap-3 p-4">
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2">
           <span className="truncate text-sm font-semibold text-on-surface">{event.symbol}</span>
@@ -55,6 +55,6 @@ export function AlertHistoryRow({ event, onDelete }: AlertHistoryRowProps) {
           <Trash2 />
         </IconButton>
       </div>
-    </div>
+    </article>
   )
 }

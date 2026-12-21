@@ -189,16 +189,15 @@ export function AlertRuleList({
   }
 
   return (
-    <div className="glass-sub overflow-hidden">
-      <ul className="divide-y divide-outline-soft">
-        {rules.map((rule) => {
-          const quote = prices.get(priceKeyFor(rule))
-          const marketPrice = quote?.price ?? null
-          const stale = quote !== undefined && now - quote.fetchedAt >= STALE_MS
-          return (
-            <li
-              key={rule.id}
-              className={cn('flex flex-col gap-2 px-4 py-3', !rule.enabled && 'opacity-60')}
+    <ul className="flex flex-col gap-2">
+      {rules.map((rule) => {
+        const quote = prices.get(priceKeyFor(rule))
+        const marketPrice = quote?.price ?? null
+        const stale = quote !== undefined && now - quote.fetchedAt >= STALE_MS
+        return (
+          <li key={rule.id} className="min-w-0">
+            <article
+              className={cn('glass-sub flex flex-col gap-2 p-4', !rule.enabled && 'opacity-60')}
             >
               <div className="flex items-center gap-3">
                 <span
@@ -279,16 +278,18 @@ export function AlertRuleList({
               {rule.note?.trim() ? (
                 <p className="ps-11 text-xs text-on-surface-variant">{rule.note.trim()}</p>
               ) : null}
-            </li>
-          )
-        })}
+            </article>
+          </li>
+        )
+      })}
 
-        {tradeRows.map((trade) => {
-          const quote = prices.get(priceKeyFor(trade))
-          const marketPrice = quote?.price ?? null
-          const stale = quote !== undefined && now - quote.fetchedAt >= STALE_MS
-          return (
-            <li key={trade.id} className="flex flex-col gap-2 px-4 py-3">
+      {tradeRows.map((trade) => {
+        const quote = prices.get(priceKeyFor(trade))
+        const marketPrice = quote?.price ?? null
+        const stale = quote !== undefined && now - quote.fetchedAt >= STALE_MS
+        return (
+          <li key={trade.id} className="min-w-0">
+            <article className="glass-sub flex flex-col gap-2 p-4">
               <div className="flex items-center gap-3">
                 <span
                   aria-hidden="true"
@@ -339,10 +340,10 @@ export function AlertRuleList({
                   {t('alerts.rules.priceUnavailable')}
                 </p>
               ) : null}
-            </li>
-          )
-        })}
-      </ul>
-    </div>
+            </article>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

@@ -75,12 +75,7 @@ function PortfolioHoldingRow({
     <li className="min-w-0">
       <article className="glass-sub p-3 sm:px-4 sm:py-3">
         <div className="flex items-start gap-3">
-          <button
-            type="button"
-            aria-label={t('portfolio.holdingCardAria', { symbol: asset.symbol })}
-            onClick={() => onEdit(asset)}
-            className="min-w-0 flex-1 text-start"
-          >
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               {allocation ? (
                 <span
@@ -144,7 +139,7 @@ function PortfolioHoldingRow({
                 {asset.notes}
               </p>
             ) : null}
-          </button>
+          </div>
 
           <div className="flex shrink-0 flex-col items-end gap-2">
             <div className="text-end">
@@ -164,15 +159,13 @@ function PortfolioHoldingRow({
               </p>
             </div>
             <div className="flex items-center gap-0.5">
-              <span className="hidden sm:inline-flex">
-                <IconButton
-                  label={t('portfolio.editAria', { symbol: asset.symbol })}
-                  size="sm"
-                  onClick={() => onEdit(asset)}
-                >
-                  <Pencil />
-                </IconButton>
-              </span>
+              <IconButton
+                label={t('portfolio.editAria', { symbol: asset.symbol })}
+                size="sm"
+                onClick={() => onEdit(asset)}
+              >
+                <Pencil />
+              </IconButton>
               <IconButton
                 label={t('portfolio.deleteAria', { symbol: asset.symbol })}
                 size="sm"

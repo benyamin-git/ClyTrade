@@ -312,7 +312,7 @@ describe('PortfolioOverviewPage holdings', () => {
     expect(pnl).not.toHaveClass('text-loss')
   })
 
-  it('keeps row-tap edit and deletes through the confirmation sheet', async () => {
+  it('edits from the edit action, ignores card taps, and deletes through the confirmation sheet', async () => {
     await createAsset(draft({ symbol: 'BTC', quantity: 1, currentPrice: 100 }))
 
     renderPage()
@@ -320,6 +320,9 @@ describe('PortfolioOverviewPage holdings', () => {
     expect(await holdings().findByText('BTC')).toBeInTheDocument()
 
     await userEvent.click(holdings().getByText('BTC'))
+    expect(screen.queryByText('Edit BTC')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit BTC' }))
     expect(await screen.findByText('Edit BTC')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 

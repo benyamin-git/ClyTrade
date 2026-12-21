@@ -634,7 +634,6 @@ export const en = {
     deleteFailed: 'Could not delete this trade. Try again.',
     deleteTitle: 'Delete trade',
     editAria: 'Edit {{symbol}}',
-    tradeCardAria: 'Edit {{symbol}} trade, {{side}}, {{status}}',
     deleteAria: 'Delete {{symbol}}',
     columns: {
       closed: 'Closed',
@@ -773,7 +772,6 @@ export const en = {
     deleteFailed: 'Could not delete this asset. Try again.',
     deleteTitle: 'Delete asset',
     editAria: 'Edit {{symbol}}',
-    holdingCardAria: 'Edit {{symbol}} holding',
     deleteAria: 'Delete {{symbol}}',
     atCost: 'at cost',
     staleBadge: 'Stale',

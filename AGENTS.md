@@ -313,7 +313,7 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 ### Alerts page
 
 - `AlertsPage` renders a compact `AlertStatusLine` (truthful live/cache/stale/no-checks/error health, provider, last/next refresh, unmapped count) and opens a details sheet with `AlertStatusStrip`, the separate `AlertNotificationsCard` ("Alert notifications (while app is open)") and `BackgroundMonitoringCard`. The sheet is the only place for monthly usage and background controls; foreground notifications and background monitoring are separate actions.
-- Active rules render above Activity as a single-column list; cached quotes older than `STALE_MS` are labeled `Stale · last known` and hide misleading distance. Saved rule notes show on rule rows. Activity controls share one labelled filter row (`Status` scope plus `Event type`), and `AlertActivity` is the single timeline. It opens on `Needs review` when loaded events contain a review event, otherwise on `All`; the choice is initial and not forced again. Review events render as `AlertReviewItem` warning cards with actions and per-event delete confirmation; other events render as `AlertHistoryRow`. Event notes are snapshotted into history/review/notifications. `Mark all read` stays in the header, and `Clear history` is a subordinate text action with confirmation; single-event deletion also confirms and keeps dedupe claims.
+- Active rules render above Activity as a single-column list of feed cards; cached quotes older than `STALE_MS` are labeled `Stale · last known` and hide misleading distance. Saved rule notes show on rule cards. Activity controls share one labelled filter row (`Status` scope plus `Event type`), and `AlertActivity` is the single timeline. It opens on `Needs review` when loaded events contain a review event, otherwise on `All`; the choice is initial and not forced again. Review events render as `AlertReviewItem` warning cards with actions and per-event delete confirmation; other events render as `AlertHistoryRow`. Event notes are snapshotted into history/review/notifications. `Mark all read` stays in the header, and `Clear history` is a subordinate text action with confirmation; single-event deletion also confirms and keeps dedupe claims.
 - Platform notification scope (D17): desktop browsers use permission + ServiceWorker `showNotification` with Notification fallback and failure surfacing; mobile browsers/PWAs hide OS notification controls and explain that Alerts Activity/review is the in-app inbox; Windows denied copy points to Windows Settings (never browser-site guidance); Android/iOS native flows remain. Background monitoring toggle awaits snapshot + native schedule success and rolls back with an error on failure.
 - `logic/status.ts` owns the provider and error labels; `logic/alertActivity.ts`
   owns review detection and activity filtering. `AlertHistory`,
@@ -353,7 +353,7 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 - Numerals: Latin digits (fa-IR-u-nu-latn)
 - Density: 48px mobile / 64px desktop top bar, 36px table rows, 56/64px grouped
   rows, 40px desktop controls / 48px touch targets
-- Lists: trades, holdings and alert activity are feed cards; alert rules and
+- Lists: trades, holdings, alert rules and alert activity are feed cards;
   settings are grouped panels
 - Glass: on — app-wide Quill quiet-field backdrop (one centered accent pool
   using the active accent's theme primary at the fixed per-theme alphas —
@@ -367,7 +367,7 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   filter sheet, trade/asset/rule forms, confirmations, the Windows close
   prompt) and the navigation drawer, whose labels use `on-surface` so they stay
   legible over whatever sits behind the scrim; `glass-sub` on feed cards,
-  holdings, alert rows, rule/doc groups, the themes accent panel and the
+  holdings, alert rows, rule cards, doc groups, the themes accent panel and the
   journal/portfolio stats analytics cards; `glass-tint` on separated options,
   chips, tonal buttons, count/status badges, icon tiles and the calculator
   result tiles; `glass-track` on the pill segmented track and `glass-field` on

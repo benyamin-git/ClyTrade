@@ -636,7 +636,6 @@ export const fa = {
     deleteFailed: 'حذف این معامله ممکن نشد. دوباره تلاش کنید.',
     deleteTitle: 'حذف معامله',
     editAria: 'ویرایش {{symbol}}',
-    tradeCardAria: 'ویرایش معاملهٔ {{symbol}}، {{side}}، {{status}}',
     deleteAria: 'حذف {{symbol}}',
     columns: {
       closed: 'تاریخ خروج',
@@ -775,7 +774,6 @@ export const fa = {
     deleteFailed: 'حذف این دارایی ممکن نشد. دوباره تلاش کنید.',
     deleteTitle: 'حذف دارایی',
     editAria: 'ویرایش {{symbol}}',
-    holdingCardAria: 'ویرایش دارایی {{symbol}}',
     deleteAria: 'حذف {{symbol}}',
     atCost: 'به قیمت خرید',
     staleBadge: 'قدیمی',

@@ -66,16 +66,7 @@ export function JournalTradeList({
           <li key={trade.id} className="min-w-0">
             <article className="glass-sub p-4">
               <div className="flex items-start gap-3">
-                <button
-                  type="button"
-                  aria-label={t('journal.tradeCardAria', {
-                    symbol: trade.symbol,
-                    side,
-                    status: isOpen ? t('status.open') : t('status.closed'),
-                  })}
-                  onClick={() => onEdit(trade)}
-                  className="min-w-0 flex-1 text-start"
-                >
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="truncate text-sm font-semibold text-on-surface">
                       {trade.symbol}
@@ -130,7 +121,7 @@ export function JournalTradeList({
                       ))}
                     </div>
                   ) : null}
-                </button>
+                </div>
 
                 <div className="flex shrink-0 flex-col items-end gap-2">
                   <div className="text-end">

@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
 import type { Trade } from '@/data/models/trade'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { toTradeRows } from '../logic/tradeRows'
@@ -47,31 +48,34 @@ function renderPersianList() {
 }
 
 describe('JournalTradeList', () => {
-  it('gives the whole-card edit button a concise accessible name', () => {
+  it('edits only from the edit action, not from the card body', async () => {
     const trade: Trade = {
       ...closedTrade,
       notes: 'private thesis details',
       strategy: 'Breakout',
       tags: ['scalp'],
     }
+    const onEdit = vi.fn<(item: Trade) => void>()
     render(
       <I18nProvider preference="en">
         <JournalTradeList
           rows={toTradeRows([trade], true)}
           currency="USD"
-          onEdit={() => undefined}
+          onEdit={onEdit}
           onDelete={() => undefined}
         />
       </I18nProvider>,
     )
 
-    const cardButton = screen.getByRole('button', {
-      name: 'Edit BTCUSDT trade, Long, Closed',
-    })
-    expect(cardButton).toBeInTheDocument()
-    expect(cardButton).not.toHaveAccessibleName(/Breakout/)
-    expect(cardButton).not.toHaveAccessibleName(/private thesis/)
-    expect(cardButton).not.toHaveAccessibleName(/scalp/)
+    await userEvent.click(screen.getByText('BTCUSDT'))
+    expect(onEdit).not.toHaveBeenCalled()
+
+    const editButton = screen.getByRole('button', { name: 'Edit BTCUSDT' })
+    expect(editButton).not.toHaveAccessibleName(/private thesis/)
+    expect(editButton).not.toHaveAccessibleName(/Breakout/)
+    await userEvent.click(editButton)
+    expect(onEdit).toHaveBeenCalledTimes(1)
+    expect(onEdit.mock.calls[0]?.[0]).toMatchObject({ id: 'trade-1' })
   })
 
   it('keeps Persian metric cells RTL and isolates only the numeric content in LTR spans', () => {

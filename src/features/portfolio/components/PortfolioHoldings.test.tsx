@@ -61,7 +61,7 @@ function renderHoldings(
 }
 
 describe('PortfolioHoldings', () => {
-  it('edits from the row and deletes from a sibling action', async () => {
+  it('edits and deletes only from card actions', async () => {
     const manual = asset({
       id: 'usdt',
       symbol: 'USDT',
@@ -76,9 +76,13 @@ describe('PortfolioHoldings', () => {
 
     expect(screen.getByText('Manual')).toBeInTheDocument()
     expect(document.querySelector('time')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Edit USDT' }).parentElement).toHaveClass('hidden')
+    const editButton = screen.getByRole('button', { name: 'Edit USDT' })
+    expect(editButton.closest('.hidden')).toBeNull()
 
     await userEvent.click(screen.getByText('USDT'))
+    expect(onEdit).not.toHaveBeenCalled()
+
+    await userEvent.click(editButton)
     expect(onEdit).toHaveBeenCalledTimes(1)
     expect(onEdit.mock.calls[0]?.[0]).toMatchObject({ id: 'usdt' })
 
@@ -88,7 +92,7 @@ describe('PortfolioHoldings', () => {
     expect(onEdit).toHaveBeenCalledTimes(1)
   })
 
-  it('gives the whole-card edit button a concise accessible name without notes', () => {
+  it('does not make the card body an edit button', () => {
     const manual = asset({
       id: 'usdt',
       symbol: 'USDT',
@@ -101,10 +105,9 @@ describe('PortfolioHoldings', () => {
     })
     renderHoldings({ assets: [manual] })
 
-    const cardButton = screen.getByRole('button', { name: 'Edit USDT holding' })
-    expect(cardButton).toBeInTheDocument()
-    expect(cardButton).not.toHaveAccessibleName(/private note/)
-    expect(cardButton).not.toHaveAccessibleName(/Tether/)
+    expect(screen.getByText('USDT').closest('button')).toBeNull()
+    expect(screen.getByText('private note').closest('button')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Edit USDT holding' })).not.toBeInTheDocument()
   })
 
   it('renders invalid rows without an allocation share or dot', () => {
