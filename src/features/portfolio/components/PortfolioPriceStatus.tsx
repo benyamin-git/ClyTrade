@@ -67,7 +67,7 @@ export function PortfolioPriceStatus({
       className="glass-sub flex items-center gap-3 px-3 py-2 text-xs text-on-surface-variant"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="truncate font-medium text-on-surface">{sourceLabel}</p>
+        <p className="text-pretty font-medium text-on-surface">{sourceLabel}</p>
         {hasTrackedRefs && (error !== null || unmappedCount > 0) ? (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             {error !== null ? (
