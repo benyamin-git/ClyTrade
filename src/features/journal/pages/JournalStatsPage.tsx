@@ -57,6 +57,10 @@ const tooltipStyle = {
   color: 'var(--md-sys-color-on-surface)',
 } as const
 
+const tooltipItemStyle = {
+  color: 'var(--md-sys-color-on-surface)',
+} as const
+
 function statTone(value: number | null): StatTone {
   if (value === null || value === 0) return 'default'
   return value > 0 ? 'profit' : 'loss'
@@ -286,6 +290,7 @@ export function JournalStatsPage() {
                   />
                   <Tooltip
                     contentStyle={tooltipStyle}
+                    itemStyle={tooltipItemStyle}
                     labelFormatter={(value) => formatChartDate(Number(value))}
                     formatter={(value) => [
                       formatCurrency(Number(value), currency),
@@ -441,6 +446,7 @@ export function JournalStatsPage() {
                   />
                   <Tooltip
                     contentStyle={tooltipStyle}
+                    itemStyle={tooltipItemStyle}
                     labelFormatter={(value) =>
                       t('journal.stats.tradeNumber', { index: String(value) })
                     }
