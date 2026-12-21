@@ -181,3 +181,29 @@ jobs:
 
       - name: Accessibility gate
         run: npm run a11y:ci
+
+  screenshots:
+    name: Refresh README screenshots
+    if: github.ref_name == 'feat/portfolio-live-pricing'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: ./.github/actions/setup
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Capture README screenshots
+        run: npm run screenshots
+
+      - name: Upload README screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: readme-screenshots
+          path: screenshots/
