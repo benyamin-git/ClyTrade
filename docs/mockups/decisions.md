@@ -45,3 +45,33 @@
 - Glass effects on by default over the soft pool backdrop; one glass-off comparison is included.
 
 **Departures:** none from the recorded Full design system. Notes: the brand mark in the mockups is a temporary text “C” tile placeholder pending the real app logo in implementation; “lower” shots show scrolled states of long steps with the step heading out of view; preference helper copy still reflects current Settings wording and the audit's copy corrections will be applied during planning.
+
+---
+
+# ClyTrade Portfolio holding card mockups — decisions
+
+**Approved:** 2026-12-21
+**Style direction:** Full — Dark mobile and Light desktop, blue accent, glass on
+**Coverage:** mobile web 390×844 (Dark, English) and desktop 1440×900 (Light, English)
+**Visual direction:** one cohesive direction — edit/delete icons at the end of the identity header row; Value + PnL on their own full-width line; Quantity / Avg cost / Price / Allocation in a full-width 2×2 grid on mobile (4 columns on desktop); notes span the full card width
+**Screens:**
+
+- **Mobile Dark — Portfolio overview (top)** — chrome, FilterBar, compact price status, hero summary, Holdings header and start of the BTC holding card.
+- **Mobile Dark — Holdings (scrolled)** — BTC (live, loss, note), ETH (live, gain) and USDT (static at cost) cards showing the reorganised card in each state.
+- **Desktop Light — Portfolio overview** — full page top state with the desktop 4-column metrics layout.
+
+**Shots:**
+
+- `shots/20-mobile-dark-portfolio.png` — mobile 390×844 Dark, Portfolio overview top
+- `shots/21-mobile-dark-holdings.png` — mobile 390×844 Dark, Holdings cards
+- `shots/22-desktop-light-portfolio.png` — desktop 1440×900 Light, Portfolio overview top
+
+**Approved UI decisions:**
+
+- Card actions (edit, delete) move to the end of the identity header row.
+- Value and PnL sit on their own full-width line.
+- Four metrics use a full-width 2×2 grid on mobile and 4 columns on desktop so values such as Price never truncate.
+- Notes span the full card width.
+- The card keeps the existing `glass-sub` feed-card surface and tokens.
+
+**Departures:** none from the recorded Full design system. Notes: this pass lives in `docs/mockups/portfolio-card.html` with its own capture script (`shot-portfolio-card.mjs`) rather than overwriting the approved onboarding `mockups.html`; the mobile scrolled screen omits the page content above Holdings to show the card variants.

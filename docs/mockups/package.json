@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "shots": "node shot.mjs"
+    "shots": "node shot.mjs",
+    "shots:portfolio-card": "node shot-portfolio-card.mjs"
   },
   "devDependencies": {
     "playwright": "1.65.2"

@@ -1,0 +1,1426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio holding card — mockups</title>
+<style>
+[data-theme='light'] {
+  color-scheme: light;
+
+  --md-sys-color-primary: #35639c;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #d4e6fd;
+  --md-sys-color-on-primary-container: #0b2039;
+  --md-sys-color-primary-surface: #ecf4ff;
+  --md-sys-color-primary-line: #b0c6e4;
+  --md-sys-color-secondary: #486180;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #d6e5f8;
+  --md-sys-color-on-secondary-container: #071c36;
+  --md-sys-color-tertiary: #754f86;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #eeddf5;
+  --md-sys-color-on-tertiary-container: #2c0c39;
+  --md-sys-color-error: #b3261e;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #f9dedc;
+  --md-sys-color-on-error-container: #410e0b;
+  --md-sys-color-background: #fcfcfc;
+  --md-sys-color-on-background: #1c1c1c;
+  --md-sys-color-surface: #fcfcfc;
+  --md-sys-color-on-surface: #1c1c1c;
+  --md-sys-color-surface-variant: #eeeeee;
+  --md-sys-color-on-surface-variant: #5f5f5f;
+  --md-sys-color-outline: #767676;
+  --md-sys-color-outline-variant: #c7c7c7;
+  --md-sys-color-outline-soft: #e8e8e8;
+  --md-sys-color-shadow: #000000;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-inverse-surface: #303030;
+  --md-sys-color-inverse-on-surface: #f4f4f4;
+  --md-sys-color-inverse-primary: #a8ccfa;
+  --md-sys-color-surface-tint: #35639c;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f5f5f5;
+  --md-sys-color-surface-container: #eeeeee;
+  --md-sys-color-surface-container-high: #e7e7e7;
+  --md-sys-color-surface-container-highest: #e2e2e2;
+
+  --app-color-profit: #0d7532;
+  --app-color-loss: #c81e1e;
+  --app-color-warning: #7a5900;
+  --app-color-neutral: #5f5f5f;
+
+  --app-glass-panel: rgba(255, 255, 255, 0.36);
+  --app-glass-chrome: rgba(255, 255, 255, 0.64);
+  --app-glass-chrome-lift: 0 8px 20px -6px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.04);
+  --app-glass-panel-sub: rgba(255, 255, 255, 0.24);
+  --app-glass-tint: rgba(255, 255, 255, 0.18);
+  --app-glass-control-sheen: rgba(255, 255, 255, 0.44);
+  --app-glass-control-sheen-soft: rgba(255, 255, 255, 0.12);
+  --app-glass-control-edge: rgba(255, 255, 255, 0.8);
+  --app-glass-control-shade: rgba(0, 0, 0, 0.05);
+  --app-glass-sheen: rgba(255, 255, 255, 0.16);
+  --app-glass-sheen-sub: rgba(255, 255, 255, 0.14);
+  --app-glass-edge: rgba(255, 255, 255, 0.45);
+  --app-glass-lift: 0 14px 36px rgba(0, 0, 0, 0.07);
+  --app-glass-sub-lift: 0 2px 10px rgba(0, 0, 0, 0.12);
+  --app-backdrop-noise-opacity: 0.04;
+  --app-backdrop-pool-a: rgba(53, 99, 156, 0.32);
+  --app-backdrop-pool-b: rgba(53, 99, 156, 0.15);
+  --app-backdrop-vignette: radial-gradient(
+    circle 75vmax at 50% 46%,
+    transparent 55%,
+    rgba(28, 28, 28, 0.16) 100%
+  );
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --md-sys-color-primary: #7daeec;
+  --md-sys-color-on-primary: #203550;
+  --md-sys-color-primary-container: #1b4a83;
+  --md-sys-color-on-primary-container: #d4e6fd;
+  --md-sys-color-primary-surface: #161d27;
+  --md-sys-color-primary-line: #2c3e56;
+  --md-sys-color-secondary: #adcaef;
+  --md-sys-color-on-secondary: #1b324e;
+  --md-sys-color-secondary-container: #334966;
+  --md-sys-color-on-secondary-container: #d6e5f8;
+  --md-sys-color-tertiary: #e4b5f9;
+  --md-sys-color-on-tertiary: #432151;
+  --md-sys-color-tertiary-container: #5c376c;
+  --md-sys-color-on-tertiary-container: #eeddf5;
+  --md-sys-color-error: #f2b8b5;
+  --md-sys-color-on-error: #601410;
+  --md-sys-color-error-container: #8c1d18;
+  --md-sys-color-on-error-container: #f9dedc;
+  --md-sys-color-background: #141414;
+  --md-sys-color-on-background: #e3e3e3;
+  --md-sys-color-surface: #141414;
+  --md-sys-color-on-surface: #e3e3e3;
+  --md-sys-color-surface-variant: #1d1d1d;
+  --md-sys-color-on-surface-variant: #a9a9a9;
+  --md-sys-color-outline: #919191;
+  --md-sys-color-outline-variant: #343434;
+  --md-sys-color-outline-soft: #232323;
+  --md-sys-color-shadow: #000000;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-inverse-surface: #e3e3e3;
+  --md-sys-color-inverse-on-surface: #303030;
+  --md-sys-color-inverse-primary: #35639c;
+  --md-sys-color-surface-tint: #7daeec;
+  --md-sys-color-surface-container-lowest: #171717;
+  --md-sys-color-surface-container-low: #1a1a1a;
+  --md-sys-color-surface-container: #1d1d1d;
+  --md-sys-color-surface-container-high: #202020;
+  --md-sys-color-surface-container-highest: #232323;
+
+  --app-color-profit: #4ade80;
+  --app-color-loss: #f87171;
+  --app-color-warning: #ffdf9e;
+  --app-color-neutral: #a9a9a9;
+
+  --app-glass-panel: rgba(20, 20, 20, 0.14);
+  --app-glass-chrome: rgba(20, 20, 20, 0.68);
+  --app-glass-chrome-lift: 0 10px 24px -8px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.24);
+  --app-glass-panel-sub: rgba(10, 10, 10, 0.1);
+  --app-glass-tint: rgba(255, 255, 255, 0.055);
+  --app-glass-control-sheen: rgba(255, 255, 255, 0.17);
+  --app-glass-control-sheen-soft: rgba(255, 255, 255, 0.05);
+  --app-glass-control-edge: rgba(255, 255, 255, 0.24);
+  --app-glass-control-shade: rgba(0, 0, 0, 0.4);
+  --app-glass-sheen: rgba(255, 255, 255, 0.03);
+  --app-glass-sheen-sub: rgba(255, 255, 255, 0.025);
+  --app-glass-edge: rgba(255, 255, 255, 0.07);
+  --app-glass-lift: 0 14px 36px rgba(0, 0, 0, 0.22);
+  --app-glass-sub-lift: 0 2px 10px rgba(0, 0, 0, 0.12);
+  --app-backdrop-noise-opacity: 0.03;
+  --app-backdrop-pool-a: rgba(125, 174, 236, 0.141);
+  --app-backdrop-pool-b: rgba(125, 174, 236, 0.05);
+  --app-backdrop-vignette: radial-gradient(
+    circle 75vmax at 50% 46%,
+    transparent 55%,
+    rgba(0, 0, 0, 0.45) 100%
+  );
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("assets/fonts/JetBrainsMono-Variable.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("assets/fonts/Vazirmatn-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
+[data-theme] {
+  --bg: var(--md-sys-color-background);
+  --surface-2: var(--md-sys-color-surface-container-low);
+  --surface-3: var(--md-sys-color-surface-container);
+  --surface-5: var(--md-sys-color-surface-container-highest);
+  --on-surface: var(--md-sys-color-on-surface);
+  --text-2: var(--md-sys-color-on-surface-variant);
+  --outline: var(--md-sys-color-outline);
+  --outline-variant: var(--md-sys-color-outline-variant);
+  --outline-soft: var(--md-sys-color-outline-soft);
+  --primary: var(--md-sys-color-primary);
+  --on-primary: var(--md-sys-color-on-primary);
+  --secondary: var(--md-sys-color-secondary);
+  --tertiary: var(--md-sys-color-tertiary);
+  --primary-surface: var(--md-sys-color-primary-surface);
+  --primary-line: var(--md-sys-color-primary-line);
+  --profit: var(--app-color-profit);
+  --loss: var(--app-color-loss);
+  --app-glass-blur: 9px;
+  --app-backdrop-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: #0b0b0d;
+  font-family: "JetBrains Mono", "Vazirmatn", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-start;
+  -webkit-font-smoothing: antialiased;
+}
+
+.screen {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--on-surface);
+  border: 1px solid #2a2a30;
+  border-radius: 18px;
+  font-family: "JetBrains Mono", "Vazirmatn", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  line-height: 1.4;
+}
+.frame-mobile {
+  width: 390px;
+  height: 844px;
+}
+.frame-desktop {
+  width: 1440px;
+  height: 900px;
+  border-radius: 14px;
+}
+
+/* ---------- backdrop ---------- */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--bg);
+}
+.backdrop .pool {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle 62dvh at 50% 46%,
+    var(--app-backdrop-pool-a) 0%,
+    var(--app-backdrop-pool-b) 52%,
+    transparent 78%
+  );
+}
+.backdrop .vignette {
+  position: absolute;
+  inset: 0;
+  background: var(--app-backdrop-vignette);
+}
+.backdrop .noise {
+  position: absolute;
+  inset: 0;
+  background-image: var(--app-backdrop-noise);
+  background-size: 160px 160px;
+  opacity: var(--app-backdrop-noise-opacity);
+}
+
+/* ---------- phone status / gesture bars ---------- */
+.statusbar {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+.status-icons {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+}
+.gesture-bar {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 18px;
+  display: grid;
+  place-items: center;
+}
+.gesture-bar span {
+  width: 108px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--outline-variant);
+}
+
+/* ---------- app chrome ---------- */
+.chrome {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  background-color: var(--app-glass-chrome);
+  -webkit-backdrop-filter: blur(var(--app-glass-blur)) saturate(115%);
+  backdrop-filter: blur(var(--app-glass-blur)) saturate(115%);
+  box-shadow:
+    inset 0 1px 0 var(--app-glass-edge),
+    var(--app-glass-chrome-lift);
+}
+.app-head {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--outline-soft);
+}
+.frame-desktop .app-head {
+  height: 64px;
+  padding: 0 24px;
+}
+.head-titles {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.head-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.frame-desktop .head-title {
+  font-size: 18px;
+  line-height: 24px;
+}
+.head-subtitle {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.subhead {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 16px;
+}
+.frame-desktop .subhead {
+  padding: 0 24px;
+}
+.tab {
+  height: 32px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+.tab.active {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* ---------- viewport and page ---------- */
+.viewport {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 16px;
+}
+.page--scrolled {
+  padding-top: 4px;
+}
+.frame-desktop .page {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* ---------- shared surfaces ---------- */
+.glass-panel {
+  position: relative;
+  background-color: var(--app-glass-panel);
+  background-image: linear-gradient(160deg, var(--app-glass-sheen), rgba(255, 255, 255, 0) 46%);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  -webkit-backdrop-filter: blur(var(--app-glass-blur)) saturate(115%);
+  backdrop-filter: blur(var(--app-glass-blur)) saturate(115%);
+  box-shadow:
+    inset 0 1px 0 var(--app-glass-edge),
+    var(--app-glass-lift);
+  overflow: hidden;
+}
+.glass-sub {
+  background-color: var(--app-glass-panel-sub);
+  background-image: linear-gradient(160deg, var(--app-glass-sheen-sub), rgba(255, 255, 255, 0) 52%);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 var(--app-glass-edge),
+    var(--app-glass-sub-lift);
+}
+.glass-tint {
+  background-color: var(--app-glass-tint);
+  background-image: linear-gradient(
+    160deg,
+    var(--app-glass-control-sheen),
+    var(--app-glass-control-sheen-soft) 42%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  box-shadow:
+    inset 0 1px 0 var(--app-glass-control-edge),
+    inset 0 -1px 0 var(--app-glass-control-shade);
+}
+
+/* ---------- type helpers ---------- */
+.type-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+.profit {
+  color: var(--profit);
+}
+.loss {
+  color: var(--loss);
+}
+.muted {
+  color: var(--text-2);
+}
+
+/* ---------- controls ---------- */
+.btn {
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: transparent;
+  color: var(--on-surface);
+  cursor: pointer;
+}
+.frame-desktop .btn {
+  height: 40px;
+}
+.btn svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+.btn-outline {
+  border-color: var(--outline);
+  color: var(--on-surface);
+}
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.btn-tonal {
+  border: 1px solid var(--outline-variant);
+  color: var(--on-surface);
+}
+.chip {
+  display: inline-flex;
+  height: 24px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--outline-variant);
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+.icon-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.icon-btn--md svg {
+  width: 20px;
+  height: 20px;
+}
+.icon-btn::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 10px;
+}
+
+/* ---------- filter bar ---------- */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.filter-spacer {
+  flex: 1 1 auto;
+}
+
+/* ---------- compact price status ---------- */
+.price-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+  flex: 0 0 auto;
+}
+.price-status-main {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.price-source {
+  margin: 0;
+  font-weight: 500;
+  color: var(--on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- hero summary ---------- */
+.hero {
+  padding: 12px;
+  flex: 0 0 auto;
+}
+.frame-desktop .hero {
+  padding: 16px;
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 8px;
+}
+.frame-desktop .hero-grid {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 24px;
+}
+.hero-total {
+  grid-column: span 2;
+  border-bottom: 1px solid var(--outline-soft);
+  padding-bottom: 8px;
+}
+.frame-desktop .hero-total {
+  grid-column: auto;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.hero-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+}
+.hero-label-row .type-label {
+  color: var(--text-2);
+}
+.hero-count {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+.hero-total-value {
+  margin: 4px 0 0;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hero-pnl,
+.hero-cost {
+  min-width: 0;
+}
+.frame-desktop .hero-pnl {
+  border-inline-start: 1px solid var(--outline-soft);
+  padding-inline-start: 24px;
+}
+.frame-desktop .hero-cost {
+  border-inline-start: 1px solid var(--outline-soft);
+  padding-inline-start: 24px;
+}
+.hero-cost {
+  border-inline-start: 1px solid var(--outline-soft);
+  padding-inline-start: 16px;
+}
+.hero-pnl .type-label,
+.hero-cost .type-label {
+  color: var(--text-2);
+}
+.hero-stat-value {
+  margin: 4px 0 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hero-stat-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hero-allocation {
+  margin-top: 12px;
+  border-top: 1px solid var(--outline-soft);
+  padding-top: 12px;
+}
+.frame-desktop .hero-allocation {
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.allocation-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.allocation-head .type-label {
+  color: var(--text-2);
+}
+.allocation-hint {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+.allocation-bar {
+  margin-top: 6px;
+  display: flex;
+  height: 12px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-5);
+  box-shadow: 0 0 0 1px var(--outline-variant);
+}
+.allocation-bar span {
+  height: 100%;
+  flex-basis: 0;
+}
+.allocation-legend {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 6px;
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+.legend-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--outline-variant);
+}
+.legend-value {
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+/* ---------- holdings ---------- */
+.holdings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.holdings-head {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px;
+}
+.holdings-title {
+  margin: 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-2);
+}
+.count {
+  display: inline-flex;
+  height: 20px;
+  min-width: 20px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid var(--outline-variant);
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.holdings-sort {
+  margin-inline-start: auto;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+.holding-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.holding-item {
+  min-width: 0;
+}
+.holding-card {
+  padding: 12px;
+}
+.frame-desktop .holding-card {
+  padding: 12px 16px;
+}
+.holding-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+}
+.holding-identity {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.holding-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--outline) 60%, transparent);
+}
+.holding-symbol {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.holding-name {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.holding-actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.holding-value-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+.holding-value {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  color: var(--on-surface);
+  white-space: nowrap;
+}
+.holding-pnl {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.holding-metrics {
+  margin: 12px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 12px;
+}
+.frame-desktop .holding-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metric {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.metric dt {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.metric dd {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface);
+  font-variant-numeric: tabular-nums;
+}
+.metric-value {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.metric-value.at-cost {
+  color: var(--text-2);
+}
+.metric-value.price-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.price-value {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.price-move {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.holding-note {
+  margin: 12px 0 0;
+  border-top: 1px solid var(--outline-soft);
+  padding-top: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  color: var(--text-2);
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════
+     20 · Mobile · Dark · Portfolio overview (top of page)
+     ══════════════════════════════════════════════════════════════ -->
+<section class="screen frame-mobile glass-on" data-theme="dark" data-accent="blue" lang="en" dir="ltr" data-screen="20-mobile-dark-portfolio">
+  <div class="backdrop" aria-hidden="true"><div class="pool"></div><div class="vignette"></div><div class="noise"></div></div>
+  <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+  <div class="chrome">
+    <header class="app-head">
+      <button class="icon-btn icon-btn--md" aria-label="Open navigation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div class="head-titles">
+        <h1 class="head-title">Portfolio</h1>
+        <p class="head-subtitle">Overview</p>
+      </div>
+    </header>
+    <nav class="subhead" aria-label="Portfolio sections">
+      <span class="tab active">Overview</span>
+      <span class="tab">Stats</span>
+    </nav>
+  </div>
+  <div class="viewport">
+    <div class="page">
+      <div class="filter-bar">
+        <button class="btn btn-outline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+          Filters
+        </button>
+        <div class="filter-spacer"></div>
+        <button class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          Add asset
+        </button>
+      </div>
+
+      <section class="price-status glass-sub" aria-label="Price status">
+        <div class="price-status-main">
+          <p class="price-source">Live prices · Binance</p>
+        </div>
+        <button class="btn btn-tonal glass-tint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          Refresh prices
+        </button>
+      </section>
+
+      <section class="hero glass-panel" aria-label="Portfolio summary">
+        <div class="hero-grid">
+          <div class="hero-total">
+            <div class="hero-label-row">
+              <span class="type-label">Total value</span>
+              <span class="hero-count">3 assets</span>
+            </div>
+            <p class="hero-total-value">$12,403.58</p>
+          </div>
+          <div class="hero-pnl">
+            <span class="type-label">Unrealized PnL</span>
+            <p class="hero-stat-value loss">-$96.42</p>
+            <p class="hero-stat-hint loss">-0.77%</p>
+          </div>
+          <div class="hero-cost">
+            <span class="type-label">Total cost</span>
+            <p class="hero-stat-value">$12,500.00</p>
+          </div>
+        </div>
+        <div class="hero-allocation">
+          <div class="allocation-head">
+            <span class="type-label">Allocation</span>
+            <span class="allocation-hint">Largest first</span>
+          </div>
+          <div class="allocation-bar" role="img" aria-label="Allocation: BTC 54.7%, ETH 41.2%, USDT 4%" dir="ltr">
+            <span style="background-color: var(--md-sys-color-primary); flex-grow: 54.7308;"></span>
+            <span style="background-color: var(--md-sys-color-tertiary); flex-grow: 41.2381;"></span>
+            <span style="background-color: var(--md-sys-color-secondary); flex-grow: 4.0311;"></span>
+          </div>
+          <div class="allocation-legend">
+            <span class="legend-item"><span class="legend-dot" style="background-color: var(--md-sys-color-primary);"></span>BTC <span class="legend-value">54.7%</span></span>
+            <span class="legend-item"><span class="legend-dot" style="background-color: var(--md-sys-color-tertiary);"></span>ETH <span class="legend-value">41.2%</span></span>
+            <span class="legend-item"><span class="legend-dot" style="background-color: var(--md-sys-color-secondary);"></span>USDT <span class="legend-value">4%</span></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="holdings" aria-label="Holdings">
+        <header class="holdings-head">
+          <h2 class="type-label holdings-title">Holdings</h2>
+          <span class="count glass-tint">3</span>
+          <span class="holdings-sort">Largest first</span>
+        </header>
+        <ul class="holding-list">
+          <li class="holding-item">
+            <article class="holding-card glass-sub">
+              <header class="holding-head">
+                <div class="holding-identity">
+                  <span class="holding-dot" aria-hidden="true" style="background-color: var(--md-sys-color-primary);"></span>
+                  <span class="holding-symbol">BTC</span>
+                  <span class="holding-name">Bitcoin</span>
+                  <span class="chip glass-tint">Crypto</span>
+                </div>
+                <div class="holding-actions">
+                  <button class="icon-btn" aria-label="Edit BTC">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                  </button>
+                  <button class="icon-btn" aria-label="Delete BTC">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                  </button>
+                </div>
+              </header>
+              <div class="holding-value-row">
+                <p class="holding-value">$6,788.58</p>
+                <p class="holding-pnl"><span class="loss">-$1,011.42</span><span aria-hidden="true">·</span><span class="loss">-12.97%</span></p>
+              </div>
+              <dl class="holding-metrics">
+                <div class="metric">
+                  <dt>Quantity</dt>
+                  <dd><span class="metric-value">0.15</span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Avg cost</dt>
+                  <dd><span class="metric-value">52,000</span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Price</dt>
+                  <dd><span class="metric-value price-line"><span class="price-value">45,257.2</span><span class="price-move loss">-12.97%</span></span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Allocation</dt>
+                  <dd><span class="metric-value">54.7%</span></dd>
+                </div>
+              </dl>
+              <p class="holding-note">Core holding, added on dips.</p>
+            </article>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     21 · Mobile · Dark · Holdings (scrolled state, card variants)
+     ══════════════════════════════════════════════════════════════ -->
+<section class="screen frame-mobile glass-on" data-theme="dark" data-accent="blue" lang="en" dir="ltr" data-screen="21-mobile-dark-holdings">
+  <div class="backdrop" aria-hidden="true"><div class="pool"></div><div class="vignette"></div><div class="noise"></div></div>
+  <div class="statusbar"><span>9:41</span><span class="status-icons">▮▮▮ ◔ ▰</span></div>
+  <div class="chrome">
+    <header class="app-head">
+      <button class="icon-btn icon-btn--md" aria-label="Open navigation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div class="head-titles">
+        <h1 class="head-title">Portfolio</h1>
+        <p class="head-subtitle">Overview</p>
+      </div>
+    </header>
+    <nav class="subhead" aria-label="Portfolio sections">
+      <span class="tab active">Overview</span>
+      <span class="tab">Stats</span>
+    </nav>
+  </div>
+  <div class="viewport">
+    <div class="page page--scrolled">
+      <section class="holdings" aria-label="Holdings">
+        <header class="holdings-head">
+          <h2 class="type-label holdings-title">Holdings</h2>
+          <span class="count glass-tint">3</span>
+          <span class="holdings-sort">Largest first</span>
+        </header>
+        <ul class="holding-list">
+          <li class="holding-item">
+            <article class="holding-card glass-sub">
+              <header class="holding-head">
+                <div class="holding-identity">
+                  <span class="holding-dot" aria-hidden="true" style="background-color: var(--md-sys-color-primary);"></span>
+                  <span class="holding-symbol">BTC</span>
+                  <span class="holding-name">Bitcoin</span>
+                  <span class="chip glass-tint">Crypto</span>
+                </div>
+                <div class="holding-actions">
+                  <button class="icon-btn" aria-label="Edit BTC">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                  </button>
+                  <button class="icon-btn" aria-label="Delete BTC">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                  </button>
+                </div>
+              </header>
+              <div class="holding-value-row">
+                <p class="holding-value">$6,788.58</p>
+                <p class="holding-pnl"><span class="loss">-$1,011.42</span><span aria-hidden="true">·</span><span class="loss">-12.97%</span></p>
+              </div>
+              <dl class="holding-metrics">
+                <div class="metric">
+                  <dt>Quantity</dt>
+                  <dd><span class="metric-value">0.15</span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Avg cost</dt>
+                  <dd><span class="metric-value">52,000</span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Price</dt>
+                  <dd><span class="metric-value price-line"><span class="price-value">45,257.2</span><span class="price-move loss">-12.97%</span></span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Allocation</dt>
+                  <dd><span class="metric-value">54.7%</span></dd>
+                </div>
+              </dl>
+              <p class="holding-note">Core holding, added on dips.</p>
+            </article>
+          </li>
+
+          <li class="holding-item">
+            <article class="holding-card glass-sub">
+              <header class="holding-head">
+                <div class="holding-identity">
+                  <span class="holding-dot" aria-hidden="true" style="background-color: var(--md-sys-color-tertiary);"></span>
+                  <span class="holding-symbol">ETH</span>
+                  <span class="holding-name">Ethereum</span>
+                  <span class="chip glass-tint">Crypto</span>
+                </div>
+                <div class="holding-actions">
+                  <button class="icon-btn" aria-label="Edit ETH">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                  </button>
+                  <button class="icon-btn" aria-label="Delete ETH">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                  </button>
+                </div>
+              </header>
+              <div class="holding-value-row">
+                <p class="holding-value">$5,115.00</p>
+                <p class="holding-pnl"><span class="profit">$915.00</span><span aria-hidden="true">·</span><span class="profit">21.79%</span></p>
+              </div>
+              <dl class="holding-metrics">
+                <div class="metric">
+                  <dt>Quantity</dt>
+                  <dd><span class="metric-value">1.5</span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Avg cost</dt>
+                  <dd><span class="metric-value">2,800</span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Price</dt>
+                  <dd><span class="metric-value price-line"><span class="price-value">3,410</span><span class="price-move profit">21.79%</span></span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Allocation</dt>
+                  <dd><span class="metric-value">41.2%</span></dd>
+                </div>
+              </dl>
+            </article>
+          </li>
+
+          <li class="holding-item">
+            <article class="holding-card glass-sub">
+              <header class="holding-head">
+                <div class="holding-identity">
+                  <span class="holding-dot" aria-hidden="true" style="background-color: var(--md-sys-color-secondary);"></span>
+                  <span class="holding-symbol">USDT</span>
+                  <span class="holding-name">Tether</span>
+                  <span class="chip glass-tint">Crypto</span>
+                </div>
+                <div class="holding-actions">
+                  <button class="icon-btn" aria-label="Edit USDT">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                  </button>
+                  <button class="icon-btn" aria-label="Delete USDT">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                  </button>
+                </div>
+              </header>
+              <div class="holding-value-row">
+                <p class="holding-value">$500.00</p>
+                <p class="holding-pnl"><span>$0.00</span><span aria-hidden="true">·</span><span>0%</span></p>
+              </div>
+              <dl class="holding-metrics">
+                <div class="metric">
+                  <dt>Quantity</dt>
+                  <dd><span class="metric-value">500</span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Avg cost</dt>
+                  <dd><span class="metric-value">1</span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Price</dt>
+                  <dd><span class="metric-value at-cost">at cost</span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Allocation</dt>
+                  <dd><span class="metric-value">4%</span></dd>
+                </div>
+              </dl>
+            </article>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     22 · Desktop · Light · Portfolio overview
+     ══════════════════════════════════════════════════════════════ -->
+<section class="screen frame-desktop glass-on" data-theme="light" data-accent="blue" lang="en" dir="ltr" data-screen="22-desktop-light-portfolio">
+  <div class="backdrop" aria-hidden="true"><div class="pool"></div><div class="vignette"></div><div class="noise"></div></div>
+  <div class="chrome">
+    <header class="app-head">
+      <button class="icon-btn icon-btn--md" aria-label="Open navigation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div class="head-titles">
+        <h1 class="head-title">Portfolio</h1>
+        <p class="head-subtitle">Overview</p>
+      </div>
+    </header>
+    <nav class="subhead" aria-label="Portfolio sections">
+      <span class="tab active">Overview</span>
+      <span class="tab">Stats</span>
+    </nav>
+  </div>
+  <div class="viewport">
+    <div class="page">
+      <div class="filter-bar">
+        <button class="btn btn-outline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+          Filters
+        </button>
+        <div class="filter-spacer"></div>
+        <button class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          Add asset
+        </button>
+      </div>
+
+      <section class="price-status glass-sub" aria-label="Price status">
+        <div class="price-status-main">
+          <p class="price-source">Live prices · Binance</p>
+        </div>
+        <button class="btn btn-tonal glass-tint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          Refresh prices
+        </button>
+      </section>
+
+      <section class="hero glass-panel" aria-label="Portfolio summary">
+        <div class="hero-grid">
+          <div class="hero-total">
+            <div class="hero-label-row">
+              <span class="type-label">Total value</span>
+              <span class="hero-count">3 assets</span>
+            </div>
+            <p class="hero-total-value">$12,403.58</p>
+          </div>
+          <div class="hero-pnl">
+            <span class="type-label">Unrealized PnL</span>
+            <p class="hero-stat-value loss">-$96.42</p>
+            <p class="hero-stat-hint loss">-0.77%</p>
+          </div>
+          <div class="hero-cost">
+            <span class="type-label">Total cost</span>
+            <p class="hero-stat-value">$12,500.00</p>
+          </div>
+        </div>
+        <div class="hero-allocation">
+          <div class="allocation-head">
+            <span class="type-label">Allocation</span>
+            <span class="allocation-hint">Largest first</span>
+          </div>
+          <div class="allocation-bar" role="img" aria-label="Allocation: BTC 54.7%, ETH 41.2%, USDT 4%" dir="ltr">
+            <span style="background-color: var(--md-sys-color-primary); flex-grow: 54.7308;"></span>
+            <span style="background-color: var(--md-sys-color-tertiary); flex-grow: 41.2381;"></span>
+            <span style="background-color: var(--md-sys-color-secondary); flex-grow: 4.0311;"></span>
+          </div>
+          <div class="allocation-legend">
+            <span class="legend-item"><span class="legend-dot" style="background-color: var(--md-sys-color-primary);"></span>BTC <span class="legend-value">54.7%</span></span>
+            <span class="legend-item"><span class="legend-dot" style="background-color: var(--md-sys-color-tertiary);"></span>ETH <span class="legend-value">41.2%</span></span>
+            <span class="legend-item"><span class="legend-dot" style="background-color: var(--md-sys-color-secondary);"></span>USDT <span class="legend-value">4%</span></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="holdings" aria-label="Holdings">
+        <header class="holdings-head">
+          <h2 class="type-label holdings-title">Holdings</h2>
+          <span class="count glass-tint">3</span>
+          <span class="holdings-sort">Largest first</span>
+        </header>
+        <ul class="holding-list">
+          <li class="holding-item">
+            <article class="holding-card glass-sub">
+              <header class="holding-head">
+                <div class="holding-identity">
+                  <span class="holding-dot" aria-hidden="true" style="background-color: var(--md-sys-color-primary);"></span>
+                  <span class="holding-symbol">BTC</span>
+                  <span class="holding-name">Bitcoin</span>
+                  <span class="chip glass-tint">Crypto</span>
+                </div>
+                <div class="holding-actions">
+                  <button class="icon-btn" aria-label="Edit BTC">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                  </button>
+                  <button class="icon-btn" aria-label="Delete BTC">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                  </button>
+                </div>
+              </header>
+              <div class="holding-value-row">
+                <p class="holding-value">$6,788.58</p>
+                <p class="holding-pnl"><span class="loss">-$1,011.42</span><span aria-hidden="true">·</span><span class="loss">-12.97%</span></p>
+              </div>
+              <dl class="holding-metrics">
+                <div class="metric">
+                  <dt>Quantity</dt>
+                  <dd><span class="metric-value">0.15</span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Avg cost</dt>
+                  <dd><span class="metric-value">52,000</span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Price</dt>
+                  <dd><span class="metric-value price-line"><span class="price-value">45,257.2</span><span class="price-move loss">-12.97%</span></span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Allocation</dt>
+                  <dd><span class="metric-value">54.7%</span></dd>
+                </div>
+              </dl>
+              <p class="holding-note">Core holding, added on dips.</p>
+            </article>
+          </li>
+
+          <li class="holding-item">
+            <article class="holding-card glass-sub">
+              <header class="holding-head">
+                <div class="holding-identity">
+                  <span class="holding-dot" aria-hidden="true" style="background-color: var(--md-sys-color-tertiary);"></span>
+                  <span class="holding-symbol">ETH</span>
+                  <span class="holding-name">Ethereum</span>
+                  <span class="chip glass-tint">Crypto</span>
+                </div>
+                <div class="holding-actions">
+                  <button class="icon-btn" aria-label="Edit ETH">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                  </button>
+                  <button class="icon-btn" aria-label="Delete ETH">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                  </button>
+                </div>
+              </header>
+              <div class="holding-value-row">
+                <p class="holding-value">$5,115.00</p>
+                <p class="holding-pnl"><span class="profit">$915.00</span><span aria-hidden="true">·</span><span class="profit">21.79%</span></p>
+              </div>
+              <dl class="holding-metrics">
+                <div class="metric">
+                  <dt>Quantity</dt>
+                  <dd><span class="metric-value">1.5</span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Avg cost</dt>
+                  <dd><span class="metric-value">2,800</span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Price</dt>
+                  <dd><span class="metric-value price-line"><span class="price-value">3,410</span><span class="price-move profit">21.79%</span></span></dd>
+                </div>
+                <div class="metric">
+                  <dt>Allocation</dt>
+                  <dd><span class="metric-value">41.2%</span></dd>
+                </div>
+              </dl>
+            </article>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
