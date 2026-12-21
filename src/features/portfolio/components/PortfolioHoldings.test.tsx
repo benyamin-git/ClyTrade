@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Asset } from '@/data/models/asset'
 import { I18nProvider } from '@/i18n/I18nProvider'
-import { formatDateTime } from '@/lib/dates'
 import type { ProviderPrice } from '@/market/types'
 import { toAssetRows } from '../logic/assetFilters'
 import { PortfolioHoldings } from './PortfolioHoldings'
@@ -65,7 +64,7 @@ describe('PortfolioHoldings', () => {
     const manual = asset({
       id: 'usdt',
       symbol: 'USDT',
-      market: 'forex',
+      market: 'crypto',
       quantity: 500,
       averageCost: 1,
       currentPrice: 1,
@@ -74,7 +73,8 @@ describe('PortfolioHoldings', () => {
     const onDelete = vi.fn<(item: Asset) => void>()
     renderHoldings({ assets: [manual], onEdit, onDelete })
 
-    expect(screen.getByText('Manual')).toBeInTheDocument()
+    expect(screen.getByText('at cost')).toBeInTheDocument()
+    expect(screen.queryByText('Manual')).not.toBeInTheDocument()
     expect(document.querySelector('time')).toBeNull()
     const editButton = screen.getByRole('button', { name: 'Edit USDT' })
     expect(editButton.closest('.hidden')).toBeNull()
@@ -146,11 +146,11 @@ describe('PortfolioHoldings', () => {
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
   })
 
-  it('labels the price timestamp with its date inside the price metric', () => {
-    const fetchedAt = Date.now()
+  it('shows price movement alongside the price inside the price metric', () => {
     const btc = asset({
       id: 'btc',
       symbol: 'BTC',
+      averageCost: 60000,
       autoPrice: true,
       binanceSymbol: 'BTCUSDT',
     })
@@ -164,7 +164,7 @@ describe('PortfolioHoldings', () => {
             symbol: 'BTC',
             provider: 'binance',
             price: 68000,
-            fetchedAt,
+            fetchedAt: Date.now(),
             sourceTimestamp: null,
           },
         ],
@@ -172,24 +172,23 @@ describe('PortfolioHoldings', () => {
     })
 
     const row = screen.getAllByRole('listitem')[0]!
-    const time = row.querySelector('time')
-    expect(time).not.toBeNull()
-    expect(time).toHaveTextContent(`Price updated ${formatDateTime(fetchedAt)}`)
     const priceLabel = within(row).getByText('Price')
-    expect(priceLabel.parentElement).toContainElement(time)
+    expect(priceLabel.parentElement).toHaveTextContent('68,000')
+    expect(priceLabel.parentElement).toHaveTextContent('13.33%')
+    expect(within(priceLabel.parentElement!).getByText('13.33%')).toHaveClass('text-profit')
+    expect(row.querySelector('time')).toBeNull()
   })
 
   it('renders a finite but out-of-range timestamp without throwing', () => {
     const btc = asset({
       id: 'btc',
       symbol: 'BTC',
+      autoPrice: true,
       currentPrice: 68000,
       priceUpdatedAt: 1e20,
     })
 
     expect(() => renderHoldings({ assets: [btc] })).not.toThrow()
-    const time = screen.getAllByRole('listitem')[0]!.querySelector('time')
-    expect(time).toHaveTextContent('Price updated —')
-    expect(time).not.toHaveAttribute('dateTime')
+    expect(screen.getAllByRole('listitem')[0]!.querySelector('time')).toBeNull()
   })
 })

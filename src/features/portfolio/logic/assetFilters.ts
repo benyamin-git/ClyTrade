@@ -67,11 +67,11 @@ export function toAssetRows(
   const effective = buildEffectivePriceMap(assets, prices, now)
   return assets.map((asset) => {
     const effectivePrice = effective.get(asset.id) ?? {
-      price: asset.currentPrice,
-      updatedAt: asset.priceUpdatedAt ?? null,
-      source: asset.currentPrice !== null ? 'persisted' : null,
+      price: null,
+      updatedAt: null,
+      source: null,
       stale: false,
-      autoPriced: false,
+      autoPriced: asset.market === 'crypto' && asset.autoPrice,
     }
     return {
       asset,

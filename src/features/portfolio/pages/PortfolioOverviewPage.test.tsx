@@ -7,7 +7,6 @@ import type { Asset, AssetDraft } from '@/data/models/asset'
 import { clearAssets, createAsset } from '@/data/repositories/assets.repo'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
-import { formatDateTime } from '@/lib/dates'
 import type { ProviderPrice } from '@/market/types'
 import { PortfolioOverviewPage } from './PortfolioOverviewPage'
 
@@ -72,6 +71,7 @@ async function ready() {
 describe('PortfolioOverviewPage filters', () => {
   beforeEach(async () => {
     await clearAssets()
+    marketState.prices = new Map()
   })
 
   it('filters the table to the selected markets', async () => {
@@ -111,14 +111,43 @@ describe('PortfolioOverviewPage filters', () => {
   })
 
   it('narrows the table and totals by outcome and restores them with Clear all', async () => {
-    await createAsset(draft({ symbol: 'AAA', market: 'crypto', quantity: 3, currentPrice: 150 }))
-    await createAsset(draft({ symbol: 'BBB', market: 'stocks', quantity: 2, currentPrice: 200 }))
-    await createAsset(draft({ symbol: 'CCC', market: 'forex', quantity: 1, currentPrice: 50 }))
+    const fetchedAt = Date.now()
+    marketState.prices = new Map([
+      [
+        'binance:AAAUSDT',
+        providerPrice({ key: 'binance:AAAUSDT', symbol: 'AAA', price: 150, fetchedAt }),
+      ],
+      [
+        'binance:BBBUSDT',
+        providerPrice({ key: 'binance:BBBUSDT', symbol: 'BBB', price: 80, fetchedAt }),
+      ],
+    ])
+    await createAsset(
+      draft({
+        symbol: 'AAA',
+        market: 'crypto',
+        autoPrice: true,
+        binanceSymbol: 'AAAUSDT',
+        quantity: 3,
+        averageCost: 100,
+      }),
+    )
+    await createAsset(
+      draft({
+        symbol: 'BBB',
+        market: 'crypto',
+        autoPrice: true,
+        binanceSymbol: 'BBBUSDT',
+        quantity: 2,
+        averageCost: 100,
+      }),
+    )
+    await createAsset(draft({ symbol: 'CCC', market: 'crypto', quantity: 1, averageCost: 50 }))
 
     renderPage()
     await ready()
     expect(await holdings().findByText('AAA')).toBeInTheDocument()
-    expect(screen.getByText('$900.00')).toBeInTheDocument()
+    expect(within(screen.getByTestId('portfolio-hero')).getByText('$690.00')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Outcome/ }))
@@ -126,17 +155,16 @@ describe('PortfolioOverviewPage filters', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Done' }))
 
     expect(holdings().getByText('AAA')).toBeInTheDocument()
-    expect(holdings().getByText('BBB')).toBeInTheDocument()
+    expect(screen.queryByText('BBB')).not.toBeInTheDocument()
     expect(screen.queryByText('CCC')).not.toBeInTheDocument()
-    expect(screen.getByText('$850.00')).toBeInTheDocument()
-    expect(screen.queryByText('$900.00')).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('portfolio-hero')).getByText('$450.00')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters: 1 active' }))
     await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
 
+    expect(holdings().getByText('BBB')).toBeInTheDocument()
     expect(holdings().getByText('CCC')).toBeInTheDocument()
-    expect(screen.getByText('$900.00')).toBeInTheDocument()
-    expect(screen.queryByText('$850.00')).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('portfolio-hero')).getByText('$690.00')).toBeInTheDocument()
   })
 
   it('shows the filtered-empty state when nothing matches', async () => {
@@ -266,8 +294,8 @@ describe('PortfolioOverviewPage holdings', () => {
   })
 
   it('assigns allocation shares and colors after sorting by value', async () => {
-    await createAsset(draft({ symbol: 'BIG', quantity: 1, averageCost: 100, currentPrice: 300 }))
-    await createAsset(draft({ symbol: 'SMALL', quantity: 1, averageCost: 100, currentPrice: 100 }))
+    await createAsset(draft({ symbol: 'BIG', quantity: 1, averageCost: 300 }))
+    await createAsset(draft({ symbol: 'SMALL', quantity: 1, averageCost: 100 }))
 
     renderPage()
     await ready()
@@ -282,11 +310,11 @@ describe('PortfolioOverviewPage holdings', () => {
     expect(dots[1]?.style.backgroundColor).toBe('var(--md-sys-color-tertiary)')
   })
 
-  it('labels manual prices and does not render a provider time', async () => {
+  it('shows static holdings at cost and does not render a provider time', async () => {
     await createAsset(
       draft({
         symbol: 'USDT',
-        market: 'forex',
+        market: 'crypto',
         quantity: 500,
         averageCost: 1,
         currentPrice: 1,
@@ -294,7 +322,8 @@ describe('PortfolioOverviewPage holdings', () => {
     )
 
     const { container } = renderPage()
-    expect(await screen.findByText('Manual')).toBeInTheDocument()
+    expect(await holdings().findByText('at cost')).toBeInTheDocument()
+    expect(screen.queryByText('Manual')).not.toBeInTheDocument()
     expect(container.querySelector('time')).toBeNull()
   })
 
@@ -334,17 +363,18 @@ describe('PortfolioOverviewPage holdings', () => {
   })
 })
 
-describe('PortfolioOverviewPage automatic prices', () => {
+describe('PortfolioOverviewPage live prices', () => {
   beforeEach(async () => {
     await clearAssets()
     marketState.prices = new Map()
   })
 
-  it('shows a fresh crypto price and its timestamp', async () => {
+  it('shows a fresh crypto price and its move from average cost', async () => {
     await createAsset(
       draft({
         symbol: 'BTC',
         market: 'crypto',
+        averageCost: 60000,
         autoPrice: true,
         binanceSymbol: 'BTCUSDT',
       }),
@@ -357,11 +387,13 @@ describe('PortfolioOverviewPage automatic prices', () => {
     renderPage()
 
     expect(await screen.findByText('68,000')).toBeInTheDocument()
-    expect(screen.getByText(`Price updated ${formatDateTime(fetchedAt)}`)).toBeInTheDocument()
+    const priceLabel = holdings().getByText('Price')
+    expect(priceLabel.parentElement).toHaveTextContent('13.33%')
+    expect(screen.queryByText(/Price updated/)).not.toBeInTheDocument()
     expect(screen.queryByText('Stale')).not.toBeInTheDocument()
   })
 
-  it('does not write or show provider timestamps for manual assets', async () => {
+  it('does not show provider prices for static assets', async () => {
     await createAsset(
       draft({
         symbol: 'BTC',
@@ -379,10 +411,10 @@ describe('PortfolioOverviewPage automatic prices', () => {
 
     expect(await screen.findByText('at cost')).toBeInTheDocument()
     expect(screen.queryByText('Stale')).not.toBeInTheDocument()
-    expect(screen.queryByText(`Price updated ${formatDateTime(fetchedAt)}`)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Price updated/)).not.toBeInTheDocument()
   })
 
-  it('does not show provider timestamps for non-crypto assets', async () => {
+  it('does not show provider prices for non-crypto assets', async () => {
     await createAsset(
       draft({
         symbol: 'BTC',
@@ -400,10 +432,10 @@ describe('PortfolioOverviewPage automatic prices', () => {
 
     expect(await screen.findByText('at cost')).toBeInTheDocument()
     expect(screen.queryByText('Stale')).not.toBeInTheDocument()
-    expect(screen.queryByText(`Price updated ${formatDateTime(fetchedAt)}`)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Price updated/)).not.toBeInTheDocument()
   })
 
-  it('ignores fresh provider prices for manual and non-crypto rows', async () => {
+  it('ignores fresh provider prices for static and non-crypto rows', async () => {
     await createAsset(
       draft({
         symbol: 'BTC',
@@ -455,11 +487,11 @@ describe('PortfolioOverviewPage automatic prices', () => {
     renderPage()
 
     expect(await screen.findByText('Stale')).toBeInTheDocument()
-    expect(screen.getByText(`Price updated ${formatDateTime(fetchedAt)}`)).toBeInTheDocument()
+    expect(screen.queryByText(/Price updated/)).not.toBeInTheDocument()
     expect(screen.getByText('at cost')).toBeInTheDocument()
   })
 
-  it('shows a truthful no-auto-priced state for manual-only portfolios', async () => {
+  it('shows a truthful no-live-priced state for static-only portfolios', async () => {
     await createAsset(
       draft({
         symbol: 'BTC',
@@ -472,7 +504,7 @@ describe('PortfolioOverviewPage automatic prices', () => {
     await ready()
 
     const status = screen.getByTestId('portfolio-price-status')
-    expect(within(status).getByText('No auto-priced holdings')).toBeInTheDocument()
+    expect(within(status).getByText('No live-priced holdings')).toBeInTheDocument()
     expect(within(status).queryByText('No prices loaded yet')).not.toBeInTheDocument()
     expect(within(status).queryByRole('button', { name: 'Refresh prices' })).not.toBeInTheDocument()
   })

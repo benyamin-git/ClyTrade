@@ -70,7 +70,7 @@ describe('buildSampleData', () => {
     expect(assets.some((asset) => asset.currentPrice !== null)).toBe(true)
   })
 
-  it('seeds live prices for most crypto records and keeps manual examples', () => {
+  it('seeds live prices for mapped crypto records and a static crypto example', () => {
     expect(trades.every((trade) => trade.autoClose === false)).toBe(true)
     expect(trades.every((trade) => trade.isSample === true)).toBe(true)
     expect(assets.every((asset) => asset.isSample === true)).toBe(true)
@@ -82,7 +82,6 @@ describe('buildSampleData', () => {
 
     const cryptoAssets = assets.filter((asset) => asset.market === 'crypto')
     expect(cryptoAssets.length).toBeGreaterThan(0)
-    expect(cryptoAssets.filter((asset) => asset.binanceSymbol !== null).length).toBeGreaterThan(0)
     expect(
       cryptoAssets.some(
         (asset) =>
@@ -101,15 +100,21 @@ describe('buildSampleData', () => {
       ),
     ).toBe(true)
     expect(
-      assets.some(
-        (asset) => asset.market !== 'crypto' && !asset.autoPrice && asset.binanceSymbol === null,
-      ),
+      cryptoAssets
+        .filter((asset) => asset.autoPrice)
+        .every((asset) => asset.binanceSymbol !== null && asset.coingeckoId !== null),
     ).toBe(true)
+    expect(assets.find((asset) => asset.symbol === 'USDT')).toMatchObject({
+      market: 'crypto',
+      autoPrice: false,
+      currentPrice: null,
+      binanceSymbol: null,
+      coingeckoId: null,
+    })
   })
 
-  it('spreads sample records across markets', () => {
+  it('spreads sample trades across markets', () => {
     expect(new Set(trades.map((trade) => trade.market)).size).toBeGreaterThanOrEqual(2)
-    expect(new Set(assets.map((asset) => asset.market)).size).toBeGreaterThanOrEqual(2)
   })
 
   it('localizes strategies, notes and asset names', () => {

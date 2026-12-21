@@ -241,9 +241,10 @@ and excluded from backups; rules, events, dedupe claims, settings and records
 are backed up (schema v4 carries `alertDedupe` and `ui` appearance).
 `alertEvents` is pruned to the newest 500 after both foreground evaluation and
 background import. Sample records carry backend `isSample` flags (no visible
-tags), stay samples through edits, use automatic prices in the Portfolio when
-mapped, are excluded from alerts and background watching, and can be removed
-persistently or undone from the landing banner.
+tags), stay samples through edits, use live pricing in the Portfolio when
+mapped (sample USDT is Crypto with live pricing off), are excluded from alerts
+and background watching, and can be removed persistently or undone from the
+landing banner.
 
 ## Calculations page
 
@@ -258,7 +259,9 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   `pickAutoCandidate` — the exact-base Binance USDT pair, else the best-ranked
   CoinGecko coin. Forms use `pickPreferredCandidate` and leave the choice to the
   user. Choosing a symbol while the market is Unspecified records it as crypto
-  (and turns automatic pricing on for assets).
+  (and turns live pricing on for assets). Portfolio holdings never take a manual
+  current price: live pricing tracks a fresh quote, otherwise the holding is
+  valued at its average cost.
 - One ref-counted scheduler exists per provider choice plus CoinGecko key within
   a browser tab, shared by screens/forms in that tab. Scheduler state, in-flight
   requests and token buckets are per-tab; only the IndexedDB price cache is

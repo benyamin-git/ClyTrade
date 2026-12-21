@@ -66,11 +66,12 @@ function renderPage() {
 describe('PortfolioStatsPage filters', () => {
   beforeEach(async () => {
     await clearAssets()
+    marketState.prices = new Map()
   })
 
   it('scopes the stats to the selected markets', async () => {
-    await createAsset(draft({ symbol: 'BTC', market: 'crypto', quantity: 1, currentPrice: 100 }))
-    await createAsset(draft({ symbol: 'EURUSD', market: 'forex', quantity: 2, currentPrice: 100 }))
+    await createAsset(draft({ symbol: 'BTC', market: 'crypto', quantity: 1 }))
+    await createAsset(draft({ symbol: 'EURUSD', market: 'forex', quantity: 2 }))
 
     renderPage()
     expect(await screen.findAllByText('2 assets')).toHaveLength(2)
@@ -86,15 +87,58 @@ describe('PortfolioStatsPage filters', () => {
   })
 
   it('changes the totals with the outcome filter and restores them with Clear all', async () => {
-    await createAsset(draft({ symbol: 'AAA', market: 'crypto', quantity: 3, currentPrice: 150 }))
-    await createAsset(draft({ symbol: 'BBB', market: 'stocks', quantity: 2, currentPrice: 200 }))
-    await createAsset(draft({ symbol: 'CCC', market: 'forex', quantity: 1, currentPrice: 50 }))
+    const fetchedAt = Date.now()
+    marketState.prices = new Map([
+      [
+        'binance:AAAUSDT',
+        {
+          key: 'binance:AAAUSDT',
+          symbol: 'AAA',
+          provider: 'binance',
+          price: 160,
+          fetchedAt,
+          sourceTimestamp: null,
+        },
+      ],
+      [
+        'binance:BBBUSDT',
+        {
+          key: 'binance:BBBUSDT',
+          symbol: 'BBB',
+          provider: 'binance',
+          price: 150,
+          fetchedAt,
+          sourceTimestamp: null,
+        },
+      ],
+    ])
+    await createAsset(
+      draft({
+        symbol: 'AAA',
+        market: 'crypto',
+        autoPrice: true,
+        binanceSymbol: 'AAAUSDT',
+        quantity: 3,
+        averageCost: 100,
+      }),
+    )
+    await createAsset(
+      draft({
+        symbol: 'BBB',
+        market: 'crypto',
+        autoPrice: true,
+        binanceSymbol: 'BBBUSDT',
+        quantity: 2,
+        averageCost: 100,
+      }),
+    )
+    await createAsset(draft({ symbol: 'CCC', market: 'crypto', quantity: 1, averageCost: 50 }))
 
     renderPage()
     const summary = await screen.findByTestId('portfolio-summary')
-    expect(within(summary).getByText('$900.00')).toBeInTheDocument()
+    expect(within(summary).getByText('$830.00')).toBeInTheDocument()
     expect(
-      within(screen.getByTestId('portfolio-allocation-total')).getByText('$900.00'),
+      within(screen.getByTestId('portfolio-allocation-total')).getByText('$830.00'),
     ).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
@@ -102,21 +146,21 @@ describe('PortfolioStatsPage filters', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Gains' }))
     await userEvent.click(screen.getByRole('button', { name: 'Done' }))
 
-    expect(await screen.findAllByText('$850.00')).toHaveLength(2)
-    expect(within(summary).getByText('$850.00')).toBeInTheDocument()
+    expect(await screen.findAllByText('$780.00')).toHaveLength(2)
+    expect(within(summary).getByText('$780.00')).toBeInTheDocument()
     expect(
-      within(screen.getByTestId('portfolio-allocation-total')).getByText('$850.00'),
+      within(screen.getByTestId('portfolio-allocation-total')).getByText('$780.00'),
     ).toBeInTheDocument()
-    expect(screen.queryByText('$900.00')).not.toBeInTheDocument()
+    expect(screen.queryByText('$830.00')).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters: 1 active' }))
     await userEvent.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Clear all' }),
     )
 
-    expect(await screen.findAllByText('$900.00')).toHaveLength(2)
-    expect(within(summary).getByText('$900.00')).toBeInTheDocument()
-    expect(screen.queryByText('$850.00')).not.toBeInTheDocument()
+    expect(await screen.findAllByText('$830.00')).toHaveLength(2)
+    expect(within(summary).getByText('$830.00')).toBeInTheDocument()
+    expect(screen.queryByText('$780.00')).not.toBeInTheDocument()
   })
 
   afterEach(() => {
@@ -210,16 +254,39 @@ describe('PortfolioStatsPage filters', () => {
     }
   })
 
-  it('hides the valuation note when every holding has a current price', async () => {
-    await createAsset(draft({ symbol: 'BTC', quantity: 1, averageCost: 100, currentPrice: 100 }))
+  it('hides the valuation note when every holding has a live price', async () => {
+    const fetchedAt = Date.now()
+    marketState.prices = new Map([
+      [
+        'binance:BTCUSDT',
+        {
+          key: 'binance:BTCUSDT',
+          symbol: 'BTC',
+          provider: 'binance',
+          price: 110,
+          fetchedAt,
+          sourceTimestamp: null,
+        },
+      ],
+    ])
+    await createAsset(
+      draft({
+        symbol: 'BTC',
+        market: 'crypto',
+        autoPrice: true,
+        binanceSymbol: 'BTCUSDT',
+        quantity: 1,
+        averageCost: 100,
+      }),
+    )
 
     renderPage()
     expect(await screen.findByTestId('portfolio-summary')).toBeInTheDocument()
     expect(screen.queryByText(/valued at cost/)).not.toBeInTheDocument()
   })
 
-  it('shows the valuation note when a holding has no current price', async () => {
-    await createAsset(draft({ symbol: 'BTC', quantity: 1, averageCost: 100, currentPrice: null }))
+  it('shows the valuation note when a holding has no live price', async () => {
+    await createAsset(draft({ symbol: 'BTC', quantity: 1, averageCost: 100 }))
 
     renderPage()
     expect(await screen.findByTestId('portfolio-summary')).toBeInTheDocument()
@@ -227,8 +294,30 @@ describe('PortfolioStatsPage filters', () => {
   })
 
   it('lists value, share and PnL in the portfolio map table', async () => {
-    await createAsset(draft({ symbol: 'BIG', quantity: 1, averageCost: 100, currentPrice: 300 }))
-    await createAsset(draft({ symbol: 'SMALL', quantity: 1, averageCost: 100, currentPrice: 100 }))
+    const fetchedAt = Date.now()
+    marketState.prices = new Map([
+      [
+        'binance:BIGUSDT',
+        {
+          key: 'binance:BIGUSDT',
+          symbol: 'BIG',
+          provider: 'binance',
+          price: 300,
+          fetchedAt,
+          sourceTimestamp: null,
+        },
+      ],
+    ])
+    await createAsset(
+      draft({
+        symbol: 'BIG',
+        quantity: 1,
+        averageCost: 100,
+        autoPrice: true,
+        binanceSymbol: 'BIGUSDT',
+      }),
+    )
+    await createAsset(draft({ symbol: 'SMALL', quantity: 1, averageCost: 100 }))
 
     renderPage()
     const map = await screen.findByTestId('portfolio-map')
@@ -279,8 +368,30 @@ describe('PortfolioStatsPage filters', () => {
   })
 
   it('shows allocation shares, values and PnL with a total row', async () => {
-    await createAsset(draft({ symbol: 'BIG', quantity: 1, averageCost: 100, currentPrice: 300 }))
-    await createAsset(draft({ symbol: 'SMALL', quantity: 1, averageCost: 100, currentPrice: 100 }))
+    const fetchedAt = Date.now()
+    marketState.prices = new Map([
+      [
+        'binance:BIGUSDT',
+        {
+          key: 'binance:BIGUSDT',
+          symbol: 'BIG',
+          provider: 'binance',
+          price: 300,
+          fetchedAt,
+          sourceTimestamp: null,
+        },
+      ],
+    ])
+    await createAsset(
+      draft({
+        symbol: 'BIG',
+        quantity: 1,
+        averageCost: 100,
+        autoPrice: true,
+        binanceSymbol: 'BIGUSDT',
+      }),
+    )
+    await createAsset(draft({ symbol: 'SMALL', quantity: 1, averageCost: 100 }))
 
     renderPage()
     const allocation = await screen.findByTestId('portfolio-allocation')
@@ -332,9 +443,50 @@ describe('PortfolioStatsPage filters', () => {
   })
 
   it('orders the accessible PnL table by absolute impact', async () => {
-    await createAsset(draft({ symbol: 'AAA', quantity: 1, averageCost: 100, currentPrice: 105 }))
-    await createAsset(draft({ symbol: 'BBB', quantity: 1, averageCost: 100, currentPrice: 1 }))
-    await createAsset(draft({ symbol: 'CCC', quantity: 1, averageCost: 100, currentPrice: 150 }))
+    const fetchedAt = Date.now()
+    const quote = (symbol: string, price: number, key: string) => ({
+      key,
+      symbol,
+      provider: 'binance' as const,
+      price,
+      fetchedAt,
+      sourceTimestamp: null,
+    })
+    marketState.prices = new Map([
+      ['binance:AAAUSDT', quote('AAA', 105, 'binance:AAAUSDT')],
+      ['binance:BBBUSDT', quote('BBB', 1, 'binance:BBBUSDT')],
+      ['binance:CCCUSDT', quote('CCC', 150, 'binance:CCCUSDT')],
+    ])
+    await createAsset(
+      draft({
+        symbol: 'AAA',
+        market: 'crypto',
+        autoPrice: true,
+        binanceSymbol: 'AAAUSDT',
+        quantity: 1,
+        averageCost: 100,
+      }),
+    )
+    await createAsset(
+      draft({
+        symbol: 'BBB',
+        market: 'crypto',
+        autoPrice: true,
+        binanceSymbol: 'BBBUSDT',
+        quantity: 1,
+        averageCost: 100,
+      }),
+    )
+    await createAsset(
+      draft({
+        symbol: 'CCC',
+        market: 'crypto',
+        autoPrice: true,
+        binanceSymbol: 'CCCUSDT',
+        quantity: 1,
+        averageCost: 100,
+      }),
+    )
 
     renderPage()
     const map = await screen.findByTestId('portfolio-map')

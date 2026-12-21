@@ -2,15 +2,15 @@
 
 ## What it records
 
-The Portfolio tracks spot holdings. **Add asset** stores Symbol, Market (one of the nine markets; see [Other](/documentation/other)), Name, Quantity > 0, Average cost (required, ≥ 0), optional Current price > 0, Notes, symbol mapping and Automatic price. Holdings sort by effective value, largest first. Edit and delete sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
+The Portfolio tracks spot holdings. **Add asset** stores Symbol, Market (one of the nine markets; see [Other](/documentation/other)), Name, Quantity > 0, Average cost (required, ≥ 0), Notes, symbol mapping and Live pricing. Holdings sort by effective value, largest first. Edit and delete sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
 
-## Automatic and manual pricing
+## Live and static pricing
 
-- Automatic price defaults on for new holdings when Market is Crypto or Unspecified and off for other markets. The Automatic price toggle is shown only for Crypto holdings and can be changed any time; other markets stay manual and hide it. Sample holdings follow the same rules; mapped crypto samples use automatic prices.
-- Choosing a mapped symbol while Market is Unspecified records Crypto and turns automatic pricing on. Only Crypto has automatic prices.
-- A fresh automatic quote becomes the effective price. A stale quote is not written into the holding: the row shows a stale marker and last update time, and totals fall back to the stored price.
-- Manual prices are never overwritten while automatic pricing is off. With no current price at all, a holding is valued at cost, so its PnL is 0 and totals remain honest. Saving a current price, editing it manually or receiving a fresh automatic quote updates the last-updated time; clearing the price clears it.
-- Overview and Stats show the price source, errors and **Refresh prices** when automatic-priced crypto holdings exist. Manual-only portfolios show a no-auto-priced-holdings state without a Refresh action.
+- Live pricing defaults on for new holdings when Market is Crypto or Unspecified and off for other markets. The Live pricing toggle is shown only for Crypto holdings and can be changed any time; other markets stay static and hide it. Sample holdings follow the same rules: mapped crypto samples use live pricing and one static crypto sample keeps live pricing off.
+- Choosing a mapped symbol while Market is Unspecified records Crypto and turns live pricing on. Only Crypto has live prices.
+- A fresh live quote becomes the effective price. A stale quote is not written into the holding: the row shows a stale marker, and totals fall back to the stored live price.
+- With live pricing off, a holding is valued at cost (its average cost), so its PnL is 0 and totals remain honest. There is no manual current-price field. The price section of each holding card shows the current price and its move from average cost.
+- Overview and Stats show a compact live-price status with **Refresh prices** when live-priced crypto holdings exist, and an error indicator only when the last refresh fails. Static-only portfolios show a no-live-priced-holdings state without a Refresh action.
 
 ## Views and stats
 
@@ -21,7 +21,7 @@ The Portfolio tracks spot holdings. **Add asset** stores Symbol, Market (one of 
 
 ## Formulas
 
-Here `quantity`, `averageCost` and optional `currentPrice` are the holding fields; `price` is the effective price.
+Here `quantity`, `averageCost` and optional `currentPrice` are the holding fields; `currentPrice` is the live-tracked price and is absent when live pricing is off; `price` is the effective price.
 
 $$
 \begin{gathered}
@@ -65,19 +65,19 @@ $$
 sharePercent_i = \frac{value_i}{\sum_j value_j} \times 100 \quad \text{for } value_i > 0
 $$
 
-| Symbol                                                       | Meaning                                                   |
-| ------------------------------------------------------------ | --------------------------------------------------------- |
-| `quantity`, `averageCost`, `currentPrice`                    | Holding quantity, average cost and optional current price |
-| `price`                                                      | Effective price                                           |
-| `cost`, `value`, `pnl`, `pnlPercent`                         | Per-asset metrics                                         |
-| `totalsCost`, `totalsValue`, `totalsPnl`, `totalsPnlPercent` | Portfolio totals                                          |
-| `sharePercent`                                               | Asset share of total value                                |
+| Symbol                                                       | Meaning                                                |
+| ------------------------------------------------------------ | ------------------------------------------------------ |
+| `quantity`, `averageCost`, `currentPrice`                    | Holding quantity, average cost and optional live price |
+| `price`                                                      | Effective price                                        |
+| `cost`, `value`, `pnl`, `pnlPercent`                         | Per-asset metrics                                      |
+| `totalsCost`, `totalsValue`, `totalsPnl`, `totalsPnlPercent` | Portfolio totals                                       |
+| `sharePercent`                                               | Asset share of total value                             |
 
 Assets with non-positive value are skipped in allocation. Shares may not total exactly 100% because of rounding.
 
 ## Worked example
 
-- **BTC:** 0.5 at average cost 60,000 with price 70,000 → cost 30,000, value 35,000, PnL +5,000 (**+16.67%**), share **89.74%**.
-- **ETH:** 2 at average cost 2,000 with price 1,500 → cost 4,000, value 3,000, PnL −1,000 (**−25.00%**), share **7.69%**.
-- **SOL:** 10 at average cost 100 with no current price → valued at cost: cost 1,000, value 1,000, PnL 0 (**0.00%**), share **2.56%**.
+- **BTC:** 0.5 at average cost 60,000 with live price 70,000 → cost 30,000, value 35,000, PnL +5,000 (**+16.67%**), share **89.74%**.
+- **ETH:** 2 at average cost 2,000 with live price 1,500 → cost 4,000, value 3,000, PnL −1,000 (**−25.00%**), share **7.69%**.
+- **SOL:** 10 at average cost 100 with live pricing off → valued at cost: cost 1,000, value 1,000, PnL 0 (**0.00%**), share **2.56%**.
 - **Totals:** cost 35,000, value **39,000**, PnL +4,000 (**+11.43%**), 3 assets.

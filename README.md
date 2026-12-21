@@ -63,7 +63,7 @@ See the [changelog](./CHANGELOG.md) for details.
 ## Features
 
 - **Journal** — trades with derived net PnL, R multiples, per-trade stats and filterable equity curve/PnL charts; timestamps and stop/target validation; auto-close at the exact target or stop only for eligible open crypto trades; break-even-aware win-rate hints.
-- **Portfolio** — holdings with blended cost basis, manual or automatic crypto prices, effective-price/staleness handling, unrealized PnL and allocation charts.
+- **Portfolio** — holdings with blended cost basis, live or cost-based crypto prices, effective-price/staleness handling, unrealized PnL and allocation charts.
 - **Alerts** — price and percent rules plus eligible open trade levels, single Timeline inbox with review cards, notes, 500-event history, truthful status, background monitoring on Android/Windows and platform-honest notifications.
 - **Calculations** — one live Position Calculator for size, margin, R/R, PnL and liquidation, per-side fees, win rate, expectancy, input → Preferences risk → 1/8-Kelly fallback chain, and liquidation-safe maximum leverage (rounds down to a multiple of 5 with 20% cushion).
 - **Onboarding and Settings** — guided setup, shared appearance/preferences panels, explicit CoinGecko key save, Data Controls with v4 backup/restore, sample undo, local backup reminder and factory reset.

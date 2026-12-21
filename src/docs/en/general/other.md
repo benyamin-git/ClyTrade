@@ -19,9 +19,9 @@
 
 Every trade and holding has one of nine markets: **Crypto**, **Forex**, **Stocks**, **Futures**, **Commodities**, **Indices**, **Bonds**, **Options** and **Unspecified**. Unspecified is the default for new records; Preferences can prefill another default. Market is shared across [Journal](/documentation/journal), [Portfolio](/documentation/portfolio), [Alerts](/documentation/alerts) and the Filters sheet.
 
-- Only **Crypto** gets automatic prices; all other markets stay manual. **Auto** tries Binance then CoinGecko, and a pinned provider shows its error instead of switching silently.
+- Only **Crypto** gets live prices; all other markets stay static at average cost. **Auto** tries Binance then CoinGecko, and a pinned provider shows its error instead of switching silently.
 - The symbol picker resolves Binance and CoinGecko candidates. Ambiguous symbols need an explicit pick; unambiguous ones still show the picker so you can confirm or change the mapping. Automatic mapping fills missing crypto mappings unless you choose one.
-- Choosing a mapped symbol while Market is Unspecified records Crypto and turns automatic pricing on for holdings.
+- Choosing a mapped symbol while Market is Unspecified records Crypto and turns live pricing on for holdings.
 
 ## Filtering and stats
 

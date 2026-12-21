@@ -3,13 +3,16 @@ import { Pencil, Trash2 } from 'lucide-react'
 import type { Asset } from '@/data/models/asset'
 import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
-import { formatDateTime, toDateTimeAttr } from '@/lib/dates'
 import { formatCurrency, formatNumber, formatPercent, formatPrice } from '@/lib/format'
 import type { ProviderPrice } from '@/market/types'
 import { Chip } from '@/ui/components/Chip'
 import { IconButton } from '@/ui/components/IconButton'
 import type { AssetRow } from '../logic/assetFilters'
-import { pnlToneClass, type AllocationLookupEntry } from '../logic/portfolioDisplay'
+import {
+  pnlToneClass,
+  priceMovePercent,
+  type AllocationLookupEntry,
+} from '../logic/portfolioDisplay'
 import { portfolioColor } from './portfolioColors'
 
 export interface PortfolioHoldingsProps {
@@ -65,9 +68,8 @@ function PortfolioHoldingRow({
   const autoPriced = effective.autoPriced
   const stale = effective.stale
   const displayPrice = effective.price
-  const updatedAt = effective.updatedAt
   const missingMapping = autoPriced && asset.binanceSymbol === null && asset.coingeckoId === null
-  const manual = !autoPriced && displayPrice !== null
+  const priceMove = priceMovePercent(displayPrice, asset.averageCost)
   const pnl = metrics?.pnl ?? null
   const pnlPercent = metrics?.pnlPercent ?? null
 
@@ -107,15 +109,15 @@ function PortfolioHoldingRow({
                   displayPrice === null ? (
                     <span className="text-on-surface-variant">{t('portfolio.atCost')}</span>
                   ) : (
-                    formatPrice(displayPrice)
+                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+                      <span className="truncate">{formatPrice(displayPrice)}</span>
+                      {priceMove !== null ? (
+                        <span className={cn('text-2xs font-medium', pnlToneClass(priceMove))}>
+                          {formatPercent(priceMove)}
+                        </span>
+                      ) : null}
+                    </span>
                   )
-                }
-                hint={
-                  updatedAt !== null ? (
-                    <time dateTime={toDateTimeAttr(updatedAt)}>
-                      {t('portfolio.priceUpdatedAt', { time: formatDateTime(updatedAt) })}
-                    </time>
-                  ) : null
                 }
               />
               <HoldingMetric
@@ -124,13 +126,9 @@ function PortfolioHoldingRow({
               />
             </dl>
 
-            {updatedAt === null && (missingMapping || manual) ? (
+            {missingMapping ? (
               <p className="mt-2 flex flex-wrap items-center gap-x-2 text-2xs text-on-surface-variant">
-                {missingMapping ? (
-                  <span title={t('portfolio.priceUnavailable')}>{t('portfolio.priceMissing')}</span>
-                ) : (
-                  <span>{t('portfolio.autoPriceOff')}</span>
-                )}
+                <span title={t('portfolio.priceUnavailable')}>{t('portfolio.priceMissing')}</span>
               </p>
             ) : null}
 

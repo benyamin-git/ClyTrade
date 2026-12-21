@@ -208,7 +208,6 @@ export const en = {
       stillHolding: 'Still holding above the breakout level.',
       coreHolding: 'Core holding, added on dips.',
       dryPowder: 'Dry powder.',
-      noPrice: 'No price set — valued at cost.',
     },
     assetName: {
       bitcoin: 'Bitcoin',
@@ -315,7 +314,6 @@ export const en = {
     capital: 'Capital',
     closed: 'Closed',
     contractSize: 'Contract size',
-    currentPrice: 'Current price',
     direction: 'Direction',
     entryFee: 'Entry fee',
     entryPrice: 'Entry price',
@@ -744,15 +742,13 @@ export const en = {
       live: 'Live prices · {{provider}}',
       cache: 'Cached prices · {{provider}}',
       none: 'No prices loaded yet',
-      noAuto: 'No auto-priced holdings',
-      lastSuccess: 'Last updated {{time}}',
+      noLive: 'No live-priced holdings',
       unmapped: {
         one: '{{count}} holding has no price mapping',
         other: '{{count}} holdings have no price mapping',
       },
       refresh: 'Refresh prices',
       refreshing: 'Refreshing prices…',
-      cooldown: 'Refresh is on cooldown until {{time}}.',
       errors: {
         rateLimit: 'Rate limit reached. Try again later.',
         blocked: 'Market data provider blocked this request.',
@@ -760,7 +756,6 @@ export const en = {
         timeout: 'Price refresh timed out.',
         invalid: 'The provider returned invalid price data.',
         budget: 'Price request budget reached. Try again later.',
-        manualCooldown: 'Refresh is on cooldown.',
         unmapped: 'Some holdings have no price mapping.',
         unknown: 'Could not refresh prices.',
       },
@@ -775,7 +770,6 @@ export const en = {
     deleteAria: 'Delete {{symbol}}',
     atCost: 'at cost',
     staleBadge: 'Stale',
-    priceUpdatedAt: 'Price updated {{time}}',
     columns: {
       asset: 'Asset',
       avgCost: 'Avg cost',
@@ -790,15 +784,12 @@ export const en = {
     editTitle: 'Edit {{symbol}}',
     namePlaceholder: 'Bitcoin',
     avgCostHint: 'Per unit',
-    currentPriceHint: 'Empty = valued at cost',
-    autoPrice: 'Automatic price',
-    autoPriceHint:
-      'Refreshes the current price from the market while the app is open. Turn it off to enter prices manually.',
-    autoPriceOn: 'Automatic',
-    autoPriceOff: 'Manual',
+    livePricing: 'Live pricing',
+    livePricingHint:
+      'Tracks the price from the market while the app is open. Turn it off to value the holding at average cost.',
     symbolMapping: 'Market symbol',
     priceUnavailable:
-      'No live price found for this symbol. You can still save and enter a price manually.',
+      'No live price found for this symbol. You can still save; it will be valued at average cost.',
     priceMissing: 'No live price',
     validation: {
       symbolRequired: 'Symbol is required.',
@@ -806,7 +797,6 @@ export const en = {
       quantityPositive: 'Quantity must be greater than 0.',
       avgCostRequired: 'Average cost is required.',
       avgCostNegative: 'Average cost cannot be negative.',
-      currentPricePositive: 'Current price must be greater than 0.',
       saveFailed: 'Could not save this asset. Check the values and try again.',
     },
     stats: {
@@ -831,7 +821,7 @@ export const en = {
       totalValue: 'Total value',
       unrealizedPnl: 'Unrealized PnL',
       valuationNote:
-        'Assets without a current price are valued at cost, so their PnL shows as {{zero}}. Update prices in the overview to see live unrealized PnL.',
+        'Assets without a live price are valued at cost, so their PnL shows as {{zero}}. Turn on live pricing in the overview to see live unrealized PnL.',
     },
   },
   theme: {

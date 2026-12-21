@@ -49,7 +49,7 @@ describe('shouldWriteAutoPrice', () => {
     expect(shouldWriteAutoPrice(asset({ market: 'forex' }), price(), NOW, STALE_MS)).toBe(false)
   })
 
-  it('ignores assets that did not opt into automatic prices', () => {
+  it('ignores assets that did not opt into live pricing', () => {
     expect(shouldWriteAutoPrice(asset({ autoPrice: false }), price(), NOW, STALE_MS)).toBe(false)
   })
 

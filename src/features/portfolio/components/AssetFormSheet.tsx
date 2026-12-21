@@ -9,8 +9,7 @@ import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
 import { createMarketProviders } from '@/market/providers'
 import { pickPreferredCandidate, type SymbolCandidate } from '@/market/symbols'
-import { STALE_MS, priceKeyFor, type MarketProvider, type MarketRef } from '@/market/types'
-import { usePrices } from '@/market/usePrices'
+import type { MarketProvider } from '@/market/types'
 import { useSymbolCandidates } from '@/market/useSymbolCandidates'
 import { Button } from '@/ui/components/Button'
 import { DiscardChangesSheet } from '@/ui/components/DiscardChangesSheet'
@@ -118,7 +117,6 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
   const [name, setName] = useState(asset?.name ?? '')
   const [quantity, setQuantity] = useState<number | null>(asset?.quantity ?? null)
   const [averageCost, setAverageCost] = useState<number | null>(asset?.averageCost ?? null)
-  const [currentPrice, setCurrentPrice] = useState<number | null>(asset?.currentPrice ?? null)
   const [autoPrice, setAutoPrice] = useState(
     asset ? asset.autoPrice : initialMarket === 'crypto' || initialMarket === 'unspecified',
   )
@@ -129,7 +127,6 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
   const [fieldErrors, setFieldErrors] = useState<{
     quantity?: string
     averageCost?: string
-    currentPrice?: string
   }>({})
   const [saving, setSaving] = useState(false)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
@@ -139,7 +136,6 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
     name: asset?.name ?? '',
     quantity: asset?.quantity ?? (null as number | null),
     averageCost: asset?.averageCost ?? (null as number | null),
-    currentPrice: asset?.currentPrice ?? (null as number | null),
     autoPrice: asset
       ? asset.autoPrice
       : initialMarket === 'crypto' || initialMarket === 'unspecified',
@@ -152,106 +148,41 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
   const mappingIsCurrent = mappingSymbol === normalizedSymbol
   const effectiveBinanceSymbol = mappingIsCurrent ? binanceSymbol : null
   const effectiveCoingeckoId = mappingIsCurrent ? coingeckoId : null
-  const selectionKey = `${normalizedSymbol}|${effectiveBinanceSymbol ?? ''}|${effectiveCoingeckoId ?? ''}`
 
   const autoPriceTouchedRef = useRef(false)
-  const priceTouchedRef = useRef(false)
-  const prefilledRef = useRef<{ price: number; selectionKey: string; updatedAt: number } | null>(
-    null,
-  )
-
-  const clearPrefilledPrice = useCallback((nextSelectionKey: string) => {
-    const prefilled = prefilledRef.current
-    if (prefilled === null || prefilled.selectionKey === nextSelectionKey) return
-    if (priceTouchedRef.current) return
-    prefilledRef.current = null
-    setCurrentPrice((value) => (value === prefilled.price ? null : value))
-  }, [])
-
   const apiKey = useLiveQuery(() => getMarketApiKey(), [])
   const providers = useMemo(() => createMarketProviders(apiKey ?? null), [apiKey])
 
-  const priceRefs = useMemo<MarketRef[]>(() => {
-    if (!autoPrice || market !== 'crypto' || normalizedSymbol === '') return []
-    if (effectiveBinanceSymbol === null && effectiveCoingeckoId === null) return []
-    return [
-      {
-        key: priceKeyFor({
-          symbol: normalizedSymbol,
-          binanceSymbol: effectiveBinanceSymbol,
-          coingeckoId: effectiveCoingeckoId,
-        }),
-        symbol: normalizedSymbol,
-        binanceSymbol: effectiveBinanceSymbol,
-        coingeckoId: effectiveCoingeckoId,
-      },
-    ]
-  }, [autoPrice, market, normalizedSymbol, effectiveBinanceSymbol, effectiveCoingeckoId])
-
-  const { prices } = usePrices(priceRefs, 'detail')
-  const priceRef = priceRefs[0]
-  const currentQuote = priceRef ? prices.get(priceRef.key) : undefined
-
   const handleSelectMapping = useCallback(
     (candidate: SymbolCandidate | null) => {
-      const nextBinanceSymbol = candidate?.binanceSymbol ?? null
-      const nextCoingeckoId = candidate?.coingeckoId ?? null
-      clearPrefilledPrice(`${normalizedSymbol}|${nextBinanceSymbol ?? ''}|${nextCoingeckoId ?? ''}`)
       setError(null)
       setMappingSymbol(normalizedSymbol)
-      setBinanceSymbol(nextBinanceSymbol)
-      setCoingeckoId(nextCoingeckoId)
+      setBinanceSymbol(candidate?.binanceSymbol ?? null)
+      setCoingeckoId(candidate?.coingeckoId ?? null)
       if (candidate !== null && market === 'unspecified') {
         setMarket('crypto')
         setAutoPrice(true)
       }
     },
-    [normalizedSymbol, clearPrefilledPrice, market],
+    [normalizedSymbol, market],
   )
 
   function handleSymbolChange(next: string) {
     setError(null)
-    const nextNormalized = next.trim().toUpperCase()
-    if (nextNormalized !== normalizedSymbol) {
-      clearPrefilledPrice(`${nextNormalized}|`)
-    }
     setSymbol(next)
   }
-
-  useEffect(() => {
-    if (priceTouchedRef.current || currentPrice !== null) return
-    if (currentQuote === undefined) return
-    if (Date.now() - currentQuote.fetchedAt >= STALE_MS) return
-
-    const price = currentQuote.price
-    const updatedAt = currentQuote.sourceTimestamp ?? currentQuote.fetchedAt
-    const key = selectionKey
-    let cancelled = false
-    queueMicrotask(() => {
-      if (cancelled || priceTouchedRef.current || prefilledRef.current !== null) return
-      prefilledRef.current = { price, selectionKey: key, updatedAt }
-      initialRef.current.currentPrice = price
-      setCurrentPrice(price)
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [currentQuote, currentPrice, selectionKey])
 
   function handleMarketChange(next: Market) {
     setError(null)
     if (next !== 'crypto') {
-      clearPrefilledPrice(`${normalizedSymbol}|market:${next}`)
       setBinanceSymbol(null)
       setCoingeckoId(null)
       setMappingSymbol(normalizedSymbol)
-    }
-    setMarket(next)
-    if (next !== 'crypto') {
+      setMarket(next)
       setAutoPrice(false)
       return
     }
+    setMarket(next)
     if (!asset && !autoPriceTouchedRef.current) setAutoPrice(true)
   }
 
@@ -263,7 +194,6 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
       name !== initial.name ||
       quantity !== initial.quantity ||
       averageCost !== initial.averageCost ||
-      currentPrice !== initial.currentPrice ||
       autoPrice !== initial.autoPrice ||
       effectiveBinanceSymbol !== initial.binanceSymbol ||
       effectiveCoingeckoId !== initial.coingeckoId ||
@@ -292,7 +222,7 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
   async function handleSave() {
     const trimmedSymbol = symbol.trim().toUpperCase()
     if (trimmedSymbol === '') return setError(t('portfolio.validation.symbolRequired'))
-    const nextFieldErrors: { quantity?: string; averageCost?: string; currentPrice?: string } = {}
+    const nextFieldErrors: { quantity?: string; averageCost?: string } = {}
     if (quantity === null) {
       nextFieldErrors.quantity = t('portfolio.validation.quantityRequired')
     } else if (!Number.isFinite(quantity) || quantity <= 0) {
@@ -303,9 +233,6 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
     } else if (!Number.isFinite(averageCost) || averageCost < 0) {
       nextFieldErrors.averageCost = t('portfolio.validation.avgCostNegative')
     }
-    if (currentPrice !== null && (!Number.isFinite(currentPrice) || currentPrice <= 0)) {
-      nextFieldErrors.currentPrice = t('portfolio.validation.currentPricePositive')
-    }
     if (Object.keys(nextFieldErrors).length > 0) {
       setError(null)
       setFieldErrors(nextFieldErrors)
@@ -314,22 +241,15 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
     setError(null)
     setFieldErrors({})
 
-    const now = Date.now()
-    let priceUpdatedAt: number | null
-    if (currentPrice === null) {
-      priceUpdatedAt = null
-    } else if (priceTouchedRef.current) {
-      priceUpdatedAt = now
-    } else {
-      const prefilled = prefilledRef.current
-      if (prefilled !== null && prefilled.price === currentPrice) {
-        priceUpdatedAt = prefilled.updatedAt
-      } else if (asset) {
-        priceUpdatedAt = asset.priceUpdatedAt ?? null
-      } else {
-        priceUpdatedAt = now
-      }
-    }
+    const liveEnabled = market === 'crypto' && autoPrice
+    const keepStoredPrice =
+      asset !== undefined &&
+      liveEnabled &&
+      asset.autoPrice &&
+      asset.market === 'crypto' &&
+      asset.symbol.trim().toUpperCase() === trimmedSymbol &&
+      asset.binanceSymbol === effectiveBinanceSymbol &&
+      asset.coingeckoId === effectiveCoingeckoId
 
     const draft: AssetDraft = {
       symbol: trimmedSymbol,
@@ -337,10 +257,13 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
       name: name.trim() === '' ? null : name.trim(),
       quantity: quantity as number,
       averageCost: averageCost as number,
-      currentPrice,
-      priceUpdatedAt,
+      currentPrice: keepStoredPrice && asset ? asset.currentPrice : null,
+      priceUpdatedAt:
+        keepStoredPrice && asset && asset.currentPrice !== null
+          ? (asset.priceUpdatedAt ?? null)
+          : null,
       notes: notes.trim() === '' ? null : notes.trim(),
-      autoPrice,
+      autoPrice: liveEnabled,
       binanceSymbol: effectiveBinanceSymbol,
       coingeckoId: effectiveCoingeckoId,
     }
@@ -424,25 +347,11 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
             hint={t('portfolio.avgCostHint')}
             error={fieldErrors.averageCost}
           />
-          <NumberField
-            label={t('fields.currentPrice')}
-            value={currentPrice}
-            onChange={(value) => {
-              priceTouchedRef.current = true
-              setFieldErrors((current) => ({ ...current, currentPrice: undefined }))
-              setError(null)
-              setCurrentPrice(value)
-            }}
-            min={0}
-            rejectOutOfRange
-            hint={t('portfolio.currentPriceHint')}
-            error={fieldErrors.currentPrice}
-          />
           {market === 'crypto' ? (
             <ToggleField
               className="col-span-2 sm:col-span-3"
-              label={t('portfolio.autoPrice')}
-              hint={t('portfolio.autoPriceHint')}
+              label={t('portfolio.livePricing')}
+              hint={t('portfolio.livePricingHint')}
               checked={autoPrice}
               onChange={(checked) => {
                 autoPriceTouchedRef.current = true

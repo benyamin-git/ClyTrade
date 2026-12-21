@@ -8,6 +8,7 @@ import {
   pnlTone,
   buildEffectivePriceMap,
   pnlToneClass,
+  priceMovePercent,
   sortAllocationByValue,
   sortPnlByImpact,
   sortRowsByValue,
@@ -92,11 +93,50 @@ describe('portfolioDisplay', () => {
   })
 
   it('sorts the accessible PnL table by absolute impact', () => {
-    const rows = toAssetRows([
-      asset('a', 'AAA', 1, 100, 105),
-      asset('b', 'BBB', 1, 100, 1),
-      asset('c', 'CCC', 1, 100, 150),
-    ])
+    const fetchedAt = Date.now()
+    const rows = toAssetRows(
+      [
+        { ...asset('a', 'AAA', 1, 100, 105), autoPrice: true, binanceSymbol: 'AAAUSDT' },
+        { ...asset('b', 'BBB', 1, 100, 1), autoPrice: true, binanceSymbol: 'BBBUSDT' },
+        { ...asset('c', 'CCC', 1, 100, 150), autoPrice: true, binanceSymbol: 'CCCUSDT' },
+      ],
+      new Map([
+        [
+          'binance:AAAUSDT',
+          {
+            key: 'binance:AAAUSDT',
+            symbol: 'AAA',
+            provider: 'binance' as const,
+            price: 105,
+            fetchedAt,
+            sourceTimestamp: null,
+          },
+        ],
+        [
+          'binance:BBBUSDT',
+          {
+            key: 'binance:BBBUSDT',
+            symbol: 'BBB',
+            provider: 'binance' as const,
+            price: 1,
+            fetchedAt,
+            sourceTimestamp: null,
+          },
+        ],
+        [
+          'binance:CCCUSDT',
+          {
+            key: 'binance:CCCUSDT',
+            symbol: 'CCC',
+            provider: 'binance' as const,
+            price: 150,
+            fetchedAt,
+            sourceTimestamp: null,
+          },
+        ],
+      ]),
+      fetchedAt,
+    )
 
     const sorted = sortPnlByImpact(rows)
 
@@ -112,6 +152,14 @@ describe('portfolioDisplay', () => {
     expect(pnlToneClass(0)).toBe('text-on-surface')
     expect(pnlToneClass(1)).toBe('text-profit')
     expect(pnlToneClass(-1)).toBe('text-loss')
+  })
+
+  it('computes price movement from average cost', () => {
+    expect(priceMovePercent(null, 100)).toBeNull()
+    expect(priceMovePercent(120, 0)).toBeNull()
+    expect(priceMovePercent(120, 100)).toBeCloseTo(20, 10)
+    expect(priceMovePercent(75, 100)).toBeCloseTo(-25, 10)
+    expect(priceMovePercent(100, 100)).toBe(0)
   })
 
   it('builds an allocation label with sorted shares', () => {
@@ -174,7 +222,7 @@ describe('effective price map', () => {
     expect(map.get('d')?.stale).toBe(true)
   })
 
-  it('prefers a fresh quote for automatic-priced sample holdings', () => {
+  it('prefers a fresh quote for live-priced sample holdings', () => {
     const item = {
       ...asset('sample', 'BTC', 2, 100, null),
       autoPrice: true,
@@ -201,5 +249,18 @@ describe('effective price map', () => {
       stale: false,
       autoPriced: true,
     })
+  })
+
+  it('ignores legacy manual prices when live pricing is off', () => {
+    const staticHolding = asset('usdt', 'USDT', 500, 1, 2)
+    const rows = toAssetRows([staticHolding], new Map(), NOW)
+    expect(rows[0]?.effectivePrice).toEqual({
+      price: null,
+      updatedAt: null,
+      source: null,
+      stale: false,
+      autoPriced: false,
+    })
+    expect(rows[0]?.metrics).toMatchObject({ price: 1, value: 500, pnl: 0 })
   })
 })

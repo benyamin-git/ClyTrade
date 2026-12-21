@@ -104,6 +104,11 @@ export function pnlToneClass(value: number | null): string {
   return 'text-on-surface'
 }
 
+export function priceMovePercent(price: number | null, averageCost: number): number | null {
+  if (price === null || averageCost <= 0) return null
+  return ((price - averageCost) / averageCost) * 100
+}
+
 export function allocationBarLabel(
   title: string,
   entries: readonly SortedAllocationEntry[],
@@ -148,13 +153,17 @@ export function buildEffectivePriceMap(
       continue
     }
     const persisted =
-      asset.currentPrice !== null && Number.isFinite(asset.currentPrice) && asset.currentPrice > 0
+      autoPriced &&
+      asset.currentPrice !== null &&
+      Number.isFinite(asset.currentPrice) &&
+      asset.currentPrice > 0
         ? asset.currentPrice
         : null
-    const updatedAt =
-      asset.priceUpdatedAt !== undefined && asset.priceUpdatedAt !== null
+    const updatedAt = autoPriced
+      ? asset.priceUpdatedAt !== undefined && asset.priceUpdatedAt !== null
         ? asset.priceUpdatedAt
         : (quote?.fetchedAt ?? null)
+      : null
     const stale =
       autoPriced &&
       (persisted !== null || quote !== undefined) &&

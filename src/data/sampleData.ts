@@ -327,6 +327,7 @@ const TRADE_SPECS: readonly SampleTradeSpec[] = [
 interface SampleAssetSpec {
   symbol: string
   market?: Market
+  autoPrice?: boolean
   binanceSymbol?: string
   coingeckoId?: string
   name: TranslationKey
@@ -379,11 +380,12 @@ const ASSET_SPECS: readonly SampleAssetSpec[] = [
   },
   {
     symbol: 'USDT',
-    market: 'forex',
+    market: 'crypto',
+    autoPrice: false,
     name: 'sampleData.assetName.tether',
     quantity: 500,
     averageCost: 1,
-    currentPrice: 1,
+    currentPrice: null,
     notes: 'sampleData.notes.dryPowder',
   },
   {
@@ -391,8 +393,10 @@ const ASSET_SPECS: readonly SampleAssetSpec[] = [
     name: 'sampleData.assetName.arbitrum',
     quantity: 800,
     averageCost: 1.2,
-    currentPrice: null,
-    notes: 'sampleData.notes.noPrice',
+    currentPrice: 1.05,
+    notes: null,
+    binanceSymbol: 'ARBUSDT',
+    coingeckoId: 'arbitrum',
   },
 ]
 
@@ -427,26 +431,26 @@ export function buildSampleData(now: number, t: Translator): { trades: Trade[]; 
     } satisfies Trade
   })
 
-  const assets = ASSET_SPECS.map(
-    (spec, index) =>
-      ({
-        id: `sample-asset-${String(index + 1).padStart(2, '0')}`,
-        symbol: spec.symbol,
-        market: spec.market ?? 'crypto',
-        name: t(spec.name),
-        quantity: spec.quantity,
-        averageCost: spec.averageCost,
-        currentPrice: spec.currentPrice,
-        notes: spec.notes === null ? null : t(spec.notes),
-        autoPrice: (spec.market ?? 'crypto') === 'crypto',
-        priceUpdatedAt: spec.currentPrice === null ? null : now,
-        isSample: true,
-        binanceSymbol: spec.binanceSymbol ?? null,
-        coingeckoId: spec.coingeckoId ?? null,
-        createdAt: now,
-        updatedAt: now,
-      }) satisfies Asset,
-  )
+  const assets = ASSET_SPECS.map((spec, index) => {
+    const live = spec.autoPrice ?? (spec.market ?? 'crypto') === 'crypto'
+    return {
+      id: `sample-asset-${String(index + 1).padStart(2, '0')}`,
+      symbol: spec.symbol,
+      market: spec.market ?? 'crypto',
+      name: t(spec.name),
+      quantity: spec.quantity,
+      averageCost: spec.averageCost,
+      currentPrice: spec.currentPrice,
+      notes: spec.notes === null ? null : t(spec.notes),
+      autoPrice: live,
+      priceUpdatedAt: live && spec.currentPrice !== null ? now : null,
+      isSample: true,
+      binanceSymbol: spec.binanceSymbol ?? null,
+      coingeckoId: spec.coingeckoId ?? null,
+      createdAt: now,
+      updatedAt: now,
+    } satisfies Asset
+  })
 
   return { trades, assets }
 }
