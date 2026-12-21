@@ -241,15 +241,16 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
     setError(null)
     setFieldErrors({})
 
+    const currentAsset = asset
     const liveEnabled = market === 'crypto' && autoPrice
     const keepStoredPrice =
-      asset !== undefined &&
+      currentAsset !== undefined &&
       liveEnabled &&
-      asset.autoPrice &&
-      asset.market === 'crypto' &&
-      asset.symbol.trim().toUpperCase() === trimmedSymbol &&
-      asset.binanceSymbol === effectiveBinanceSymbol &&
-      asset.coingeckoId === effectiveCoingeckoId
+      currentAsset.autoPrice &&
+      currentAsset.market === 'crypto' &&
+      currentAsset.symbol.trim().toUpperCase() === trimmedSymbol &&
+      currentAsset.binanceSymbol === effectiveBinanceSymbol &&
+      currentAsset.coingeckoId === effectiveCoingeckoId
 
     const draft: AssetDraft = {
       symbol: trimmedSymbol,
@@ -257,10 +258,10 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
       name: name.trim() === '' ? null : name.trim(),
       quantity: quantity as number,
       averageCost: averageCost as number,
-      currentPrice: keepStoredPrice && asset ? asset.currentPrice : null,
+      currentPrice: keepStoredPrice && currentAsset ? currentAsset.currentPrice : null,
       priceUpdatedAt:
-        keepStoredPrice && asset && asset.currentPrice !== null
-          ? (asset.priceUpdatedAt ?? null)
+        keepStoredPrice && currentAsset && currentAsset.currentPrice !== null
+          ? (currentAsset.priceUpdatedAt ?? null)
           : null,
       notes: notes.trim() === '' ? null : notes.trim(),
       autoPrice: liveEnabled,
