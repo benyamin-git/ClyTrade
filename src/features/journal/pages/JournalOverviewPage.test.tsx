@@ -331,7 +331,7 @@ describe('JournalOverviewPage live prices', () => {
         coingeckoId: null,
       }),
     )
-    marketState.prices = new Map([
+    marketState.prices = new Map<string, ProviderPrice>([
       [
         'binance:BTCUSDT',
         {
@@ -341,7 +341,7 @@ describe('JournalOverviewPage live prices', () => {
           price: 110,
           fetchedAt,
           sourceTimestamp: null,
-        } satisfies ProviderPrice,
+        },
       ],
     ])
 
