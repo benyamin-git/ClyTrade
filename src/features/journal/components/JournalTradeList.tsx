@@ -13,8 +13,8 @@ import { tradePriceMovePercent, type TradeRow } from '../logic/tradeRows'
 export interface JournalTradeListProps {
   rows: readonly TradeRow[]
   currency: string
-  prices?: ReadonlyMap<string, ProviderPrice>
-  now?: number
+  prices: ReadonlyMap<string, ProviderPrice>
+  now: number
   onEdit: (trade: Trade) => void
   onDelete: (trade: Trade) => void
   empty?: ReactNode
@@ -53,7 +53,7 @@ export function JournalTradeList({
   empty,
 }: JournalTradeListProps) {
   const { t } = useI18n()
-  const nowMs = now ?? Date.now()
+  const nowMs = now
 
   if (rows.length === 0 && empty) return <>{empty}</>
 

@@ -67,7 +67,10 @@ function schedulePopGuard(): void {
 
 export function useSheetBack(open: boolean, onClose: () => void): void {
   const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  })
 
   useEffect(() => {
     if (!open || typeof window === 'undefined') return

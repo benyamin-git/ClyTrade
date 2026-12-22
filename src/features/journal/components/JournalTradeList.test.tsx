@@ -62,8 +62,8 @@ function renderTrade(
       <JournalTradeList
         rows={toTradeRows([trade], true)}
         currency="USD"
-        prices={options.prices}
-        now={options.now}
+        prices={options.prices ?? new Map()}
+        now={options.now ?? 0}
         onEdit={() => undefined}
         onDelete={() => undefined}
       />
@@ -79,6 +79,8 @@ function renderPersianList() {
         <JournalTradeList
           rows={rows}
           currency="USD"
+          prices={new Map()}
+          now={0}
           onEdit={() => undefined}
           onDelete={() => undefined}
         />
@@ -101,6 +103,8 @@ describe('JournalTradeList', () => {
         <JournalTradeList
           rows={toTradeRows([trade], true)}
           currency="USD"
+          prices={new Map()}
+          now={0}
           onEdit={onEdit}
           onDelete={() => undefined}
         />
@@ -148,6 +152,8 @@ describe('JournalTradeList', () => {
         <JournalTradeList
           rows={toTradeRows([trade], true)}
           currency="USD"
+          prices={new Map()}
+          now={0}
           onEdit={() => undefined}
           onDelete={() => undefined}
         />
