@@ -177,7 +177,9 @@ large changes.
   release and Pages build/deploy (`VITE_BASE=/ClyTrade/`, base belongs in the
   workflow, never `vite.config.ts`). the old separate Pages workflow was removed. Manual dispatch is
   restricted to version tags or the default branch; non-tag/mismatched runs do
-  not publish. Actions are SHA-pinned with least-privilege per-job permissions,
+  not publish. `.github/workflows/screenshots.yml` is a manual workflow that
+  captures and uploads the refreshed `screenshots/` artifact for README
+  updates. Actions are SHA-pinned with least-privilege per-job permissions,
   checkout credentials are not persisted, and Node setup/npm ci live in
   `.github/actions/setup/action.yml`. Dependabot covers npm, GitHub Actions,
   Cargo and Gradle; `SECURITY.md` documents private reporting.
@@ -329,6 +331,7 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 - `src/features/onboarding/state.ts` stores device-local completion in `localStorage['clytrade.onboarding.v1']` (`isOnboardingComplete`, `completeOnboarding`, `resetOnboarding`, `subscribeOnboardingState`); backups never contain this flag.
 - `OnboardingProvider` owns `mode: 'first-run' | 'reopen' | null`, `reopen`, `finish`, `skip`; first-run/upgrade calls the AppRoot callback to navigate to `DEFAULT_CALCULATOR_PATH`. `OnboardingGate` waits for preferences `ready` while incomplete (neutral loading, no app flash), renders the full-screen five-step `OnboardingFlow` (Welcome → Appearance → Preferences → Data → Calculations) for incomplete installs, and overlays the flow for reopen while keeping the app runtime mounted and inert/aria-hidden behind it.
 - Shared `AppearanceSettings` and `PreferencesSettingsCards` panels are used by Themes/Preferences and onboarding. Preferences Continue is disabled with inline validation; Windows close row only on Windows. Welcome and Interface language changes apply live via `SettingsI18nBridge`.
+- Number display uses the `simplifiedNumbers` preference (default on) passed through `SettingsI18nBridge` → `I18nProvider` → `IntlContext`; `src/lib/format.ts` caps displayed prices, amounts and sizes at four significant digits and trims trailing zeros while stored values and calculations keep full precision. The toggle lives in Preferences → Display.
 - Data step: fresh/empty defaults to **Start fresh**, existing data defaults to **Keep current data**; samples load/refresh only samples and show the landing Undo banner; import validates via `readBackupFile` size/shape checks. Empty-DB import behaves as replace and restores backup settings/appearance; existing-data import offers Merge (records only, keeps local pref/appearance) or Replace after confirmation (replaces and restores settings/appearance). Finish applies data transactionally; failures keep the flow on Data with a localized error. Skip keeps live changes and applies no data action.
 - Preferences Setup card (`Run setup again`) invokes `reopen()`; finish/skip closes the overlay back to Preferences. Full factory reset clears all data, appearance, language mirror, caches, alert/dedupe, last backup timestamp, native background state and completion (re-triggering onboarding); Replace restore does not reset onboarding.
 - Backup schema v4 includes `alertDedupe` and `ui` (theme, accent, font, glass, followsSystem). Local-only keys (`LAST_EXPORT_KEY`, data generation, onboarding flag, etc.) are excluded/kept through merge/replace; merge excludes the local `preferences` row; replace requires confirmation in Data Controls and onboarding. Samples carry backend `isSample` and stay samples through edits; removal/undo is available in Data Controls and landing banner.
