@@ -6,6 +6,17 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.15] - 2026-12-22
+
+### Added
+
+- Journal and Portfolio overviews now sort from a header sort sheet by field and ascending or descending direction. Journal offers Opened, Closed, Net PnL, R multiple, Duration, Fees, Symbol and Strategy; Portfolio offers Value, Unrealized PnL, PnL %, Quantity, Average cost, Current price and Symbol. Each field starts in its natural direction, missing values sort last, and sorting applies after filters without changing the overview snapshot, totals, Stats or allocation order.
+
+### Changed
+
+- Risk-to-reward notation is now **RR** instead of R/R across the calculator, guides and in-app text.
+- Journal, Portfolio and Alert feed-card headers and row padding now align to the shared card layout.
+
 ## [0.13.14] - 2026-12-22
 
 ### Changed
@@ -723,7 +734,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.14...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.15...HEAD
+[0.13.15]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.15
 [0.13.14]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.14
 [0.13.13]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.13
 [0.13.12]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.12
