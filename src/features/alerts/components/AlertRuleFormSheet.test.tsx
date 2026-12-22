@@ -1045,6 +1045,24 @@ describe('AlertRuleFormSheet dirty close confirmation', () => {
 
     expect(onClose).toHaveBeenCalledOnce()
   })
+
+  it('closes without a prompt when editing auto-resolves the mapping and current price', async () => {
+    const seeded = await seedAlert({
+      symbol: 'BTC',
+      binanceSymbol: null,
+      coingeckoId: null,
+    })
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    priceState.prices.set('binance:BTCUSDT', freshPrice())
+    const user = userEvent.setup()
+    const { onClose } = await renderForm(seeded)
+
+    expect(await screen.findByText('Current price: 68,000')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
+  })
 })
 
 describe('AlertRuleFormSheet keyboard navigation', () => {

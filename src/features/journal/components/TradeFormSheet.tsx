@@ -64,7 +64,7 @@ interface TradeSymbolMappingProps {
   binanceSymbol: string | null
   coingeckoId: string | null
   autoSelect: boolean
-  onSelect: (candidate: SymbolCandidate | null) => void
+  onSelect: (candidate: SymbolCandidate | null, automatic?: boolean) => void
 }
 
 function todayValue(): string {
@@ -128,7 +128,7 @@ function TradeSymbolMapping({
     if (!autoSelect || touchedRef.current) return
     if (preferred === null || hasMapping) return
     if (preferred.binanceSymbol === null && preferred.coingeckoId === null) return
-    onSelect(preferred)
+    onSelect(preferred, true)
   }, [autoSelect, preferred, hasMapping, onSelect])
 
   if (loading) return null
@@ -237,6 +237,7 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
   }
 
   const entryPriceTouchedRef = useRef(false)
+  const mappingTouchedRef = useRef(false)
   const prefilledRef = useRef<{ price: number; selectionKey: string } | null>(null)
 
   const clearPrefilledPrice = useCallback((nextSelectionKey: string) => {
@@ -281,9 +282,10 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
           })
 
   const handleSelectMapping = useCallback(
-    (candidate: SymbolCandidate | null) => {
+    (candidate: SymbolCandidate | null, automatic = false) => {
       const nextBinanceSymbol = candidate?.binanceSymbol ?? null
       const nextCoingeckoId = candidate?.coingeckoId ?? null
+      if (!automatic) mappingTouchedRef.current = true
       clearPrefilledPrice(mappingKey(normalizedSymbol, nextBinanceSymbol, nextCoingeckoId))
       setError(null)
       setMappingSymbol(normalizedSymbol)
@@ -336,6 +338,10 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
 
   function hasUnsavedChanges(): boolean {
     const initial = initialRef.current
+    const initialMappingEmpty = initial.binanceSymbol === null && initial.coingeckoId === null
+    const mappingChanged =
+      effectiveBinanceSymbol !== initial.binanceSymbol ||
+      effectiveCoingeckoId !== initial.coingeckoId
     return (
       symbol !== initial.symbol ||
       market !== initial.market ||
@@ -348,8 +354,7 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
       targetPrice !== initial.targetPrice ||
       fees !== initial.fees ||
       autoClose !== initial.autoClose ||
-      effectiveBinanceSymbol !== initial.binanceSymbol ||
-      effectiveCoingeckoId !== initial.coingeckoId ||
+      (mappingChanged && (!initialMappingEmpty || mappingTouchedRef.current)) ||
       openedAt !== initial.openedAt ||
       closedAt !== initial.closedAt ||
       strategy !== initial.strategy ||

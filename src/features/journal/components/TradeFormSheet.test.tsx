@@ -1205,6 +1205,43 @@ describe('TradeFormSheet dirty close confirmation', () => {
     expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()
   })
+
+  it('closes without a prompt when editing auto-resolves the mapping and current price', async () => {
+    const seeded = await seedTrade({ binanceSymbol: null, coingeckoId: null })
+    symbolState.bySymbol.set('BTCUSDT', [binanceCandidate()])
+    priceState.prices.set('binance:BTCUSDT', freshPrice())
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    renderForm(seeded, undefined, onClose)
+
+    expect(await screen.findByText('Current price: 68,000')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
+  })
+
+  it('asks before discarding a manually chosen symbol mapping', async () => {
+    const seeded = await seedTrade({
+      symbol: 'BTC',
+      binanceSymbol: null,
+      coingeckoId: null,
+    })
+    symbolState.bySymbol.set('BTC', [binanceCandidate(), coinGeckoCandidate()])
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    renderForm(seeded, undefined, onClose)
+
+    await chooseOption(
+      user,
+      await screen.findByLabelText('Market symbol'),
+      'BTC — Bitcoin (CoinGecko)',
+    )
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
 })
 
 describe('TradeFormSheet keyboard navigation', () => {

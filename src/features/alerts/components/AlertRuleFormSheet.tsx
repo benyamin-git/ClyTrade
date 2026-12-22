@@ -235,6 +235,10 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
 
   function hasUnsavedChanges(): boolean {
     const initial = initialRef.current
+    const initialMappingEmpty = initial.binanceSymbol === null && initial.coingeckoId === null
+    const mappingChanged =
+      (selectedCandidate?.binanceSymbol ?? null) !== initial.binanceSymbol ||
+      (selectedCandidate?.coingeckoId ?? null) !== initial.coingeckoId
     return (
       kind !== initial.kind ||
       symbol !== initial.symbol ||
@@ -247,8 +251,7 @@ export function AlertRuleFormSheet({ alert, onClose, onSaved, onDelete }: AlertR
       repeat !== initial.repeat ||
       cooldownMinutes !== initial.cooldownMinutes ||
       note !== initial.note ||
-      (selectedCandidate?.binanceSymbol ?? null) !== initial.binanceSymbol ||
-      (selectedCandidate?.coingeckoId ?? null) !== initial.coingeckoId
+      (mappingChanged && (!initialMappingEmpty || mappingTouched))
     )
   }
 

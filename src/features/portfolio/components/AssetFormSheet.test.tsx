@@ -637,6 +637,7 @@ describe('AssetFormSheet dirty close confirmation', () => {
   beforeEach(async () => {
     await clearSettings()
     await clearAssets()
+    symbolState.bySymbol.clear()
   })
 
   it('asks before discarding edits and closes after confirmation', async () => {
@@ -664,6 +665,20 @@ describe('AssetFormSheet dirty close confirmation', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('closes without a prompt when editing auto-resolves an asset mapping', async () => {
+    const seeded = await seedAsset({ market: 'crypto', autoPrice: true })
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    await renderForm(seeded, onClose)
+
+    await waitFor(() => expect(screen.getByLabelText('Market symbol')).toHaveTextContent('BTCUSDT'))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
   })
 })
 

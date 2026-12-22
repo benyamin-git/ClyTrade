@@ -34,7 +34,7 @@ interface AssetSymbolMappingProps {
   binanceSymbol: string | null
   coingeckoId: string | null
   autoSelect: boolean
-  onSelect: (candidate: SymbolCandidate | null) => void
+  onSelect: (candidate: SymbolCandidate | null, automatic?: boolean) => void
 }
 
 function findSelectedCandidate(
@@ -82,7 +82,7 @@ function AssetSymbolMapping({
     if (!autoSelect || touchedRef.current) return
     if (preferred === null || hasMapping) return
     if (preferred.binanceSymbol === null && preferred.coingeckoId === null) return
-    onSelect(preferred)
+    onSelect(preferred, true)
   }, [autoSelect, preferred, hasMapping, onSelect])
 
   if (loading) return null
@@ -150,11 +150,13 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
   const effectiveCoingeckoId = mappingIsCurrent ? coingeckoId : null
 
   const autoPriceTouchedRef = useRef(false)
+  const mappingTouchedRef = useRef(false)
   const apiKey = useLiveQuery(() => getMarketApiKey(), [])
   const providers = useMemo(() => createMarketProviders(apiKey ?? null), [apiKey])
 
   const handleSelectMapping = useCallback(
-    (candidate: SymbolCandidate | null) => {
+    (candidate: SymbolCandidate | null, automatic = false) => {
+      if (!automatic) mappingTouchedRef.current = true
       setError(null)
       setMappingSymbol(normalizedSymbol)
       setBinanceSymbol(candidate?.binanceSymbol ?? null)
@@ -188,6 +190,10 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
 
   function hasUnsavedChanges(): boolean {
     const initial = initialRef.current
+    const initialMappingEmpty = initial.binanceSymbol === null && initial.coingeckoId === null
+    const mappingChanged =
+      effectiveBinanceSymbol !== initial.binanceSymbol ||
+      effectiveCoingeckoId !== initial.coingeckoId
     return (
       symbol !== initial.symbol ||
       market !== initial.market ||
@@ -195,8 +201,7 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
       quantity !== initial.quantity ||
       averageCost !== initial.averageCost ||
       autoPrice !== initial.autoPrice ||
-      effectiveBinanceSymbol !== initial.binanceSymbol ||
-      effectiveCoingeckoId !== initial.coingeckoId ||
+      (mappingChanged && (!initialMappingEmpty || mappingTouchedRef.current)) ||
       notes !== initial.notes
     )
   }
