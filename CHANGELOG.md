@@ -6,6 +6,13 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.14] - 2026-12-22
+
+### Changed
+
+- Journal trade cards now show net PnL and R multiple on the first line for both open and closed trades; open trades compute them from the live current price when available. The metric grid always shows Entry, shows Current price instead of Exit for open trades, and adds direction-adjusted move percentages next to both current and exit prices.
+- Portfolio holding cards label their price metric **Current price** to match Journal.
+
 ## [0.13.13] - 2026-12-22
 
 ### Added
@@ -716,7 +723,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.13...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.14...HEAD
+[0.13.14]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.14
 [0.13.13]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.13
 [0.13.12]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.12
 [0.13.11]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.11
