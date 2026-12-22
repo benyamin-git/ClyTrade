@@ -5,10 +5,15 @@ import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
 import { formatDate } from '@/lib/dates'
 import { formatCurrency, formatNumber, formatPercent, formatPrice } from '@/lib/format'
-import { STALE_MS, priceKeyFor, type ProviderPrice } from '@/market/types'
+import { type ProviderPrice } from '@/market/types'
 import { Chip } from '@/ui/components/Chip'
 import { IconButton } from '@/ui/components/IconButton'
-import { tradeCardMetrics, tradePriceMovePercent, type TradeRow } from '../logic/tradeRows'
+import {
+  tradeCardMetrics,
+  tradePriceMovePercent,
+  tradeQuoteState,
+  type TradeRow,
+} from '../logic/tradeRows'
 
 export interface JournalTradeListProps {
   rows: readonly TradeRow[]
@@ -74,18 +79,7 @@ export function JournalTradeList({
         const { trade, metrics } = row
         const exitPrice = trade.exitPrice
         const isOpen = exitPrice === null
-        const quote =
-          isOpen &&
-          trade.market === 'crypto' &&
-          (trade.binanceSymbol !== null || trade.coingeckoId !== null)
-            ? prices?.get(priceKeyFor(trade))
-            : undefined
-        const currentPrice =
-          quote !== undefined && Number.isFinite(quote.price) && quote.price > 0
-            ? quote.price
-            : null
-        const stale =
-          quote !== undefined && currentPrice !== null && nowMs - quote.fetchedAt >= STALE_MS
+        const { currentPrice, stale } = tradeQuoteState(trade, prices, nowMs)
         const priceMove = tradePriceMovePercent(currentPrice, trade.entryPrice, trade.direction)
         const exitMove = tradePriceMovePercent(exitPrice, trade.entryPrice, trade.direction)
         const { netPnl: pnl, rMultiple } = tradeCardMetrics(trade, metrics, currentPrice)

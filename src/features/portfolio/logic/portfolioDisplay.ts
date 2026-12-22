@@ -1,6 +1,7 @@
 import type { AllocationSlice } from '@/calculations/portfolioMetrics'
 import type { Asset } from '@/data/models/asset'
 import { formatPercent } from '@/lib/format'
+import { compareNullable, compareNumber, compareText, type SortDirection } from '@/lib/sort'
 import { STALE_MS, priceKeyFor, type ProviderPrice } from '@/market/types'
 import type { AssetRow, PortfolioInput } from './assetFilters'
 
@@ -25,8 +26,77 @@ export interface PnlByAssetEntry {
 
 export type PortfolioTone = 'default' | 'profit' | 'loss'
 
-function compareText(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0
+export type AssetSortField =
+  'value' | 'pnl' | 'pnlPercent' | 'quantity' | 'averageCost' | 'currentPrice' | 'symbol'
+
+export interface AssetSort {
+  field: AssetSortField
+  direction: SortDirection
+}
+
+export const ASSET_SORT_FIELDS: readonly AssetSortField[] = [
+  'value',
+  'pnl',
+  'pnlPercent',
+  'quantity',
+  'averageCost',
+  'currentPrice',
+  'symbol',
+]
+
+export function assetSortDirection(field: AssetSortField): SortDirection {
+  return field === 'symbol' ? 'asc' : 'desc'
+}
+
+export const DEFAULT_ASSET_SORT: AssetSort = {
+  field: 'value',
+  direction: assetSortDirection('value'),
+}
+
+export function sortAssetRows(rows: readonly AssetRow[], sort: AssetSort): AssetRow[] {
+  const keyed = rows.map((row) => {
+    const hasPrice = row.effectivePrice.price !== null
+    return {
+      row,
+      value: row.metrics?.value ?? null,
+      pnl: hasPrice ? (row.metrics?.pnl ?? null) : null,
+      pnlPercent: hasPrice ? (row.metrics?.pnlPercent ?? null) : null,
+      quantity: row.asset.quantity,
+      averageCost: row.asset.averageCost,
+      currentPrice: row.effectivePrice.price,
+      symbol: row.asset.symbol,
+    }
+  })
+
+  keyed.sort((a, b) => {
+    let primary = 0
+    switch (sort.field) {
+      case 'value':
+        primary = compareNullable(a.value, b.value, sort.direction, compareNumber)
+        break
+      case 'pnl':
+        primary = compareNullable(a.pnl, b.pnl, sort.direction, compareNumber)
+        break
+      case 'pnlPercent':
+        primary = compareNullable(a.pnlPercent, b.pnlPercent, sort.direction, compareNumber)
+        break
+      case 'quantity':
+        primary = compareNullable(a.quantity, b.quantity, sort.direction, compareNumber)
+        break
+      case 'averageCost':
+        primary = compareNullable(a.averageCost, b.averageCost, sort.direction, compareNumber)
+        break
+      case 'currentPrice':
+        primary = compareNullable(a.currentPrice, b.currentPrice, sort.direction, compareNumber)
+        break
+      case 'symbol':
+        primary = compareNullable(a.symbol, b.symbol, sort.direction, compareText)
+        break
+    }
+    return primary || compareText(a.symbol, b.symbol) || compareText(a.row.asset.id, b.row.asset.id)
+  })
+
+  return keyed.map((entry) => entry.row)
 }
 
 export function sortAllocationByValue(
@@ -52,20 +122,7 @@ export function sortAllocationByValue(
 }
 
 export function sortRowsByValue(rows: readonly AssetRow[]): AssetRow[] {
-  return [...rows].sort((a, b) => {
-    const aValue = a.metrics?.value ?? null
-    const bValue = b.metrics?.value ?? null
-    if (aValue === null && bValue === null) {
-      return compareText(a.asset.symbol, b.asset.symbol) || compareText(a.asset.id, b.asset.id)
-    }
-    if (aValue === null) return 1
-    if (bValue === null) return -1
-    return (
-      bValue - aValue ||
-      compareText(a.asset.symbol, b.asset.symbol) ||
-      compareText(a.asset.id, b.asset.id)
-    )
-  })
+  return sortAssetRows(rows, DEFAULT_ASSET_SORT)
 }
 
 export function allocationLookup(

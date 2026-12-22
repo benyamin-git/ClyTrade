@@ -1,9 +1,35 @@
 import { calculateTradeMetrics, type TradeMetricsResult } from '@/calculations/tradeMetrics'
 import type { Trade } from '@/data/models/trade'
+import { STALE_MS, priceKeyFor, type ProviderPrice } from '@/market/types'
 
 export interface TradeRow {
   trade: Trade
   metrics: TradeMetricsResult | null
+}
+
+export interface TradeQuoteState {
+  currentPrice: number | null
+  stale: boolean
+}
+
+export function tradeQuoteState(
+  trade: Trade,
+  prices: ReadonlyMap<string, ProviderPrice>,
+  now: number,
+): TradeQuoteState {
+  if (trade.exitPrice !== null || trade.market !== 'crypto') {
+    return { currentPrice: null, stale: false }
+  }
+  if (trade.binanceSymbol === null && trade.coingeckoId === null) {
+    return { currentPrice: null, stale: false }
+  }
+  const quote = prices.get(priceKeyFor(trade))
+  if (quote === undefined) return { currentPrice: null, stale: false }
+  const currentPrice = Number.isFinite(quote.price) && quote.price > 0 ? quote.price : null
+  return {
+    currentPrice,
+    stale: currentPrice !== null && now - quote.fetchedAt >= STALE_MS,
+  }
 }
 
 export function tradePriceMovePercent(

@@ -429,3 +429,94 @@ describe('JournalOverviewPage persistence feedback', () => {
     }
   })
 })
+
+describe('JournalOverviewPage sorting', () => {
+  beforeEach(async () => {
+    await clearTrades()
+    await updatePreferences({ feesInRisk: true })
+  })
+
+  it('sorts trades from the sort sheet and resets direction to each field default', async () => {
+    const now = Date.now()
+    await createTrade(
+      draft({
+        symbol: 'ALPHA',
+        status: 'closed',
+        exitPrice: 90,
+        stopPrice: 95,
+        fees: 2,
+        openedAt: now - 3 * DAY,
+        closedAt: now,
+      }),
+    )
+    await createTrade(
+      draft({
+        symbol: 'BRAVO',
+        status: 'closed',
+        exitPrice: 120,
+        stopPrice: 95,
+        fees: 5,
+        openedAt: now - 2 * DAY,
+        closedAt: now,
+      }),
+    )
+    await createTrade(
+      draft({
+        symbol: 'CHARLIE',
+        status: 'closed',
+        exitPrice: 110,
+        stopPrice: 95,
+        fees: 1,
+        openedAt: now - DAY,
+        closedAt: now,
+      }),
+    )
+
+    renderPage()
+    expect(await screen.findByText('CHARLIE')).toBeInTheDocument()
+
+    const symbols = () =>
+      within(screen.getByTestId('journal-trades'))
+        .getAllByRole('listitem')
+        .map(
+          (item) =>
+            ['ALPHA', 'BRAVO', 'CHARLIE'].find(
+              (symbol) => within(item).queryByText(symbol) !== null,
+            ) ?? null,
+        )
+
+    expect(symbols()).toEqual(['CHARLIE', 'BRAVO', 'ALPHA'])
+    await userEvent.click(screen.getByRole('button', { name: 'Sort: Opened, Descending' }))
+
+    const sheet = await screen.findByRole('dialog', { name: 'Sort' })
+    expect(within(sheet).getByRole('button', { name: 'Opened' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(sheet).getByRole('radio', { name: 'Descending' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Symbol' }))
+    expect(symbols()).toEqual(['ALPHA', 'BRAVO', 'CHARLIE'])
+    expect(within(sheet).getByRole('radio', { name: 'Ascending' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Descending' }))
+    expect(symbols()).toEqual(['CHARLIE', 'BRAVO', 'ALPHA'])
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Net PnL' }))
+    expect(symbols()).toEqual(['BRAVO', 'CHARLIE', 'ALPHA'])
+    expect(within(sheet).getByRole('radio', { name: 'Descending' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+    expect(screen.queryByRole('dialog', { name: 'Sort' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sort: Net PnL, Descending' })).toBeInTheDocument()
+  })
+})

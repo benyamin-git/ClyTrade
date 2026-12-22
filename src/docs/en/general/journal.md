@@ -20,6 +20,7 @@ Opened and Closed are date-only fields; editing a date preserves the stored cloc
 
 - The overview snapshot always covers all trades: total trades, net PnL, win rate, average R and open risk, plus the open-position count and open-without-stop count. **All trades** is literal. The win-rate hint shows `W · L · BE` (for example `2W · 1L · 1BE`) while the formula stays wins divided by closed trades.
 - **All / Open / Closed** above the list narrows only the list and shares its status value with the Filters sheet.
+- Trades sort from the header sort sheet by Opened, Closed, Net PnL, R multiple, Duration, Fees, Symbol or Strategy; Symbol and Strategy start A → Z and the rest start newest or highest first. Sorting applies after filters, does not change the snapshot or Stats and resets when the page unmounts; trades missing a value sort last in either direction.
 - Every row shows net PnL and R multiple on its first line; open trades use the live current price when available, otherwise the values show as —. The metric grid shows Entry, Target, Stop, Size and Fees, plus Exit for closed trades or Current price for open trades; current price and exit prices also show their direction-adjusted move from entry. Open crypto rows with a mapped symbol show the live current price, labeled **Stale** when the quote is stale. Edit and delete sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
 
 ## Auto-close

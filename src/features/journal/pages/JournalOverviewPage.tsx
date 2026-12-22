@@ -8,6 +8,7 @@ import { activeGroupCount } from '@/features/filters/filterUtils'
 import { useFilterState } from '@/features/filters/useFilterState'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
+import type { TranslationKey } from '@/i18n/types'
 import { cn } from '@/lib/cn'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { usePrices } from '@/market/usePrices'
@@ -18,11 +19,20 @@ import { EmptyState } from '@/ui/components/EmptyState'
 import { QueryState } from '@/ui/components/QueryState'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { Sheet } from '@/ui/components/Sheet'
+import { SortButton, SortSheet } from '@/ui/components/SortSheet'
 import { VIEWPORT_CARD_MIN_HEIGHT, ViewportPage } from '@/ui/layout/ViewportPage'
 import { JournalFilterSheet } from '../components/JournalFilterSheet'
 import { JournalTradeList } from '../components/JournalTradeList'
 import { TradeFormSheet } from '../components/TradeFormSheet'
 import { calculateJournalSnapshot } from '../logic/journalSnapshot'
+import {
+  DEFAULT_TRADE_SORT,
+  TRADE_SORT_FIELDS,
+  sortTradeRows,
+  tradeSortDirection,
+  type TradeSort,
+  type TradeSortField,
+} from '../logic/tradeSort'
 import {
   DEFAULT_TRADE_FILTERS,
   TRADE_FILTER_GROUPS,
@@ -32,6 +42,17 @@ import {
   tradeTagOptions,
 } from '../logic/tradeFilters'
 import { toTradeRows } from '../logic/tradeRows'
+
+const TRADE_SORT_LABEL_KEYS: Record<TradeSortField, TranslationKey> = {
+  opened: 'fields.opened',
+  closed: 'fields.closed',
+  netPnl: 'journal.columns.netPnl',
+  rMultiple: 'filters.rMultiple',
+  duration: 'filters.duration',
+  fees: 'journal.columns.fees',
+  symbol: 'fields.symbol',
+  strategy: 'fields.strategy',
+}
 
 interface SnapshotKpiProps {
   label: string
@@ -96,7 +117,9 @@ export function JournalOverviewPage() {
     return () => window.clearInterval(timer)
   }, [])
   const { filters, patch, reset } = useFilterState(DEFAULT_TRADE_FILTERS)
+  const [sort, setSort] = useState<TradeSort>(DEFAULT_TRADE_SORT)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [sortOpen, setSortOpen] = useState(false)
   const [form, setForm] = useState<{ trade: Trade | null } | null>(null)
   const [deleting, setDeleting] = useState<Trade | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
@@ -142,6 +165,21 @@ export function JournalOverviewPage() {
     [otherFiltered],
   )
   const filtered = useMemo(() => filterTrades(rows, filters), [rows, filters])
+  const sortedFiltered = useMemo(
+    () => sortTradeRows(filtered, sort, prices, now),
+    [filtered, sort, prices, now],
+  )
+  const sortOptions = TRADE_SORT_FIELDS.map((field) => ({
+    value: field,
+    label: t(TRADE_SORT_LABEL_KEYS[field]),
+  }))
+
+  function changeSortField(field: TradeSortField) {
+    setSort((current) =>
+      current.field === field ? current : { field, direction: tradeSortDirection(field) },
+    )
+  }
+
   const activeCount = activeGroupCount(filters, TRADE_FILTER_GROUPS)
   const tagOptions = useMemo(() => tradeTagOptions(trades ?? []), [trades])
   const strategyOptions = useMemo(() => tradeStrategyOptions(trades ?? []), [trades])
@@ -261,13 +299,16 @@ export function JournalOverviewPage() {
           <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-app-xs border border-outline-variant glass-tint px-2 text-2xs font-medium tabular-nums text-on-surface-variant">
             {filtered.length}
           </span>
-          <span className="ms-auto text-2xs text-on-surface-variant">
-            {t('journal.snapshot.newestFirst')}
-          </span>
+          <SortButton
+            className="ms-auto"
+            fieldLabel={t(TRADE_SORT_LABEL_KEYS[sort.field])}
+            direction={sort.direction}
+            onClick={() => setSortOpen(true)}
+          />
         </header>
         {filtered.length > 0 ? (
           <JournalTradeList
-            rows={filtered}
+            rows={sortedFiltered}
             currency={currency}
             prices={prices}
             now={now}
@@ -313,6 +354,16 @@ export function JournalOverviewPage() {
         strategyOptions={strategyOptions}
         bounds={bounds}
         variant="overview"
+      />
+
+      <SortSheet
+        open={sortOpen}
+        onClose={() => setSortOpen(false)}
+        field={sort.field}
+        fieldOptions={sortOptions}
+        onFieldChange={changeSortField}
+        direction={sort.direction}
+        onDirectionChange={(direction) => setSort((current) => ({ ...current, direction }))}
       />
 
       <Sheet

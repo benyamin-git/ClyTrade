@@ -421,6 +421,10 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   including the first light-theme glass calibration and neutral glass heroes
   instead of `primary-surface` feature panels
 - Opaque-mode control borders use `--app-control-outline` only when `data-glass='off'`; glass-on keeps `outline-variant`. **M-39 glass contrast is a documented known limitation**: light-theme semantic PnL/accent text on translucent glass can fall slightly below AA; glass tokens/look are intentionally untouched. H-12 zoom lock remains accepted. The limitation and opaque-mode guidance live in `README.md`/`README.fa.md` under Limitations and in `src/theme/contrast.test.ts`, which asserts token ratios, the unchanged glass token baseline, per-accent pool tokens and body-text contrast across accents × themes.
+- Font roles: keep sizes and weights consistent across similar UI parts
+  app-wide (selection cards, option rows, controls, labels, buttons and
+  headings); reuse the existing role weight instead of introducing a new one
+  for a comparable element.
 - Approved: 2026-10-08; v0.9 house-style pass 2026-12-04; app-wide glass
   2026-12-12; stats analytics tint and App/System font 2026-12-12; glass off
   switch and light/OLED field calibration 2026-12-12; glass chrome, cards and
@@ -488,6 +492,13 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   it narrows only the list. The Journal Overview snapshot is always computed from
   all trades and does not follow filters, so its **All trades** label is literal.
   Do not move either control into the sheet or add more inline filters.
+- Journal Overview and Portfolio Overview sorting uses the pure helpers in
+  `src/features/journal/logic/tradeSort.ts` and
+  `src/features/portfolio/logic/portfolioDisplay.ts` with the shared header
+  `SortButton` and `SortSheet` (`src/ui/components/SortSheet.tsx`). Sort state is
+  page-local like filters, selecting a field resets to its natural default
+  direction, missing values sort last in either direction, and sorting applies
+  after filtering without changing snapshots, totals, charts or allocation order.
 - `__APP_VERSION__` and `__APP_PLATFORM__` are injected by `vite.config.ts` from
   `package.json` and `TAURI_ENV_PLATFORM`. Read them through `src/lib/version.ts`;
   never touch `process.env` from app code. The pre-paint theme config

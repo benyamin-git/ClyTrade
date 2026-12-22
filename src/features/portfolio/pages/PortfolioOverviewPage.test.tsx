@@ -537,3 +537,107 @@ describe('PortfolioOverviewPage persistence feedback', () => {
     }
   })
 })
+
+describe('PortfolioOverviewPage sorting', () => {
+  beforeEach(async () => {
+    await clearAssets()
+    marketState.prices = new Map()
+  })
+
+  it('sorts holdings from the sort sheet while keeping allocation ordered by value', async () => {
+    const fetchedAt = Date.now()
+    marketState.prices = new Map([
+      [
+        'binance:BRVOUSDT',
+        providerPrice({ key: 'binance:BRVOUSDT', symbol: 'BRVO', price: 150, fetchedAt }),
+      ],
+      [
+        'binance:ALFAUSDT',
+        providerPrice({ key: 'binance:ALFAUSDT', symbol: 'ALFA', price: 80, fetchedAt }),
+      ],
+      [
+        'binance:ZULUUSDT',
+        providerPrice({ key: 'binance:ZULUUSDT', symbol: 'ZULU', price: 100, fetchedAt }),
+      ],
+    ])
+    await createAsset(
+      draft({
+        symbol: 'BRVO',
+        quantity: 3,
+        averageCost: 100,
+        autoPrice: true,
+        binanceSymbol: 'BRVOUSDT',
+      }),
+    )
+    await createAsset(
+      draft({
+        symbol: 'ALFA',
+        quantity: 2,
+        averageCost: 100,
+        autoPrice: true,
+        binanceSymbol: 'ALFAUSDT',
+      }),
+    )
+    await createAsset(
+      draft({
+        symbol: 'ZULU',
+        quantity: 1,
+        averageCost: 100,
+        autoPrice: true,
+        binanceSymbol: 'ZULUUSDT',
+      }),
+    )
+
+    renderPage()
+    await ready()
+    expect(await holdings().findByText('BRVO')).toBeInTheDocument()
+
+    const symbols = () =>
+      within(screen.getByTestId('portfolio-holdings'))
+        .getAllByRole('listitem')
+        .map(
+          (item) =>
+            ['ALFA', 'BRVO', 'ZULU'].find((symbol) => within(item).queryByText(symbol) !== null) ??
+            null,
+        )
+
+    expect(symbols()).toEqual(['BRVO', 'ALFA', 'ZULU'])
+    const allocationName = 'Allocation: BRVO 63.4%, ALFA 22.5%, ZULU 14.1%'
+    expect(screen.getByRole('img', { name: allocationName })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sort: Value, Descending' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Sort' })
+    expect(within(sheet).getByRole('button', { name: 'Value' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(sheet).getByRole('radio', { name: 'Descending' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Symbol' }))
+    expect(symbols()).toEqual(['ALFA', 'BRVO', 'ZULU'])
+    expect(screen.getByRole('img', { name: allocationName })).toBeInTheDocument()
+    expect(within(sheet).getByRole('radio', { name: 'Ascending' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Descending' }))
+    expect(symbols()).toEqual(['ZULU', 'BRVO', 'ALFA'])
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Unrealized PnL' }))
+    expect(symbols()).toEqual(['BRVO', 'ZULU', 'ALFA'])
+    expect(within(sheet).getByRole('radio', { name: 'Descending' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+    expect(screen.queryByRole('dialog', { name: 'Sort' })).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Sort: Unrealized PnL, Descending' }),
+    ).toBeInTheDocument()
+  })
+})

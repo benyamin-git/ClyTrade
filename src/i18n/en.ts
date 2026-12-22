@@ -83,6 +83,16 @@ export const en = {
     },
     value: 'Value',
   },
+  sort: {
+    ascending: 'Ascending',
+    descending: 'Descending',
+    direction: 'Order',
+    done: 'Done',
+    field: 'Sort by',
+    title: 'Sort',
+    trigger: 'Sort: {{field}}',
+    triggerAria: 'Sort: {{field}}, {{direction}}',
+  },
   accent: {
     blue: 'Blue',
     green: 'Green',
@@ -658,7 +668,6 @@ export const en = {
     snapshot: {
       allTrades: 'All trades',
       closedCount: '{{count}} closed',
-      newestFirst: 'Newest first',
       openRisk: 'Open risk',
       averageRHint: 'Across trades with R',
       positions: {

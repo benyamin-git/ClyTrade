@@ -85,6 +85,16 @@ export const fa = {
     },
     value: 'ارزش',
   },
+  sort: {
+    ascending: 'صعودی',
+    descending: 'نزولی',
+    direction: 'ترتیب',
+    done: 'تمام',
+    field: 'مرتب‌سازی بر اساس',
+    title: 'مرتب‌سازی',
+    trigger: 'مرتب‌سازی: {{field}}',
+    triggerAria: 'مرتب‌سازی: {{field}}، {{direction}}',
+  },
   accent: {
     blue: 'آبی',
     green: 'سبز',
@@ -660,7 +670,6 @@ export const fa = {
     snapshot: {
       allTrades: 'همهٔ معاملات',
       closedCount: '{{count}} بسته',
-      newestFirst: 'جدیدترین اول',
       openRisk: 'ریسک باز',
       averageRHint: 'از میان معاملات دارای R',
       positions: {

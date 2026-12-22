@@ -1,0 +1,20 @@
+export type SortDirection = 'asc' | 'desc'
+
+export function compareText(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+export function compareNumber(a: number, b: number): number {
+  return a - b
+}
+
+export function compareNullable<T>(
+  a: T | null,
+  b: T | null,
+  direction: SortDirection,
+  compare: (left: T, right: T) => number,
+): number {
+  if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1
+  const result = compare(a, b)
+  return direction === 'asc' ? result : -result
+}

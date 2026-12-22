@@ -9,6 +9,7 @@ import { activeGroupCount } from '@/features/filters/filterUtils'
 import { useFilterState } from '@/features/filters/useFilterState'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
+import type { TranslationKey } from '@/i18n/types'
 import { cn } from '@/lib/cn'
 import { formatCurrency, formatPercent } from '@/lib/format'
 import { usePrices } from '@/market/usePrices'
@@ -17,6 +18,7 @@ import { Button } from '@/ui/components/Button'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { QueryState } from '@/ui/components/QueryState'
 import { Sheet } from '@/ui/components/Sheet'
+import { SortButton, SortSheet } from '@/ui/components/SortSheet'
 import { VIEWPORT_CARD_MIN_HEIGHT, ViewportPage } from '@/ui/layout/ViewportPage'
 import { AssetFormSheet } from '../components/AssetFormSheet'
 import { PortfolioAllocationBar } from '../components/PortfolioAllocationBar'
@@ -34,12 +36,27 @@ import {
   type AssetRow,
 } from '../logic/assetFilters'
 import {
+  ASSET_SORT_FIELDS,
+  DEFAULT_ASSET_SORT,
   allocationBarLabel,
   allocationLookup,
+  assetSortDirection,
   pnlToneClass,
   sortAllocationByValue,
-  sortRowsByValue,
+  sortAssetRows,
+  type AssetSort,
+  type AssetSortField,
 } from '../logic/portfolioDisplay'
+
+const ASSET_SORT_LABEL_KEYS: Record<AssetSortField, TranslationKey> = {
+  value: 'portfolio.columns.value',
+  pnl: 'portfolio.stats.unrealizedPnl',
+  pnlPercent: 'portfolio.columns.pnlPercent',
+  quantity: 'fields.quantity',
+  averageCost: 'portfolio.columns.avgCost',
+  currentPrice: 'portfolio.columns.price',
+  symbol: 'fields.symbol',
+}
 
 export function PortfolioOverviewPage() {
   const { preferences } = usePreferences()
@@ -83,7 +100,9 @@ export function PortfolioOverviewPage() {
   }, [])
 
   const { filters, patch, reset } = useFilterState(DEFAULT_ASSET_FILTERS)
+  const [sort, setSort] = useState<AssetSort>(DEFAULT_ASSET_SORT)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [sortOpen, setSortOpen] = useState(false)
   const [form, setForm] = useState<{ asset: Asset | null } | null>(null)
   const [deleting, setDeleting] = useState<Asset | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
@@ -127,7 +146,17 @@ export function PortfolioOverviewPage() {
     [inputs, allocation],
   )
   const allocationById = useMemo(() => allocationLookup(sortedAllocation), [sortedAllocation])
-  const displayRows = useMemo(() => sortRowsByValue(filteredRows), [filteredRows])
+  const displayRows = useMemo(() => sortAssetRows(filteredRows, sort), [filteredRows, sort])
+  const sortOptions = ASSET_SORT_FIELDS.map((field) => ({
+    value: field,
+    label: t(ASSET_SORT_LABEL_KEYS[field]),
+  }))
+
+  function changeSortField(field: AssetSortField) {
+    setSort((current) =>
+      current.field === field ? current : { field, direction: assetSortDirection(field) },
+    )
+  }
 
   const barSegments = useMemo(
     () =>
@@ -261,9 +290,12 @@ export function PortfolioOverviewPage() {
           <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-app-xs border border-outline-variant glass-tint px-2 text-2xs font-medium tabular-nums text-on-surface-variant">
             {displayRows.length}
           </span>
-          <span className="ms-auto text-2xs text-on-surface-variant">
-            {t('portfolio.largestFirst')}
-          </span>
+          <SortButton
+            className="ms-auto"
+            fieldLabel={t(ASSET_SORT_LABEL_KEYS[sort.field])}
+            direction={sort.direction}
+            onClick={() => setSortOpen(true)}
+          />
         </header>
         {displayRows.length > 0 ? (
           <PortfolioHoldings
@@ -311,6 +343,16 @@ export function PortfolioOverviewPage() {
         onChange={patch}
         onReset={reset}
         bounds={bounds}
+      />
+
+      <SortSheet
+        open={sortOpen}
+        onClose={() => setSortOpen(false)}
+        field={sort.field}
+        fieldOptions={sortOptions}
+        onFieldChange={changeSortField}
+        direction={sort.direction}
+        onDirectionChange={(direction) => setSort((current) => ({ ...current, direction }))}
       />
 
       <Sheet

@@ -2,7 +2,7 @@
 
 ## What it records
 
-The Portfolio tracks spot holdings. **Add asset** stores Symbol, Market (one of the nine markets; see [Other](/documentation/other)), Name, Quantity > 0, Average cost (required, ≥ 0), Notes, symbol mapping and Live pricing. Holdings sort by effective value, largest first. Edit and delete sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
+The Portfolio tracks spot holdings. **Add asset** stores Symbol, Market (one of the nine markets; see [Other](/documentation/other)), Name, Quantity > 0, Average cost (required, ≥ 0), Notes, symbol mapping and Live pricing. Holdings sort by effective value, largest first by default; the header sort sheet also offers Unrealized PnL, PnL %, Quantity, Average cost, Current price and Symbol in ascending or descending order, with missing values last. Sorting applies after filters, resets when the page unmounts and does not change totals, Stats or allocation order. Edit and delete sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
 
 ## Live and static pricing
 
