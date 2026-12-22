@@ -6,6 +6,20 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.13] - 2026-12-22
+
+### Added
+
+- Open crypto Journal trade cards now show the live current price and its direction-adjusted move from entry, with a **Stale** badge when the quote is old.
+
+### Changed
+
+- Automatic symbol mapping now fills missing mappings for all open crypto trades, not only trades with a stop or target.
+
+### Fixed
+
+- The mobile back gesture now closes the top sheet instead of navigating back; stacked sheets and unsaved-changes confirmation stay guarded.
+
 ## [0.13.12] - 2026-12-22
 
 ### Added
@@ -702,7 +716,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.12...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.13...HEAD
+[0.13.13]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.13
 [0.13.12]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.12
 [0.13.11]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.11
 [0.13.10]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.10
