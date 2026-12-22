@@ -93,7 +93,7 @@ describe('PortfolioStatsPage filters', () => {
 
     renderPage()
     const summary = await screen.findByTestId('portfolio-summary')
-    expect(within(summary).getByText('$100.00')).toBeInTheDocument()
+    expect(within(summary).getAllByText('$100.00')).toHaveLength(2)
   })
 
   it('changes the totals with the outcome filter and restores them with Clear all', async () => {
