@@ -67,7 +67,7 @@ This product bundles the following third-party software and fonts. Full license 
 | devlop | 1.1.0 | MIT | wooorm/devlop |
 | dexie | 4.4.6 | Apache-2.0 | https://github.com/dexie/Dexie.js |
 | dexie-react-hooks | 4.4.0 | Apache-2.0 | https://github.com/dexie/Dexie.js |
-| entities | 8.1.0 | BSD-2-Clause | https://github.com/fb55/entities |
+| entities | 9.0.0 | BSD-2-Clause | https://github.com/fb55/entities |
 | es-toolkit | 1.52.0 | MIT | https://github.com/toss/es-toolkit |
 | escape-string-regexp | 5.0.0 | MIT | sindresorhus/escape-string-regexp |
 | estree-util-is-identifier-name | 3.0.0 | MIT | syntax-tree/estree-util-is-identifier-name |
@@ -142,7 +142,7 @@ This product bundles the following third-party software and fonts. Full license 
 | micromark-util-types | 2.0.2 | MIT | https://github.com/micromark/micromark/tree/main/packages/micromark-util-types |
 | ms | 2.1.3 | MIT | vercel/ms |
 | parse-entities | 4.0.2 | MIT | wooorm/parse-entities |
-| parse5 | 8.0.1 | MIT | git://github.com/inikulin/parse5 |
+| parse5 | 8.1.1 | MIT | git://github.com/inikulin/parse5 |
 | property-information | 7.2.0 | MIT | wooorm/property-information |
 | react | 19.3.0 | MIT | https://github.com/react/react |
 | react-dom | 19.3.0 | MIT | https://github.com/react/react |
@@ -7754,7 +7754,7 @@ SOFTWARE.
 
 ### License text 102
 
-Applies to: entities@8.1.0
+Applies to: entities@9.0.0
 
 ```text
 BSD 2-Clause License
@@ -7773,7 +7773,7 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### License text 103
 
-Applies to: entities@8.1.0
+Applies to: entities@9.0.0
 
 ```text
 Copyright (c) Felix Böhm
@@ -12412,7 +12412,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### License text 198
 
-Applies to: parse5@8.0.1
+Applies to: parse5@8.1.1
 
 ```text
 Copyright (c) 2013-2019 Ivan Nikulin (ifaaan@gmail.com, https://github.com/inikulin)
