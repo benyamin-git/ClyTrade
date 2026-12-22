@@ -217,11 +217,11 @@ export function AlertRuleList({
                     <Chip>{ruleModeLabel(rule, t)}</Chip>
                     {rule.enabled ? null : <Chip>{t('alerts.rules.paused')}</Chip>}
                   </div>
-                  <p className="truncate text-2xs text-on-surface-variant">
+                  <p className="mt-1 truncate text-2xs text-on-surface-variant">
                     {t('alerts.rules.repeat', { mode: repeatLabel(rule, t) })}
                   </p>
                 </div>
-                <div className="-me-2 flex shrink-0 items-center gap-0.5">
+                <div className="-me-2 flex h-10 shrink-0 items-center gap-0.5">
                   <IconButton
                     label={
                       rule.enabled
@@ -302,11 +302,11 @@ export function AlertRuleList({
                     <p className="truncate text-sm font-semibold text-on-surface">{trade.symbol}</p>
                     <Chip>{t('alerts.rules.tradeBadge')}</Chip>
                   </div>
-                  <p className="text-2xs text-on-surface-variant">
+                  <p className="mt-1 text-2xs text-on-surface-variant">
                     {trade.direction === 'short' ? t('direction.short') : t('direction.long')}
                   </p>
                 </div>
-                <div className="-me-2 flex shrink-0 items-center gap-0.5">
+                <div className="-me-2 flex h-10 shrink-0 items-center gap-0.5">
                   <IconButton
                     label={t('alerts.rules.tradeEditAria', { symbol: trade.symbol })}
                     size="sm"

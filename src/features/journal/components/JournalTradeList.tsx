@@ -96,7 +96,7 @@ export function JournalTradeList({
         return (
           <li key={trade.id} className="min-w-0">
             <article className="glass-sub p-3 sm:px-4 sm:py-3">
-              <header className="flex items-center justify-between gap-2">
+              <header className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                   <span className="truncate text-sm font-semibold text-on-surface">
                     {trade.symbol}
@@ -109,7 +109,7 @@ export function JournalTradeList({
                     {side} · {trade.leverage}× · {formatDate(trade.openedAt)}
                   </span>
                 </div>
-                <div className="flex shrink-0 items-center gap-0.5">
+                <div className="-mt-[calc((var(--app-control-h)-1.5rem)/2)] flex shrink-0 items-center gap-0.5">
                   <IconButton
                     label={t('journal.editAria', { symbol: trade.symbol })}
                     size="sm"
