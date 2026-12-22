@@ -110,9 +110,12 @@ large changes.
   Light/Dark/OLED, English and Persian). The `screenshots/v0.9/` mockup set is
   local and gitignored.
 - `assets/readme-banner.png` and `assets/social-preview.png` are the GitHub
-  presentation assets: the README banner (1760×320, displayed at 880×160) and
-  the GitHub social preview card (1280×640, uploaded manually through the
-  repository settings because GitHub has no API for it).
+  presentation assets: the README banner (1760×320, displayed at 880×160;
+  logo and text only) and the GitHub social preview card (1280×640, uploaded
+  manually through the repository settings because GitHub has no API for it).
+  The social card embeds the OLED desktop Journal Stats, desktop Journal
+  Overview and mobile Journal Overview captures; refresh it when those
+  screenshots change.
 - Never hand-edit generated native files: `src-tauri/icons/**` (regenerate with
   `npm run icons:native`) and the generated parts of `src-tauri/gen/android/**`
   listed in its own `.gitignore`. `gen/android` is a committed Tauri project and
