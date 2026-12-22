@@ -5,6 +5,7 @@ import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
 import { db } from '@/data/db'
 import type { Asset, AssetDraft } from '@/data/models/asset'
 import { clearAssets, createAsset } from '@/data/repositories/assets.repo'
+import { updatePreferences } from '@/data/repositories/settings.repo'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { PortfolioStatsPage } from './PortfolioStatsPage'
@@ -86,6 +87,15 @@ describe('PortfolioStatsPage filters', () => {
     expect(await screen.findAllByText('1 asset')).toHaveLength(2)
   })
 
+  it('shows detailed values after simplified numbers is turned off', async () => {
+    await updatePreferences({ simplifiedNumbers: false })
+    await createAsset(draft({ symbol: 'BTC', quantity: 1, averageCost: 100, currentPrice: 100 }))
+
+    renderPage()
+    const summary = await screen.findByTestId('portfolio-summary')
+    expect(within(summary).getByText('$100.00')).toBeInTheDocument()
+  })
+
   it('changes the totals with the outcome filter and restores them with Clear all', async () => {
     const fetchedAt = Date.now()
     marketState.prices = new Map([
@@ -136,9 +146,9 @@ describe('PortfolioStatsPage filters', () => {
 
     renderPage()
     const summary = await screen.findByTestId('portfolio-summary')
-    expect(within(summary).getByText('$830.00')).toBeInTheDocument()
+    expect(within(summary).getByText('$830')).toBeInTheDocument()
     expect(
-      within(screen.getByTestId('portfolio-allocation-total')).getByText('$830.00'),
+      within(screen.getByTestId('portfolio-allocation-total')).getByText('$830'),
     ).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
@@ -146,21 +156,21 @@ describe('PortfolioStatsPage filters', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Gains' }))
     await userEvent.click(screen.getByRole('button', { name: 'Done' }))
 
-    expect(await screen.findAllByText('$780.00')).toHaveLength(2)
-    expect(within(summary).getByText('$780.00')).toBeInTheDocument()
+    expect(await screen.findAllByText('$780')).toHaveLength(2)
+    expect(within(summary).getByText('$780')).toBeInTheDocument()
     expect(
-      within(screen.getByTestId('portfolio-allocation-total')).getByText('$780.00'),
+      within(screen.getByTestId('portfolio-allocation-total')).getByText('$780'),
     ).toBeInTheDocument()
-    expect(screen.queryByText('$830.00')).not.toBeInTheDocument()
+    expect(screen.queryByText('$830')).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters: 1 active' }))
     await userEvent.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Clear all' }),
     )
 
-    expect(await screen.findAllByText('$830.00')).toHaveLength(2)
-    expect(within(summary).getByText('$830.00')).toBeInTheDocument()
-    expect(screen.queryByText('$780.00')).not.toBeInTheDocument()
+    expect(await screen.findAllByText('$830')).toHaveLength(2)
+    expect(within(summary).getByText('$830')).toBeInTheDocument()
+    expect(screen.queryByText('$780')).not.toBeInTheDocument()
   })
 
   afterEach(() => {
@@ -327,11 +337,11 @@ describe('PortfolioStatsPage filters', () => {
     expect(within(table).getByRole('columnheader', { name: 'PnL' })).toBeInTheDocument()
     const rows = within(table).getAllByRole('row')
     expect(rows[1]).toHaveTextContent('BIG')
-    expect(rows[1]).toHaveTextContent('$300.00')
+    expect(rows[1]).toHaveTextContent('$300')
     expect(rows[1]).toHaveTextContent('75%')
-    expect(rows[1]).toHaveTextContent('$200.00')
+    expect(rows[1]).toHaveTextContent('$200')
     expect(rows[2]).toHaveTextContent('SMALL')
-    expect(rows[2]).toHaveTextContent('$100.00')
+    expect(rows[2]).toHaveTextContent('$100')
     expect(rows[2]).toHaveTextContent('25%')
   })
 
@@ -399,18 +409,18 @@ describe('PortfolioStatsPage filters', () => {
     expect(items).toHaveLength(2)
     expect(items[0]).toHaveTextContent('BIG')
     expect(items[0]).toHaveTextContent('75%')
-    expect(items[0]).toHaveTextContent('$300.00')
-    expect(items[0]).toHaveTextContent('$200.00')
+    expect(items[0]).toHaveTextContent('$300')
+    expect(items[0]).toHaveTextContent('$200')
     expect(items[1]).toHaveTextContent('SMALL')
     expect(items[1]).toHaveTextContent('25%')
-    expect(items[1]).toHaveTextContent('$100.00')
-    expect(items[1]).toHaveTextContent('$0.00')
+    expect(items[1]).toHaveTextContent('$100')
+    expect(items[1]).toHaveTextContent('$0')
 
     const total = within(allocation).getByTestId('portfolio-allocation-total')
     expect(total).toHaveTextContent('Total')
     expect(total).toHaveTextContent('100%')
-    expect(total).toHaveTextContent('$400.00')
-    expect(total).toHaveTextContent('$200.00')
+    expect(total).toHaveTextContent('$400')
+    expect(total).toHaveTextContent('$200')
   })
 
   it('renders flat PnL in the allocation list with neutral classes', async () => {
@@ -419,7 +429,7 @@ describe('PortfolioStatsPage filters', () => {
     renderPage()
     const allocation = await screen.findByTestId('portfolio-allocation')
     const row = within(allocation).getAllByRole('listitem')[0]!
-    const pnl = within(row).getByText('$0.00')
+    const pnl = within(row).getByText('$0')
     expect(pnl).toHaveClass('text-on-surface')
     expect(pnl).not.toHaveClass('text-profit')
     expect(pnl).not.toHaveClass('text-loss')
@@ -432,7 +442,7 @@ describe('PortfolioStatsPage filters', () => {
     renderPage()
     const summary = await screen.findByTestId('portfolio-summary')
     expect(within(summary).getByText('1 asset')).toBeInTheDocument()
-    expect(within(summary).getAllByText('$100.00')).toHaveLength(2)
+    expect(within(summary).getAllByText('$100')).toHaveLength(2)
     expect(screen.queryByText('BROKEN')).not.toBeInTheDocument()
     expect(
       within(screen.getByTestId('portfolio-map')).queryByText('BROKEN'),

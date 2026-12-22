@@ -5,6 +5,7 @@ import type { Translator } from './translate'
 export interface I18nContextValue {
   locale: Locale
   dir: TextDirection
+  simplifiedNumbers: boolean
   t: Translator
   setLocale: (locale: Locale) => Promise<void>
 }

@@ -19,6 +19,7 @@ describe('parsePreferences', () => {
     }
     expect(parsePreferences(legacy)).toEqual({
       ...legacy,
+      simplifiedNumbers: true,
       feesInRisk: true,
       language: null,
       defaultMarket: 'unspecified',
@@ -38,6 +39,12 @@ describe('parsePreferences', () => {
 
   it('keeps an explicit feesInRisk choice', () => {
     expect(parsePreferences({ ...DEFAULT_PREFERENCES, feesInRisk: false }).feesInRisk).toBe(false)
+  })
+
+  it('keeps an explicit simplified numbers choice', () => {
+    expect(
+      parsePreferences({ ...DEFAULT_PREFERENCES, simplifiedNumbers: false }).simplifiedNumbers,
+    ).toBe(false)
   })
 
   it('keeps an explicit language choice', () => {

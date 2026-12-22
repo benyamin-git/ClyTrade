@@ -214,11 +214,11 @@ describe('JournalStatsPage filters', () => {
     renderPage()
     const averageWinLoss = (await screen.findByText('Average win / loss'))
       .parentElement as HTMLElement
-    expect(within(averageWinLoss).getByText('$10.00')).toBeInTheDocument()
+    expect(within(averageWinLoss).getByText('$10')).toBeInTheDocument()
     expect(within(averageWinLoss).getByText('—')).toBeInTheDocument()
 
     const bestWorst = statFor('Best / worst')
-    expect(within(bestWorst).getAllByText('$10.00')).toHaveLength(2)
+    expect(within(bestWorst).getAllByText('$10')).toHaveLength(2)
   })
 
   it('resets the time range to the preference default with Clear all', async () => {
@@ -271,7 +271,7 @@ describe('JournalStatsPage curve and performance strip', () => {
 
     const period = within(curveCard()).getByText('Last 30 days')
     const actions = period.parentElement as HTMLElement
-    expect(within(actions).getByText('$10.00')).toBeInTheDocument()
+    expect(within(actions).getByText('$10')).toBeInTheDocument()
   })
 
   it('renders the five performance cells', async () => {

@@ -99,15 +99,15 @@ describe('PortfolioOverviewPage filters', () => {
     await ready()
     expect(await holdings().findByText('BTC')).toBeInTheDocument()
     const hero = screen.getByTestId('portfolio-hero')
-    expect(within(hero).getAllByText('$300.00')).toHaveLength(2)
+    expect(within(hero).getAllByText('$300')).toHaveLength(2)
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Market/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Forex' }))
 
     expect(await holdings().findByText('EURUSD')).toBeInTheDocument()
-    expect(within(screen.getByTestId('portfolio-hero')).getAllByText('$200.00')).toHaveLength(2)
-    expect(screen.queryByText('$300.00')).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('portfolio-hero')).getAllByText('$200')).toHaveLength(2)
+    expect(screen.queryByText('$300')).not.toBeInTheDocument()
   })
 
   it('narrows the table and totals by outcome and restores them with Clear all', async () => {
@@ -147,7 +147,7 @@ describe('PortfolioOverviewPage filters', () => {
     renderPage()
     await ready()
     expect(await holdings().findByText('AAA')).toBeInTheDocument()
-    expect(within(screen.getByTestId('portfolio-hero')).getByText('$660.00')).toBeInTheDocument()
+    expect(within(screen.getByTestId('portfolio-hero')).getByText('$660')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('button', { name: /Outcome/ }))
@@ -157,14 +157,14 @@ describe('PortfolioOverviewPage filters', () => {
     expect(holdings().getByText('AAA')).toBeInTheDocument()
     expect(screen.queryByText('BBB')).not.toBeInTheDocument()
     expect(screen.queryByText('CCC')).not.toBeInTheDocument()
-    expect(within(screen.getByTestId('portfolio-hero')).getByText('$450.00')).toBeInTheDocument()
+    expect(within(screen.getByTestId('portfolio-hero')).getByText('$450')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters: 1 active' }))
     await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
 
     expect(holdings().getByText('BBB')).toBeInTheDocument()
     expect(holdings().getByText('CCC')).toBeInTheDocument()
-    expect(within(screen.getByTestId('portfolio-hero')).getByText('$660.00')).toBeInTheDocument()
+    expect(within(screen.getByTestId('portfolio-hero')).getByText('$660')).toBeInTheDocument()
   })
 
   it('shows the filtered-empty state when nothing matches', async () => {
@@ -336,7 +336,7 @@ describe('PortfolioOverviewPage holdings', () => {
     expect(await holdings().findByText('FLAT')).toBeInTheDocument()
 
     const row = within(screen.getByTestId('portfolio-holdings')).getAllByRole('listitem')[0]!
-    const pnl = within(row).getByText('$0.00')
+    const pnl = within(row).getByText('$0')
     expect(pnl).toHaveClass('text-on-surface')
     expect(pnl).not.toHaveClass('text-profit')
     expect(pnl).not.toHaveClass('text-loss')

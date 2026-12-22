@@ -138,7 +138,25 @@ describe('PreferencesPage', () => {
     expect(display).not.toBeNull()
     expect(within(display as HTMLElement).getByLabelText('Currency')).toBeInTheDocument()
     expect(within(display as HTMLElement).getByLabelText('Default stats range')).toBeInTheDocument()
+    expect(
+      within(display as HTMLElement).getByRole('switch', { name: 'Simplified numbers' }),
+    ).toHaveAttribute('aria-checked', 'true')
     expect(within(display as HTMLElement).queryByLabelText('Language')).not.toBeInTheDocument()
+  })
+
+  it('toggles simplified numbers in Display', async () => {
+    const user = userEvent.setup()
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    renderPage()
+
+    const display = (await screen.findByText('Display')).closest('section') as HTMLElement
+    const toggle = within(display).getByRole('switch', { name: 'Simplified numbers' })
+    await user.click(toggle)
+
+    await waitFor(async () => {
+      expect((await getPreferences()).simplifiedNumbers).toBe(false)
+    })
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'))
   })
 
   it('clamps a below-minimum number before persisting and keeps the other fields', async () => {

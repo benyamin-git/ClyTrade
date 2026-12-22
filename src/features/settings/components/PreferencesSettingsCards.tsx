@@ -307,6 +307,13 @@ export function PreferencesSettingsCards({
             options={TIME_RANGES.map((id) => ({ value: id, label: t(`timeRange.${id}`) }))}
             onChange={(value) => persist({ defaultTimeRange: value })}
           />
+          <ToggleField
+            className="sm:col-span-2"
+            label={t('preferences.simplifiedNumbers')}
+            hint={t('preferences.simplifiedNumbersHint')}
+            checked={preferences.simplifiedNumbers}
+            onChange={(checked) => persist({ simplifiedNumbers: checked })}
+          />
         </div>
       </Card>
 

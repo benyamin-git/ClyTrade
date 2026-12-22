@@ -921,6 +921,9 @@ export const en = {
     defaultMarketHint: 'Pre-fills new journal and portfolio entries',
     defaultStatsRange: 'Default stats range',
     defaults: 'Defaults',
+    simplifiedNumbers: 'Simplified numbers',
+    simplifiedNumbersHint:
+      'Show prices and sizes with up to four significant digits. Calculations keep full precision.',
     feesInRisk: 'Include fees in risk',
     feesInRiskHint: 'Count fees toward the risk budget',
     hideKey: 'Hide key',

@@ -924,6 +924,9 @@ export const fa = {
     defaultMarketHint: 'معاملات و دارایی‌های جدید را پیش‌پر می‌کند',
     defaultStatsRange: 'بازهٔ پیش‌فرض آمار',
     defaults: 'پیش‌فرض‌ها',
+    simplifiedNumbers: 'اعداد ساده‌شده',
+    simplifiedNumbersHint:
+      'نمایش قیمت‌ها و حجم‌ها با حداکثر چهار رقم معنادار. محاسبات با دقت کامل انجام می‌شوند.',
     feesInRisk: 'شامل کارمزد در ریسک',
     feesInRiskHint: 'احتساب کارمزد در بودجهٔ ریسک',
     hideKey: 'پنهان کردن کلید',

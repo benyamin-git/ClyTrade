@@ -42,4 +42,15 @@ describe('intl context store', () => {
     expect(listener).toHaveBeenCalledTimes(1)
     expect(getIntlContext()).toEqual({ locale: 'en-US' })
   })
+
+  it('notifies when the simplified numbers preference changes', () => {
+    setIntlContext({ locale: 'en-US', simplifiedNumbers: true })
+    const listener = vi.fn()
+    subscribeIntlContext(listener)
+
+    setIntlContext({ locale: 'en-US', simplifiedNumbers: false })
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(getIntlContext().simplifiedNumbers).toBe(false)
+  })
 })

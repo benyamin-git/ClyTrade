@@ -2,6 +2,7 @@ import { currencyDef } from './currency'
 import { getIntlContext } from './intl'
 
 const numberFormatters = new Map<string, Intl.NumberFormat>()
+const SIMPLIFIED_SIGNIFICANT_DIGITS = 4
 
 export function resetFormatCaches(): void {
   numberFormatters.clear()
@@ -21,14 +22,47 @@ function normalizeNumber(value: number): number | null {
   return value === 0 ? 0 : value
 }
 
+function isSimplifiedNumbers(): boolean {
+  return getIntlContext().simplifiedNumbers ?? true
+}
+
+function simplifiedFractionDigits(value: number): number {
+  if (value === 0) return Number.POSITIVE_INFINITY
+  return SIMPLIFIED_SIGNIFICANT_DIGITS - 1 - Math.floor(Math.log10(Math.abs(value)))
+}
+
+function displayNumberOptions(
+  value: number,
+  options: Intl.NumberFormatOptions | undefined,
+): Intl.NumberFormatOptions | undefined {
+  if (!isSimplifiedNumbers()) return options
+  const next: Intl.NumberFormatOptions = { ...options }
+  const maxFractionDigits = next.maximumFractionDigits
+  delete next.minimumFractionDigits
+  delete next.maximumFractionDigits
+  delete next.minimumSignificantDigits
+  delete next.maximumSignificantDigits
+  if (maxFractionDigits !== undefined && maxFractionDigits < simplifiedFractionDigits(value)) {
+    return { ...next, maximumFractionDigits: maxFractionDigits }
+  }
+  return { ...next, maximumSignificantDigits: SIMPLIFIED_SIGNIFICANT_DIGITS }
+}
+
+function currencyFallbackOptions(
+  options: Intl.NumberFormatOptions | undefined,
+): Intl.NumberFormatOptions | undefined {
+  return isSimplifiedNumbers() ? options : { maximumFractionDigits: 2, ...options }
+}
+
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
   const normalized = normalizeNumber(value)
   if (normalized === null) return '—'
   const { locale } = getIntlContext()
-  const key = options ? `${locale}|${JSON.stringify(options)}` : `${locale}|default`
+  const formatOptions = displayNumberOptions(normalized, options)
+  const key = formatOptions ? `${locale}|${JSON.stringify(formatOptions)}` : `${locale}|default`
   return numberFormatter(
     key,
-    () => new Intl.NumberFormat(locale, options ?? { maximumFractionDigits: 8 }),
+    () => new Intl.NumberFormat(locale, formatOptions ?? { maximumFractionDigits: 8 }),
   ).format(normalized)
 }
 
@@ -41,11 +75,12 @@ export function formatCurrency(
   if (normalized === null) return '—'
   const def = currencyDef(currency)
   if (def?.customSymbol) {
-    return `${formatNumber(normalized, { maximumFractionDigits: 2, ...options })} ${def.symbol}`
+    return `${formatNumber(normalized, currencyFallbackOptions(options))} ${def.symbol}`
   }
   const code = currency.toUpperCase()
   const { locale } = getIntlContext()
-  const key = `${locale}|currency|${code}|${options ? JSON.stringify(options) : ''}`
+  const formatOptions = displayNumberOptions(normalized, options)
+  const key = `${locale}|currency|${code}|${formatOptions ? JSON.stringify(formatOptions) : ''}`
   try {
     return numberFormatter(
       key,
@@ -53,12 +88,12 @@ export function formatCurrency(
         new Intl.NumberFormat(locale, {
           style: 'currency',
           currency: code,
-          ...options,
+          ...formatOptions,
         }),
     ).format(normalized)
   } catch (error) {
     if (error instanceof RangeError) {
-      return `${code} ${formatNumber(normalized, { maximumFractionDigits: 2, ...options })}`
+      return `${code} ${formatNumber(normalized, currencyFallbackOptions(options))}`
     }
     throw error
   }
@@ -88,6 +123,12 @@ export function formatCompact(value: number): string {
 export function formatPrice(value: number, decimals?: number): string {
   const normalized = normalizeNumber(value)
   if (normalized === null) return '—'
+  if (isSimplifiedNumbers()) {
+    return formatNumber(
+      normalized,
+      decimals === undefined ? undefined : { maximumFractionDigits: decimals },
+    )
+  }
   const resolved =
     decimals ?? (Math.abs(normalized) >= 1000 ? 2 : Math.abs(normalized) >= 1 ? 4 : 8)
   return formatNumber(normalized, { maximumFractionDigits: resolved })

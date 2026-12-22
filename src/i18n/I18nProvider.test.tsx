@@ -62,7 +62,33 @@ describe('I18nProvider', () => {
 
     expect(seen[0]).toBe('fa-IR-u-nu-latn')
     expect(seen.every((locale) => locale === 'fa-IR-u-nu-latn')).toBe(true)
-    expect(getIntlContext()).toEqual({ locale: 'fa-IR-u-nu-latn', calendar: 'gregory' })
+    expect(getIntlContext()).toEqual({
+      locale: 'fa-IR-u-nu-latn',
+      calendar: 'gregory',
+      simplifiedNumbers: true,
+    })
+  })
+
+  it('exposes simplified numbers and updates the intl context', () => {
+    function NumberProbe() {
+      const { simplifiedNumbers } = useI18n()
+      return <span data-testid="simplified">{String(simplifiedNumbers)}</span>
+    }
+    const { rerender } = render(
+      <I18nProvider preference="en" simplifiedNumbers={false}>
+        <NumberProbe />
+      </I18nProvider>,
+    )
+    expect(screen.getByTestId('simplified')).toHaveTextContent('false')
+    expect(getIntlContext().simplifiedNumbers).toBe(false)
+
+    rerender(
+      <I18nProvider preference="en" simplifiedNumbers>
+        <NumberProbe />
+      </I18nProvider>,
+    )
+    expect(screen.getByTestId('simplified')).toHaveTextContent('true')
+    expect(getIntlContext().simplifiedNumbers).toBe(true)
   })
 
   it('resets the shared intl context when it unmounts', () => {

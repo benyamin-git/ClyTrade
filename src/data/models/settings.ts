@@ -41,6 +41,7 @@ export const preferencesSchema = z.object({
     .min(PREFERENCE_LIMITS.maintenanceMarginPercent.min)
     .max(PREFERENCE_LIMITS.maintenanceMarginPercent.max),
   defaultTimeRange: timeRangeSchema,
+  simplifiedNumbers: z.boolean().default(true),
   feesInRisk: z.boolean().default(true),
   language: languageSchema.nullable().default(null),
   priceProvider: priceProviderChoiceSchema.default('auto'),
@@ -61,6 +62,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   feePercent: 0.05,
   maintenanceMarginPercent: 0.5,
   defaultTimeRange: '30d',
+  simplifiedNumbers: true,
   feesInRisk: true,
   language: null,
   priceProvider: 'auto',
@@ -170,6 +172,11 @@ export function parsePreferences(value: unknown): Preferences {
       preferencesSchema.shape.defaultTimeRange,
       DEFAULT_PREFERENCES.defaultTimeRange,
       source.defaultTimeRange,
+    ),
+    simplifiedNumbers: repairField(
+      preferencesSchema.shape.simplifiedNumbers,
+      DEFAULT_PREFERENCES.simplifiedNumbers,
+      source.simplifiedNumbers,
     ),
     feesInRisk: repairField(
       preferencesSchema.shape.feesInRisk,

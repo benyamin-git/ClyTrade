@@ -157,12 +157,12 @@ describe('JournalOverviewPage snapshot', () => {
 
     const card = snapshotCard()
     expect(within(card).getByText('Net PnL')).toBeInTheDocument()
-    expect(within(card).getByText('$0.00')).toBeInTheDocument()
+    expect(within(card).getByText('$0')).toBeInTheDocument()
     expect(within(card).getByText('50%')).toBeInTheDocument()
     expect(within(card).getByText('1W · 1L · 0BE')).toBeInTheDocument()
     expect(within(card).getByText('0R')).toBeInTheDocument()
     expect(within(card).getByText('Across trades with R')).toBeInTheDocument()
-    expect(within(card).getByText('$30.00')).toBeInTheDocument()
+    expect(within(card).getByText('$30')).toBeInTheDocument()
     expect(within(card).getByText('2 closed')).toBeInTheDocument()
     expect(within(card).getByText('1 position')).toBeInTheDocument()
     expect(within(card).getByText('1 without stop')).toBeInTheDocument()
@@ -181,7 +181,7 @@ describe('JournalOverviewPage snapshot', () => {
     await createTrade(draft({ symbol: 'OPENRISK', size: 2, stopPrice: 90, fees: 10 }))
 
     renderPage()
-    expect(await screen.findByText('$30.00')).toBeInTheDocument()
+    expect(await screen.findByText('$30')).toBeInTheDocument()
   })
 
   it('excludes fees from open risk when the preference says so', async () => {
@@ -189,7 +189,7 @@ describe('JournalOverviewPage snapshot', () => {
     await createTrade(draft({ symbol: 'OPENRISK', size: 2, stopPrice: 90, fees: 10 }))
 
     renderPage()
-    expect(await screen.findByText('$20.00')).toBeInTheDocument()
+    expect(await screen.findByText('$20')).toBeInTheDocument()
   })
 
   it('filters the list with the status control without changing the snapshot', async () => {
@@ -211,7 +211,7 @@ describe('JournalOverviewPage snapshot', () => {
     expect(screen.queryByText('WIN')).not.toBeInTheDocument()
     expect(screen.queryByText('LOSS')).not.toBeInTheDocument()
     expect(within(snapshotCard()).getByText('4 total')).toBeInTheDocument()
-    expect(within(snapshotCard()).getByText('$30.00')).toBeInTheDocument()
+    expect(within(snapshotCard()).getByText('$30')).toBeInTheDocument()
   })
 
   it('keeps the status control and the filter sheet in sync', async () => {

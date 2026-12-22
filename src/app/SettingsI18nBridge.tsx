@@ -7,6 +7,7 @@ export function SettingsI18nBridge({ children }: { children: ReactNode }) {
   return (
     <I18nProvider
       preference={ready ? preferences.language : undefined}
+      simplifiedNumbers={preferences.simplifiedNumbers}
       onPreferenceChange={(language) => updatePreferences({ language })}
     >
       {children}
