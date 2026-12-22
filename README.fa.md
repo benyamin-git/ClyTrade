@@ -15,7 +15,7 @@ ClyTrade یک برنامهٔ معاملاتی محلی است: ژورنال مع
 نصب‌شدنی و برنامه‌های Windows و Android ساخته‌شده با Tauri v2 عرضه می‌شود.
 همه‌چیز روی دستگاه اجرا می‌شود، بدون حساب، سرور یا اشتراک.
 
-> **وضعیت:** ClyTrade **0.13.11** نسخهٔ فعلی پیش از 1.0 است؛ نسخهٔ v1.0.0 پس از
+> **وضعیت:** ClyTrade **0.13.12** نسخهٔ فعلی پیش از 1.0 است؛ نسخهٔ v1.0.0 پس از
 > بررسی نهایی نسخه‌های بومی و دستگاه‌ها منتشر می‌شود. فایل‌های انتشار برچسب نسخه را
 > در نام خود دارند؛ برچسب‌های `v0.x` به‌صورت پیش‌انتشار منتشر می‌شوند.
 
@@ -24,8 +24,8 @@ ClyTrade یک برنامهٔ معاملاتی محلی است: ژورنال مع
 | پلتفرم           | دانلود                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | وب (PWA)         | [![باز کردن PWA](https://img.shields.io/badge/Open-PWA-0550ae?logo=pwa&logoColor=white)](https://benyamin-git.github.io/ClyTrade/)                                                                                                                                                                                                                                                                                                 |
-| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.11/ClyTrade-v0.13.11-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.11/ClyTrade-v0.13.11-windows-x64-setup.exe) |
-| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.11/ClyTrade-v0.13.11-android-universal.apk)                                                                                                                                                                                                            |
+| Windows (64-bit) | [![Windows x64 EXE](https://img.shields.io/badge/EXE-Portable-0550ae?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.12/ClyTrade-v0.13.12-windows-x64.exe) [![Windows x64 installer](https://img.shields.io/badge/EXE-Installer-0969da?logo=windows&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.12/ClyTrade-v0.13.12-windows-x64-setup.exe) |
+| Android          | [![Android universal APK](https://img.shields.io/badge/APK-Universal-2da44e?logo=android&logoColor=white)](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.12/ClyTrade-v0.13.12-android-universal.apk)                                                                                                                                                                                                            |
 
 PWA پلتفرم مرجع است: روی iPhone و iPad از Safari و روی رایانه از Chrome یا Edge
 نصب می‌شود. iOS فقط **PWA** است؛ برنامهٔ بومی iOS در برنامه نیست. نسخه‌های Windows
@@ -34,7 +34,7 @@ PWA پلتفرم مرجع است: روی iPhone و iPad از Safari و روی ر
 کلید نصب می‌شوند.
 
 مجموع‌های SHA-256 در
-[SHA256SUMS](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.11/SHA256SUMS)
+[SHA256SUMS](https://github.com/benyamin-git/ClyTrade/releases/download/v0.13.12/SHA256SUMS)
 منتشر می‌شوند. پیش‌انتشارهای قدیمی‌تر در
 [صفحهٔ انتشارها](https://github.com/benyamin-git/ClyTrade/releases) باقی می‌مانند.
 
@@ -56,11 +56,10 @@ Light، Dark و OLED را نشان می‌دهند.
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | <img src="screenshots/fa/mobile/journal-overview-light.png" width="240" alt="نمای کلی ژورنال روی موبایل در تم Light: خلاصهٔ همهٔ معاملات، انتخاب وضعیت و کارت‌های معاملات اخیر"> | <img src="screenshots/fa/mobile/journal-overview-dark.png" width="240" alt="نمای کلی ژورنال روی موبایل در تم Dark: خلاصهٔ همهٔ معاملات، انتخاب وضعیت و کارت‌های معاملات اخیر"> | <img src="screenshots/fa/mobile/journal-overview-oled.png" width="240" alt="نمای کلی ژورنال روی موبایل در تم OLED: خلاصهٔ همهٔ معاملات، انتخاب وضعیت و کارت‌های معاملات اخیر"> |
 
-## تازه‌های نسخهٔ 0.13.11
+## تازه‌های نسخهٔ 0.13.12
 
-- **قیمت‌گذاری زنده یا ثابت سبد** — دارایی‌های رمزارز یا با قیمت زنده دنبال می‌شوند یا با میانگین بهای خرید ارزش‌گذاری می‌شوند؛ ورود دستی قیمت فعلی حذف شده و داده‌های نمونه با USDT ثابت و ARB زنده شروع می‌شوند.
-- **کارت‌های یکسان دارایی و معامله** — کارت‌های سبد سرمایه و ژورنال ساختار یکسانی دارند: دکمه‌های ویرایش/حذف در سربرگ، خط کامل سود و زیان یا ورود، شبکهٔ جزئیات تمام‌عرض ۲×۲/۴ ستونه و یادداشت‌های تمام‌عرض؛ یادداشت معاملات اکنون در کارت‌های ژورنال نیز دیده می‌شود.
-- **وضعیت و کنتراست شفاف‌تر** — وضعیت فشردهٔ قیمت فقط هنگام خطای تازه‌سازی نمایش داده می‌شود و نام کامل ارائه‌دهنده را بدون برش می‌نویسد، و راهنمای نمودار آمار ژورنال از رنگ متن تم استفاده می‌کند.
+- **اعداد ساده‌شده به‌صورت پیش‌فرض** — قیمت‌ها، مبالغ و اندازهٔ پوزیشن‌ها با حداکثر چهار رقم معنادار نمایش داده می‌شوند و سنت‌ها و صفرهای انتهاییِ غیرلازم حذف می‌شوند.
+- **دقت کامل در صورت نیاز** — مقادیر ذخیره‌شده و محاسبات دقیق باقی می‌مانند و خاموش کردن **اعداد ساده‌شده** در تنظیمات شخصی ← نمایش، نمایش جزئی قبلی را برمی‌گرداند.
 
 برای جزئیات [تغییرات](./CHANGELOG.md) را ببینید.
 
@@ -86,13 +85,13 @@ Safari: **اشتراک‌گذاری ← افزودن به صفحهٔ اصلی**.
 
 ### Windows
 
-`ClyTrade-v0.13.11-windows-x64.exe` یا `ClyTrade-v0.13.11-windows-x64-setup.exe` را
+`ClyTrade-v0.13.12-windows-x64.exe` یا `ClyTrade-v0.13.12-windows-x64-setup.exe` را
 از [صفحهٔ انتشارها](https://github.com/benyamin-git/ClyTrade/releases) دانلود کنید.
 نسخه امضا نشده است؛ SmartScreen در اولین اجرا دربارهٔ ناشر ناشناس هشدار می‌دهد.
 
 ### Android
 
-`ClyTrade-v0.13.11-android-universal.apk` را از
+`ClyTrade-v0.13.12-android-universal.apk` را از
 [صفحهٔ انتشارها](https://github.com/benyamin-git/ClyTrade/releases) دانلود و باز
 کنید. وقتی Android خواست، نصب از فایل‌منیجر یا مرورگر را اجازه دهید. APKهای
 جدیدتر با کلید انتشار بدون از دست دادن دادهٔ محلی روی نسخهٔ قبلی نصب می‌شوند.

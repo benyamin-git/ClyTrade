@@ -6,6 +6,16 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.12] - 2026-12-22
+
+### Added
+
+- **Simplified numbers** display preference (on by default) under Preferences → Display: displayed prices, amounts and position sizes use up to four significant digits with no unnecessary cents or trailing zeros, while stored values, inputs and calculations keep full precision. Turn it off to restore the previous detailed formatting.
+
+### Fixed
+
+- Updated `parse5` to 8.1.1, clearing the production dependency audit advisory.
+
 ## [0.13.11] - 2026-12-21
 
 ### Changed
@@ -692,7 +702,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.11...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.12...HEAD
+[0.13.12]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.12
 [0.13.11]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.11
 [0.13.10]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.10
 [0.13.9]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.9
