@@ -20,7 +20,7 @@ Opened and Closed are date-only fields; editing a date preserves the stored cloc
 
 - The overview snapshot always covers all trades: total trades, net PnL, win rate, average R and open risk, plus the open-position count and open-without-stop count. **All trades** is literal. The win-rate hint shows `W · L · BE` (for example `2W · 1L · 1BE`) while the formula stays wins divided by closed trades.
 - **All / Open / Closed** above the list narrows only the list and shares its status value with the Filters sheet.
-- Open rows show target and stop; closed rows show entry → exit, net PnL and R multiple. Edit and delete sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
+- Open rows show target and stop; closed rows show entry → exit, net PnL and R multiple. Open crypto rows with a mapped symbol also show the live current price and its move from entry (direction-adjusted), labeled **Stale** when older than 15 minutes. Edit and delete sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
 
 ## Auto-close
 

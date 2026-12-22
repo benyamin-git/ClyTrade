@@ -637,6 +637,7 @@ export const fa = {
     deleteAria: 'حذف {{symbol}}',
     columns: {
       closed: 'تاریخ خروج',
+      currentPrice: 'قیمت فعلی',
       entry: 'ورود',
       exit: 'خروج',
       fees: 'کارمزد',
@@ -671,6 +672,7 @@ export const fa = {
       withoutStop: '{{count}} بدون حد ضرر',
     },
     statusFilter: 'وضعیت معامله',
+    staleBadge: 'قدیمی',
     targetStop: 'تارگت {{target}} · حد ضرر {{stop}}',
     emptyTitle: 'هنوز معامله‌ای ثبت نشده',
     emptyDescription: 'نخستین معاملهٔ خود را اضافه کنید تا ژورنال شکل بگیرد.',

@@ -117,6 +117,18 @@ describe('useSymbolMappingSync', () => {
     })
   })
 
+  it('persists a mapping for an unmapped open crypto trade without levels', async () => {
+    await createTrade(tradeDraft({ stopPrice: null, targetPrice: null }))
+    symbols.resolveSymbol.mockResolvedValue([candidate()])
+
+    renderHook(() => useSymbolMappingSync())
+
+    await waitFor(async () => {
+      const [stored] = await listTrades()
+      expect(stored?.binanceSymbol).toBe('BTCUSDT')
+    })
+  })
+
   it('persists the Binance USDT pair when providers tie', async () => {
     await createAsset(assetDraft())
     symbols.resolveSymbol.mockResolvedValue([

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Trade } from '@/data/models/trade'
 import { I18nProvider } from '@/i18n/I18nProvider'
+import { STALE_MS, type ProviderPrice } from '@/market/types'
 import { toTradeRows } from '../logic/tradeRows'
 import { JournalTradeList } from './JournalTradeList'
 
@@ -29,6 +30,45 @@ const closedTrade: Trade = {
   coingeckoId: null,
   createdAt: 1_700_000_000_000,
   updatedAt: 1_700_000_000_000,
+}
+
+const openTrade: Trade = {
+  ...closedTrade,
+  id: 'trade-2',
+  status: 'open',
+  exitPrice: null,
+  closedAt: null,
+  binanceSymbol: 'BTCUSDT',
+  coingeckoId: 'bitcoin',
+}
+
+function quote(price: number, fetchedAt: number): ProviderPrice {
+  return {
+    key: 'binance:BTCUSDT',
+    symbol: 'BTCUSDT',
+    provider: 'binance',
+    price,
+    fetchedAt,
+    sourceTimestamp: null,
+  }
+}
+
+function renderTrade(
+  trade: Trade,
+  options: { prices?: Map<string, ProviderPrice>; now?: number } = {},
+) {
+  return render(
+    <I18nProvider preference="en">
+      <JournalTradeList
+        rows={toTradeRows([trade], true)}
+        currency="USD"
+        prices={options.prices}
+        now={options.now}
+        onEdit={() => undefined}
+        onDelete={() => undefined}
+      />
+    </I18nProvider>,
+  )
 }
 
 function renderPersianList() {
@@ -132,5 +172,61 @@ describe('JournalTradeList', () => {
     expect(footer).toContainElement(within(card).getByText('private thesis details'))
     expect(footer).toContainElement(within(card).getByText('Breakout'))
     expect(footer).toContainElement(within(card).getByText('#scalp'))
+  })
+
+  it('shows the live current price and direction-adjusted move on open crypto trades', () => {
+    const fetchedAt = Date.now()
+    renderTrade(openTrade, {
+      prices: new Map([['binance:BTCUSDT', quote(110, fetchedAt)]]),
+      now: fetchedAt + 1000,
+    })
+
+    const label = screen.getByText('Current price')
+    expect(label.parentElement).toHaveTextContent('110')
+    expect(label.parentElement).toHaveTextContent('10%')
+    expect(screen.getByText('10%')).toHaveClass('text-profit')
+  })
+
+  it('shows a favorable move as profit for short trades', () => {
+    const fetchedAt = Date.now()
+    renderTrade(
+      { ...openTrade, direction: 'short' },
+      {
+        prices: new Map([['binance:BTCUSDT', quote(90, fetchedAt)]]),
+        now: fetchedAt + 1000,
+      },
+    )
+
+    expect(screen.getByText('10%')).toHaveClass('text-profit')
+  })
+
+  it('labels a stale quote as stale and still shows its price', () => {
+    const fetchedAt = 1_000_000
+    renderTrade(openTrade, {
+      prices: new Map([['binance:BTCUSDT', quote(110, fetchedAt)]]),
+      now: fetchedAt + STALE_MS + 1,
+    })
+
+    expect(screen.getByText('Stale')).toBeInTheDocument()
+    expect(screen.getByText('110')).toBeInTheDocument()
+  })
+
+  it('shows a dash for an open crypto trade without a quote', () => {
+    renderTrade(openTrade)
+
+    const label = screen.getByText('Current price')
+    expect(label.parentElement).toHaveTextContent('—')
+  })
+
+  it('does not show a current price on closed or non-crypto trades', () => {
+    const fetchedAt = Date.now()
+    const prices = new Map([['binance:BTCUSDT', quote(110, fetchedAt)]])
+
+    const closed = renderTrade(closedTrade, { prices, now: fetchedAt })
+    expect(screen.queryByText('Current price')).not.toBeInTheDocument()
+    closed.unmount()
+
+    renderTrade({ ...openTrade, market: 'stocks' }, { prices, now: fetchedAt })
+    expect(screen.queryByText('Current price')).not.toBeInTheDocument()
   })
 })

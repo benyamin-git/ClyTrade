@@ -635,6 +635,7 @@ export const en = {
     deleteAria: 'Delete {{symbol}}',
     columns: {
       closed: 'Closed',
+      currentPrice: 'Current price',
       entry: 'Entry',
       exit: 'Exit',
       fees: 'Fees',
@@ -669,6 +670,7 @@ export const en = {
       withoutStop: '{{count}} without stop',
     },
     statusFilter: 'Trade status',
+    staleBadge: 'Stale',
     targetStop: 'Target {{target}} · Stop {{stop}}',
     emptyTitle: 'No trades yet',
     emptyDescription: 'Add your first trade to start building the journal.',

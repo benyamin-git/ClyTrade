@@ -14,9 +14,35 @@ import {
 } from '@/data/repositories/trades.repo'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
+import type { ProviderPrice } from '@/market/types'
 import { JournalOverviewPage } from './JournalOverviewPage'
 
+const marketState = vi.hoisted(() => ({
+  prices: new Map() as Map<string, ProviderPrice>,
+}))
+
+vi.mock('@/market/usePrices', () => ({
+  usePrices: () => ({
+    prices: marketState.prices,
+    status: {
+      provider: 'auto',
+      activeProvider: null,
+      lastSuccessAt: null,
+      nextAllowedAt: null,
+      monthlyUsage: null,
+      error: null,
+      priceSource: null,
+      unmappedCount: 0,
+    },
+    refresh: async () => undefined,
+  }),
+}))
+
 const DAY = 86_400_000
+
+beforeEach(() => {
+  marketState.prices = new Map()
+})
 
 function draft(partial: Partial<TradeDraft> & Pick<TradeDraft, 'symbol'>): TradeDraft {
   return {
@@ -285,6 +311,46 @@ describe('JournalOverviewPage auto-closed trades', () => {
     await waitFor(async () => {
       expect((await getTrade(trade.id))?.notes).toBe('Reviewed after auto-close')
     })
+  })
+})
+
+describe('JournalOverviewPage live prices', () => {
+  beforeEach(async () => {
+    await clearTrades()
+    await updatePreferences({ feesInRisk: true })
+  })
+
+  it('shows the live current price and move on open crypto trades', async () => {
+    const fetchedAt = Date.now()
+    await createTrade(
+      draft({
+        symbol: 'BTCUSDT',
+        market: 'crypto',
+        entryPrice: 100,
+        binanceSymbol: 'BTCUSDT',
+        coingeckoId: null,
+      }),
+    )
+    marketState.prices = new Map([
+      [
+        'binance:BTCUSDT',
+        {
+          key: 'binance:BTCUSDT',
+          symbol: 'BTCUSDT',
+          provider: 'binance',
+          price: 110,
+          fetchedAt,
+          sourceTimestamp: null,
+        } satisfies ProviderPrice,
+      ],
+    ])
+
+    renderPage()
+    const row = (await screen.findByText('BTCUSDT')).closest('li')
+    expect(row).not.toBeNull()
+    expect(within(row as HTMLElement).getByText('Current price')).toBeInTheDocument()
+    expect(within(row as HTMLElement).getByText('110')).toBeInTheDocument()
+    expect(within(row as HTMLElement).getByText('10%')).toHaveClass('text-profit')
   })
 })
 

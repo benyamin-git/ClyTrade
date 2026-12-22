@@ -102,7 +102,6 @@ export function useSymbolMappingSync(): void {
     for (const trade of trades ?? []) {
       if (trade.isSample === true) continue
       if (trade.market !== 'crypto' || trade.status !== 'open') continue
-      if (trade.targetPrice === null && trade.stopPrice === null) continue
       if (trade.binanceSymbol !== null || trade.coingeckoId !== null) continue
       const key = `trade:${trade.id}:${trade.symbol.trim().toUpperCase()}`
       if (!attempted.current.has(key)) {

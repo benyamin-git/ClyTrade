@@ -6,6 +6,23 @@ export interface TradeRow {
   metrics: TradeMetricsResult | null
 }
 
+export function tradePriceMovePercent(
+  price: number | null,
+  entryPrice: number,
+  direction: Trade['direction'],
+): number | null {
+  if (
+    price === null ||
+    !Number.isFinite(price) ||
+    !Number.isFinite(entryPrice) ||
+    entryPrice <= 0
+  ) {
+    return null
+  }
+  const move = ((price - entryPrice) / entryPrice) * 100
+  return direction === 'long' ? move : -move
+}
+
 export function toTradeRows(trades: readonly Trade[], includeFees: boolean): TradeRow[] {
   return trades.map((trade) => ({
     trade,

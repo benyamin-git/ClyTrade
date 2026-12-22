@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import type { Trade } from '@/data/models/trade'
 import { deleteTrade, listTrades } from '@/data/repositories/trades.repo'
@@ -10,6 +10,8 @@ import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
 import { formatCurrency, formatNumber } from '@/lib/format'
+import { usePrices } from '@/market/usePrices'
+import { priceKeyFor, type MarketRef } from '@/market/types'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -70,6 +72,29 @@ export function JournalOverviewPage() {
     () => toTradeRows(trades ?? [], preferences.feesInRisk),
     [trades, preferences.feesInRisk],
   )
+  const priceRefs = useMemo<MarketRef[]>(
+    () =>
+      (trades ?? [])
+        .filter(
+          (trade) =>
+            trade.exitPrice === null &&
+            trade.market === 'crypto' &&
+            (trade.binanceSymbol !== null || trade.coingeckoId !== null),
+        )
+        .map((trade) => ({
+          key: priceKeyFor(trade),
+          symbol: trade.symbol,
+          binanceSymbol: trade.binanceSymbol,
+          coingeckoId: trade.coingeckoId,
+        })),
+    [trades],
+  )
+  const { prices } = usePrices(priceRefs, 'journal')
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
   const { filters, patch, reset } = useFilterState(DEFAULT_TRADE_FILTERS)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [form, setForm] = useState<{ trade: Trade | null } | null>(null)
@@ -244,6 +269,8 @@ export function JournalOverviewPage() {
           <JournalTradeList
             rows={filtered}
             currency={currency}
+            prices={prices}
+            now={now}
             onEdit={(trade) => setForm({ trade })}
             onDelete={openDelete}
           />

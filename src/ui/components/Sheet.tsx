@@ -5,6 +5,7 @@ import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
 import { IconButton } from './IconButton'
 import { useFocusTrap } from './useFocusTrap'
+import { useSheetBack } from './useSheetBack'
 
 export interface SheetProps {
   open: boolean
@@ -19,6 +20,7 @@ export function Sheet({ open, onClose, title, children, footer, className }: She
   const { t } = useI18n()
   const panelRef = useRef<HTMLDivElement>(null)
   const isTop = useFocusTrap(open, panelRef, onClose)
+  useSheetBack(open, onClose)
 
   if (!open) return null
 

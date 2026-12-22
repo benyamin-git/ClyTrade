@@ -1,9 +1,14 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { Sheet } from './Sheet'
+
+beforeEach(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  window.history.replaceState(null, '', '#/journal/overview')
+})
 
 function Harness() {
   const [open, setOpen] = useState(false)
@@ -168,6 +173,35 @@ describe('Sheet', () => {
     await user.click(screen.getByRole('button', { name: 'Close dialog' }))
     expect(onClose).toHaveBeenCalled()
   })
+
+  it('closes on browser back without changing the route', async () => {
+    window.history.replaceState(null, '', '#/journal/overview')
+    render(<Harness />, { wrapper: I18nProvider })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open sheet' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    act(() => {
+      window.history.back()
+    })
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(window.location.hash).toBe('#/journal/overview')
+  })
+
+  it('pops the history guard when closed with Escape', async () => {
+    window.history.replaceState(null, '', '#/journal/overview')
+    const baseline = window.history.state
+    render(<Harness />, { wrapper: I18nProvider })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open sheet' }))
+    expect(window.history.state).not.toEqual(baseline)
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(window.history.state).toEqual(baseline))
+    expect(window.location.hash).toBe('#/journal/overview')
+  })
 })
 
 describe('Sheet modal stack', () => {
@@ -218,5 +252,29 @@ describe('Sheet modal stack', () => {
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog', { name: 'First sheet' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Open first' })).toHaveFocus()
+  })
+
+  it('closes only the top sheet on browser back and keeps the lower one guarded', async () => {
+    window.history.replaceState(null, '', '#/journal/overview')
+    render(<StackedSheets />, { wrapper: I18nProvider })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open first' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Open second' }))
+    expect(screen.getByRole('dialog', { name: 'Second sheet' })).toBeInTheDocument()
+
+    act(() => {
+      window.history.back()
+    })
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Second sheet' })).not.toBeInTheDocument(),
+    )
+    expect(screen.getByRole('dialog', { name: 'First sheet' })).toBeInTheDocument()
+
+    act(() => {
+      window.history.back()
+    })
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'First sheet' })).not.toBeInTheDocument(),
+    )
   })
 })
