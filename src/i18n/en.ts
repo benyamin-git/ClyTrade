@@ -237,7 +237,7 @@ export const en = {
       calculations: {
         title: 'Calculations',
         summary:
-          'Inputs, results, assumptions and formulas for size, margin, R/R, PnL and liquidation.',
+          'Inputs, results, assumptions and formulas for size, margin, RR, PnL and liquidation.',
       },
       journal: {
         title: 'Journal',
@@ -277,7 +277,7 @@ export const en = {
     subtitle: 'Enter what you have and leave the rest blank',
     winRate: 'Win rate',
     requiredMargin: 'Required margin',
-    rr: 'R/R',
+    rr: 'RR',
     pnl: 'PnL',
     notional: 'Notional',
     unitSize: 'Unit size',
@@ -294,14 +294,14 @@ export const en = {
     maximumLeverageHint: 'Maximum: {{leverage}}×',
     riskFromRecommended: 'Using recommended {{percent}}',
     riskFromPreference: 'Using account risk {{percent}}',
-    feeUnknownHint: 'Enter a fee to see R/R, position size, margin and PnL.',
+    feeUnknownHint: 'Enter a fee to see RR, position size, margin and PnL.',
     liquidationWarning:
       'At {{leverage}}× your position liquidates before the stop. Use {{maximum}}× or less in isolated margin.',
     liquidationWarningNoMaximum: 'At {{leverage}}× your position liquidates before the stop.',
     netOfFees: 'net of fees',
     clear: 'Clear',
     emptyTitle: 'Not enough inputs yet',
-    emptyDescription: 'Add an entry price, plus a stop for sizing or a target for R/R and PnL.',
+    emptyDescription: 'Add an entry price, plus a stop for sizing or a target for RR and PnL.',
     feesPnl: {
       netPnl: 'Net PnL',
     },
@@ -1045,7 +1045,7 @@ export const en = {
       exampleTitle: 'Worked example',
       exampleRisk: 'Account $1,000 · risk 1% = $10 risk',
       exampleSize: 'Entry $100 · stop $95 → $5 per unit → 2 units',
-      exampleRr: 'Target $110 → reward $10 per unit → 2R',
+      exampleRr: 'Target $110 → reward $10 per unit → 2RR',
       exampleFees: 'Fee per side 0.1% is charged on entry and exit',
     },
   },

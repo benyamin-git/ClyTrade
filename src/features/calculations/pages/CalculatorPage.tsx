@@ -108,7 +108,7 @@ export function CalculatorPage({ docSlug }: CalculatorPageProps) {
               {result.rr !== null ? (
                 <Stat
                   label={t('calc.rr')}
-                  value={`${formatNumber(result.rr, { maximumFractionDigits: 2 })}R`}
+                  value={`${formatNumber(result.rr, { maximumFractionDigits: 2 })}RR`}
                   tone="primary"
                   size="lg"
                 />

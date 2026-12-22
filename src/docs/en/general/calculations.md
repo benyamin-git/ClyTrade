@@ -2,11 +2,11 @@
 
 ## What it does
 
-The calculator calculates position size, margin, R/R, net PnL, break-even win rate, expectancy and liquidation based on your inputs. Results update as you type; inputs survive tab navigation and reset on full reload. **Clear** restores the Preferences fee and maintenance margin defaults and leaves Risk blank.
+The calculator calculates position size, margin, RR, net PnL, break-even win rate, expectancy and liquidation based on your inputs. Results update as you type; inputs survive tab navigation and reset on full reload. **Clear** restores the Preferences fee and maintenance margin defaults and leaves Risk blank.
 
 ## Inputs
 
-- **Risk** — optional currency amount. Blank falls back to account risk percent from Preferences × account size, then one-eighth Kelly when win rate and R/R are available.
+- **Risk** — optional currency amount. Blank falls back to account risk percent from Preferences × account size, then one-eighth Kelly when win rate and RR are available.
 - **Entry price** — required, greater than 0.
 - **Target price** — optional; must be on the correct side of entry for the inferred direction.
 - **Stop price** — optional; must be on the correct side of entry for the inferred direction.
@@ -19,15 +19,15 @@ Account size and risk per trade come from **Preferences**. The currency shown is
 
 ## Results
 
-- **R/R** — net reward per unit divided by loss per unit; stays blank when fees exceed the target reward.
+- **RR** — net reward per unit divided by loss per unit; stays blank when fees exceed the target reward.
 - **Required margin** — notional divided by the leverage used, with its percentage of account when account size is set.
 - **Notional** — position value (unit size × entry price).
 - **Unit size** — risk amount divided by loss per unit.
 - **Stop distance / Target distance** — price distance from entry and its percentage of entry.
 - **Liquidation distance / Liquidation price** — isolated-margin estimate from leverage and maintenance margin.
 - **Net PnL** — profit at target after fees.
-- **Break-even win rate** — win rate needed to break even at the current R/R; stays blank when R/R is unavailable.
-- **Expectancy** — expected result in R at the entered win rate and R/R; stays blank when R/R is unavailable.
+- **Break-even win rate** — win rate needed to break even at the current RR; stays blank when RR is unavailable.
+- **Expectancy** — expected result in R at the entered win rate and RR; stays blank when RR is unavailable.
 - **Recommended risk** — one-eighth Kelly as a percent of account.
 - **Maximum leverage** — highest multiple of 5 that keeps 20% beyond the stop, shown as the Leverage placeholder when blank.
 
@@ -161,14 +161,14 @@ $$
 - Distances and percentages are measured against the entry price.
 - Results that need missing inputs stay blank. Wrong-side stop or target levels produce no distance or reward for that side.
 - Risk fallbacks and "% of account" results need a positive account size; a typed currency risk still works without one.
-- Recommended risk assumes the win rate and R/R are stable estimates; Kelly is sensitive to both.
+- Recommended risk assumes the win rate and RR are stable estimates; Kelly is sensitive to both.
 
 ## Worked example
 
 Account size is \$10,000 with no Preferences risk per trade set. Enter Risk \$500, Entry price \$100, Target price \$110, Stop price \$95, Fee per side 0.1%, leave Leverage blank, and set Maintenance margin 0.5% and Win rate 50%.
 
 - Direction is **long**; stop distance is \$5 (5%) and target distance is \$10 (10%).
-- Loss per unit is `5 + (100 + 95) × 0.001 = 5.195` and net reward per unit is `10 − (100 + 110) × 0.001 = 9.79`, so R/R is **1.8845**, shown as **1.88R**.
+- Loss per unit is `5 + (100 + 95) × 0.001 = 5.195` and net reward per unit is `10 − (100 + 110) × 0.001 = 9.79`, so RR is **1.8845**, shown as **1.88RR**.
 - Kelly is `0.5 − 0.5 / 1.8845 = 0.2347`; recommended risk is **2.9335%** (**\$293.35**). Because Risk was typed as \$500, the calculator keeps **\$500** as the risk amount.
 - Unit size is `500 / 5.195 = 96.2464` and notional is **\$9,624.64**.
 - Maximum leverage is `100 / (5 × 1.2 + 0.5) = 15.38`, rounded down to **15×**.

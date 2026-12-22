@@ -50,11 +50,11 @@ describe('CalculatorPage', () => {
     setInputs(fullInputs)
     renderPage()
 
-    expect(await screen.findByText('2.85R')).toBeInTheDocument()
+    expect(await screen.findByText('2.85RR')).toBeInTheDocument()
     expect(screen.getByText('26%')).toBeInTheDocument()
     expect(screen.getByText('Required margin')).toBeInTheDocument()
     expect(screen.getByText('Liquidation price')).toBeInTheDocument()
-    expect(screen.queryByText('Realised R/R')).not.toBeInTheDocument()
+    expect(screen.queryByText('Realised RR')).not.toBeInTheDocument()
     expect(screen.getByText('Liquidation distance')).toBeInTheDocument()
     expect(screen.getByText('Recommended risk')).toBeInTheDocument()
     expect(screen.queryByText('Liquidation move')).not.toBeInTheDocument()
@@ -71,23 +71,23 @@ describe('CalculatorPage', () => {
     renderPage()
 
     expect(await screen.findByText('Unit size')).toBeInTheDocument()
-    expect(screen.queryByText('R/R')).not.toBeInTheDocument()
+    expect(screen.queryByText('RR')).not.toBeInTheDocument()
     expect(screen.queryByText('Required margin')).not.toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('leads with the R/R and required margin answer and a direction chip', async () => {
+  it('leads with the RR and required margin answer and a direction chip', async () => {
     setInputs(fullInputs)
     renderPage()
 
     const hero = (await screen.findByText('Results')).closest('section')
     expect(hero).not.toBeNull()
     const region = within(hero as HTMLElement)
-    expect(region.getByText('2.85R')).toBeInTheDocument()
+    expect(region.getByText('2.85RR')).toBeInTheDocument()
     expect(region.getByText('Required margin')).toBeInTheDocument()
     expect(region.getByText('Long')).toBeInTheDocument()
     expect(screen.getAllByRole('status')).toHaveLength(1)
-    expect(screen.getByRole('status')).toContainElement(region.getByText('2.85R'))
+    expect(screen.getByRole('status')).toContainElement(region.getByText('2.85RR'))
   })
 
   it('groups the remaining results under Position, Levels and Edge', async () => {
@@ -156,7 +156,7 @@ describe('CalculatorPage', () => {
     const user = userEvent.setup()
     renderPage()
 
-    expect(await screen.findByText('2.85R')).toBeInTheDocument()
+    expect(await screen.findByText('2.85RR')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clear' }))
 
     expect(await screen.findByText('Not enough inputs yet')).toBeInTheDocument()
@@ -225,7 +225,7 @@ describe('CalculatorPage risk fallbacks and unknown fee', () => {
   it('hides account fallbacks and margin share without an account size while currency risk sizes', async () => {
     setInputs({ ...fullInputs, risk: null })
     renderPage()
-    expect(await screen.findByText('2.85R')).toBeInTheDocument()
+    expect(await screen.findByText('2.85RR')).toBeInTheDocument()
     expect(screen.getByLabelText('Risk')).not.toHaveAttribute('placeholder')
     expect(screen.queryByText(/of account/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Using recommended|Using account risk/)).not.toBeInTheDocument()
@@ -237,10 +237,10 @@ describe('CalculatorPage risk fallbacks and unknown fee', () => {
     const user = userEvent.setup()
     renderPage()
     expect(
-      await screen.findByText('Enter a fee to see R/R, position size, margin and PnL.'),
+      await screen.findByText('Enter a fee to see RR, position size, margin and PnL.'),
     ).toBeInTheDocument()
     expect(screen.getByText('Maximum: 15×')).toBeInTheDocument()
-    expect(screen.queryByText('2.85R')).not.toBeInTheDocument()
+    expect(screen.queryByText('2.85RR')).not.toBeInTheDocument()
     expect(screen.queryByText('Required margin')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Risk')).toHaveValue('')
     expect(screen.getByLabelText('Fee per side')).toHaveValue('')
@@ -256,15 +256,15 @@ describe('CalculatorPage risk fallbacks and unknown fee', () => {
     renderPage()
     expect(await screen.findByText('Long')).toBeInTheDocument()
     expect(screen.queryByText('Target distance')).not.toBeInTheDocument()
-    expect(screen.queryByText('R/R')).not.toBeInTheDocument()
+    expect(screen.queryByText('RR')).not.toBeInTheDocument()
   })
 
-  it('hides R/R and break-even when fees exceed the target reward', async () => {
+  it('hides RR and break-even when fees exceed the target reward', async () => {
     setInputs({ ...fullInputs, feePercent: 20 })
     renderPage()
 
     expect(await screen.findByText('Long')).toBeInTheDocument()
-    expect(screen.queryByText('R/R')).not.toBeInTheDocument()
+    expect(screen.queryByText('RR')).not.toBeInTheDocument()
     expect(screen.queryByText('Break-even win rate')).not.toBeInTheDocument()
     expect(screen.queryByText('Expectancy')).not.toBeInTheDocument()
   })

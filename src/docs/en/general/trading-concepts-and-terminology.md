@@ -25,7 +25,7 @@ Common trading terms and how ClyTrade names them.
 - **Funding** — also called funding rate, swap — is a periodic payment between longs and shorts; ClyTrade has no separate field, so include it in Fees if you want it reflected.
 - **Slippage and fills** — also called slippage, fill, partial fill — is the gap between expected and filled prices; ClyTrade assumes exact fills at the quoted or level price.
 - **Risk** — also called risk per trade, risk amount, 1R — is the amount lost if the stop is hit.
-- **R/R** — also called reward-to-risk, risk-reward ratio, RR — is reward divided by risk.
+- **RR** — also called risk-to-reward, reward-to-risk, risk-reward ratio — is reward divided by risk.
 - **R multiple** — also called R, R-value, R-multiple — is profit or loss in multiples of risk.
 - **Open risk** — also called total open risk, risk if all stops hit — is the combined risk across open trades.
 

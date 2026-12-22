@@ -319,7 +319,7 @@ describe('calculatePosition risk fallbacks and fee unknown', () => {
     }
   })
 
-  it('hides R/R, break-even and expectancy when fees exceed the target reward', () => {
+  it('hides RR, break-even and expectancy when fees exceed the target reward', () => {
     const result = calculatePosition({ ...base, feePercent: 20 })
 
     expect(result).not.toBeNull()
@@ -330,7 +330,7 @@ describe('calculatePosition risk fallbacks and fee unknown', () => {
     expect(result?.pnl).toBeLessThan(0)
   })
 
-  it('keeps R/R and edge outputs non-negative and bounded for fees up to 100%', () => {
+  it('keeps RR and edge outputs non-negative and bounded for fees up to 100%', () => {
     for (const feePercent of [0, 0.1, 1, 10, 50, 99, 100]) {
       for (const targetPrice of [100.1, 105, 115, 200]) {
         for (const stopPrice of [99.9, 95, 50]) {

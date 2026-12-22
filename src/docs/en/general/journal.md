@@ -125,9 +125,9 @@ $$
 
 These trades use **Include fees in risk** on.
 
-- **Trade A (long):** entry 100, exit 108, size 10, leverage 5, fees 12, stop 96, target 110. Margin is 200, gross PnL +80, net PnL +68, return +34%, risk 52, R multiple 1.3077 (shown as **1.31**) and planned R/R 2.5. With **Include fees in risk** off, risk is 40 and R multiple is **1.7**.
-- **Trade B (short):** entry 100, exit 104, size 5, leverage 2, fees 5, stop 104, target 90. Margin is 250, gross PnL −20, net PnL −25, return −10%, risk 25, R multiple −1 and planned R/R 2.5.
-- **Trade C (long break-even):** entry 50, exit 50, size 2, leverage 1, fees 0, stop 48, target 60. Margin is 100, gross PnL 0, net PnL 0, return 0%, risk 4, R multiple 0 and planned R/R 5.
+- **Trade A (long):** entry 100, exit 108, size 10, leverage 5, fees 12, stop 96, target 110. Margin is 200, gross PnL +80, net PnL +68, return +34%, risk 52, R multiple 1.3077 (shown as **1.31**) and planned RR 2.5. With **Include fees in risk** off, risk is 40 and R multiple is **1.7**.
+- **Trade B (short):** entry 100, exit 104, size 5, leverage 2, fees 5, stop 104, target 90. Margin is 250, gross PnL −20, net PnL −25, return −10%, risk 25, R multiple −1 and planned RR 2.5.
+- **Trade C (long break-even):** entry 50, exit 50, size 2, leverage 1, fees 0, stop 48, target 60. Margin is 100, gross PnL 0, net PnL 0, return 0%, risk 4, R multiple 0 and planned RR 5.
 
 Closed-trade Stats for the three trades: 3 closed, 1 win, 1 loss, 1 break-even; net PnL **+43**; gross profit **68**; gross loss **25**; profit factor **2.72**; win rate **33.3%**; average win 68; average loss −25; average R **0.1026** (shown as **0.1**); best trade 68; worst trade −25. Journal Stats does not show expectancy; the [Calculations](/documentation/calculations) guide shows expectancy.
 

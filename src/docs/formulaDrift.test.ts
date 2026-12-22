@@ -72,7 +72,7 @@ describe('position calculator formula drift', () => {
 
     expectGuideTokens('calculations', [
       '641.64',
-      '1.88R',
+      '1.88RR',
       '15×',
       '96.2464',
       '942.25',

@@ -10,8 +10,8 @@
 ## Calculations direction and fallbacks
 
 - Direction is inferred from the stop: below entry means long, above entry means short. Without a stop, the target decides: above entry means long, below entry means short. Levels on the wrong side produce no distance or reward for that side.
-- A blank Risk falls back in order: account size × Preferences risk per trade, then one-eighth Kelly from win rate and expected R/R. Without a positive account size, account-based results and "% of account" hints stay hidden, while a typed currency risk still sizes the position.
-- A blank Fee is treated as unknown: fee-dependent size, margin, R/R, PnL, break-even win rate, expectancy and recommended risk stay hidden, while levels, leverage and liquidation still calculate.
+- A blank Risk falls back in order: account size × Preferences risk per trade, then one-eighth Kelly from win rate and expected RR. Without a positive account size, account-based results and "% of account" hints stay hidden, while a typed currency risk still sizes the position.
+- A blank Fee is treated as unknown: fee-dependent size, margin, RR, PnL, break-even win rate, expectancy and recommended risk stay hidden, while levels, leverage and liquidation still calculate.
 - Recommended risk is one-eighth Kelly. It is shown in Edge, and when Risk is blank and no account risk percent is set it also sizes the position. **Include fees in risk** in Preferences affects the Journal R metric, not this calculator; the calculator always includes both per-side fees in its R denominator once a fee is entered.
 - A manual leverage above the calculated maximum is accepted and shows a warning when liquidation would occur before the stop.
 
