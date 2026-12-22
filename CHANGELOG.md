@@ -17,6 +17,10 @@ All notable changes to ClyTrade are documented here. The format follows
 - Risk-to-reward notation is now **RR** instead of R/R across the calculator, guides and in-app text.
 - Journal, Portfolio and Alert feed-card headers and row padding now align to the shared card layout.
 
+### Fixed
+
+- Updated `es-toolkit` to 1.54.0, clearing the production dependency audit advisory.
+
 ## [0.13.14] - 2026-12-22
 
 ### Changed
