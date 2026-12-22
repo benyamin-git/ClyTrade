@@ -779,7 +779,7 @@ export const fa = {
       avgCost: 'میانگین قیمت خرید',
       pnl: 'سود و زیان',
       pnlPercent: 'درصد سود و زیان',
-      price: 'قیمت',
+      price: 'قیمت فعلی',
       quantity: 'مقدار',
       value: 'ارزش',
     },

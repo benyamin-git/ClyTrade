@@ -20,7 +20,7 @@ Opened and Closed are date-only fields; editing a date preserves the stored cloc
 
 - The overview snapshot always covers all trades: total trades, net PnL, win rate, average R and open risk, plus the open-position count and open-without-stop count. **All trades** is literal. The win-rate hint shows `W · L · BE` (for example `2W · 1L · 1BE`) while the formula stays wins divided by closed trades.
 - **All / Open / Closed** above the list narrows only the list and shares its status value with the Filters sheet.
-- Open rows show target and stop; closed rows show entry → exit, net PnL and R multiple. Open crypto rows with a mapped symbol also show the live current price and its move from entry (direction-adjusted), labeled **Stale** when the quote is stale. Edit and delete sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
+- Every row shows net PnL and R multiple on its first line; open trades use the live current price when available, otherwise the values show as —. The metric grid shows Entry, Target, Stop, Size and Fees, plus Exit for closed trades or Current price for open trades; current price and exit prices also show their direction-adjusted move from entry. Open crypto rows with a mapped symbol show the live current price, labeled **Stale** when the quote is stale. Edit and delete sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
 
 ## Auto-close
 
@@ -119,7 +119,7 @@ $$
 | `closed`, `wins`, `losses` | Counts of closed trades, wins and losses     |
 | `netPnl`, `rMultiple`      | Per-trade net PnL and R multiple             |
 
-**Include fees in risk** changes only the R-risk denominator and open risk; it does not change net PnL or the display currency. Profit factor is none when there are no losses. Average R is the mean R multiple over closed trades that have one.
+**Include fees in risk** changes only the R-risk denominator and open risk; it does not change net PnL or the display currency. On open trade cards, the live current price is used as the exit price for the displayed net PnL and R multiple; without a live price both show as —. Profit factor is none when there are no losses. Average R is the mean R multiple over closed trades that have one.
 
 ## Worked example
 

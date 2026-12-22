@@ -180,12 +180,31 @@ describe('JournalTradeList', () => {
     expect(footer).toContainElement(within(card).getByText('#scalp'))
   })
 
+  it('shows net PnL and R on the first line and entry/exit moves on closed trades', () => {
+    renderTrade(closedTrade)
+
+    expect(screen.getByText('$8')).toHaveClass('text-profit')
+    expect(screen.getByText('1.14R')).toHaveClass('text-profit')
+
+    const entryLabel = screen.getByText('Entry')
+    expect(entryLabel.parentElement).toHaveTextContent('100')
+
+    const exitLabel = screen.getByText('Exit')
+    expect(exitLabel.parentElement).toHaveTextContent('110')
+    expect(exitLabel.parentElement).toHaveTextContent('10%')
+    expect(within(exitLabel.parentElement!).getByText('10%')).toHaveClass('text-profit')
+    expect(screen.queryByText('Current price')).not.toBeInTheDocument()
+  })
+
   it('shows the live current price and direction-adjusted move on open crypto trades', () => {
     const fetchedAt = Date.now()
     renderTrade(openTrade, {
       prices: new Map([['binance:BTCUSDT', quote(110, fetchedAt)]]),
       now: fetchedAt + 1000,
     })
+
+    expect(screen.getByText('$8')).toHaveClass('text-profit')
+    expect(screen.getByText('1.14R')).toHaveClass('text-profit')
 
     const label = screen.getByText('Current price')
     expect(label.parentElement).toHaveTextContent('110')
@@ -217,22 +236,28 @@ describe('JournalTradeList', () => {
     expect(screen.getByText('110')).toBeInTheDocument()
   })
 
-  it('shows a dash for an open crypto trade without a quote', () => {
+  it('shows a dash for an open trade without a quote on the first line and current price', () => {
     renderTrade(openTrade)
 
     const label = screen.getByText('Current price')
     expect(label.parentElement).toHaveTextContent('—')
+    const card = screen.getByRole('article')
+    const firstLine = card.querySelector('dl')?.previousElementSibling
+    expect(firstLine?.querySelectorAll('p')).toHaveLength(2)
+    expect(firstLine).toHaveTextContent('—')
   })
 
-  it('does not show a current price on closed or non-crypto trades', () => {
+  it('shows exit with its move on closed trades and current price with a dash on unpriced open trades', () => {
     const fetchedAt = Date.now()
     const prices = new Map([['binance:BTCUSDT', quote(110, fetchedAt)]])
 
     const closed = renderTrade(closedTrade, { prices, now: fetchedAt })
     expect(screen.queryByText('Current price')).not.toBeInTheDocument()
+    expect(screen.getByText('Exit')).toBeInTheDocument()
     closed.unmount()
 
     renderTrade({ ...openTrade, market: 'stocks' }, { prices, now: fetchedAt })
-    expect(screen.queryByText('Current price')).not.toBeInTheDocument()
+    const label = screen.getByText('Current price')
+    expect(label.parentElement).toHaveTextContent('—')
   })
 })

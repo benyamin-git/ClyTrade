@@ -388,7 +388,7 @@ describe('PortfolioOverviewPage live prices', () => {
     renderPage()
 
     expect(await screen.findByText('68,000')).toBeInTheDocument()
-    const priceLabel = holdings().getByText('Price')
+    const priceLabel = holdings().getByText('Current price')
     expect(priceLabel.parentElement).toHaveTextContent('13.33%')
     expect(screen.queryByText(/Price updated/)).not.toBeInTheDocument()
     expect(screen.queryByText('Stale')).not.toBeInTheDocument()

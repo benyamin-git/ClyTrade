@@ -360,14 +360,15 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 - Lists: trades, holdings, alert rules and alert activity are feed cards;
   settings are grouped panels. Portfolio holding cards put the identity row
   with edit/delete actions at the end, Value + PnL on their own full-width
-  line, Quantity / Avg cost / Price / Allocation as a full-width 2×2 grid on
-  mobile (4 across on desktop) and full-width notes (approved 2026-12-21;
-  mockups in `docs/mockups/portfolio-card.html`). Journal trade cards use the
-  same structure: symbol + status/metadata and edit/delete in the identity
-  header row, net PnL or entry price + R on their own full-width line, the
-  Entry / Exit / Target / Stop / Size / Fees grid (open trades omit Entry /
-  Exit, and open crypto trades add Current price with its direction-adjusted
-  move from entry) full width, and full-width strategy, tags and notes.
+  line, Quantity / Avg cost / Current price / Allocation as a full-width 2×2
+  grid on mobile (4 across on desktop) and full-width notes (approved
+  2026-12-21; mockups in `docs/mockups/portfolio-card.html`). Journal trade
+  cards use the same structure: symbol + status/metadata and edit/delete in the
+  identity header row, net PnL + R multiple on their own full-width line for
+  both open and closed trades (open trades use the live current price when
+  available, otherwise —), the Entry / Exit (closed) or Current price (open) /
+  Target / Stop / Size / Fees grid with direction-adjusted moves next to
+  current price and exit, full width, and full-width strategy, tags and notes.
 - Glass: on — app-wide Quill quiet-field backdrop (one centered accent pool
   using the active accent's theme primary at the fixed per-theme alphas —
   Light .32/.15, Dark .141/.05, OLED .09/.032 — with default blue reproducing

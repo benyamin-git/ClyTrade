@@ -172,7 +172,7 @@ describe('PortfolioHoldings', () => {
     })
 
     const row = screen.getAllByRole('listitem')[0]!
-    const priceLabel = within(row).getByText('Price')
+    const priceLabel = within(row).getByText('Current price')
     expect(priceLabel.parentElement).toHaveTextContent('68,000')
     expect(priceLabel.parentElement).toHaveTextContent('13.33%')
     expect(within(priceLabel.parentElement!).getByText('13.33%')).toHaveClass('text-profit')

@@ -777,7 +777,7 @@ export const en = {
       avgCost: 'Avg cost',
       pnl: 'PnL',
       pnlPercent: 'PnL %',
-      price: 'Price',
+      price: 'Current price',
       quantity: 'Quantity',
       value: 'Value',
     },

@@ -8,7 +8,7 @@ import { formatCurrency, formatNumber, formatPercent, formatPrice } from '@/lib/
 import { STALE_MS, priceKeyFor, type ProviderPrice } from '@/market/types'
 import { Chip } from '@/ui/components/Chip'
 import { IconButton } from '@/ui/components/IconButton'
-import { tradePriceMovePercent, type TradeRow } from '../logic/tradeRows'
+import { tradeCardMetrics, tradePriceMovePercent, type TradeRow } from '../logic/tradeRows'
 
 export interface JournalTradeListProps {
   rows: readonly TradeRow[]
@@ -43,6 +43,17 @@ function TradeMetric({ label, value, tone, ltr = false }: TradeMetricProps) {
   )
 }
 
+function PriceWithMove({ price, move }: { price: number; move: number | null }) {
+  return (
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+      <span className="truncate">{formatPrice(price)}</span>
+      {move !== null ? (
+        <span className={cn('text-2xs font-medium', valueTone(move))}>{formatPercent(move)}</span>
+      ) : null}
+    </span>
+  )
+}
+
 export function JournalTradeList({
   rows,
   currency,
@@ -61,7 +72,8 @@ export function JournalTradeList({
     <ul className="flex flex-col gap-2">
       {rows.map((row) => {
         const { trade, metrics } = row
-        const isOpen = trade.exitPrice === null
+        const exitPrice = trade.exitPrice
+        const isOpen = exitPrice === null
         const quote =
           isOpen &&
           trade.market === 'crypto' &&
@@ -75,8 +87,8 @@ export function JournalTradeList({
         const stale =
           quote !== undefined && currentPrice !== null && nowMs - quote.fetchedAt >= STALE_MS
         const priceMove = tradePriceMovePercent(currentPrice, trade.entryPrice, trade.direction)
-        const pnl = metrics?.netPnl ?? null
-        const rMultiple = metrics?.rMultiple ?? null
+        const exitMove = tradePriceMovePercent(exitPrice, trade.entryPrice, trade.direction)
+        const { netPnl: pnl, rMultiple } = tradeCardMetrics(trade, metrics, currentPrice)
         const side = trade.direction === 'long' ? t('direction.long') : t('direction.short')
         const size = formatNumber(trade.size, { maximumFractionDigits: 6 })
         const tags = trade.tags
@@ -116,35 +128,27 @@ export function JournalTradeList({
               </header>
 
               <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                {isOpen ? (
-                  <>
-                    <p className="tabular text-lg font-bold text-on-surface">
-                      {formatPrice(trade.entryPrice)}
-                    </p>
-                    <p className="type-label text-on-surface-variant">
-                      {t('journal.columns.entry')}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className={cn('tabular text-lg font-bold', valueTone(pnl))}>
-                      {pnl === null ? '—' : formatCurrency(pnl, currency)}
-                    </p>
-                    <p className={cn('tabular text-2xs', valueTone(rMultiple))}>
-                      {rMultiple === null
-                        ? '—'
-                        : t('journal.rValue', {
-                            value: formatNumber(rMultiple, {
-                              maximumFractionDigits: 2,
-                            }),
-                          })}
-                    </p>
-                  </>
-                )}
+                <p className={cn('tabular text-lg font-bold', valueTone(pnl))}>
+                  {pnl === null ? '—' : formatCurrency(pnl, currency)}
+                </p>
+                <p className={cn('tabular text-2xs', valueTone(rMultiple))}>
+                  {rMultiple === null
+                    ? '—'
+                    : t('journal.rValue', {
+                        value: formatNumber(rMultiple, {
+                          maximumFractionDigits: 2,
+                        }),
+                      })}
+                </p>
               </div>
 
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-                {isOpen && trade.market === 'crypto' ? (
+                <TradeMetric
+                  label={t('journal.columns.entry')}
+                  value={formatPrice(trade.entryPrice)}
+                  ltr
+                />
+                {isOpen ? (
                   <TradeMetric
                     label={t('journal.columns.currentPrice')}
                     ltr
@@ -152,30 +156,15 @@ export function JournalTradeList({
                       currentPrice === null ? (
                         '—'
                       ) : (
-                        <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-                          <span className="truncate">{formatPrice(currentPrice)}</span>
-                          {priceMove !== null ? (
-                            <span className={cn('text-2xs font-medium', valueTone(priceMove))}>
-                              {formatPercent(priceMove)}
-                            </span>
-                          ) : null}
-                        </span>
+                        <PriceWithMove price={currentPrice} move={priceMove} />
                       )
                     }
                   />
-                ) : null}
-                {isOpen ? null : (
-                  <TradeMetric
-                    label={t('journal.columns.entry')}
-                    value={formatPrice(trade.entryPrice)}
-                    ltr
-                  />
-                )}
-                {isOpen ? null : (
+                ) : (
                   <TradeMetric
                     label={t('journal.columns.exit')}
-                    value={formatPrice(trade.exitPrice ?? trade.entryPrice)}
                     ltr
+                    value={<PriceWithMove price={exitPrice ?? trade.entryPrice} move={exitMove} />}
                   />
                 )}
                 <TradeMetric

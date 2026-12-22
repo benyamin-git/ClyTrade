@@ -23,6 +23,36 @@ export function tradePriceMovePercent(
   return direction === 'long' ? move : -move
 }
 
+export interface TradeCardMetrics {
+  netPnl: number | null
+  rMultiple: number | null
+}
+
+export function tradeCardMetrics(
+  trade: Trade,
+  metrics: TradeMetricsResult | null,
+  currentPrice: number | null,
+): TradeCardMetrics {
+  if (trade.exitPrice !== null) {
+    return { netPnl: metrics?.netPnl ?? null, rMultiple: metrics?.rMultiple ?? null }
+  }
+  if (
+    metrics === null ||
+    currentPrice === null ||
+    !Number.isFinite(currentPrice) ||
+    currentPrice <= 0
+  ) {
+    return { netPnl: null, rMultiple: null }
+  }
+  const directionSign = trade.direction === 'long' ? 1 : -1
+  const netPnl = (currentPrice - trade.entryPrice) * trade.size * directionSign - trade.fees
+  return {
+    netPnl,
+    rMultiple:
+      metrics.riskAmount === null || metrics.riskAmount === 0 ? null : netPnl / metrics.riskAmount,
+  }
+}
+
 export function toTradeRows(trades: readonly Trade[], includeFees: boolean): TradeRow[] {
   return trades.map((trade) => ({
     trade,
