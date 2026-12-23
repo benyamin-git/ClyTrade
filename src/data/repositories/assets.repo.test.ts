@@ -8,7 +8,7 @@ import {
 } from './assets.repo'
 import { assetSchema, type Asset, type AssetDraft } from '../models/asset'
 
-function makeDraft(): AssetDraft {
+function makeDraft(overrides: Partial<AssetDraft> = {}): AssetDraft {
   return {
     symbol: 'BTC',
     market: 'crypto',
@@ -17,6 +17,7 @@ function makeDraft(): AssetDraft {
     averageCost: 30000,
     currentPrice: 50000,
     notes: null,
+    ...overrides,
   }
 }
 
