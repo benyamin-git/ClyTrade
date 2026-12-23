@@ -432,10 +432,11 @@ describe('AlertsPage rule rows', () => {
 
   it('gives same-symbol trade alerts unique accessible names by direction', async () => {
     await seedTrade()
-    await seedTrade({ direction: 'short' })
+    await seedTrade({ direction: 'short', stopPrice: 70000, targetPrice: 60000 })
     renderPage()
 
-    expect(await screen.findAllByText('Target 70,000 · Stop 60,000')).toHaveLength(2)
+    expect(await screen.findByText('Target 70,000 · Stop 60,000')).toBeInTheDocument()
+    expect(screen.getByText('Target 60,000 · Stop 70,000')).toBeInTheDocument()
     const longLabels = tradeAlertLabels('BTC', 'Long')
     const shortLabels = tradeAlertLabels('BTC', 'Short')
     expect(screen.getByRole('article', { name: longLabels.card })).toBeInTheDocument()
