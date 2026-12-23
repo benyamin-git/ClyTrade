@@ -119,7 +119,13 @@ describe('updateTradeFromForm', () => {
 
   it('preserves an auto-close while saving other edits', async () => {
     const original = await createTrade(
-      makeDraft({ entryPrice: 100, notes: 'thesis', tags: ['breakout'], stopPrice: 90, targetPrice: 120 }),
+      makeDraft({
+        entryPrice: 100,
+        notes: 'thesis',
+        tags: ['breakout'],
+        stopPrice: 90,
+        targetPrice: 120,
+      }),
     )
     await applyAutoClose(original.id, {
       level: 120,
@@ -149,7 +155,13 @@ describe('updateTradeFromForm', () => {
 
   it('keeps edited notes and appends the stored auto-close note', async () => {
     const original = await createTrade(
-      makeDraft({ entryPrice: 100, notes: 'thesis', tags: ['breakout'], stopPrice: 90, targetPrice: 120 }),
+      makeDraft({
+        entryPrice: 100,
+        notes: 'thesis',
+        tags: ['breakout'],
+        stopPrice: 90,
+        targetPrice: 120,
+      }),
     )
     await applyAutoClose(original.id, {
       level: 120,
@@ -173,7 +185,9 @@ describe('updateTradeFromForm', () => {
   })
 
   it('keeps edited notes and appends stored notes when original notes were null', async () => {
-    const original = await createTrade(makeDraft({ entryPrice: 100, stopPrice: 90, targetPrice: 120 }))
+    const original = await createTrade(
+      makeDraft({ entryPrice: 100, stopPrice: 90, targetPrice: 120 }),
+    )
     await applyAutoClose(original.id, {
       level: 120,
       at: 2000,
@@ -196,7 +210,9 @@ describe('updateTradeFromForm', () => {
   })
 
   it('keeps stored auto-close notes when original notes were null and draft notes are unchanged', async () => {
-    const original = await createTrade(makeDraft({ entryPrice: 100, stopPrice: 90, targetPrice: 120 }))
+    const original = await createTrade(
+      makeDraft({ entryPrice: 100, stopPrice: 90, targetPrice: 120 }),
+    )
     await applyAutoClose(original.id, {
       level: 120,
       at: 2000,
@@ -219,7 +235,9 @@ describe('updateTradeFromForm', () => {
   })
 
   it('rejects a manual close when the stored trade auto-closed differently', async () => {
-    const original = await createTrade(makeDraft({ entryPrice: 100, stopPrice: 90, targetPrice: 120 }))
+    const original = await createTrade(
+      makeDraft({ entryPrice: 100, stopPrice: 90, targetPrice: 120 }),
+    )
     await applyAutoClose(original.id, {
       level: 120,
       at: 2000,

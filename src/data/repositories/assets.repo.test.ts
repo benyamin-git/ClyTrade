@@ -1,11 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import {
-  clearAssets,
-  createAsset,
-  getAsset,
-  updateAsset,
-  updateAssetFromForm,
-} from './assets.repo'
+import { clearAssets, createAsset, getAsset, updateAsset, updateAssetFromForm } from './assets.repo'
 import { assetSchema, type Asset, type AssetDraft } from '../models/asset'
 
 function makeDraft(overrides: Partial<AssetDraft> = {}): AssetDraft {

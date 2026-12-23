@@ -544,9 +544,7 @@ describe('useSymbolMappingSync retry status', () => {
 
   it('clears definitive attempts on a forced retry', async () => {
     await createAsset(assetDraft())
-    symbols.resolveSymbol
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([candidate()])
+    symbols.resolveSymbol.mockResolvedValueOnce([]).mockResolvedValueOnce([candidate()])
     renderHook(() => useSymbolMappingSync())
     await waitFor(() => expect(symbols.resolveSymbol).toHaveBeenCalledTimes(1))
     await act(async () => {

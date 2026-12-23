@@ -196,9 +196,7 @@ describe('useAutoPriceSync', () => {
     )
     const fetchedAt = Date.now()
     const prices = () =>
-      new Map([
-        ['binance:BTCUSDT', providerPrice({ key: 'binance:BTCUSDT', fetchedAt })],
-      ])
+      new Map([['binance:BTCUSDT', providerPrice({ key: 'binance:BTCUSDT', fetchedAt })]])
     marketState.prices = prices()
     vi.mocked(updateAsset).mockRejectedValueOnce(new Error('write failed'))
 

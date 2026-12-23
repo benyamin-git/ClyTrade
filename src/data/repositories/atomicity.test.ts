@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { applyAutoClose, createTrade, getTrade, updateTrade, updateTradeFromForm } from './trades.repo'
+import {
+  applyAutoClose,
+  createTrade,
+  getTrade,
+  updateTrade,
+  updateTradeFromForm,
+} from './trades.repo'
 import { createAsset, getAsset, updateAsset, updateAssetFromForm } from './assets.repo'
 import { createAlert, getAlert, updateAlert, updateAlertState } from './alerts.repo'
 
