@@ -330,6 +330,35 @@ describe('calculatePosition risk fallbacks and fee unknown', () => {
     expect(result?.pnl).toBeLessThan(0)
   })
 
+  it('keeps RR, break-even, expectancy and Kelly finite for extreme prices', () => {
+    for (const variant of [
+      { risk: 100, accountSize: 1000 },
+      { risk: null, accountSize: 1000, riskPercent: 1 },
+      { risk: null, accountSize: 1000, riskPercent: null },
+      { risk: null, accountSize: null, riskPercent: null },
+    ]) {
+      const result = calculatePosition({
+        ...variant,
+        entryPrice: 1e-200,
+        stopPrice: 5e-201,
+        targetPrice: 1e300,
+        feePercent: 0,
+        leverage: 10,
+        maintenanceMarginPercent: 0.5,
+        winRatePercent: 50,
+      })
+
+      expect(result).not.toBeNull()
+      expect(result?.rr).toBeNull()
+      expect(result?.breakEvenWinRatePercent).toBeNull()
+      expect(result?.expectancyR).toBeNull()
+      expect(result?.recommendedRiskPercent).toBeNull()
+      for (const value of Object.values(result ?? {})) {
+        if (typeof value === 'number') expect(Number.isFinite(value)).toBe(true)
+      }
+    }
+  })
+
   it('keeps RR and edge outputs non-negative and bounded for fees up to 100%', () => {
     for (const feePercent of [0, 0.1, 1, 10, 50, 99, 100]) {
       for (const targetPrice of [100.1, 105, 115, 200]) {

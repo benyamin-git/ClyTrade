@@ -50,7 +50,7 @@ const priceAlertBase = z.object({
   level: positivePrice.nullable(),
   rangeLow: positivePrice.nullable(),
   rangeHigh: positivePrice.nullable(),
-  percent: positivePrice.nullable(),
+  percent: positivePrice.max(1000).nullable(),
   percentDirection: alertPercentDirectionSchema.nullable(),
   repeat: alertRepeatSchema,
   cooldownMinutes: z.number().int().min(15).max(1440),

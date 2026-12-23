@@ -66,6 +66,34 @@ describe('release hygiene', () => {
     )
   })
 
+  it('keeps shipped notices in sync with installed npm packages in the lockfile', () => {
+    const lock = JSON.parse(read('package-lock.json')) as {
+      packages?: Record<string, { version?: string; dev?: boolean; link?: boolean }>
+    }
+    const markdown = read('THIRD_PARTY_NOTICES.md')
+    const plain = read('public/third-party-notices.txt')
+    const rows = Object.entries(lock.packages ?? {})
+      .filter(
+        ([path, meta]) =>
+          path.startsWith('node_modules/') && meta.dev !== true && meta.link !== true,
+      )
+      .map(([path, meta]) => ({
+        name: path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length),
+        version: meta.version ?? '',
+      }))
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows).toContainEqual({ name: 'es-toolkit', version: '1.54.0' })
+    for (const { name, version } of rows) {
+      const escapedName = name.replace(/\|/g, '\\|')
+      expect(markdown, `THIRD_PARTY_NOTICES.md should list ${name}@${version}`).toContain(
+        `| ${escapedName} | ${version} |`,
+      )
+      expect(plain, `public/third-party-notices.txt should list ${name}@${version}`).toContain(
+        `- ${name} ${version} (`,
+      )
+    }
+  })
+
   it('pins Tauri crates and declares the stack MSRV', () => {
     const cargo = read('src-tauri/Cargo.toml')
     expect(cargo).toContain('rust-version = "1.90"')

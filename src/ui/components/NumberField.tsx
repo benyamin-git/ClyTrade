@@ -16,6 +16,8 @@ export interface NumberFieldProps {
   value: number | null
   onChange: (value: number | null) => void
   onCommit?: (value: number | null) => void
+  onParseStateChange?: (state: 'valid' | 'empty' | 'invalid') => void
+  onInvalidBlurRestore?: () => void
   allowEmpty?: boolean
   unit?: string
   unitOptions?: readonly NumberUnitOption[]
@@ -35,11 +37,18 @@ function toRaw(value: number | null): string {
   return value === null || !Number.isFinite(value) ? '' : String(value)
 }
 
+function parseState(raw: string): 'valid' | 'empty' | 'invalid' {
+  if (raw.trim() === '') return 'empty'
+  return parseNumberInput(raw) === null ? 'invalid' : 'valid'
+}
+
 export function NumberField({
   label,
   value,
   onChange,
   onCommit,
+  onParseStateChange,
+  onInvalidBlurRestore,
   allowEmpty = true,
   unit,
   unitOptions,
@@ -95,7 +104,8 @@ export function NumberField({
         return
       }
       setRaw(toRaw(value))
-      onCommit?.(value)
+      onInvalidBlurRestore?.()
+      onParseStateChange?.(value === null ? 'empty' : 'valid')
       return
     }
     if (
@@ -140,6 +150,7 @@ export function NumberField({
               const next = event.target.value
               setRaw(next)
               onChange(parseNumberInput(next))
+              onParseStateChange?.(parseState(next))
             }}
             onBlur={handleBlur}
             onFocus={(event) => event.target.select()}

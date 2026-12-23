@@ -20,7 +20,7 @@
 Every trade and holding has one of nine markets: **Crypto**, **Forex**, **Stocks**, **Futures**, **Commodities**, **Indices**, **Bonds**, **Options** and **Unspecified**. Unspecified is the default for new records; Preferences can prefill another default. Market is shared across [Journal](/documentation/journal), [Portfolio](/documentation/portfolio), [Alerts](/documentation/alerts) and the Filters sheet.
 
 - Only **Crypto** gets live prices; all other markets stay static at average cost. **Auto** tries Binance then CoinGecko, and a pinned provider shows its error instead of switching silently.
-- The symbol picker resolves Binance and CoinGecko candidates. Ambiguous symbols need an explicit pick; unambiguous ones still show the picker so you can confirm or change the mapping. Automatic mapping fills missing crypto mappings unless you choose one.
+- The symbol picker resolves Binance and CoinGecko candidates. Ambiguous symbols need an explicit pick; unambiguous ones still show the picker so you can confirm or change the mapping. Automatic mapping fills missing crypto mappings unless you choose a mapping or select **None** (leave **Select a symbol** empty). Choosing **None** is remembered until you choose a mapping or the symbol or market changes.
 - Choosing a mapped symbol while Market is Unspecified records Crypto and turns live pricing on for holdings.
 
 ## Filtering and stats
@@ -31,3 +31,7 @@ Every Journal and Portfolio list and stats view has one **Filters** button with 
 - Sections combine with AND; values inside one section combine with OR. Outcome is single-select, and numeric Min/Max ends are unbounded when blank. Duration takes decimal days (`0.5` = 12 hours). Journal search matches symbol, strategy, notes and tags; Portfolio matches symbol, name and notes. Presence offers **Any**, **Has** and **Missing**.
 - Journal Overview keeps **All / Open / Closed** inline and shared with the sheet; its snapshot always covers all trades. Stats keeps its time range inline and in the sheet, always analyzes closed trades, and applies filters and time range to metrics, charts and equity curve. Portfolio applies filters to holdings, totals, map and allocation.
 - Time ranges: **7D** is today plus 6 days, **30D**, **90D**, **YTD** starts January 1, and **All** is unbounded. Bounded windows end today and exclude future dates.
+
+## Display formatting
+
+**Simplified numbers** (Preferences → Display) is on by default: displayed prices, amounts and position sizes use up to four significant digits with no unnecessary cents or trailing zeros. Stored values, inputs and calculations keep full precision. Turning it off restores detailed formatting. Sorting and search filters use stored values, not rounded display text.

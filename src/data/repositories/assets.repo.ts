@@ -74,6 +74,108 @@ export async function updateAsset(
   })
 }
 
+interface AssetPricingSnapshot {
+  symbol: string
+  normalizedSymbol: string
+  market: Asset['market']
+  autoPrice: boolean
+  binanceSymbol: string | null
+  coingeckoId: string | null
+  mappingOptOut: boolean
+}
+
+function pricingOf(record: {
+  symbol: string
+  market: Asset['market']
+  autoPrice?: boolean
+  binanceSymbol?: string | null
+  coingeckoId?: string | null
+  mappingOptOut?: boolean
+}): AssetPricingSnapshot {
+  return {
+    symbol: record.symbol,
+    normalizedSymbol: record.symbol.trim().toUpperCase(),
+    market: record.market,
+    autoPrice: record.autoPrice === true,
+    binanceSymbol: record.binanceSymbol ?? null,
+    coingeckoId: record.coingeckoId ?? null,
+    mappingOptOut: record.mappingOptOut === true,
+  }
+}
+
+function samePricing(left: AssetPricingSnapshot, right: AssetPricingSnapshot): boolean {
+  return (
+    left.normalizedSymbol === right.normalizedSymbol &&
+    left.market === right.market &&
+    left.autoPrice === right.autoPrice &&
+    left.binanceSymbol === right.binanceSymbol &&
+    left.coingeckoId === right.coingeckoId &&
+    left.mappingOptOut === right.mappingOptOut
+  )
+}
+
+function sameQuoteIdentity(left: AssetPricingSnapshot, right: AssetPricingSnapshot): boolean {
+  return (
+    left.normalizedSymbol === right.normalizedSymbol &&
+    left.market === right.market &&
+    left.autoPrice === right.autoPrice &&
+    left.binanceSymbol === right.binanceSymbol &&
+    left.coingeckoId === right.coingeckoId
+  )
+}
+
+export async function updateAssetFromForm(
+  id: string,
+  draft: AssetDraft,
+  original: Asset,
+): Promise<Asset> {
+  const parsed = assetDraftSchema.parse(draft)
+  return db.transaction('rw', db.assets, async () => {
+    const existing = await db.assets.get(id)
+    if (!existing) throw new Error('asset not found')
+
+    const originalPricing = pricingOf(original)
+    const draftPricing = pricingOf(parsed)
+    const storedPricing = pricingOf(existing)
+    const draftPricingChanged = !samePricing(draftPricing, originalPricing)
+    const storedPricingChanged = !samePricing(storedPricing, originalPricing)
+    if (draftPricingChanged && storedPricingChanged && !samePricing(draftPricing, storedPricing)) {
+      throw new Error('asset changed during edit')
+    }
+
+    const finalPricing = draftPricingChanged ? draftPricing : storedPricing
+    const preserveStoredQuote =
+      !draftPricingChanged || sameQuoteIdentity(draftPricing, originalPricing)
+    const updated = assetSchema.parse({
+      ...existing,
+      ...(draftPricingChanged
+        ? {
+            ...parsed,
+          }
+        : {
+            name: parsed.name,
+            quantity: parsed.quantity,
+            averageCost: parsed.averageCost,
+            notes: parsed.notes,
+          }),
+      symbol: finalPricing.symbol,
+      market: finalPricing.market,
+      autoPrice: finalPricing.autoPrice,
+      binanceSymbol: finalPricing.binanceSymbol,
+      coingeckoId: finalPricing.coingeckoId,
+      mappingOptOut: finalPricing.mappingOptOut,
+      isSample: existing.isSample === true,
+      ...(preserveStoredQuote ? { currentPrice: existing.currentPrice } : {}),
+      priceUpdatedAt: preserveStoredQuote
+        ? (existing.priceUpdatedAt ?? null)
+        : (parsed.priceUpdatedAt ?? null),
+      updatedAt: Date.now(),
+    })
+    await db.assets.put(updated)
+    return updated
+  })
+}
+
 export async function deleteAsset(id: string): Promise<void> {
   await db.assets.delete(id)
 }

@@ -176,4 +176,43 @@ describe('I18nProvider fresh language detection', () => {
     clearStoredLanguage()
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull()
   })
+
+  it('clears the optimistic locale once the preference catches up or diverges', async () => {
+    const onPreferenceChange = vi.fn(async () => undefined)
+    function Switcher() {
+      const { locale, setLocale } = useI18n()
+      return (
+        <>
+          <span data-testid="locale">{locale}</span>
+          <button type="button" onClick={() => void setLocale('fa')}>
+            Switch
+          </button>
+        </>
+      )
+    }
+    const { rerender } = render(
+      <I18nProvider preference="en" onPreferenceChange={onPreferenceChange}>
+        <Switcher />
+      </I18nProvider>,
+    )
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Switch' }).click()
+    })
+    expect(screen.getByTestId('locale')).toHaveTextContent('fa')
+
+    rerender(
+      <I18nProvider preference="fa" onPreferenceChange={onPreferenceChange}>
+        <Switcher />
+      </I18nProvider>,
+    )
+    expect(screen.getByTestId('locale')).toHaveTextContent('fa')
+
+    rerender(
+      <I18nProvider preference="en" onPreferenceChange={onPreferenceChange}>
+        <Switcher />
+      </I18nProvider>,
+    )
+    expect(screen.getByTestId('locale')).toHaveTextContent('en')
+  })
 })

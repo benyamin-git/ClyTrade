@@ -270,6 +270,7 @@ describe('priceAlertSchema contract refinements', () => {
     ['with down 100 percent', { percent: 100, percentDirection: 'down' as const }],
     ['with both 100 percent', { percent: 100, percentDirection: 'both' as const }],
     ['with down 150 percent', { percent: 150, percentDirection: 'down' as const }],
+    ['with up 1001 percent', { percent: 1001, percentDirection: 'up' as const }],
   ])('rejects a percent rule %s', (_name, overrides) => {
     expect(
       priceAlertSchema.safeParse({
@@ -289,6 +290,7 @@ describe('priceAlertSchema contract refinements', () => {
     for (const [percent, percentDirection] of [
       [100, 'up'],
       [150, 'up'],
+      [1000, 'up'],
       [99.9, 'down'],
       [99.9, 'both'],
     ] as const) {

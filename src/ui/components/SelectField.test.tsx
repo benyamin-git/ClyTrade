@@ -1,7 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { I18nProvider } from '@/i18n/I18nProvider'
 import { SelectField, type SelectOption } from './SelectField'
+import { Sheet } from './Sheet'
 
 type Market = 'btc' | 'eth' | 'sol'
 
@@ -179,5 +181,30 @@ describe('SelectField', () => {
     expect(trigger).toBeDisabled()
     await user.click(trigger)
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('closes the menu when another modal opens above its sheet', async () => {
+    const user = userEvent.setup()
+    function Harness({ second }: { second: boolean }) {
+      return (
+        <>
+          <Sheet open onClose={() => {}} title="Filters">
+            <SelectField label="Market" value="btc" options={options} onChange={() => {}} />
+          </Sheet>
+          <Sheet open={second} onClose={() => {}} title="Discard changes?">
+            <p>Confirm discard</p>
+          </Sheet>
+        </>
+      )
+    }
+    const { rerender } = render(<Harness second={false} />, { wrapper: I18nProvider })
+
+    await user.click(screen.getByRole('combobox', { name: 'Market' }))
+    expect(screen.getByRole('listbox', { name: 'Market' })).toBeInTheDocument()
+
+    rerender(<Harness second />)
+    await waitFor(() =>
+      expect(screen.queryByRole('listbox', { name: 'Market' })).not.toBeInTheDocument(),
+    )
   })
 })

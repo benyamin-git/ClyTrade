@@ -228,6 +228,15 @@ function defaultData() {
         stopPrice: null,
         binanceSymbol: 'SOLUSDT',
       }),
+      trade({
+        id: 'sample-trade',
+        symbol: 'DOGE',
+        binanceSymbol: 'DOGEUSDT',
+        targetPrice: 0.5,
+        stopPrice: 0.05,
+        entryPrice: 0.1,
+        isSample: true,
+      }),
     ],
     rules: [
       rule(),

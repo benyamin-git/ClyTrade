@@ -39,6 +39,11 @@ describe('dictionaries', () => {
     expect(fa.alerts.rules.neverFired).not.toMatch(/فعال/)
   })
 
+  it('uses a neutral Persian label for the Any tri-state filter', () => {
+    expect(fa.filters.triState.any).toBe('همه')
+    expect(fa.filters.triState.any).not.toBe('هیچ‌کدام')
+  })
+
   it('does not advertise the removed filtering quick bar or deleted guides', () => {
     for (const dictionary of [en, fa]) {
       for (const key of [

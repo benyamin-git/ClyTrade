@@ -164,6 +164,80 @@ describe('NumberField', () => {
     await user.tab()
     expect(input).toHaveValue('10')
   })
+
+  it('reports when invalid blur restores the previous value', async () => {
+    const user = userEvent.setup()
+    const onInvalidBlurRestore = vi.fn()
+    render(
+      <NumberField
+        label="Risk"
+        value={5}
+        onChange={() => {}}
+        onInvalidBlurRestore={onInvalidBlurRestore}
+      />,
+      { wrapper: I18nProvider },
+    )
+    const input = screen.getByLabelText('Risk')
+
+    await user.clear(input)
+    await user.type(input, 'abc')
+    await user.tab()
+    expect(onInvalidBlurRestore).toHaveBeenCalledTimes(1)
+
+    await user.clear(input)
+    await user.type(input, '7')
+    await user.tab()
+    expect(onInvalidBlurRestore).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports valid, empty and invalid parse states and restores invalid blur text', async () => {
+    const user = userEvent.setup()
+    const onParseStateChange = vi.fn()
+    render(
+      <NumberField
+        label="Risk"
+        value={5}
+        onChange={() => {}}
+        onParseStateChange={onParseStateChange}
+      />,
+      { wrapper: I18nProvider },
+    )
+    const input = screen.getByLabelText('Risk')
+
+    await user.type(input, '0')
+    expect(onParseStateChange).toHaveBeenLastCalledWith('valid')
+
+    await user.clear(input)
+    expect(onParseStateChange).toHaveBeenLastCalledWith('empty')
+
+    await user.type(input, 'abc')
+    expect(onParseStateChange).toHaveBeenLastCalledWith('invalid')
+
+    await user.tab()
+    expect(input).toHaveValue('5')
+    expect(onParseStateChange).toHaveBeenLastCalledWith('valid')
+  })
+
+  it('reports an empty parse state when invalid text clears to a null value', async () => {
+    const user = userEvent.setup()
+    const onParseStateChange = vi.fn()
+    render(
+      <NumberField
+        label="Risk"
+        value={null}
+        onChange={() => {}}
+        onParseStateChange={onParseStateChange}
+      />,
+      { wrapper: I18nProvider },
+    )
+    const input = screen.getByLabelText('Risk')
+
+    await user.type(input, 'abc')
+    onParseStateChange.mockClear()
+    await user.tab()
+    expect(input).toHaveValue('')
+    expect(onParseStateChange).toHaveBeenLastCalledWith('empty')
+  })
 })
 
 describe('NumberField nullable clearing', () => {

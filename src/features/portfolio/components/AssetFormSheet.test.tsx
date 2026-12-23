@@ -1,16 +1,17 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
 import type { Asset } from '@/data/models/asset'
 import type { Market } from '@/data/models/market'
 import { DEFAULT_PREFERENCES } from '@/data/models/settings'
-import { clearAssets, createAsset, listAssets } from '@/data/repositories/assets.repo'
+import { clearAssets, createAsset, listAssets, updateAsset } from '@/data/repositories/assets.repo'
 import { clearSettings, setPreferences } from '@/data/repositories/settings.repo'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { chooseOption } from '@/test/chooseOption'
 import type { SymbolCandidate } from '@/market/symbols'
+import { useSymbolMappingSync } from '@/market/useSymbolMappingSync'
 import { AssetFormSheet } from './AssetFormSheet'
 
 const symbolState = vi.hoisted(() => ({
@@ -491,6 +492,91 @@ describe('AssetFormSheet live pricing', () => {
     })
   })
 
+  it('drops a legacy mapping on a non-crypto asset when saving', async () => {
+    const seeded = await seedAsset({
+      market: 'forex',
+      symbol: 'EURUSD',
+      autoPrice: false,
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: 'bitcoin',
+    })
+    const user = userEvent.setup()
+    await renderForm(seeded)
+
+    const [asset] = await saveChanges(user)
+    expect(asset).toMatchObject({
+      market: 'forex',
+      autoPrice: false,
+      binanceSymbol: null,
+      coingeckoId: null,
+    })
+  })
+
+  it('saves an explicit None opt-out and stays unmapped after auto-mapping sync', async () => {
+    const seeded = await seedAsset({
+      symbol: 'BTC',
+      market: 'crypto',
+      autoPrice: true,
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: null,
+      currentPrice: 68000,
+      priceUpdatedAt: 1000,
+    })
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const user = userEvent.setup()
+    await renderForm(seeded)
+
+    const picker = await screen.findByLabelText('Market symbol')
+    await chooseOption(user, picker, 'Select a symbol')
+    const [saved] = await saveChanges(user)
+    expect(saved).toMatchObject({
+      symbol: 'BTC',
+      binanceSymbol: null,
+      coingeckoId: null,
+      mappingOptOut: true,
+    })
+
+    const first = renderHook(() => useSymbolMappingSync())
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    first.unmount()
+    renderHook(() => useSymbolMappingSync())
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    const [stored] = await listAssets()
+    expect(stored).toMatchObject({
+      binanceSymbol: null,
+      coingeckoId: null,
+      mappingOptOut: true,
+    })
+  })
+
+  it('clears the opt-out when a candidate is chosen for a live asset', async () => {
+    const seeded = await seedAsset({
+      symbol: 'BTC',
+      market: 'crypto',
+      autoPrice: true,
+      binanceSymbol: null,
+      coingeckoId: null,
+      mappingOptOut: true,
+    })
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const user = userEvent.setup()
+    await renderForm(seeded)
+
+    const picker = await screen.findByLabelText('Market symbol')
+    await chooseOption(user, picker, 'BTCUSDT — BTCUSDT (Binance)')
+    const [saved] = await saveChanges(user)
+    expect(saved).toMatchObject({
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: null,
+      mappingOptOut: false,
+    })
+  })
+
   it('resolves a new mapping after the symbol changes', async () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'crypto' })
     symbolState.bySymbol.set('BTC', [binanceCandidate(), coinGeckoCandidate()])
@@ -559,6 +645,73 @@ describe('AssetFormSheet validation and mapping clearing', () => {
     await user.clear(screen.getByLabelText('Quantity'))
     await user.type(screen.getByLabelText('Quantity'), '1')
     expect(screen.queryByText('Quantity must be greater than 0.')).not.toBeInTheDocument()
+  })
+
+  it('rejects overlong symbol, name and notes before saving', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'forex' })
+    const user = userEvent.setup()
+    await renderForm(null)
+
+    fireEvent.change(screen.getByLabelText('Symbol'), { target: { value: 'A'.repeat(65) } })
+    await user.type(screen.getByLabelText('Quantity'), '1')
+    await user.type(screen.getByLabelText('Average cost'), '100')
+    await user.click(screen.getByRole('button', { name: 'Add asset' }))
+    expect(
+      await screen.findByText('Symbol cannot be longer than 64 characters.'),
+    ).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Symbol'), { target: { value: 'EURUSD' } })
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'n'.repeat(201) } })
+    await user.click(screen.getByRole('button', { name: 'Add asset' }))
+    expect(
+      await screen.findByText('Name cannot be longer than 200 characters.'),
+    ).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Euro' } })
+    fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'n'.repeat(10_001) } })
+    await user.click(screen.getByRole('button', { name: 'Add asset' }))
+    expect(
+      await screen.findByText('Notes cannot be longer than 10000 characters.'),
+    ).toBeInTheDocument()
+    expect(await listAssets()).toEqual([])
+  })
+
+  it('rejects finite quantity and cost values whose product overflows', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, defaultMarket: 'forex' })
+    const user = userEvent.setup()
+    await renderForm(null)
+    fireEvent.change(screen.getByLabelText('Symbol'), { target: { value: 'EURUSD' } })
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '1e154' } })
+    fireEvent.change(screen.getByLabelText('Average cost'), { target: { value: '1e155' } })
+    await user.click(screen.getByRole('button', { name: 'Add asset' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The holding value is too large to calculate safely. Check quantity, average cost and current price.',
+    )
+    expect(await listAssets()).toEqual([])
+  })
+
+  it('rejects an edit that overflows with the preserved live price', async () => {
+    const seeded = await seedAsset({
+      market: 'crypto',
+      symbol: 'BTC',
+      autoPrice: true,
+      binanceSymbol: 'BTCUSDT',
+      currentPrice: 1e308,
+      quantity: 1,
+      averageCost: 1,
+    })
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const user = userEvent.setup()
+    await renderForm(seeded)
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '1e308' } })
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The holding value is too large to calculate safely. Check quantity, average cost and current price.',
+    )
+    const [stored] = await listAssets()
+    expect(stored?.quantity).toBe(1)
   })
 
   it('clears provider mappings and the stored price when switching away from crypto', async () => {
@@ -631,6 +784,95 @@ describe('AssetFormSheet price preservation and validation', () => {
       priceUpdatedAt: 1000,
     })
   })
+
+  it('preserves a fresher live quote written while the edit sheet is open', async () => {
+    const seeded = await seedAsset({
+      market: 'crypto',
+      symbol: 'BTC',
+      autoPrice: true,
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: null,
+      currentPrice: 68000,
+      priceUpdatedAt: 1000,
+    })
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const user = userEvent.setup()
+    await renderForm(seeded)
+    await user.type(screen.getByLabelText('Notes'), 'updated')
+    await updateAsset(seeded.id, { currentPrice: 70000, priceUpdatedAt: 5000 })
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(async () => {
+      const [asset] = await listAssets()
+      expect(asset).toMatchObject({
+        notes: 'updated',
+        currentPrice: 70000,
+        priceUpdatedAt: 5000,
+        binanceSymbol: 'BTCUSDT',
+      })
+    })
+  })
+
+  it('preserves a fresher live quote when only mappingOptOut changes', async () => {
+    const seeded = await seedAsset({
+      market: 'crypto',
+      symbol: 'BTC',
+      autoPrice: true,
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: null,
+      mappingOptOut: true,
+      currentPrice: 68000,
+      priceUpdatedAt: 1000,
+    })
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const user = userEvent.setup()
+    await renderForm(seeded)
+
+    const picker = await screen.findByLabelText('Market symbol')
+    await chooseOption(user, picker, 'BTCUSDT — BTCUSDT (Binance)')
+    await updateAsset(seeded.id, { currentPrice: 70000, priceUpdatedAt: 5000 })
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(async () => {
+      const [asset] = await listAssets()
+      expect(asset).toMatchObject({
+        mappingOptOut: false,
+        binanceSymbol: 'BTCUSDT',
+        currentPrice: 70000,
+        priceUpdatedAt: 5000,
+      })
+    })
+  })
+
+  it('shows a conflict error when pricing changed while editing', async () => {
+    const seeded = await seedAsset({
+      market: 'crypto',
+      symbol: 'BTC',
+      autoPrice: true,
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: null,
+      currentPrice: 68000,
+      priceUpdatedAt: 1000,
+    })
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const user = userEvent.setup()
+    await renderForm(seeded)
+
+    await user.click(screen.getByRole('switch', { name: 'Live pricing' }))
+    await updateAsset(seeded.id, { binanceSymbol: 'ETHUSDT' })
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This asset changed while you were editing. Review it and try again.',
+    )
+    const [stored] = await listAssets()
+    expect(stored).toMatchObject({
+      autoPrice: true,
+      binanceSymbol: 'ETHUSDT',
+      currentPrice: 68000,
+      priceUpdatedAt: 1000,
+    })
+  })
 })
 
 describe('AssetFormSheet dirty close confirmation', () => {
@@ -665,6 +907,24 @@ describe('AssetFormSheet dirty close confirmation', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('closes without a prompt for an untouched legacy non-crypto asset', async () => {
+    const seeded = await seedAsset({
+      market: 'forex',
+      symbol: 'EURUSD',
+      autoPrice: false,
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: 'bitcoin',
+    })
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    await renderForm(seeded, onClose)
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
   })
 
   it('closes without a prompt when editing auto-resolves an asset mapping', async () => {

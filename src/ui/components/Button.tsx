@@ -21,12 +21,14 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
   size?: ButtonSize
   icon?: ReactNode
+  allowShrink?: boolean
 }
 
 export function Button({
   variant = 'filled',
   size = 'md',
   icon,
+  allowShrink = false,
   className,
   children,
   type = 'button',
@@ -36,14 +38,15 @@ export function Button({
     <button
       type={type}
       className={cn(
-        'state-layer inline-flex shrink-0 items-center justify-center rounded-app-sm font-semibold whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-[0.38]',
+        'state-layer inline-flex items-center justify-center rounded-app-sm font-semibold whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-[0.38]',
+        allowShrink ? 'min-w-0 shrink' : 'shrink-0',
         variantClasses[variant],
         sizeClasses[size],
         className,
       )}
       {...props}
     >
-      {icon ? <span className="[&>svg]:size-4">{icon}</span> : null}
+      {icon ? <span className="shrink-0 [&>svg]:size-4">{icon}</span> : null}
       {children}
     </button>
   )

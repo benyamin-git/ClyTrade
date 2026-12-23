@@ -23,6 +23,7 @@ const EMPTY: CalculatorInputs = {
 }
 
 let state = EMPTY
+const touched = new Set<keyof CalculatorInputs>()
 const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void): () => void {
@@ -30,27 +31,46 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
+function notify(): void {
+  for (const listener of listeners) listener()
+}
+
 export function setCalculatorInput<K extends keyof CalculatorInputs>(
   key: K,
   value: CalculatorInputs[K],
 ): void {
+  touched.add(key)
   state = { ...state, [key]: value }
-  for (const listener of listeners) listener()
+  notify()
 }
 
 export function resetCalculatorInputs(
   defaults?: Pick<CalculatorInputs, 'feePercent' | 'maintenanceMarginPercent'>,
 ): void {
+  touched.clear()
   state = defaults ? { ...EMPTY, ...defaults } : EMPTY
-  for (const listener of listeners) listener()
+  notify()
 }
 
 export function applyCalculatorDefaults(
   defaults: Pick<CalculatorInputs, 'feePercent' | 'maintenanceMarginPercent'>,
 ): void {
-  if (state !== EMPTY) return
-  state = { ...state, ...defaults }
-  for (const listener of listeners) listener()
+  const next = { ...state }
+  let changed = false
+  if (!touched.has('feePercent') && next.feePercent !== defaults.feePercent) {
+    next.feePercent = defaults.feePercent
+    changed = true
+  }
+  if (
+    !touched.has('maintenanceMarginPercent') &&
+    next.maintenanceMarginPercent !== defaults.maintenanceMarginPercent
+  ) {
+    next.maintenanceMarginPercent = defaults.maintenanceMarginPercent
+    changed = true
+  }
+  if (!changed) return
+  state = next
+  notify()
 }
 
 export function useCalculatorInputs(): CalculatorInputs {

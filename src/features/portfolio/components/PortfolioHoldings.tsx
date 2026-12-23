@@ -72,10 +72,19 @@ function PortfolioHoldingRow({
   const priceMove = priceMovePercent(displayPrice, asset.averageCost)
   const pnl = metrics?.pnl ?? null
   const pnlPercent = metrics?.pnlPercent ?? null
+  const quantityLabel = formatNumber(asset.quantity, { maximumFractionDigits: 8 })
+  const marketLabel = t(`markets.${asset.market}`)
 
   return (
     <li className="min-w-0">
-      <article className="glass-sub p-3 sm:px-4 sm:py-3">
+      <article
+        aria-label={t('portfolio.holdingCardAria', {
+          symbol: asset.symbol,
+          market: marketLabel,
+          quantity: quantityLabel,
+        })}
+        className="glass-sub p-3 sm:px-4 sm:py-3"
+      >
         <header className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             {allocation ? (
@@ -89,19 +98,27 @@ function PortfolioHoldingRow({
             {asset.name ? (
               <span className="truncate text-2xs text-on-surface-variant">{asset.name}</span>
             ) : null}
-            <Chip>{t(`markets.${asset.market}`)}</Chip>
+            <Chip>{marketLabel}</Chip>
             {stale ? <Chip tone="warning">{t('portfolio.staleBadge')}</Chip> : null}
           </div>
           <div className="-mt-[calc((var(--app-control-h)-1.5rem)/2)] flex shrink-0 items-center gap-0.5">
             <IconButton
-              label={t('portfolio.editAria', { symbol: asset.symbol })}
+              label={t('portfolio.editAria', {
+                symbol: asset.symbol,
+                market: marketLabel,
+                quantity: quantityLabel,
+              })}
               size="sm"
               onClick={() => onEdit(asset)}
             >
               <Pencil />
             </IconButton>
             <IconButton
-              label={t('portfolio.deleteAria', { symbol: asset.symbol })}
+              label={t('portfolio.deleteAria', {
+                symbol: asset.symbol,
+                market: marketLabel,
+                quantity: quantityLabel,
+              })}
               size="sm"
               onClick={() => onDelete(asset)}
             >
@@ -128,10 +145,7 @@ function PortfolioHoldingRow({
         </div>
 
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-          <HoldingMetric
-            label={t('portfolio.columns.quantity')}
-            value={formatNumber(asset.quantity, { maximumFractionDigits: 8 })}
-          />
+          <HoldingMetric label={t('portfolio.columns.quantity')} value={quantityLabel} />
           <HoldingMetric
             label={t('portfolio.columns.avgCost')}
             value={formatPrice(asset.averageCost)}
@@ -166,7 +180,7 @@ function PortfolioHoldingRow({
         ) : null}
 
         {asset.notes ? (
-          <p className="mt-3 border-t border-outline-soft pt-3 text-sm whitespace-pre-wrap text-on-surface-variant">
+          <p className="mt-3 border-t border-outline-soft pt-3 text-sm break-words whitespace-pre-wrap text-on-surface-variant [overflow-wrap:anywhere]">
             {asset.notes}
           </p>
         ) : null}

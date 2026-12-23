@@ -361,7 +361,7 @@ export async function importBackup(backup: BackupFile, mode: ImportMode): Promis
         const result: ImportSummary = {
           trades: trades.length,
           assets: assets.length,
-          settings: importableSettings.length,
+          settings: settingsToImport.length,
           priceAlerts: priceAlerts.length,
           alertEvents: alertEvents.length,
           alertDedupe: alertDedupe.length,

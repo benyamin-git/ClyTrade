@@ -91,6 +91,17 @@ describe('validateAlertForm', () => {
     )
   })
 
+  it('rejects an overlong symbol or note', () => {
+    expect(validateAlertForm(values({ symbol: 'A'.repeat(64) }))).toBeNull()
+    expect(validateAlertForm(values({ symbol: 'A'.repeat(65) }))).toBe(
+      'alerts.form.validation.symbolTooLong',
+    )
+    expect(validateAlertForm(values({ note: 'n'.repeat(2000) }))).toBeNull()
+    expect(validateAlertForm(values({ note: 'n'.repeat(2001) }))).toBe(
+      'alerts.form.validation.noteTooLong',
+    )
+  })
+
   it('rejects a missing price mode or percent direction', () => {
     expect(validateAlertForm(values({ priceMode: null }))).toBe(
       'alerts.form.validation.priceModeRequired',

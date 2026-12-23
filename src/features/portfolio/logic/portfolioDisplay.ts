@@ -55,12 +55,11 @@ export const DEFAULT_ASSET_SORT: AssetSort = {
 
 export function sortAssetRows(rows: readonly AssetRow[], sort: AssetSort): AssetRow[] {
   const keyed = rows.map((row) => {
-    const hasPrice = row.effectivePrice.price !== null
     return {
       row,
       value: row.metrics?.value ?? null,
-      pnl: hasPrice ? (row.metrics?.pnl ?? null) : null,
-      pnlPercent: hasPrice ? (row.metrics?.pnlPercent ?? null) : null,
+      pnl: row.metrics?.pnl ?? null,
+      pnlPercent: row.metrics?.pnlPercent ?? null,
       quantity: row.asset.quantity,
       averageCost: row.asset.averageCost,
       currentPrice: row.effectivePrice.price,

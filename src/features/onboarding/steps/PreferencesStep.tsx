@@ -4,9 +4,15 @@ import { PreferencesSettingsCards } from '@/features/settings/components/Prefere
 
 export interface PreferencesStepProps {
   onValidityChange: (valid: boolean) => void
+  onSaveStateChange?: (state: { pending: boolean; error: string | null }) => void
+  externalSaveError?: string | null
 }
 
-export function PreferencesStep({ onValidityChange }: PreferencesStepProps) {
+export function PreferencesStep({
+  onValidityChange,
+  onSaveStateChange,
+  externalSaveError,
+}: PreferencesStepProps) {
   const { t } = useI18n()
 
   return (
@@ -16,6 +22,8 @@ export function PreferencesStep({ onValidityChange }: PreferencesStepProps) {
       </h1>
       <PreferencesSettingsCards
         onValidityChange={onValidityChange}
+        onSaveStateChange={onSaveStateChange}
+        externalSaveError={externalSaveError}
         showWindowsCloseBehavior={APP_PLATFORM === 'windows'}
       />
     </section>

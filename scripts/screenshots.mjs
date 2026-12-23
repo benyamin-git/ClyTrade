@@ -12,6 +12,18 @@ const EXTERNAL_SERVER = process.env.SCREENSHOTS_URL !== undefined
 const SETTLE_MS = 900
 const THEMES = ['light', 'dark', 'oled']
 const LANGUAGES = ['en', 'fa']
+const SAMPLE_LABELS = {
+  en: {
+    load: 'Load sample data',
+    confirm: 'Load samples',
+    loaded: 'Sample data loaded.',
+  },
+  fa: {
+    load: 'بارگذاری دادهٔ نمونه',
+    confirm: 'بارگذاری نمونه‌ها',
+    loaded: 'دادهٔ نمونه بارگذاری شد.',
+  },
+}
 
 const PLATFORMS = [
   {
@@ -82,11 +94,12 @@ async function waitForServer(server, timeoutMs = 60_000) {
   throw new Error(`Vite did not start at ${BASE_URL} within ${timeoutMs / 1000}s`)
 }
 
-async function seedSampleData(page) {
+async function seedSampleData(page, language) {
+  const labels = SAMPLE_LABELS[language]
   await page.goto(`${BASE_URL}/#/settings/data`, { waitUntil: 'load' })
-  await page.getByRole('button', { name: 'Load sample data' }).click()
-  await page.getByRole('button', { name: 'Load samples' }).click()
-  await page.getByText('Sample data loaded.').waitFor({ timeout: 10_000 })
+  await page.getByRole('button', { name: labels.load }).click()
+  await page.getByRole('button', { name: labels.confirm }).click()
+  await page.getByText(labels.loaded).waitFor({ timeout: 10_000 })
 }
 
 async function setPreferences(page, language, theme) {
@@ -168,15 +181,16 @@ async function main() {
       await context.addInitScript(() => {
         try {
           localStorage.setItem('clytrade.onboarding.v1', '1')
-          localStorage.setItem('clytrade.language', 'en')
         } catch {
           // storage unavailable
         }
       })
       const page = await context.newPage()
-      console.log('Loading sample data')
-      await seedSampleData(page)
+      await page.goto(BASE_URL, { waitUntil: 'load' })
       for (const language of LANGUAGES) {
+        await setPreferences(page, language, THEMES[0])
+        console.log(`Loading sample data (${language})`)
+        await seedSampleData(page, language)
         for (const theme of THEMES) {
           await capture(page, platform, language, theme)
           count += 1

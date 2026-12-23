@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
@@ -223,6 +223,27 @@ describe('PreferencesPage', () => {
     expect((await getPreferences()).riskPercent).toBeNull()
   })
 
+  it('clears a range error when the number field becomes empty while typing', async () => {
+    const user = userEvent.setup()
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en', riskPercent: null })
+    renderPage()
+
+    const risk = await screen.findByLabelText('Risk per trade')
+    await user.type(risk, '150')
+    expect(
+      await screen.findByText('Risk per trade must be greater than 0 and at most 100.'),
+    ).toBeInTheDocument()
+
+    await user.clear(risk)
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Risk per trade must be greater than 0 and at most 100.'),
+      ).not.toBeInTheDocument(),
+    )
+    expect(risk).not.toHaveAttribute('aria-invalid', 'true')
+    expect((await getPreferences()).riskPercent).toBeNull()
+  })
+
   it('shows inline errors for zero and negative account and risk values', async () => {
     const user = userEvent.setup()
     await setPreferences({
@@ -258,13 +279,35 @@ describe('PreferencesPage', () => {
 
     const account = await screen.findByLabelText('Account size')
     await user.clear(account)
+    await user.tab()
     const risk = screen.getByLabelText('Risk per trade')
     await user.clear(risk)
+    await user.tab()
     await waitFor(async () => {
       const stored = await getPreferences()
       expect(stored.accountSize).toBeNull()
       expect(stored.riskPercent).toBeNull()
     })
+  })
+
+  it('keeps a populated account size when unparseable text is typed and restores it on blur', async () => {
+    const user = userEvent.setup()
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en', accountSize: 1000 })
+    renderPage()
+
+    const account = await screen.findByLabelText('Account size')
+    await user.clear(account)
+    await user.type(account, 'abc')
+
+    expect(await screen.findByText('Account size must be greater than 0.')).toBeInTheDocument()
+    expect((await getPreferences()).accountSize).toBe(1000)
+
+    await user.tab()
+    expect(account).toHaveValue('1000')
+    await waitFor(() =>
+      expect(screen.queryByText('Account size must be greater than 0.')).not.toBeInTheDocument(),
+    )
+    expect((await getPreferences()).accountSize).toBe(1000)
   })
 
   it('persists valid nullable values on blur', async () => {
@@ -474,6 +517,34 @@ describe('PreferencesPage persistence feedback', () => {
     }
   })
 
+  it('does not let an older failed preference write overwrite a newer success', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    const user = userEvent.setup()
+    renderPage()
+
+    const market = await screen.findByLabelText('Default market')
+    let rejectPut: (reason: Error) => void = () => undefined
+    const pendingPut = new Promise<void>((_resolve, reject) => {
+      rejectPut = reject
+    })
+    const putSpy = vi.spyOn(db.settings, 'put').mockImplementationOnce((async () => {
+      await pendingPut
+    }) as never)
+    try {
+      await chooseOption(user, market, 'Forex')
+      await chooseOption(user, market, 'Crypto')
+      await act(async () => {
+        rejectPut(new Error('write failed'))
+        await pendingPut.catch(() => undefined)
+      })
+      await waitFor(async () => expect((await getPreferences()).defaultMarket).toBe('crypto'))
+      expect(screen.queryByText('Could not save preferences. Try again.')).not.toBeInTheDocument()
+    } finally {
+      rejectPut(new Error('write failed'))
+      putSpy.mockRestore()
+    }
+  })
+
   it('reports a failed preference update', async () => {
     await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
     const user = userEvent.setup()
@@ -516,6 +587,73 @@ describe('PreferencesPage persistence feedback', () => {
       resolvePut()
       await waitFor(async () => expect(await getMarketApiKey()).toBeNull())
       expect(key).toHaveValue('')
+    } finally {
+      resolvePut()
+      putSpy.mockRestore()
+    }
+  })
+
+  it('keeps newer key text typed after clearing while the clear write is pending', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    await setMarketApiKey('old-key')
+    const user = userEvent.setup()
+    renderPage()
+
+    const key = await screen.findByLabelText('CoinGecko API key')
+    await waitFor(() => expect(key).toHaveValue('old-key'))
+    let resolveDelete: () => void = () => undefined
+    const pendingDelete = new Promise<void>((resolve) => {
+      resolveDelete = resolve
+    })
+    const deleteSpy = vi.spyOn(db.settings, 'delete').mockImplementationOnce((async () => {
+      await pendingDelete
+    }) as never)
+    try {
+      await user.click(screen.getByRole('button', { name: 'Clear key' }))
+      await waitFor(() => expect(deleteSpy).toHaveBeenCalledOnce())
+      await user.clear(key)
+      await user.type(key, 'new-key')
+      resolveDelete()
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Save key' })).toBeEnabled())
+      expect(await getMarketApiKey()).toBeNull()
+      expect(key).toHaveValue('new-key')
+
+      fireEvent.blur(key)
+      await waitFor(async () => expect(await getMarketApiKey()).toBe('new-key'))
+      expect(key).toHaveValue('new-key')
+    } finally {
+      resolveDelete()
+      deleteSpy.mockRestore()
+    }
+  })
+
+  it('keeps newer key text typed after Save while the save is pending', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en' })
+    const user = userEvent.setup()
+    renderPage()
+
+    const key = await screen.findByLabelText('CoinGecko API key')
+    await waitFor(() => expect(key).toHaveValue(''))
+    let resolvePut: () => void = () => undefined
+    const pendingPut = new Promise<void>((resolve) => {
+      resolvePut = resolve
+    })
+    const putSpy = vi.spyOn(db.settings, 'put').mockImplementationOnce((async () => {
+      await pendingPut
+    }) as never)
+    try {
+      await user.type(key, 'first-key')
+      await user.click(screen.getByRole('button', { name: 'Save key' }))
+      await waitFor(() => expect(putSpy).toHaveBeenCalledOnce())
+      await user.clear(key)
+      await user.type(key, 'newer-key')
+      resolvePut()
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Save key' })).toBeEnabled())
+      expect(key).toHaveValue('newer-key')
+
+      fireEvent.blur(key)
+      await waitFor(async () => expect(await getMarketApiKey()).toBe('newer-key'))
+      expect(key).toHaveValue('newer-key')
     } finally {
       resolvePut()
       putSpy.mockRestore()

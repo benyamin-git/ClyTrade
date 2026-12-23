@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import type { Asset, AssetDraft } from '@/data/models/asset'
 import { MARKET_IDS, type Market } from '@/data/models/market'
 import type { PriceProviderChoice } from '@/data/models/price'
-import { createAsset, updateAsset } from '@/data/repositories/assets.repo'
+import { createAsset, updateAssetFromForm } from '@/data/repositories/assets.repo'
 import { getMarketApiKey } from '@/data/repositories/settings.repo'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
@@ -122,6 +122,7 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
   )
   const [binanceSymbol, setBinanceSymbol] = useState<string | null>(asset?.binanceSymbol ?? null)
   const [coingeckoId, setCoingeckoId] = useState<string | null>(asset?.coingeckoId ?? null)
+  const [mappingOptOut, setMappingOptOut] = useState(asset?.mappingOptOut === true)
   const [notes, setNotes] = useState(asset?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<{
@@ -139,15 +140,19 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
     autoPrice: asset
       ? asset.autoPrice
       : initialMarket === 'crypto' || initialMarket === 'unspecified',
-    binanceSymbol: asset?.binanceSymbol ?? (null as string | null),
-    coingeckoId: asset?.coingeckoId ?? (null as string | null),
+    binanceSymbol:
+      initialMarket === 'crypto' ? (asset?.binanceSymbol ?? (null as string | null)) : null,
+    coingeckoId:
+      initialMarket === 'crypto' ? (asset?.coingeckoId ?? (null as string | null)) : null,
+    mappingOptOut: asset?.mappingOptOut === true,
     notes: asset?.notes ?? '',
   })
   const normalizedSymbol = symbol.trim().toUpperCase()
   const [mappingSymbol, setMappingSymbol] = useState(normalizedSymbol)
   const mappingIsCurrent = mappingSymbol === normalizedSymbol
-  const effectiveBinanceSymbol = mappingIsCurrent ? binanceSymbol : null
-  const effectiveCoingeckoId = mappingIsCurrent ? coingeckoId : null
+  const isCrypto = market === 'crypto'
+  const effectiveBinanceSymbol = isCrypto && mappingIsCurrent ? binanceSymbol : null
+  const effectiveCoingeckoId = isCrypto && mappingIsCurrent ? coingeckoId : null
 
   const autoPriceTouchedRef = useRef(false)
   const mappingTouchedRef = useRef(false)
@@ -157,6 +162,11 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
   const handleSelectMapping = useCallback(
     (candidate: SymbolCandidate | null, automatic = false) => {
       if (!automatic) mappingTouchedRef.current = true
+      if (automatic) {
+        if (candidate !== null) setMappingOptOut(false)
+      } else {
+        setMappingOptOut(candidate === null)
+      }
       setError(null)
       setMappingSymbol(normalizedSymbol)
       setBinanceSymbol(candidate?.binanceSymbol ?? null)
@@ -171,6 +181,10 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
 
   function handleSymbolChange(next: string) {
     setError(null)
+    const nextNormalized = next.trim().toUpperCase()
+    if (nextNormalized !== normalizedSymbol) {
+      setMappingOptOut(false)
+    }
     setSymbol(next)
   }
 
@@ -180,6 +194,7 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
       setBinanceSymbol(null)
       setCoingeckoId(null)
       setMappingSymbol(normalizedSymbol)
+      setMappingOptOut(false)
       setMarket(next)
       setAutoPrice(false)
       return
@@ -201,6 +216,7 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
       quantity !== initial.quantity ||
       averageCost !== initial.averageCost ||
       autoPrice !== initial.autoPrice ||
+      mappingOptOut !== initial.mappingOptOut ||
       (mappingChanged && (!initialMappingEmpty || mappingTouchedRef.current)) ||
       notes !== initial.notes
     )
@@ -227,6 +243,11 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
   async function handleSave() {
     const trimmedSymbol = symbol.trim().toUpperCase()
     if (trimmedSymbol === '') return setError(t('portfolio.validation.symbolRequired'))
+    if (trimmedSymbol.length > 64) return setError(t('portfolio.validation.symbolTooLong'))
+    const trimmedName = name.trim()
+    const trimmedNotes = notes.trim()
+    if (trimmedName.length > 200) return setError(t('portfolio.validation.nameTooLong'))
+    if (trimmedNotes.length > 10_000) return setError(t('portfolio.validation.notesTooLong'))
     const nextFieldErrors: { quantity?: string; averageCost?: string } = {}
     if (quantity === null) {
       nextFieldErrors.quantity = t('portfolio.validation.quantityRequired')
@@ -256,34 +277,53 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
       currentAsset.symbol.trim().toUpperCase() === trimmedSymbol &&
       currentAsset.binanceSymbol === effectiveBinanceSymbol &&
       currentAsset.coingeckoId === effectiveCoingeckoId
+    const quantityValue = quantity as number
+    const averageCostValue = averageCost as number
+    if (!Number.isFinite(quantityValue * averageCostValue)) {
+      return setError(t('portfolio.validation.amountsTooLarge'))
+    }
+    const preservedPrice =
+      keepStoredPrice && currentAsset !== null ? currentAsset.currentPrice : null
+    if (
+      preservedPrice !== null &&
+      (!Number.isFinite(quantityValue * preservedPrice) ||
+        !Number.isFinite((preservedPrice - averageCostValue) * quantityValue))
+    ) {
+      return setError(t('portfolio.validation.amountsTooLarge'))
+    }
 
     const draft: AssetDraft = {
       symbol: trimmedSymbol,
       market,
-      name: name.trim() === '' ? null : name.trim(),
-      quantity: quantity as number,
-      averageCost: averageCost as number,
+      name: trimmedName === '' ? null : trimmedName,
+      quantity: quantityValue,
+      averageCost: averageCostValue,
       currentPrice: keepStoredPrice && currentAsset !== null ? currentAsset.currentPrice : null,
       priceUpdatedAt:
         keepStoredPrice && currentAsset !== null && currentAsset.currentPrice !== null
           ? (currentAsset.priceUpdatedAt ?? null)
           : null,
-      notes: notes.trim() === '' ? null : notes.trim(),
+      notes: trimmedNotes === '' ? null : trimmedNotes,
       autoPrice: liveEnabled,
       binanceSymbol: effectiveBinanceSymbol,
       coingeckoId: effectiveCoingeckoId,
+      mappingOptOut,
     }
 
     setSaving(true)
     try {
       if (asset) {
-        await updateAsset(asset.id, draft)
+        await updateAssetFromForm(asset.id, draft, asset)
       } else {
         await createAsset(draft)
       }
       onClose()
-    } catch {
-      setError(t('portfolio.validation.saveFailed'))
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error && saveError.message === 'asset changed during edit'
+          ? t('portfolio.validation.changedDuringEdit')
+          : t('portfolio.validation.saveFailed'),
+      )
       setSaving(false)
     }
   }
@@ -376,7 +416,7 @@ export function AssetFormSheet({ asset, onClose }: AssetFormSheetProps) {
                 providerChoice={preferences.priceProvider}
                 binanceSymbol={effectiveBinanceSymbol}
                 coingeckoId={effectiveCoingeckoId}
-                autoSelect={market === 'crypto'}
+                autoSelect={market === 'crypto' && !mappingOptOut}
                 onSelect={handleSelectMapping}
               />
             </div>

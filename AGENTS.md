@@ -218,7 +218,7 @@ large changes.
 | App shell     | `src/app/`          | Router (hash), providers, top bar, drawer, subtab bar, update banner                                  |
 | Features      | `src/features/`     | UI + application logic per tab (`journal`, `portfolio`, `alerts`, `calculations`, `docs`, `settings`) |
 | Calculations  | `src/calculations/` | Pure, protected math layer                                                                            |
-| Data          | `src/data/`         | Dexie schema (v4), zod models incl. `market.ts` and `price.ts`, repositories, backup                  |
+| Data          | `src/data/`         | Dexie schema (v5), zod models incl. `market.ts` and `price.ts`, repositories, backup                  |
 | Market        | `src/market/`       | Price providers, shared scheduler and cache, alert evaluation and native bridge                       |
 | Design system | `src/ui/`           | Primitives and layout components                                                                      |
 | Theme         | `src/theme/`        | MD3 CSS-variable tokens, theme switching and generated accent palettes                                |
@@ -235,10 +235,12 @@ Rules of dependency: features may import `ui`, `data`, `market`, `lib`, `theme`,
 `src/i18n` may import `src/lib`; `src/lib` must never import `src/i18n` (calculations
 depends on `lib`). Features, UI, theme and app layers may import `src/i18n`.
 
-Dexie schema v4 adds `alertDedupe` beside `priceCache`, `marketSymbols`,
-`priceAlerts` and `alertEvents`. `priceCache` and `marketSymbols` are ephemeral
-and excluded from backups; rules, events, dedupe claims, settings and records
-are backed up (schema v4 carries `alertDedupe` and `ui` appearance).
+Dexie schema v5 is a repair migration that clamps legacy percent rules above
+1000% (disabling them) and removes invalid percent rules, keeping the v4
+`alertDedupe` table beside `priceCache`, `marketSymbols`, `priceAlerts` and
+`alertEvents`. `priceCache` and `marketSymbols` are ephemeral and excluded from
+backups; rules, events, dedupe claims, settings and records are backed up, and
+the backup schema stays v4 (carrying `alertDedupe` and `ui` appearance).
 `alertEvents` is pruned to the newest 500 after both foreground evaluation and
 background import. Sample records carry backend `isSample` flags (no visible
 tags), stay samples through edits, use live pricing in the Portfolio when
@@ -248,7 +250,7 @@ landing banner.
 
 ## Calculations page
 
-The Calculations tab is one live page (`CalculatorPage`, the canonical calculator) with an Inputs card and a Results card; the registry has one entry, so `SubTabBar` hides itself. Inputs live in an in-memory module store (`logic/calculatorInputs.ts`): they survive tab navigation, clear on a full reload, and Clear resets to current Preferences fee/maintenance defaults with Risk blank. Fresh/upgraded Preferences keep blank account size and risk per trade allowed; fee per side and maintenance margin are prefilled until the store is touched. Risk resolution is explicit input → Preferences risk per trade × account size → one-eighth Kelly when win rate and RR exist, with source shown; a blank fee hides fee-dependent results with a hint; leverage stays blank and falls back to calculated maximum. The math is pure and lives in `logic/positionCalculator.ts`; fees are per side on entry and exit, recommended risk is one-eighth Kelly, and maximum leverage is the highest multiple of 5 keeping isolated liquidation 20% beyond the stop, warning when manual leverage liquidates first. Preferences **Include fees in risk** controls the Journal R denominator for closed trades. Do not move this math into `src/calculations/**` without owner approval.
+The Calculations tab is one live page (`CalculatorPage`, the canonical calculator) with an Inputs card and a Results card; the registry has one entry, so `SubTabBar` hides itself. Inputs live in an in-memory module store (`logic/calculatorInputs.ts`): they survive tab navigation, clear on a full reload, and Clear resets to current Preferences fee/maintenance defaults with Risk blank. Fresh/upgraded Preferences keep blank account size and risk per trade allowed; fee per side and maintenance margin are prefilled until the store is touched. Risk resolution is explicit input → Preferences risk per trade × account size → one-eighth Kelly when win rate and RR exist, with source shown; a blank fee hides fee-dependent results with a hint; leverage stays blank and falls back to calculated maximum. The math is pure and lives in `logic/positionCalculator.ts`; fees are per side on entry and exit, recommended risk is one-eighth Kelly, and maximum leverage is the highest multiple of 5 keeping isolated liquidation 20% beyond the stop, warning when manual leverage liquidates first. Preferences **Include fees in risk** controls the Journal R denominator for both closed and open trade cards. Do not move this math into `src/calculations/**` without owner approval.
 
 ## Market data and background
 
@@ -258,9 +260,12 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 - Automatic mapping (`useSymbolMappingSync`) resolves a cross-provider tie with
   `pickAutoCandidate` — the exact-base Binance USDT pair, else the best-ranked
   CoinGecko coin. Forms use `pickPreferredCandidate` and leave the choice to the
-  user. Choosing a symbol while the market is Unspecified records it as crypto
-  (and turns live pricing on for assets). Portfolio holdings never take a manual
-  current price: live pricing tracks a fresh quote, otherwise the holding is
+  user; choosing **None** in the symbol picker persists `mappingOptOut` so
+  automatic mapping skips the record until a mapping is chosen or the symbol or
+  market changes. Choosing a symbol while the market is Unspecified records it as
+  crypto (and turns live pricing on for assets). Portfolio holdings never take a
+  manual current price: live pricing tracks a fresh quote; otherwise the holding
+  uses its stored live price when present (shown with a stale badge), else it is
   valued at its average cost.
 - One ref-counted scheduler exists per provider choice plus CoinGecko key within
   a browser tab, shared by screens/forms in that tab. Scheduler state, in-flight
@@ -317,7 +322,7 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 ### Alerts page
 
 - `AlertsPage` renders a compact `AlertStatusLine` (truthful live/cache/stale/no-checks/error health, provider, last/next refresh, unmapped count) and opens a details sheet with `AlertStatusStrip`, the separate `AlertNotificationsCard` ("Alert notifications (while app is open)") and `BackgroundMonitoringCard`. The sheet is the only place for monthly usage and background controls; foreground notifications and background monitoring are separate actions.
-- Active rules render above Activity as a single-column list of feed cards; cached quotes older than `STALE_MS` are labeled `Stale · last known` and hide misleading distance. Saved rule notes show on rule cards. Activity controls share one labelled filter row (`Status` scope plus `Event type`), and `AlertActivity` is the single timeline. It opens on `Needs review` when loaded events contain a review event, otherwise on `All`; the choice is initial and not forced again. Review events render as `AlertReviewItem` warning cards with actions and per-event delete confirmation; other events render as `AlertHistoryRow`. Event notes are snapshotted into history/review/notifications. `Mark all read` stays in the header, and `Clear history` is a subordinate text action with confirmation; single-event deletion also confirms and keeps dedupe claims.
+- Active rules render above Activity as a single-column list of feed cards; open trade rows appear only for watchable (open, crypto, mapped, non-sample, with a target or stop) trades; cached quotes older than `STALE_MS` are labeled `Stale · last known` and hide misleading distance. Saved rule notes show on rule cards. Activity controls share one labelled filter row (`Status` scope plus `Event type`), and `AlertActivity` is the single timeline. It opens on `Needs review` when loaded events contain a review event, otherwise on `All`; the choice is initial and not forced again. Review events render as `AlertReviewItem` warning cards with actions and per-event delete confirmation; other events render as `AlertHistoryRow`. Event notes are snapshotted into history/review/notifications. `Mark all read` stays in the header, and `Clear history` is a subordinate text action with confirmation; single-event deletion also confirms and keeps dedupe claims.
 - Platform notification scope (D17): desktop browsers use permission + ServiceWorker `showNotification` with Notification fallback and failure surfacing; mobile browsers/PWAs hide OS notification controls and explain that Alerts Activity/review is the in-app inbox; Windows denied copy points to Windows Settings (never browser-site guidance); Android/iOS native flows remain. Background monitoring toggle awaits snapshot + native schedule success and rolls back with an error on failure.
 - `logic/status.ts` owns the provider and error labels; `logic/alertActivity.ts`
   owns review detection and activity filtering. `AlertHistory`,
@@ -355,6 +360,11 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 - Type: JetBrains Mono Variable (Latin) + Vazirmatn Variable (Persian), with an
   App font / System font setting in Settings → Themes and system fallbacks
 - Numerals: Latin digits (fa-IR-u-nu-latn)
+- Display: **Simplified numbers** preference (Preferences → Display, default on)
+  shows prices, amounts and position sizes with up to four significant digits
+  and no unnecessary cents or trailing zeros; display-only, while stored values,
+  inputs and calculations keep full precision, and turning it off restores
+  detailed formatting
 - Density: 48px mobile / 64px desktop top bar, 36px table rows, 56/64px grouped
   rows, 40px desktop controls / 48px touch targets
 - Lists: trades, holdings, alert rules and alert activity are feed cards;

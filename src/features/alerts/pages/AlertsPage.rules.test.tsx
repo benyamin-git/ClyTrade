@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PriceAlert, PriceAlertDraft } from '@/data/models/price'
@@ -12,6 +12,7 @@ import {
 import { createTrade, getTrade, replaceAllTrades } from '@/data/repositories/trades.repo'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { I18nProvider } from '@/i18n/I18nProvider'
+import { formatDate } from '@/lib/dates'
 import type { SchedulerStatus } from '@/market/scheduler'
 import { STALE_MS, type ProviderPrice } from '@/market/types'
 import { AlertsPage } from './AlertsPage'
@@ -102,6 +103,25 @@ async function seedTrade(overrides: Partial<TradeDraft> = {}): Promise<Trade> {
   return createTrade(tradeDraft(overrides))
 }
 
+function ruleLabels(symbol: string, mode: string, value: string) {
+  return {
+    card: `${symbol} ${mode} alert, ${value}`,
+    edit: `Edit ${symbol} ${mode} alert, ${value}`,
+    delete: `Delete ${symbol} ${mode} alert, ${value}`,
+    pause: `Pause ${symbol} ${mode} alert, ${value}`,
+    resume: `Resume ${symbol} ${mode} alert, ${value}`,
+  }
+}
+
+function tradeAlertLabels(symbol: string, direction: string, openedAt = NOW - 3_600_000) {
+  const date = formatDate(openedAt)
+  return {
+    card: `${symbol} ${direction} trade alert, opened ${date}`,
+    edit: `Edit ${symbol} ${direction} trade alert, opened ${date}`,
+    delete: `Delete ${symbol} ${direction} trade alert, opened ${date}`,
+  }
+}
+
 function renderPage(locale: 'en' | 'fa' = 'en') {
   return render(
     <SettingsProvider>
@@ -142,15 +162,16 @@ describe('AlertsPage rule rows', () => {
 
     expect(await screen.findByText('68,000')).toBeInTheDocument()
     expect(screen.getByText('Above')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Edit BTC alert' })).toBeInTheDocument()
+    const labels = ruleLabels('BTC', 'Above', '68,000')
+    expect(screen.getByRole('button', { name: labels.edit })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Pause BTC alert' }))
+    await user.click(screen.getByRole('button', { name: labels.pause }))
     await waitFor(async () => {
       expect((await listAlerts())[0]?.enabled).toBe(false)
     })
     expect(await screen.findByText('Paused')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Resume BTC alert' }))
+    await user.click(screen.getByRole('button', { name: labels.resume }))
     await waitFor(async () => {
       expect((await listAlerts())[0]?.enabled).toBe(true)
     })
@@ -232,7 +253,9 @@ describe('AlertsPage rule rows', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'Edit BTC alert' }))
+    await user.click(
+      await screen.findByRole('button', { name: ruleLabels('BTC', 'Above', '68,000').edit }),
+    )
     expect(await screen.findByRole('dialog', { name: 'Edit BTC alert' })).toBeInTheDocument()
   })
 
@@ -241,7 +264,9 @@ describe('AlertsPage rule rows', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'Delete BTC alert' }))
+    await user.click(
+      await screen.findByRole('button', { name: ruleLabels('BTC', 'Above', '68,000').delete }),
+    )
     expect(await screen.findByRole('dialog', { name: 'Delete alert' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Delete' }))
@@ -259,7 +284,9 @@ describe('AlertsPage rule rows', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'Edit BTC alert' }))
+    await user.click(
+      await screen.findByRole('button', { name: ruleLabels('BTC', 'Above', '68,000').edit }),
+    )
     expect(await screen.findByRole('dialog', { name: 'Edit BTC alert' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Delete alert' })).toBeInTheDocument()
 
@@ -286,10 +313,11 @@ describe('AlertsPage rule rows', () => {
 
     expect(await screen.findByText('Target 70,000 · Stop 60,000')).toBeInTheDocument()
     expect(screen.getByText('Journal trade')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Pause BTC alert' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Delete BTC trade alert' })).toBeInTheDocument()
+    const labels = tradeAlertLabels('BTC', 'Long')
+    expect(screen.queryByRole('button', { name: /^Pause BTC/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: labels.delete })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Edit BTC trade' }))
+    await user.click(screen.getByRole('button', { name: labels.edit }))
     expect(await screen.findByRole('dialog', { name: 'Edit BTC' })).toBeInTheDocument()
   })
 
@@ -298,7 +326,9 @@ describe('AlertsPage rule rows', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'Delete BTC trade alert' }))
+    await user.click(
+      await screen.findByRole('button', { name: tradeAlertLabels('BTC', 'Long').delete }),
+    )
     expect(await screen.findByRole('dialog', { name: 'Delete trade alert?' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Delete alert' }))
@@ -340,8 +370,80 @@ describe('AlertsPage rule rows', () => {
 
     await screen.findByText('No alert rules yet')
     expect(screen.queryByText('Journal trade')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Edit ETH trade' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Edit SOL trade' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: tradeAlertLabels('ETH', 'Long').edit }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: tradeAlertLabels('SOL', 'Long').edit }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows only watchable open crypto trades with levels and a mapping', async () => {
+    await seedTrade({ symbol: 'WATCH', binanceSymbol: 'WATCHUSDT' })
+    await seedTrade({ symbol: 'SAMPLE', binanceSymbol: 'SAMPLEUSDT', isSample: true })
+    await seedTrade({ symbol: 'FOREX', market: 'forex', binanceSymbol: 'EURUSDX' })
+    await seedTrade({ symbol: 'UNMAPPED', binanceSymbol: null, coingeckoId: null })
+    await seedTrade({
+      symbol: 'CLOSED',
+      status: 'closed',
+      exitPrice: 70000,
+      closedAt: NOW,
+      binanceSymbol: 'CLOSEDUSDT',
+    })
+    renderPage()
+
+    const rules = screen.getByTestId('alerts-rules')
+    expect(await within(rules).findByText('WATCH')).toBeInTheDocument()
+    expect(within(rules).getAllByText('Journal trade')).toHaveLength(1)
+    expect(within(rules).queryByText('SAMPLE')).not.toBeInTheDocument()
+    expect(within(rules).queryByText('FOREX')).not.toBeInTheDocument()
+    expect(within(rules).queryByText('UNMAPPED')).not.toBeInTheDocument()
+    expect(within(rules).queryByText('CLOSED')).not.toBeInTheDocument()
+    expect(
+      within(rules).queryByRole('button', {
+        name: tradeAlertLabels('SAMPLE', 'Long').edit,
+      }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('gives same-symbol rule rows and actions unique accessible names', async () => {
+    await seedAlert()
+    await seedAlert({
+      symbol: 'BTC',
+      priceMode: 'below',
+      level: 60000,
+    })
+    renderPage()
+
+    expect(await screen.findByText('60,000')).toBeInTheDocument()
+    const above = ruleLabels('BTC', 'Above', '68,000')
+    const below = ruleLabels('BTC', 'Below', '60,000')
+    const articles = screen.getAllByRole('article')
+    expect(articles).toHaveLength(2)
+    expect(new Set(articles.map((article) => article.getAttribute('aria-label'))).size).toBe(2)
+    expect(screen.getByRole('article', { name: above.card })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: below.card })).toBeInTheDocument()
+    for (const labels of [above, below]) {
+      expect(screen.getByRole('button', { name: labels.edit })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: labels.delete })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: labels.pause })).toBeInTheDocument()
+    }
+  })
+
+  it('gives same-symbol trade alerts unique accessible names by direction', async () => {
+    await seedTrade()
+    await seedTrade({ direction: 'short' })
+    renderPage()
+
+    expect(await screen.findAllByText('Target 70,000 · Stop 60,000')).toHaveLength(2)
+    const longLabels = tradeAlertLabels('BTC', 'Long')
+    const shortLabels = tradeAlertLabels('BTC', 'Short')
+    expect(screen.getByRole('article', { name: longLabels.card })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: shortLabels.card })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: longLabels.edit })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: shortLabels.edit })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: longLabels.delete })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: shortLabels.delete })).toBeInTheDocument()
   })
 })
 
@@ -373,7 +475,9 @@ describe('AlertsPage rule truth and notes', () => {
     await seedAlert({ note: 'Watch the breakout' })
     renderPage()
 
-    expect(await screen.findByText('Watch the breakout')).toBeInTheDocument()
+    const note = await screen.findByText('Watch the breakout')
+    expect(note).toBeInTheDocument()
+    expect(note).toHaveClass('break-words', '[overflow-wrap:anywhere]')
   })
 
   it('shows stale labels on open trade alert rows too', async () => {

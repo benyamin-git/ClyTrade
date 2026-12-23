@@ -5,7 +5,7 @@ import { MARKET_IDS, type Market } from '@/data/models/market'
 import type { PriceProviderChoice } from '@/data/models/price'
 import type { Trade, TradeDraft } from '@/data/models/trade'
 import { getMarketApiKey } from '@/data/repositories/settings.repo'
-import { createTrade, updateTrade } from '@/data/repositories/trades.repo'
+import { createTrade, updateTradeFromForm } from '@/data/repositories/trades.repo'
 import { usePreferences } from '@/features/settings/SettingsContext'
 import { useI18n } from '@/i18n/I18nContext'
 import {
@@ -172,6 +172,7 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
   )
   const [binanceSymbol, setBinanceSymbol] = useState<string | null>(trade?.binanceSymbol ?? null)
   const [coingeckoId, setCoingeckoId] = useState<string | null>(trade?.coingeckoId ?? null)
+  const [mappingOptOut, setMappingOptOut] = useState(trade?.mappingOptOut === true)
   const [openedAt, setOpenedAt] = useState(
     trade ? toDateInputValue(new Date(trade.openedAt)) : todayValue(),
   )
@@ -199,6 +200,7 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
     autoClose: trade ? trade.autoClose : preferences.autoCloseByDefault,
     binanceSymbol: trade?.binanceSymbol ?? (null as string | null),
     coingeckoId: trade?.coingeckoId ?? (null as string | null),
+    mappingOptOut: trade?.mappingOptOut === true,
     openedAt: trade ? toDateInputValue(new Date(trade.openedAt)) : todayValue(),
     closedAt: trade?.closedAt ? toDateInputValue(new Date(trade.closedAt)) : '',
     strategy: trade?.strategy ?? '',
@@ -286,6 +288,11 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
       const nextBinanceSymbol = candidate?.binanceSymbol ?? null
       const nextCoingeckoId = candidate?.coingeckoId ?? null
       if (!automatic) mappingTouchedRef.current = true
+      if (automatic) {
+        if (candidate !== null) setMappingOptOut(false)
+      } else {
+        setMappingOptOut(candidate === null)
+      }
       clearPrefilledPrice(mappingKey(normalizedSymbol, nextBinanceSymbol, nextCoingeckoId))
       setError(null)
       setMappingSymbol(normalizedSymbol)
@@ -303,6 +310,7 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
     const nextNormalized = next.trim().toUpperCase()
     if (nextNormalized !== normalizedSymbol) {
       clearPrefilledPrice(mappingKey(nextNormalized, null, null))
+      setMappingOptOut(false)
     }
     setSymbol(next)
   }
@@ -311,6 +319,7 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
     setError(null)
     if (next !== 'crypto') {
       clearPrefilledPrice(mappingKey(normalizedSymbol, null, null))
+      setMappingOptOut(false)
     }
     setMarket(next)
   }
@@ -354,6 +363,7 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
       targetPrice !== initial.targetPrice ||
       fees !== initial.fees ||
       autoClose !== initial.autoClose ||
+      mappingOptOut !== initial.mappingOptOut ||
       (mappingChanged && (!initialMappingEmpty || mappingTouchedRef.current)) ||
       openedAt !== initial.openedAt ||
       closedAt !== initial.closedAt ||
@@ -384,11 +394,33 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
   async function handleSave() {
     const trimmedSymbol = symbol.trim().toUpperCase()
     if (trimmedSymbol === '') return setError(t('journal.validation.symbolRequired'))
+    if (trimmedSymbol.length > 64) return setError(t('journal.validation.symbolTooLong'))
     if (entryPrice === null || entryPrice <= 0)
       return setError(t('journal.validation.entryPricePositive'))
     if (size === null || size <= 0) return setError(t('journal.validation.sizePositive'))
     if (leverage === null || leverage < 1) return setError(t('journal.validation.leverageMin'))
     if (fees !== null && fees < 0) return setError(t('journal.validation.feesNegative'))
+
+    const trimmedStrategy = strategy.trim()
+    const trimmedNotes = notes.trim()
+    const tagList = normalizeTags(tags)
+    if (trimmedStrategy.length > 2000) return setError(t('journal.validation.strategyTooLong'))
+    if (trimmedNotes.length > 10_000) return setError(t('journal.validation.notesTooLong'))
+    if (tagList.some((tag) => tag.length > 64)) {
+      return setError(t('journal.validation.tagTooLong'))
+    }
+    if (tagList.length > 100) return setError(t('journal.validation.tooManyTags'))
+    const feeTotal = fees ?? 0
+    const notional = entryPrice * size
+    if (!Number.isFinite(notional) || !Number.isFinite(notional + feeTotal)) {
+      return setError(t('journal.validation.amountsTooLarge'))
+    }
+    if (exitPrice !== null) {
+      const grossPnl = (exitPrice - entryPrice) * size
+      if (!Number.isFinite(grossPnl) || !Number.isFinite(grossPnl - feeTotal)) {
+        return setError(t('journal.validation.amountsTooLarge'))
+      }
+    }
 
     const nextFieldErrors: FieldErrors = {}
     if (exitPrice !== null && exitPrice <= 0) {
@@ -472,25 +504,30 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
       fees: fees ?? 0,
       openedAt: openedTimestamp,
       closedAt: closedTimestamp,
-      strategy: strategy.trim() === '' ? null : strategy.trim(),
-      notes: notes.trim() === '' ? null : notes.trim(),
-      tags: normalizeTags(tags),
+      strategy: trimmedStrategy === '' ? null : trimmedStrategy,
+      notes: trimmedNotes === '' ? null : trimmedNotes,
+      tags: tagList,
       autoClose: autoCloseEligible && autoClose,
       binanceSymbol: effectiveBinanceSymbol,
       coingeckoId: effectiveCoingeckoId,
+      mappingOptOut,
     }
 
     setSaving(true)
     try {
       if (trade) {
-        await updateTrade(trade.id, draft)
+        await updateTradeFromForm(trade.id, draft, trade)
       } else {
         await createTrade(draft)
       }
       onSaved?.()
       onClose()
-    } catch {
-      setError(t('journal.validation.saveFailed'))
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error && saveError.message === 'trade changed during edit'
+          ? t('journal.validation.changedDuringEdit')
+          : t('journal.validation.saveFailed'),
+      )
       setSaving(false)
     }
   }
@@ -638,7 +675,7 @@ export function TradeFormSheet({ trade, onClose, onSaved }: TradeFormSheetProps)
                 providerChoice={preferences.priceProvider}
                 binanceSymbol={effectiveBinanceSymbol}
                 coingeckoId={effectiveCoingeckoId}
-                autoSelect={market === 'crypto'}
+                autoSelect={market === 'crypto' && !mappingOptOut}
                 onSelect={handleSelectMapping}
               />
             </div>

@@ -394,6 +394,43 @@ export class ClyTradeDatabase extends Dexie {
         if (deletedEventIds.length > 0) await tx.table('alertEvents').bulkDelete(deletedEventIds)
         if (keptEvents.length > 0) await tx.table('alertEvents').bulkPut(keptEvents)
       })
+    this.version(5)
+      .stores({
+        trades: 'id, symbol, direction, status, openedAt, closedAt, updatedAt',
+        assets: 'id, symbol, updatedAt',
+        settings: 'key, updatedAt',
+        priceCache: 'key, symbol, provider, fetchedAt',
+        marketSymbols: 'id, provider, symbol, rank, updatedAt',
+        priceAlerts: 'id, symbol, updatedAt, lastFiredAt',
+        alertEvents: 'id, kind, tradeId, ruleId, symbol, at, status, readAt',
+        alertDedupe: 'key, updatedAt',
+      })
+      .upgrade(async (tx) => {
+        const alerts = (await tx.table('priceAlerts').toArray()) as PriceAlert[]
+        const updatedAlerts: PriceAlert[] = []
+        const deletedAlertIds: string[] = []
+        for (const row of alerts) {
+          if (row.kind !== 'percent') continue
+          if (!isPositiveFinite(row.percent)) {
+            deletedAlertIds.push(row.id)
+            continue
+          }
+          if (
+            (row.percentDirection === 'down' || row.percentDirection === 'both') &&
+            row.percent >= 100
+          ) {
+            row.percent = 99.99
+            row.enabled = false
+            updatedAlerts.push(row)
+          } else if (row.percent > 1000) {
+            row.percent = 1000
+            row.enabled = false
+            updatedAlerts.push(row)
+          }
+        }
+        if (deletedAlertIds.length > 0) await tx.table('priceAlerts').bulkDelete(deletedAlertIds)
+        if (updatedAlerts.length > 0) await tx.table('priceAlerts').bulkPut(updatedAlerts)
+      })
     this.on('blocked', () => {
       setDatabaseBlockState('blocked')
     })

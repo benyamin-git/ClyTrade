@@ -23,6 +23,8 @@ describe('parseNumberInput', () => {
     ['۱٬۲۳۴', 1234],
     ['12%', 12],
     ['۵٪', 5],
+    ['50 %', 50],
+    ['۵۰ ٪', 50],
     ['', null],
     ['abc', null],
     ['12abc', null],
@@ -182,6 +184,23 @@ describe('negative zero and invalid currency handling', () => {
     expect(formatNumber(-0)).toBe('0')
     expect(formatCurrency(-0, 'USD')).toBe('$0')
     expect(formatPrice(-0)).toBe('0')
+  })
+
+  it('normalises negative zero after rounding in detailed mode', () => {
+    setIntlContext({ locale: 'en-US', simplifiedNumbers: false })
+    expect(formatNumber(-0.0001, { maximumFractionDigits: 2 })).toBe('0')
+    expect(formatPercent(-0.004)).toBe('0%')
+    expect(formatCurrency(-0.004, 'USD')).toBe('$0.00')
+    expect(formatCompact(-0.0001)).toBe('0')
+  })
+
+  it('normalises negative values that round to zero in simplified mode', () => {
+    setIntlContext({ locale: 'en-US' })
+    expect(formatNumber(-0.0001, { maximumFractionDigits: 2 })).toBe('0')
+    expect(formatPercent(-0.004)).toBe('0%')
+    expect(formatCompact(-0.0001)).toBe('0')
+    expect(formatCurrency(-0.0001, 'USD', { maximumFractionDigits: 2 })).toBe('$0.00')
+    expect(formatCurrency(-0.0001, 'IRT', { maximumFractionDigits: 2 })).toBe('0 تومان')
   })
 
   it('falls back safely when Intl rejects a currency code', () => {

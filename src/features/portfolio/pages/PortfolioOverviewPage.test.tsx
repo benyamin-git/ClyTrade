@@ -352,11 +352,15 @@ describe('PortfolioOverviewPage holdings', () => {
     await userEvent.click(holdings().getByText('BTC'))
     expect(screen.queryByText('Edit BTC')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Edit BTC' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Edit BTC holding, Crypto, quantity 1' }),
+    )
     expect(await screen.findByText('Edit BTC')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete BTC' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Delete BTC holding, Crypto, quantity 1' }),
+    )
     const dialog = screen.getByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
@@ -521,7 +525,9 @@ describe('PortfolioOverviewPage persistence feedback', () => {
     renderPage()
     await ready()
     expect(await holdings().findByText('KEEP')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Delete KEEP' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Delete KEEP holding, Crypto, quantity 1' }),
+    )
     const dialog = await screen.findByRole('dialog', { name: 'Delete asset' })
     const spy = vi.spyOn(db.assets, 'delete').mockRejectedValueOnce(new Error('delete failed'))
     try {
@@ -607,8 +613,8 @@ describe('PortfolioOverviewPage sorting', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Sort: Value, Descending' }))
     const sheet = await screen.findByRole('dialog', { name: 'Sort' })
-    expect(within(sheet).getByRole('button', { name: 'Value' })).toHaveAttribute(
-      'aria-pressed',
+    expect(within(sheet).getByRole('radio', { name: 'Value' })).toHaveAttribute(
+      'aria-checked',
       'true',
     )
     expect(within(sheet).getByRole('radio', { name: 'Descending' })).toHaveAttribute(
@@ -616,7 +622,7 @@ describe('PortfolioOverviewPage sorting', () => {
       'true',
     )
 
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Symbol' }))
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Symbol' }))
     expect(symbols()).toEqual(['ALFA', 'BRVO', 'ZULU'])
     expect(screen.getByRole('img', { name: allocationName })).toBeInTheDocument()
     expect(within(sheet).getByRole('radio', { name: 'Ascending' })).toHaveAttribute(
@@ -627,7 +633,7 @@ describe('PortfolioOverviewPage sorting', () => {
     await userEvent.click(within(sheet).getByRole('radio', { name: 'Descending' }))
     expect(symbols()).toEqual(['ZULU', 'BRVO', 'ALFA'])
 
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Unrealized PnL' }))
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Unrealized PnL' }))
     expect(symbols()).toEqual(['BRVO', 'ZULU', 'ALFA'])
     expect(within(sheet).getByRole('radio', { name: 'Descending' })).toHaveAttribute(
       'aria-checked',

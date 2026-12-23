@@ -292,7 +292,8 @@ describe('PortfolioStatsPage filters', () => {
 
     renderPage()
     expect(await screen.findByTestId('portfolio-summary')).toBeInTheDocument()
-    expect(screen.queryByText(/valued at cost/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/valued at average cost/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Turn on live pricing/)).not.toBeInTheDocument()
   })
 
   it('shows the valuation note when a holding has no live price', async () => {
@@ -300,7 +301,35 @@ describe('PortfolioStatsPage filters', () => {
 
     renderPage()
     expect(await screen.findByTestId('portfolio-summary')).toBeInTheDocument()
-    expect(screen.getByText(/valued at cost/)).toBeInTheDocument()
+    expect(screen.getByText(/valued at average cost/)).toBeInTheDocument()
+  })
+
+  it('does not suggest live pricing for a static non-crypto holding', async () => {
+    await createAsset(draft({ symbol: 'EURUSD', market: 'forex', quantity: 1, averageCost: 100 }))
+
+    renderPage()
+    expect(await screen.findByTestId('portfolio-summary')).toBeInTheDocument()
+    expect(screen.getByText(/valued at average cost/)).toBeInTheDocument()
+    expect(screen.queryByText(/Turn on live pricing/)).not.toBeInTheDocument()
+  })
+
+  it('suggests live pricing when an unpriced crypto holding has live pricing switched off', async () => {
+    await createAsset(
+      draft({
+        symbol: 'BTC',
+        market: 'crypto',
+        quantity: 1,
+        averageCost: 100,
+        autoPrice: false,
+      }),
+    )
+
+    renderPage()
+    expect(await screen.findByTestId('portfolio-summary')).toBeInTheDocument()
+    expect(screen.getByText(/valued at average cost/)).toBeInTheDocument()
+    expect(
+      screen.getByText('Turn on live pricing for a crypto holding to see live unrealized PnL.'),
+    ).toBeInTheDocument()
   })
 
   it('lists value, share and PnL in the portfolio map table', async () => {

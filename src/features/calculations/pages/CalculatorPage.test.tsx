@@ -44,7 +44,7 @@ const fullInputs: CalculatorInputs = {
 }
 
 describe('CalculatorPage', () => {
-  afterEach(resetCalculatorInputs)
+  afterEach(() => resetCalculatorInputs())
 
   it('renders the results the inputs support', async () => {
     setInputs(fullInputs)

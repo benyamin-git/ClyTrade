@@ -68,7 +68,7 @@ This product bundles the following third-party software and fonts. Full license 
 | dexie | 4.4.6 | Apache-2.0 | https://github.com/dexie/Dexie.js |
 | dexie-react-hooks | 4.4.0 | Apache-2.0 | https://github.com/dexie/Dexie.js |
 | entities | 9.0.0 | BSD-2-Clause | https://github.com/fb55/entities |
-| es-toolkit | 1.52.0 | MIT | https://github.com/toss/es-toolkit |
+| es-toolkit | 1.54.0 | MIT | https://github.com/toss/es-toolkit |
 | escape-string-regexp | 5.0.0 | MIT | sindresorhus/escape-string-regexp |
 | estree-util-is-identifier-name | 3.0.0 | MIT | syntax-tree/estree-util-is-identifier-name |
 | eventemitter3 | 5.0.4 | MIT | git://github.com/primus/eventemitter3 |
@@ -8069,7 +8069,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### License text 110
 
-Applies to: es-toolkit@1.52.0
+Applies to: es-toolkit@1.54.0
 
 ```text
 MIT License

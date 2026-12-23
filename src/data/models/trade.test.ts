@@ -67,6 +67,42 @@ describe('trade schema validation', () => {
     ).toBe(true)
   })
 
+  it('rejects overflowed derived values and accepts normal extreme-scale inputs', () => {
+    expect(
+      tradeSchema.safeParse(
+        trade({ entryPrice: 1e308, size: 1e308, stopPrice: null, targetPrice: null }),
+      ).success,
+    ).toBe(false)
+    expect(
+      tradeSchema.safeParse(
+        trade({ entryPrice: 1e308, size: 1, fees: 1e308, stopPrice: null, targetPrice: null }),
+      ).success,
+    ).toBe(false)
+    expect(
+      tradeSchema.safeParse(
+        trade({
+          status: 'closed',
+          exitPrice: 1e308,
+          closedAt: 2000,
+          entryPrice: 1,
+          size: 1e308,
+          stopPrice: null,
+          targetPrice: null,
+        }),
+      ).success,
+    ).toBe(false)
+    expect(
+      tradeSchema.safeParse(
+        trade({ entryPrice: 1e308, size: 1, stopPrice: null, targetPrice: null }),
+      ).success,
+    ).toBe(true)
+    expect(
+      tradeSchema.safeParse(
+        trade({ status: 'closed', exitPrice: 101, closedAt: 2000, size: 10, fees: 5 }),
+      ).success,
+    ).toBe(true)
+  })
+
   it('rejects empty ids and oversized strings', () => {
     expect(tradeSchema.safeParse(trade({ id: '' })).success).toBe(false)
     expect(tradeSchema.safeParse(trade({ notes: 'x'.repeat(10_001) })).success).toBe(false)
@@ -91,5 +127,14 @@ describe('trade schema validation', () => {
     expect([id, createdAt, updatedAt]).toEqual(['trade-1', 1000, 1000])
     expect(tradeDraftSchema.safeParse(draft).success).toBe(true)
     expect(tradeDraftSchema.safeParse({ ...draft, stopPrice: 120 }).success).toBe(false)
+    expect(
+      tradeDraftSchema.safeParse({
+        ...draft,
+        entryPrice: 1e308,
+        size: 1e308,
+        stopPrice: null,
+        targetPrice: null,
+      }).success,
+    ).toBe(false)
   })
 })

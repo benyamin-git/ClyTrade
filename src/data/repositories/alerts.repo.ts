@@ -15,6 +15,7 @@ import {
   type PriceAlert,
   type PriceAlertDraft,
 } from '../models/price'
+import { tradeSchema } from '../models/trade'
 
 export type AlertStatePatch = Partial<
   Pick<PriceAlert, 'armed' | 'lastPrice' | 'lastFiredAt' | 'referencePrice' | 'enabled'>
@@ -162,6 +163,45 @@ export async function resolveAlertEvent(id: string, resolution: AlertResolution)
       resolution,
       readAt: existing.readAt ?? Date.now(),
     })
+  })
+}
+
+export async function closeTradeAtReviewLevel(
+  event: AlertEvent,
+  level: 'target' | 'stop',
+): Promise<'closed' | 'changed'> {
+  return db.transaction('rw', db.trades, db.alertEvents, async () => {
+    const storedEvent = await db.alertEvents.get(event.id)
+    if (!storedEvent) throw new Error('alert event not found')
+    if (storedEvent.status === 'resolved' || storedEvent.status === 'dismissed') return 'changed'
+    if (storedEvent.tradeId === null) return 'changed'
+    const trade = await db.trades.get(storedEvent.tradeId)
+    if (!trade) throw new Error('trade not found')
+    const price = level === 'target' ? storedEvent.targetPrice : storedEvent.stopPrice
+    if (price === null) return 'changed'
+    if (
+      trade.status !== 'open' ||
+      trade.direction !== storedEvent.direction ||
+      trade.targetPrice !== storedEvent.targetPrice ||
+      trade.stopPrice !== storedEvent.stopPrice
+    ) {
+      return 'changed'
+    }
+    const now = Date.now()
+    const updated = tradeSchema.parse({
+      ...trade,
+      status: 'closed',
+      exitPrice: price,
+      closedAt: storedEvent.at,
+      updatedAt: now,
+    })
+    await db.trades.put(updated)
+    await db.alertEvents.update(storedEvent.id, {
+      status: 'resolved',
+      resolution: level,
+      readAt: storedEvent.readAt ?? now,
+    })
+    return 'closed'
   })
 }
 

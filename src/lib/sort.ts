@@ -1,7 +1,9 @@
 export type SortDirection = 'asc' | 'desc'
 
+const textCollator = new Intl.Collator()
+
 export function compareText(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0
+  return textCollator.compare(a, b)
 }
 
 export function compareNumber(a: number, b: number): number {

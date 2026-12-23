@@ -9,6 +9,7 @@ import { listAssets } from '@/data/repositories/assets.repo'
 import { listTrades } from '@/data/repositories/trades.repo'
 import { useI18n } from '@/i18n/I18nContext'
 import { runAlertEvaluation } from '@/market/engine'
+import { isWatchableTrade } from '@/market/tradeEligibility'
 import { priceKeyFor, type MarketRef } from '@/market/types'
 import { usePrices } from '@/market/usePrices'
 import { isReviewEvent } from './alertActivity'
@@ -40,11 +41,7 @@ function buildRefs(data: ForegroundData | undefined): MarketRef[] {
   const byKey = new Map<string, MarketRef>()
 
   for (const trade of data.trades) {
-    if (trade.isSample === true) continue
-    if (trade.market !== 'crypto') continue
-    if (trade.status !== 'open') continue
-    if (trade.targetPrice === null && trade.stopPrice === null) continue
-    if (trade.binanceSymbol === null && trade.coingeckoId === null) continue
+    if (!isWatchableTrade(trade)) continue
     addRef(byKey, {
       key: priceKeyFor(trade),
       symbol: trade.symbol,

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PriceAlert, PriceAlertDraft } from '@/data/models/price'
@@ -571,6 +571,42 @@ describe('AlertRuleFormSheet validation', () => {
     await createRule(user)
 
     expect(await screen.findByText('The percent change cannot exceed 1000%.')).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(await listAlerts()).toHaveLength(0)
+  })
+
+  it('rejects an overlong symbol', async () => {
+    const longSymbol = 'A'.repeat(65)
+    symbolState.bySymbol.set(longSymbol, [
+      binanceCandidate({ priceId: 'LONGUSDT', binanceSymbol: 'LONGUSDT' }),
+    ])
+    const user = userEvent.setup()
+    const { onClose } = await renderForm(null)
+
+    await enterSymbol(user, longSymbol, 'binance:LONGUSDT')
+    await user.type(screen.getByLabelText('Level'), '68000')
+    await createRule(user)
+
+    expect(
+      await screen.findByText('The symbol cannot be longer than 64 characters.'),
+    ).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(await listAlerts()).toHaveLength(0)
+  })
+
+  it('rejects an overlong note', async () => {
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const user = userEvent.setup()
+    const { onClose } = await renderForm(null)
+
+    await enterSymbol(user)
+    await user.type(screen.getByLabelText('Level'), '68000')
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'n'.repeat(2001) } })
+    await createRule(user)
+
+    expect(
+      await screen.findByText('The note cannot be longer than 2000 characters.'),
+    ).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()
     expect(await listAlerts()).toHaveLength(0)
   })

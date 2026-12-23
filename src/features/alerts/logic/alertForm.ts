@@ -25,6 +25,8 @@ export interface AlertFormValues {
 const COOLDOWN_MIN = 15
 const COOLDOWN_MAX = 1440
 const PERCENT_MAX = 1000
+const SYMBOL_MAX = 64
+const NOTE_MAX = 2000
 
 export const DEFAULT_COOLDOWN_MINUTES = 60
 
@@ -38,8 +40,17 @@ function isPositive(value: number | null): value is number {
 
 export function validateAlertForm(values: AlertFormValues, now = Date.now()): string | null {
   void now
-  if (values.symbol.trim() === '' || values.candidate === null) {
+  if (values.symbol.trim() === '') {
     return 'alerts.form.validation.symbolRequired'
+  }
+  if (values.symbol.trim().length > SYMBOL_MAX) {
+    return 'alerts.form.validation.symbolTooLong'
+  }
+  if (values.candidate === null) {
+    return 'alerts.form.validation.symbolRequired'
+  }
+  if (values.note.trim().length > NOTE_MAX) {
+    return 'alerts.form.validation.noteTooLong'
   }
 
   if (values.repeat === 'cooldown') {

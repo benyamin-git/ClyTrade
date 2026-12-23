@@ -1,7 +1,7 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, RouterProvider, createHashRouter, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { AlertEventDraft, AlertEventStatus } from '@/data/models/price'
 import {
@@ -177,5 +177,74 @@ describe('NavDrawer', () => {
 
     await user.keyboard('{Escape}')
     expect(opener).toHaveFocus()
+  })
+
+  it('closes on browser back without changing the hash route', async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    window.history.replaceState(null, '', '#/journal/overview')
+    function Harness() {
+      const [open, setOpen] = useState(true)
+      return (
+        <MemoryRouter>
+          <NavDrawer open={open} onClose={() => setOpen(false)} />
+        </MemoryRouter>
+      )
+    }
+    render(<Harness />, { wrapper: I18nProvider })
+    expect(await screen.findByRole('dialog', { name: 'Main navigation' })).toBeInTheDocument()
+
+    act(() => {
+      window.history.back()
+    })
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Main navigation' })).not.toBeInTheDocument(),
+    )
+    expect(window.location.hash).toBe('#/journal/overview')
+  })
+
+  it('keeps the navigated route when a nav link closes the drawer', async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    window.history.replaceState(null, '', '#/journal/overview')
+    function RouteHarness() {
+      const [open, setOpen] = useState(false)
+      const location = useLocation()
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open navigation
+          </button>
+          <span data-testid="route">{location.pathname}</span>
+          <NavDrawer open={open} onClose={() => setOpen(false)} />
+        </>
+      )
+    }
+    const router = createHashRouter([{ path: '*', element: <RouteHarness /> }])
+    render(
+      <I18nProvider>
+        <RouterProvider router={router} />
+      </I18nProvider>,
+    )
+    expect(await screen.findByTestId('route')).toHaveTextContent('/journal/overview')
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: 'Open navigation' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Main navigation' })
+    expect((window.history.state as Record<string, unknown>)?.__clytradeModalGuard).toBe(true)
+
+    await user.click(within(drawer).getByRole('link', { name: 'Settings' }))
+
+    await waitFor(() => expect(window.location.hash).toBe('#/settings'))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Main navigation' })).not.toBeInTheDocument(),
+    )
+    await waitFor(() => expect(screen.getByTestId('route')).toHaveTextContent('/settings'))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(window.location.hash).toBe('#/settings')
+    expect(screen.getByTestId('route')).toHaveTextContent('/settings')
+    const state = window.history.state as Record<string, unknown> | null
+    expect(state?.__clytradeModalGuard).not.toBe(true)
+    expect(state?.__clytradeModalGuardToken).toBeUndefined()
+    expect(state?.__clytradeModalGuardId).toBeUndefined()
   })
 })

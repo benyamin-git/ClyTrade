@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { applyAutoClose, createTrade, getTrade, updateTrade } from './trades.repo'
-import { createAsset, getAsset, updateAsset } from './assets.repo'
+import { applyAutoClose, createTrade, getTrade, updateTrade, updateTradeFromForm } from './trades.repo'
+import { createAsset, getAsset, updateAsset, updateAssetFromForm } from './assets.repo'
 import { createAlert, getAlert, updateAlert, updateAlertState } from './alerts.repo'
 
 function tradeDraft() {
@@ -82,6 +82,28 @@ describe('atomic repository updates', () => {
     expect(await getTrade(trade.id)).toMatchObject({ status: 'open' })
   })
 
+  it('keeps a form edit and a concurrent auto-close', async () => {
+    const trade = await createTrade(tradeDraft())
+    await Promise.all([
+      updateTradeFromForm(trade.id, { ...tradeDraft(), entryPrice: 101 }, trade),
+      applyAutoClose(trade.id, {
+        level: 120,
+        at: 200,
+        direction: 'long',
+        targetPrice: 120,
+        stopPrice: 90,
+        note: 'hit target',
+      }),
+    ])
+    expect(await getTrade(trade.id)).toMatchObject({
+      status: 'closed',
+      exitPrice: 120,
+      entryPrice: 101,
+      tags: ['auto-closed'],
+      notes: 'hit target',
+    })
+  })
+
   it('keeps quantity edits and concurrent automatic price writes', async () => {
     const asset = await createAsset({
       symbol: 'BTC',
@@ -100,6 +122,45 @@ describe('atomic repository updates', () => {
       updateAsset(asset.id, { currentPrice: 123, priceUpdatedAt: 99 }),
     ])
     expect(updated[0]).toMatchObject({ quantity: 2 })
+    expect(await getAsset(asset.id)).toMatchObject({
+      quantity: 2,
+      currentPrice: 123,
+      priceUpdatedAt: 99,
+    })
+  })
+
+  it('keeps a form edit and a concurrent automatic price write', async () => {
+    const asset = await createAsset({
+      symbol: 'BTC',
+      market: 'crypto',
+      name: null,
+      quantity: 1,
+      averageCost: 100,
+      currentPrice: null,
+      notes: null,
+      autoPrice: true,
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: null,
+    })
+    await Promise.all([
+      updateAssetFromForm(
+        asset.id,
+        {
+          symbol: asset.symbol,
+          market: asset.market,
+          name: asset.name,
+          quantity: 2,
+          averageCost: asset.averageCost,
+          currentPrice: asset.currentPrice,
+          notes: asset.notes,
+          autoPrice: asset.autoPrice,
+          binanceSymbol: asset.binanceSymbol,
+          coingeckoId: asset.coingeckoId,
+        },
+        asset,
+      ),
+      updateAsset(asset.id, { currentPrice: 123, priceUpdatedAt: 99 }),
+    ])
     expect(await getAsset(asset.id)).toMatchObject({
       quantity: 2,
       currentPrice: 123,

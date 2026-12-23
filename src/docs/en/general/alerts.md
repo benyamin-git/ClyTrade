@@ -11,7 +11,7 @@
 
 ## Auto-close and reviews
 
-- Open trades with a target or stop are checked with the same rules as [Journal](/documentation/journal). A trade with no live price shows price unavailable.
+- Only open, mapped, non-sample crypto trades with a target or stop are checked with the same rules as [Journal](/documentation/journal) and listed alongside rules. A trade with no live price shows price unavailable.
 - **gap** — both target and stop were crossed in one refresh; the trade stays open and you choose which level closed it (or edit the trade).
 - **stale** — a stale quote never fires or closes; **Refresh price** retries with cooldown feedback.
 - **conflict** — a background hit no longer matches the current trade or rule; edit or dismiss it.

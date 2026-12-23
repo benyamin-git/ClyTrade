@@ -29,7 +29,13 @@ function clampPreference(key: BoundedPreference, value: number): number {
   return clamp(value, limits.min, limits.max)
 }
 
-function MarketKeyField({ storedKey }: { storedKey: string | null | undefined }) {
+function MarketKeyField({
+  storedKey,
+  trackWrite,
+}: {
+  storedKey: string | null | undefined
+  trackWrite: (write: () => Promise<void>, failureMessage?: string) => Promise<void>
+}) {
   const { t } = useI18n()
   const [value, setValue] = useState(storedKey ?? '')
   const [visible, setVisible] = useState(false)
@@ -40,6 +46,7 @@ function MarketKeyField({ storedKey }: { storedKey: string | null | undefined })
   const queueRef = useRef<Promise<void>>(Promise.resolve())
   const pendingRef = useRef(0)
   const editedRef = useRef(false)
+  const editVersionRef = useRef(0)
 
   useEffect(() => {
     if (storedKey === undefined || storedKey === lastStoredRef.current) return
@@ -49,32 +56,34 @@ function MarketKeyField({ storedKey }: { storedKey: string | null | undefined })
   }, [storedKey])
 
   function enqueueSave(raw: string): Promise<boolean> {
+    const versionAtRequest = editVersionRef.current
     pendingRef.current += 1
     setBusy(true)
-    const run = queueRef.current.then(async () => {
+    const execute = queueRef.current.then(async () => {
       const next = raw.trim()
-      if (next === lastSavedRef.current) return true
+      if (next === lastSavedRef.current) return
       setFeedback(null)
-      try {
-        await setMarketApiKey(next === '' ? null : next)
-        lastSavedRef.current = next
-        lastStoredRef.current = next === '' ? null : next
-        editedRef.current = false
-        setFeedback({ tone: 'ok', text: t('preferences.keySaved') })
-        return true
-      } catch {
-        setFeedback({ tone: 'alert', text: t('preferences.keySaveFailed') })
-        return false
-      }
+      await setMarketApiKey(next === '' ? null : next)
+      lastSavedRef.current = next
+      lastStoredRef.current = next === '' ? null : next
+      if (editVersionRef.current === versionAtRequest) editedRef.current = false
+      setFeedback({ tone: 'ok', text: t('preferences.keySaved') })
     })
-    queueRef.current = run.then(
+    queueRef.current = execute.then(
       () => undefined,
       () => undefined,
     )
-    return run.finally(() => {
-      pendingRef.current -= 1
-      if (pendingRef.current === 0) setBusy(false)
-    })
+    return trackWrite(async () => {
+      await execute
+    }, t('preferences.keySaveFailed'))
+      .then(
+        () => true,
+        () => false,
+      )
+      .finally(() => {
+        pendingRef.current -= 1
+        if (pendingRef.current === 0) setBusy(false)
+      })
   }
 
   async function saveKey(raw: string): Promise<boolean> {
@@ -82,7 +91,10 @@ function MarketKeyField({ storedKey }: { storedKey: string | null | undefined })
   }
 
   async function clearKey() {
-    if (await enqueueSave('')) setValue('')
+    const versionAtClear = editVersionRef.current
+    if (await enqueueSave('')) {
+      if (editVersionRef.current === versionAtClear) setValue('')
+    }
   }
 
   return (
@@ -92,6 +104,7 @@ function MarketKeyField({ storedKey }: { storedKey: string | null | undefined })
         type={visible ? 'text' : 'password'}
         value={value}
         onChange={(next) => {
+          editVersionRef.current += 1
           editedRef.current = true
           setValue(next)
         }}
@@ -126,28 +139,89 @@ function MarketKeyField({ storedKey }: { storedKey: string | null | undefined })
 export interface PreferencesSettingsCardsProps {
   showWindowsCloseBehavior?: boolean
   onValidityChange?: (valid: boolean) => void
+  onSaveStateChange?: (state: { pending: boolean; error: string | null }) => void
+  externalSaveError?: string | null
   className?: string
 }
 
 export function PreferencesSettingsCards({
   showWindowsCloseBehavior = APP_PLATFORM === 'windows',
   onValidityChange,
+  onSaveStateChange,
+  externalSaveError,
   className,
 }: PreferencesSettingsCardsProps) {
   const { preferences, updatePreferences } = usePreferences()
   const { t, locale, setLocale } = useI18n()
   const storedKey = useLiveQuery(() => getMarketApiKey(), [])
   const [accountError, setAccountError] = useState<string | null>(null)
+  const [accountParseError, setAccountParseError] = useState<string | null>(null)
   const [riskError, setRiskError] = useState<string | null>(null)
-  const [saveError, setSaveError] = useState<string | null>(null)
+  const [riskParseError, setRiskParseError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(externalSaveError ?? null)
+  const saveErrorRef = useRef<string | null>(externalSaveError ?? null)
+  const pendingWriteCountRef = useRef(0)
+  const writeSeqRef = useRef(0)
+  const onSaveStateChangeRef = useRef(onSaveStateChange)
+
+  if (externalSaveError !== undefined && externalSaveError !== saveErrorRef.current) {
+    saveErrorRef.current = externalSaveError
+    setSaveError(externalSaveError)
+  }
 
   useEffect(() => {
-    onValidityChange?.(accountError === null && riskError === null && saveError === null)
-  }, [accountError, riskError, saveError, onValidityChange])
+    onSaveStateChangeRef.current = onSaveStateChange
+  })
+
+  useEffect(() => {
+    onValidityChange?.(
+      accountError === null &&
+        accountParseError === null &&
+        riskError === null &&
+        riskParseError === null,
+    )
+  }, [accountError, accountParseError, riskError, riskParseError, onValidityChange])
+
+  function applySaveError(next: string | null) {
+    saveErrorRef.current = next
+    setSaveError(next)
+  }
+
+  function notifySaveState() {
+    onSaveStateChangeRef.current?.({
+      pending: pendingWriteCountRef.current > 0,
+      error: saveErrorRef.current,
+    })
+  }
+
+  function settleWrite(seq: number, failureMessage: string | null) {
+    if (seq === writeSeqRef.current) applySaveError(failureMessage)
+    pendingWriteCountRef.current = Math.max(0, pendingWriteCountRef.current - 1)
+    notifySaveState()
+  }
+
+  function trackWrite(
+    write: () => Promise<void>,
+    failureMessage: string = t('preferences.saveFailed'),
+  ): Promise<void> {
+    const seq = writeSeqRef.current + 1
+    writeSeqRef.current = seq
+    applySaveError(null)
+    pendingWriteCountRef.current += 1
+    notifySaveState()
+    return Promise.resolve()
+      .then(write)
+      .then(
+        () => settleWrite(seq, null),
+        (error: unknown) => {
+          settleWrite(seq, failureMessage)
+          throw error
+        },
+      )
+  }
 
   function persist(patch: Parameters<typeof updatePreferences>[0]) {
-    setSaveError(null)
-    void updatePreferences(patch).catch(() => setSaveError(t('preferences.saveFailed')))
+    trackWrite(() => updatePreferences(patch)).catch(() => undefined)
   }
 
   const currencyOptions = useMemo(() => {
@@ -182,16 +256,22 @@ export function PreferencesSettingsCards({
             unit={currencySymbol(preferences.currency)}
             value={preferences.accountSize}
             hint={t('preferences.accountSizeHint')}
-            error={accountError}
+            error={accountError ?? accountParseError}
             onChange={(value) => {
-              if (value === null) {
-                setAccountError(null)
-                persist({ accountSize: null })
-              } else if (!validatePreferenceNumber('accountSize', value)) {
+              if (value === null) return
+              if (!validatePreferenceNumber('accountSize', value)) {
                 setAccountError(t('preferences.accountSizeInvalid'))
               } else {
                 setAccountError(null)
               }
+            }}
+            onParseStateChange={(state) => {
+              setAccountParseError(state === 'invalid' ? t('preferences.accountSizeInvalid') : null)
+              if (state === 'empty') setAccountError(null)
+            }}
+            onInvalidBlurRestore={() => {
+              setAccountError(null)
+              setAccountParseError(null)
             }}
             onCommit={(value) => {
               if (value === null) {
@@ -210,16 +290,22 @@ export function PreferencesSettingsCards({
             unit="%"
             value={preferences.riskPercent}
             hint={t('preferences.riskPerTradeHint')}
-            error={riskError}
+            error={riskError ?? riskParseError}
             onChange={(value) => {
-              if (value === null) {
-                setRiskError(null)
-                persist({ riskPercent: null })
-              } else if (!validatePreferenceNumber('riskPercent', value)) {
+              if (value === null) return
+              if (!validatePreferenceNumber('riskPercent', value)) {
                 setRiskError(t('preferences.riskPercentInvalid'))
               } else {
                 setRiskError(null)
               }
+            }}
+            onParseStateChange={(state) => {
+              setRiskParseError(state === 'invalid' ? t('preferences.riskPercentInvalid') : null)
+              if (state === 'empty') setRiskError(null)
+            }}
+            onInvalidBlurRestore={() => {
+              setRiskError(null)
+              setRiskParseError(null)
             }}
             onCommit={(value) => {
               if (value === null) {
@@ -332,7 +418,7 @@ export function PreferencesSettingsCards({
           />
           <AlertNotificationsContent className="min-w-0" />
           <div className="sm:col-span-2 lg:col-span-3">
-            <MarketKeyField storedKey={storedKey} />
+            <MarketKeyField storedKey={storedKey} trackWrite={trackWrite} />
           </div>
         </div>
       </Card>
@@ -344,8 +430,7 @@ export function PreferencesSettingsCards({
             value={locale}
             options={LOCALES.map((item) => ({ value: item.id, label: item.label }))}
             onChange={(value) => {
-              setSaveError(null)
-              void setLocale(value).catch(() => setSaveError(t('preferences.saveFailed')))
+              trackWrite(() => setLocale(value)).catch(() => undefined)
             }}
             hint={t('preferences.languageHint')}
           />

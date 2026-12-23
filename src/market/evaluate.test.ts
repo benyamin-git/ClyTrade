@@ -307,7 +307,7 @@ describe('evaluatePrices', () => {
     })
   })
 
-  it('ignores non-crypto and unmapped trades', () => {
+  it('ignores sample, non-crypto, level-less and unmapped trades', () => {
     const base: Trade = {
       id: 'base',
       symbol: 'BTC',
@@ -352,6 +352,8 @@ describe('evaluatePrices', () => {
       trades: [
         { ...base, id: 'forex', market: 'forex' },
         { ...base, id: 'unmapped', binanceSymbol: null, coingeckoId: null },
+        { ...base, id: 'sample', isSample: true },
+        { ...base, id: 'no-levels', targetPrice: null, stopPrice: null },
         { ...base, id: 'mapped' },
       ],
       rules: [],

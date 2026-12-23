@@ -12,7 +12,7 @@ export type OnboardingDataChoice = 'fresh' | 'keep' | 'sample' | 'import'
 export type OnboardingImportMode = 'merge' | 'replace'
 
 export interface DataStepProps {
-  existingData: boolean
+  existingData: boolean | null
   choice: OnboardingDataChoice
   onChoiceChange: (choice: OnboardingDataChoice) => void
   backup: BackupFile | null
@@ -109,110 +109,122 @@ export function DataStep({
         <p className="text-sm text-on-surface-variant">{t('onboarding.data.description')}</p>
       </div>
 
-      <div
-        role="group"
-        aria-label={t('onboarding.data.choiceLabel')}
-        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-      >
-        {choices.map((option) => {
-          const active = choice === option.value
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => {
-                onError(null)
-                onChoiceChange(option.value)
-              }}
-              className={cn(
-                'flex min-h-28 flex-col gap-2 rounded-app-md border p-4 text-start transition-colors',
-                active
-                  ? 'border-primary-line bg-primary-surface'
-                  : 'border-outline-variant hover:border-outline',
-              )}
-            >
-              <span className="flex items-center gap-2">
-                <span className="text-sm font-semibold">{option.title}</span>
-                {active ? <Check className="ms-auto size-4 text-primary" /> : null}
-              </span>
-              <span className="text-xs text-on-surface-variant">{option.description}</span>
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="glass-sub flex flex-col gap-3 p-4">
-        {choice === 'fresh' || choice === 'keep' ? (
-          <p className="text-sm text-on-surface-variant">
-            {choice === 'keep' ? t('onboarding.data.keepDetail') : t('onboarding.data.freshDetail')}
-          </p>
-        ) : null}
-        {choice === 'sample' ? (
-          <p className="text-sm text-on-surface-variant">{t('onboarding.data.sampleDetail')}</p>
-        ) : null}
-        {choice === 'import' ? (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm text-on-surface-variant">{t('onboarding.data.importDetail')}</p>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                size="sm"
-                variant="outlined"
-                icon={<FileUp />}
-                disabled={busy}
-                onClick={() => inputRef.current?.click()}
-              >
-                {t('onboarding.data.chooseFile')}
-              </Button>
-              <input
-                ref={inputRef}
-                type="file"
-                accept="application/json,.json"
-                className="hidden"
-                data-testid="onboarding-backup-file"
-                onChange={(event) => {
-                  const file = event.target.files?.[0]
-                  void handleFile(file)
-                  event.target.value = ''
-                }}
-              />
-              <span className="text-xs text-on-surface-variant">
-                {backupName
-                  ? t('onboarding.data.fileChosen', { name: backupName })
-                  : t('onboarding.data.noFile')}
-              </span>
-            </div>
-            {existingData ? (
-              <div className="flex flex-col gap-2">
-                <SegmentedControl
-                  value={importMode}
-                  variant="separated"
-                  onChange={chooseMode}
-                  ariaLabel={t('onboarding.data.importModeLabel')}
-                  options={[
-                    { value: 'merge', label: t('onboarding.data.merge') },
-                    { value: 'replace', label: t('onboarding.data.replace') },
-                  ]}
-                />
-                <p className="text-xs text-on-surface-variant">
-                  {importMode === 'merge'
-                    ? t('onboarding.data.mergeDescription')
-                    : t('onboarding.data.replaceDescription')}
-                </p>
-              </div>
-            ) : (
-              <p className="text-xs text-on-surface-variant">
-                {t('onboarding.data.freshImportNote')}
-              </p>
-            )}
+      {existingData === null ? (
+        <p role="status" className="text-sm text-on-surface-variant">
+          {t('common.loading')}
+        </p>
+      ) : (
+        <>
+          <div
+            role="group"
+            aria-label={t('onboarding.data.choiceLabel')}
+            className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+          >
+            {choices.map((option) => {
+              const active = choice === option.value
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    onError(null)
+                    onChoiceChange(option.value)
+                  }}
+                  className={cn(
+                    'flex min-h-28 flex-col gap-2 rounded-app-md border p-4 text-start transition-colors',
+                    active
+                      ? 'border-primary-line bg-primary-surface'
+                      : 'border-outline-variant hover:border-outline',
+                  )}
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="text-sm font-semibold">{option.title}</span>
+                    {active ? <Check className="ms-auto size-4 text-primary" /> : null}
+                  </span>
+                  <span className="text-xs text-on-surface-variant">{option.description}</span>
+                </button>
+              )
+            })}
           </div>
-        ) : null}
-        {error ? (
-          <p role="alert" className="text-sm text-error">
-            {error}
-          </p>
-        ) : null}
-      </div>
+
+          <div className="glass-sub flex flex-col gap-3 p-4">
+            {choice === 'fresh' || choice === 'keep' ? (
+              <p className="text-sm text-on-surface-variant">
+                {choice === 'keep'
+                  ? t('onboarding.data.keepDetail')
+                  : t('onboarding.data.freshDetail')}
+              </p>
+            ) : null}
+            {choice === 'sample' ? (
+              <p className="text-sm text-on-surface-variant">{t('onboarding.data.sampleDetail')}</p>
+            ) : null}
+            {choice === 'import' ? (
+              <div className="flex flex-col gap-3">
+                <p className="text-sm text-on-surface-variant">
+                  {t('onboarding.data.importDetail')}
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    size="sm"
+                    variant="outlined"
+                    icon={<FileUp />}
+                    disabled={busy}
+                    onClick={() => inputRef.current?.click()}
+                  >
+                    {t('onboarding.data.chooseFile')}
+                  </Button>
+                  <input
+                    ref={inputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    className="hidden"
+                    data-testid="onboarding-backup-file"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0]
+                      void handleFile(file)
+                      event.target.value = ''
+                    }}
+                  />
+                  <span className="text-xs text-on-surface-variant">
+                    {backupName
+                      ? t('onboarding.data.fileChosen', { name: backupName })
+                      : t('onboarding.data.noFile')}
+                  </span>
+                </div>
+                {existingData ? (
+                  <div className="flex flex-col gap-2">
+                    <SegmentedControl
+                      value={importMode}
+                      variant="separated"
+                      onChange={chooseMode}
+                      ariaLabel={t('onboarding.data.importModeLabel')}
+                      options={[
+                        { value: 'merge', label: t('onboarding.data.merge') },
+                        { value: 'replace', label: t('onboarding.data.replace') },
+                      ]}
+                    />
+                    <p className="text-xs text-on-surface-variant">
+                      {importMode === 'merge'
+                        ? t('onboarding.data.mergeDescription')
+                        : t('onboarding.data.replaceDescription')}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-on-surface-variant">
+                    {t('onboarding.data.freshImportNote')}
+                  </p>
+                )}
+              </div>
+            ) : null}
+            {error ? (
+              <p role="alert" className="text-sm text-error">
+                {error}
+              </p>
+            ) : null}
+          </div>
+        </>
+      )}
 
       <Sheet
         open={confirmOpen}

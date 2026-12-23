@@ -17,6 +17,7 @@ import type { Translator } from '@/i18n/translate'
 import { formatDate, formatTime } from '@/lib/dates'
 import { formatPercent, formatPrice } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { isWatchableTrade } from '@/market/tradeEligibility'
 import { priceKeyFor, STALE_MS, type ProviderPrice } from '@/market/types'
 import { Chip } from '@/ui/components/Chip'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -174,9 +175,7 @@ export function AlertRuleList({
     const timer = window.setInterval(() => setNow(Date.now()), 30_000)
     return () => window.clearInterval(timer)
   }, [])
-  const tradeRows = trades.filter(
-    (trade) => trade.status === 'open' && (trade.targetPrice !== null || trade.stopPrice !== null),
-  )
+  const tradeRows = trades.filter(isWatchableTrade)
 
   if (rules.length === 0 && tradeRows.length === 0) {
     return (
@@ -194,9 +193,13 @@ export function AlertRuleList({
         const quote = prices.get(priceKeyFor(rule))
         const marketPrice = quote?.price ?? null
         const stale = quote !== undefined && now - quote.fetchedAt >= STALE_MS
+        const mode = ruleModeLabel(rule, t)
+        const value = ruleValue(rule, t)
+        const actionParams = { symbol: rule.symbol, mode, value }
         return (
           <li key={rule.id} className="min-w-0">
             <article
+              aria-label={t('alerts.rules.ruleCardAria', actionParams)}
               className={cn('glass-sub flex flex-col gap-2 p-4', !rule.enabled && 'opacity-60')}
             >
               <div className="flex items-center gap-3">
@@ -214,7 +217,7 @@ export function AlertRuleList({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-semibold text-on-surface">{rule.symbol}</p>
-                    <Chip>{ruleModeLabel(rule, t)}</Chip>
+                    <Chip>{mode}</Chip>
                     {rule.enabled ? null : <Chip>{t('alerts.rules.paused')}</Chip>}
                   </div>
                   <p className="mt-1 truncate text-2xs text-on-surface-variant">
@@ -225,8 +228,8 @@ export function AlertRuleList({
                   <IconButton
                     label={
                       rule.enabled
-                        ? t('alerts.rules.pauseAria', { symbol: rule.symbol })
-                        : t('alerts.rules.resumeAria', { symbol: rule.symbol })
+                        ? t('alerts.rules.pauseAria', actionParams)
+                        : t('alerts.rules.resumeAria', actionParams)
                     }
                     size="sm"
                     onClick={() => onToggle(rule)}
@@ -234,14 +237,14 @@ export function AlertRuleList({
                     {rule.enabled ? <Pause /> : <Play />}
                   </IconButton>
                   <IconButton
-                    label={t('alerts.rules.editAria', { symbol: rule.symbol })}
+                    label={t('alerts.rules.editAria', actionParams)}
                     size="sm"
                     onClick={() => onEdit(rule)}
                   >
                     <Pencil />
                   </IconButton>
                   <IconButton
-                    label={t('alerts.rules.deleteAria', { symbol: rule.symbol })}
+                    label={t('alerts.rules.deleteAria', actionParams)}
                     size="sm"
                     onClick={() => onDelete(rule)}
                   >
@@ -254,7 +257,7 @@ export function AlertRuleList({
                 <div className="min-w-0">
                   <p className="type-label text-on-surface-variant">{ruleCaption(rule, t)}</p>
                   <p className="tabular truncate text-base font-semibold text-on-surface" dir="ltr">
-                    {ruleValue(rule, t)}
+                    {value}
                   </p>
                 </div>
                 <CurrentPrice
@@ -276,7 +279,9 @@ export function AlertRuleList({
                 )}
               </p>
               {rule.note?.trim() ? (
-                <p className="ps-11 text-xs text-on-surface-variant">{rule.note.trim()}</p>
+                <p className="ps-11 text-xs break-words text-on-surface-variant [overflow-wrap:anywhere]">
+                  {rule.note.trim()}
+                </p>
               ) : null}
             </article>
           </li>
@@ -287,9 +292,20 @@ export function AlertRuleList({
         const quote = prices.get(priceKeyFor(trade))
         const marketPrice = quote?.price ?? null
         const stale = quote !== undefined && now - quote.fetchedAt >= STALE_MS
+        const tradeDirection =
+          trade.direction === 'short' ? t('direction.short') : t('direction.long')
+        const openedDate = formatDate(trade.openedAt)
+        const tradeActionParams = {
+          symbol: trade.symbol,
+          direction: tradeDirection,
+          date: openedDate,
+        }
         return (
           <li key={trade.id} className="min-w-0">
-            <article className="glass-sub flex flex-col gap-2 p-4">
+            <article
+              aria-label={t('alerts.rules.tradeCardAria', tradeActionParams)}
+              className="glass-sub flex flex-col gap-2 p-4"
+            >
               <div className="flex items-center gap-3">
                 <span
                   aria-hidden="true"
@@ -302,20 +318,18 @@ export function AlertRuleList({
                     <p className="truncate text-sm font-semibold text-on-surface">{trade.symbol}</p>
                     <Chip>{t('alerts.rules.tradeBadge')}</Chip>
                   </div>
-                  <p className="mt-1 text-2xs text-on-surface-variant">
-                    {trade.direction === 'short' ? t('direction.short') : t('direction.long')}
-                  </p>
+                  <p className="mt-1 text-2xs text-on-surface-variant">{tradeDirection}</p>
                 </div>
                 <div className="-me-2 flex h-10 shrink-0 items-center gap-0.5">
                   <IconButton
-                    label={t('alerts.rules.tradeEditAria', { symbol: trade.symbol })}
+                    label={t('alerts.rules.tradeEditAria', tradeActionParams)}
                     size="sm"
                     onClick={() => onEditTrade(trade)}
                   >
                     <Pencil />
                   </IconButton>
                   <IconButton
-                    label={t('alerts.rules.tradeDeleteAria', { symbol: trade.symbol })}
+                    label={t('alerts.rules.tradeDeleteAria', tradeActionParams)}
                     size="sm"
                     onClick={() => onDeleteTrade(trade)}
                   >

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { Field } from './Field'
+import { subscribeModalStack, topModalLayer } from './modalStack'
 
 export interface SelectOption<T extends string> {
   value: T
@@ -102,6 +103,14 @@ export function SelectField<T extends string>({
     }
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const layer = topModalLayer()
+    return subscribeModalStack(() => {
+      if (topModalLayer() !== layer) setOpen(false)
+    })
   }, [open])
 
   useEffect(() => {

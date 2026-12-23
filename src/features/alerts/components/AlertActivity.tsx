@@ -20,6 +20,7 @@ export interface AlertActivityProps {
   trades: readonly Trade[]
   refreshDisabled: boolean
   refreshingEventId?: string | null
+  closingEventId?: string | null
   onCloseAt: (event: AlertEvent, level: 'target' | 'stop') => void
   onEdit: (event: AlertEvent) => void
   onDismiss: (event: AlertEvent) => void
@@ -32,6 +33,7 @@ export function AlertActivity({
   trades,
   refreshDisabled,
   refreshingEventId = null,
+  closingEventId = null,
   onCloseAt,
   onEdit,
   onDismiss,
@@ -117,6 +119,8 @@ export function AlertActivity({
                   trades={trades}
                   refreshDisabled={refreshDisabled}
                   refreshing={refreshingEventId === event.id}
+                  closing={closingEventId === event.id}
+                  closeBlocked={closingEventId !== null}
                   onCloseAt={onCloseAt}
                   onEdit={onEdit}
                   onDismiss={onDismiss}

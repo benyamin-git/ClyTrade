@@ -14,13 +14,24 @@ const toneClasses: Record<ChipTone, string> = {
 export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: ChipTone
   dot?: boolean
+  wrap?: boolean
 }
 
-export function Chip({ tone = 'neutral', dot = false, className, children, ...props }: ChipProps) {
+export function Chip({
+  tone = 'neutral',
+  dot = false,
+  wrap = false,
+  className,
+  children,
+  ...props
+}: ChipProps) {
   return (
     <span
       className={cn(
-        'inline-flex h-6 shrink-0 items-center gap-1 rounded-app-xs border px-2 text-2xs font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-app-xs border px-2 text-2xs font-medium',
+        wrap
+          ? 'h-auto min-h-6 max-w-full min-w-0 shrink py-0.5 text-start whitespace-normal break-words'
+          : 'h-6 shrink-0 whitespace-nowrap',
         toneClasses[tone],
         className,
       )}

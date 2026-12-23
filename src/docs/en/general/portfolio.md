@@ -2,13 +2,13 @@
 
 ## What it records
 
-The Portfolio tracks spot holdings. **Add asset** stores Symbol, Market (one of the nine markets; see [Other](/documentation/other)), Name, Quantity > 0, Average cost (required, ≥ 0), Notes, symbol mapping and Live pricing. Holdings sort by effective value, largest first by default; the header sort sheet also offers Unrealized PnL, PnL %, Quantity, Average cost, Current price and Symbol in ascending or descending order, with missing values last. Sorting applies after filters, resets when the page unmounts and does not change totals, Stats or allocation order. Edit and delete sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
+The Portfolio tracks spot holdings. **Add asset** stores Symbol, Market (one of the nine markets; see [Other](/documentation/other)), Name, Quantity > 0, Average cost (required, ≥ 0), Notes, symbol mapping and Live pricing. Holdings sort by effective value, largest first by default; the header sort sheet also offers Unrealized PnL, PnL %, Quantity, Average cost, Current price and Symbol in ascending or descending order, with missing values last. A static holding's 0 PnL is a value and sorts as zero; fields it does not have (such as Current price for static holdings) sort last. Sorting applies after filters, resets when the page unmounts and does not change totals, Stats or allocation order. Edit and delete sit beside rows; delete asks for confirmation and keeps the sheet open with an error if deletion fails.
 
 ## Live and static pricing
 
-- Live pricing defaults on for new holdings when Market is Crypto or Unspecified and off for other markets. The Live pricing toggle is shown only for Crypto holdings and can be changed any time; other markets stay static and hide it. Sample holdings follow the same rules: mapped crypto samples use live pricing and one static crypto sample keeps live pricing off.
+- Live pricing defaults on for new **Crypto** holdings and off for other markets. The Live pricing toggle is shown only for Crypto holdings and can be changed any time; other markets stay static and hide it. Sample holdings follow the same rules: mapped crypto samples use live pricing and one static crypto sample keeps live pricing off.
 - Choosing a mapped symbol while Market is Unspecified records Crypto and turns live pricing on. Only Crypto has live prices.
-- A fresh live quote becomes the effective price. A stale quote is not written into the holding: the row shows a stale marker, and totals fall back to the stored live price.
+- A fresh live quote becomes the effective price. A stale quote is not written into the holding: the row shows a stale marker, and totals use the stored live price when present, otherwise average cost.
 - With live pricing off, a holding is valued at cost (its average cost), so its PnL is 0 and totals remain honest. There is no manual current-price field. The price section of each holding card shows the current price and its move from average cost.
 - Overview and Stats show a compact live-price status with **Refresh prices** when live-priced crypto holdings exist, and an error indicator only when the last refresh fails. Static-only portfolios show a no-live-priced-holdings state without a Refresh action.
 

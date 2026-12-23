@@ -13,6 +13,7 @@ import { hasSampleData } from '@/data/sampleData'
 import { PreferencesPage } from '@/features/settings/pages/PreferencesPage'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { chooseOption } from '@/test/chooseOption'
+import { I18nProvider } from '@/i18n/I18nProvider'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
 const nativeMocks = vi.hoisted(() => ({
@@ -28,6 +29,7 @@ vi.mock('@/lib/native', async (importOriginal) => {
 import { OnboardingGate } from './OnboardingGate'
 import { OnboardingProvider, useOnboarding } from './OnboardingContext'
 import { OnboardingFlow } from './OnboardingFlow'
+import { DataStep } from './steps/DataStep'
 import {
   completeOnboarding,
   isOnboardingComplete,
@@ -203,6 +205,7 @@ describe('Onboarding first-run flow', () => {
 
     await nextStep()
     await screen.findByRole('heading', { level: 1, name: 'Choose your starting data' })
+    await waitFor(() => expect(screen.getByTestId('onboarding-next')).toBeEnabled())
     expect(screen.getByRole('button', { name: /Start fresh/ })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -219,7 +222,7 @@ describe('Onboarding first-run flow', () => {
     expect(onFirstRunComplete).toHaveBeenCalledOnce()
   })
 
-  it('blocks onboarding Continue when saving a preference fails', async () => {
+  it('shows a preference save failure while keeping a field-valid Preferences step advancing', async () => {
     const user = userEvent.setup()
     renderApp()
     await screen.findByRole('heading', { level: 1, name: 'Welcome to ClyTrade' })
@@ -231,10 +234,91 @@ describe('Onboarding first-run flow', () => {
     try {
       await chooseOption(user, market, 'Forex')
       expect(await screen.findByText('Could not save preferences. Try again.')).toBeInTheDocument()
+      expect(screen.getByTestId('onboarding-next')).toBeEnabled()
+
+      await nextStep()
+      await screen.findByRole('heading', { level: 1, name: 'Choose your starting data' })
+      expect(await screen.findByText('Could not save preferences. Try again.')).toBeInTheDocument()
       expect(screen.getByTestId('onboarding-next')).toBeDisabled()
     } finally {
       spy.mockRestore()
     }
+  })
+
+  it('keeps a rejected preference save visible after advancing and clears it after a retry', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await screen.findByRole('heading', { level: 1, name: 'Welcome to ClyTrade' })
+    await nextStep()
+    await nextStep()
+    await screen.findByRole('heading', { level: 1, name: 'Preferences' })
+    const market = await screen.findByLabelText('Default market')
+    let rejectPut: (reason: Error) => void = () => undefined
+    const pendingPut = new Promise<void>((_resolve, reject) => {
+      rejectPut = reject
+    })
+    let spy = vi.spyOn(db.settings, 'put').mockImplementationOnce((async () => {
+      await pendingPut
+    }) as never)
+    try {
+      await chooseOption(user, market, 'Forex')
+      expect(screen.getByTestId('onboarding-next')).toBeEnabled()
+
+      await nextStep()
+      await screen.findByRole('heading', { level: 1, name: 'Choose your starting data' })
+      expect(screen.getByTestId('onboarding-next')).toBeDisabled()
+
+      await act(async () => {
+        rejectPut(new Error('write failed'))
+        await pendingPut.catch(() => undefined)
+      })
+      expect(await screen.findByText('Could not save preferences. Try again.')).toBeInTheDocument()
+      expect(screen.getByTestId('onboarding-next')).toBeDisabled()
+
+      await user.click(screen.getByTestId('onboarding-back'))
+      await screen.findByRole('heading', { level: 1, name: 'Preferences' })
+      expect(await screen.findByText('Could not save preferences. Try again.')).toBeInTheDocument()
+
+      spy.mockRestore()
+      spy = vi.spyOn(db.settings, 'put')
+      await chooseOption(user, screen.getByLabelText('Default market'), 'Crypto')
+      await waitFor(async () => expect((await getPreferences()).defaultMarket).toBe('crypto'))
+      await waitFor(() =>
+        expect(
+          screen.queryByText('Could not save preferences. Try again.'),
+        ).not.toBeInTheDocument(),
+      )
+      expect(screen.getByTestId('onboarding-next')).toBeEnabled()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('shows a loading state while the existing-data check is unresolved', () => {
+    const onChoiceChange = vi.fn()
+    render(
+      <I18nProvider preference="en">
+        <DataStep
+          existingData={null}
+          choice="fresh"
+          onChoiceChange={onChoiceChange}
+          backup={null}
+          backupName={null}
+          onBackupLoaded={() => {}}
+          importMode="merge"
+          onImportModeChange={() => {}}
+          error={null}
+          onError={() => {}}
+          busy={false}
+          onBusyChange={() => {}}
+        />
+      </I18nProvider>,
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…')
+    expect(screen.queryByRole('button', { name: /Start fresh/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Keep current data/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Import a backup/ })).not.toBeInTheDocument()
   })
 
   it('shows a blocked database message instead of loading forever during onboarding', async () => {
@@ -489,6 +573,51 @@ describe('Onboarding reopen and reset lifecycle', () => {
     await waitFor(() => expect(screen.queryByTestId('onboarding-flow')).not.toBeInTheDocument())
     expect(screen.getByTestId('runtime-count')).toHaveTextContent('2')
     expect(isOnboardingComplete()).toBe(true)
+  })
+
+  it('closes a reopened overlay on browser back without changing the route', async () => {
+    completeOnboarding()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    window.history.replaceState(null, '', '#/journal/overview')
+    renderApp()
+    await screen.findByTestId('runtime')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Run setup again' }))
+    expect(await screen.findByRole('dialog', { name: 'Set up ClyTrade' })).toBeInTheDocument()
+
+    act(() => {
+      window.history.back()
+    })
+
+    await waitFor(() => expect(screen.queryByTestId('onboarding-flow')).not.toBeInTheDocument())
+    expect(window.location.hash).toBe('#/journal/overview')
+  })
+
+  it('stacks the replace confirmation above the reopened overlay', async () => {
+    await createTrade(seedTradeDraft('CURRENT'))
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en', currency: 'USD' })
+    completeOnboarding()
+    const user = userEvent.setup()
+    renderApp()
+    await screen.findByTestId('runtime')
+    await user.click(screen.getByRole('button', { name: 'Run setup again' }))
+    expect(await screen.findByRole('dialog', { name: 'Set up ClyTrade' })).toBeInTheDocument()
+    await goToData()
+    await screen.findByRole('button', { name: /Keep current data/ })
+    await user.click(screen.getByRole('button', { name: /Import a backup/ }))
+    const input = document.querySelector(
+      'input[data-testid="onboarding-backup-file"]',
+    ) as HTMLInputElement
+    await user.upload(input, backupFile({ trades: [backupTrade('backup-trade', 'BACKUP')] }))
+    await screen.findByText('Selected: backup.json')
+    await user.click(screen.getByRole('radio', { name: 'Replace' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Replace current data?' })
+    const overlay = screen.getByTestId('onboarding-flow')
+    expect(overlay).toHaveClass('z-[45]')
+    expect(overlay).toHaveAttribute('aria-hidden', 'true')
+    expect(overlay).toHaveAttribute('inert')
+    expect(dialog).not.toHaveAttribute('inert')
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
   })
 
   it('renders reopened setup outside the inert app container and releases scroll lock on close', async () => {

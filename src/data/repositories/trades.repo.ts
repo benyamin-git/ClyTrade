@@ -80,6 +80,150 @@ export async function updateTrade(
   })
 }
 
+interface TradeMappingSnapshot {
+  symbol: string
+  normalizedSymbol: string
+  binanceSymbol: string | null
+  coingeckoId: string | null
+  mappingOptOut: boolean
+}
+
+function mappingOf(record: {
+  symbol: string
+  binanceSymbol?: string | null
+  coingeckoId?: string | null
+  mappingOptOut?: boolean
+}): TradeMappingSnapshot {
+  return {
+    symbol: record.symbol,
+    normalizedSymbol: record.symbol.trim().toUpperCase(),
+    binanceSymbol: record.binanceSymbol ?? null,
+    coingeckoId: record.coingeckoId ?? null,
+    mappingOptOut: record.mappingOptOut === true,
+  }
+}
+
+function sameMapping(left: TradeMappingSnapshot, right: TradeMappingSnapshot): boolean {
+  return (
+    left.normalizedSymbol === right.normalizedSymbol &&
+    left.binanceSymbol === right.binanceSymbol &&
+    left.coingeckoId === right.coingeckoId &&
+    left.mappingOptOut === right.mappingOptOut
+  )
+}
+
+function normalizedTag(tag: string): string {
+  return tag.trim().toLowerCase()
+}
+
+function addedTags(stored: readonly string[], original: readonly string[]): string[] {
+  const originalKeys = new Set(original.map(normalizedTag))
+  return stored.filter((tag) => !originalKeys.has(normalizedTag(tag)))
+}
+
+function mergeTags(base: readonly string[], extra: readonly string[]): string[] {
+  const seen = new Set(base.map(normalizedTag))
+  const merged = [...base]
+  for (const tag of extra) {
+    const key = normalizedTag(tag)
+    if (seen.has(key)) continue
+    seen.add(key)
+    merged.push(tag)
+  }
+  return merged
+}
+
+function autoCloseNoteSuffix(
+  originalNotes: string | null,
+  storedNotes: string | null,
+): string | null {
+  if (storedNotes === null) return null
+  if (originalNotes === null || originalNotes === '') return storedNotes
+  const prefix = `${originalNotes}\n`
+  return storedNotes.startsWith(prefix) ? storedNotes.slice(prefix.length) : null
+}
+
+function mergeAutoCloseNotes(
+  originalNotes: string | null,
+  draftNotes: string | null,
+  storedNotes: string | null,
+): string | null {
+  if (draftNotes === originalNotes) return storedNotes
+  const suffix = autoCloseNoteSuffix(originalNotes, storedNotes)
+  if (suffix === null || suffix === '') return draftNotes
+  return draftNotes === null || draftNotes === '' ? suffix : `${draftNotes}\n${suffix}`
+}
+
+export async function updateTradeFromForm(
+  id: string,
+  draft: TradeDraft,
+  original: Trade,
+): Promise<Trade> {
+  const parsed = tradeDraftSchema.parse(draft)
+  return db.transaction('rw', db.trades, async () => {
+    const existing = await db.trades.get(id)
+    if (!existing) throw new Error('trade not found')
+
+    const draftClosingChanged =
+      parsed.status !== original.status ||
+      parsed.exitPrice !== original.exitPrice ||
+      parsed.closedAt !== original.closedAt
+    const storedClosingChanged =
+      existing.status !== original.status ||
+      existing.exitPrice !== original.exitPrice ||
+      existing.closedAt !== original.closedAt
+    if (
+      draftClosingChanged &&
+      storedClosingChanged &&
+      (parsed.status !== existing.status ||
+        parsed.exitPrice !== existing.exitPrice ||
+        parsed.closedAt !== existing.closedAt)
+    ) {
+      throw new Error('trade changed during edit')
+    }
+
+    const originalMapping = mappingOf(original)
+    const draftMapping = mappingOf(parsed)
+    const storedMapping = mappingOf(existing)
+    const draftMappingChanged = !sameMapping(draftMapping, originalMapping)
+    const storedMappingChanged = !sameMapping(storedMapping, originalMapping)
+    if (draftMappingChanged && storedMappingChanged && !sameMapping(draftMapping, storedMapping)) {
+      throw new Error('trade changed during edit')
+    }
+    const finalMapping = draftMappingChanged ? draftMapping : storedMapping
+
+    const preserveAutoClose =
+      existing.status === 'closed' &&
+      original.status === 'open' &&
+      parsed.status === 'open' &&
+      parsed.exitPrice === null &&
+      parsed.closedAt === null
+
+    const updated = tradeSchema.parse({
+      ...existing,
+      ...parsed,
+      ...(preserveAutoClose
+        ? {
+            status: existing.status,
+            exitPrice: existing.exitPrice,
+            closedAt: existing.closedAt,
+            autoClose: false,
+            tags: mergeTags(parsed.tags, addedTags(existing.tags, original.tags)),
+            notes: mergeAutoCloseNotes(original.notes, parsed.notes, existing.notes),
+          }
+        : {}),
+      symbol: finalMapping.symbol,
+      binanceSymbol: finalMapping.binanceSymbol,
+      coingeckoId: finalMapping.coingeckoId,
+      mappingOptOut: finalMapping.mappingOptOut,
+      isSample: existing.isSample === true,
+      updatedAt: Date.now(),
+    })
+    await db.trades.put(updated)
+    return updated
+  })
+}
+
 export async function applyAutoClose(tradeId: string, input: AutoCloseInput): Promise<boolean> {
   return db.transaction('rw', db.trades, async () => {
     const existing = await db.trades.get(tradeId)

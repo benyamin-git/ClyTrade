@@ -69,10 +69,11 @@ describe('PreferencesSettingsCards', () => {
     await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(false))
   })
 
-  it('reports invalid validity when a preference save fails', async () => {
+  it('keeps field validity and reports save state when a preference save fails', async () => {
     const onValidityChange = vi.fn()
+    const onSaveStateChange = vi.fn()
     const user = userEvent.setup()
-    renderCards({ onValidityChange })
+    renderCards({ onValidityChange, onSaveStateChange })
 
     await screen.findByLabelText('Default market')
     await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(true))
@@ -82,10 +83,44 @@ describe('PreferencesSettingsCards', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Could not save preferences. Try again.',
       )
-      await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(false))
+      await waitFor(() =>
+        expect(onSaveStateChange).toHaveBeenLastCalledWith({
+          pending: false,
+          error: 'Could not save preferences. Try again.',
+        }),
+      )
+      expect(onValidityChange).toHaveBeenLastCalledWith(true)
     } finally {
       spy.mockRestore()
     }
+  })
+
+  it('clears range and parse errors when invalid blur restores the previous value', async () => {
+    await setPreferences({ ...DEFAULT_PREFERENCES, language: 'en', riskPercent: 2 })
+    const onValidityChange = vi.fn()
+    const user = userEvent.setup()
+    renderCards({ onValidityChange })
+
+    const risk = await screen.findByLabelText('Risk per trade')
+    await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(true))
+    await user.clear(risk)
+    await user.type(risk, '150')
+    expect(
+      await screen.findByText('Risk per trade must be greater than 0 and at most 100.'),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(false))
+
+    await user.type(risk, 'abc')
+    expect(risk).toHaveValue('150abc')
+    await user.tab()
+
+    expect(risk).toHaveValue('2')
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Risk per trade must be greater than 0 and at most 100.'),
+      ).not.toBeInTheDocument(),
+    )
+    await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(true))
   })
 
   it('moves focus to the next field on Enter', async () => {

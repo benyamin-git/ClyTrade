@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Check } from 'lucide-react'
+import { useId, useRef, type KeyboardEvent } from 'react'
 import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
 import type { SortDirection } from '@/lib/sort'
@@ -36,11 +37,12 @@ export function SortButton({ fieldLabel, direction, onClick, className }: SortBu
       size="sm"
       variant="outlined"
       icon={direction === 'asc' ? <ArrowUp /> : <ArrowDown />}
+      allowShrink
       aria-label={t('sort.triggerAria', { field: fieldLabel, direction: directionLabel })}
-      className={className}
+      className={cn('max-w-[60%] min-w-0', className)}
       onClick={onClick}
     >
-      {t('sort.trigger', { field: fieldLabel })}
+      <span className="min-w-0 truncate">{t('sort.trigger', { field: fieldLabel })}</span>
     </Button>
   )
 }
@@ -55,6 +57,42 @@ export function SortSheet<T extends string>({
   onDirectionChange,
 }: SortSheetProps<T>) {
   const { t } = useI18n()
+  const fieldLabelId = useId()
+  const fieldRefs = useRef(new Map<T, HTMLButtonElement>())
+
+  function selectField(index: number) {
+    const option = fieldOptions[index]
+    if (!option) return
+    onFieldChange(option.value)
+    fieldRefs.current.get(option.value)?.focus()
+  }
+
+  function handleFieldKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const count = fieldOptions.length
+    if (count === 0) return
+    let nextIndex: number | null = null
+    switch (event.key) {
+      case 'ArrowRight':
+      case 'ArrowDown':
+        nextIndex = (index + 1) % count
+        break
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        nextIndex = (index - 1 + count) % count
+        break
+      case 'Home':
+        nextIndex = 0
+        break
+      case 'End':
+        nextIndex = count - 1
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+    selectField(nextIndex)
+  }
+
   return (
     <Sheet
       open={open}
@@ -64,16 +102,25 @@ export function SortSheet<T extends string>({
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <span className="type-label text-on-surface-variant">{t('sort.field')}</span>
-          <div className="grid grid-cols-2 gap-2">
-            {fieldOptions.map((option) => {
+          <span id={fieldLabelId} className="type-label text-on-surface-variant">
+            {t('sort.field')}
+          </span>
+          <div role="radiogroup" aria-labelledby={fieldLabelId} className="grid grid-cols-2 gap-2">
+            {fieldOptions.map((option, index) => {
               const active = option.value === field
               return (
                 <button
                   key={option.value}
                   type="button"
-                  aria-pressed={active}
+                  role="radio"
+                  aria-checked={active}
+                  tabIndex={active ? 0 : -1}
+                  ref={(node) => {
+                    if (node) fieldRefs.current.set(option.value, node)
+                    else fieldRefs.current.delete(option.value)
+                  }}
                   onClick={() => onFieldChange(option.value)}
+                  onKeyDown={(event) => handleFieldKeyDown(event, index)}
                   className={cn(
                     'state-layer flex min-h-control items-center gap-2 rounded-app-sm border px-3 py-2 text-start text-sm font-medium text-on-surface transition-colors',
                     active

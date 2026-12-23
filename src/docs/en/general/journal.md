@@ -14,7 +14,7 @@ Entry price prefills from the live quote once the symbol is mapped unless you ty
 
 ## Dates and derived metrics
 
-Opened and Closed are date-only fields; editing a date preserves the stored clock time. A new Closed date is saved at the end of that day (23:59:59.999), so a same-day close stays after its open time. Stale cached quotes are labeled with their time instead of as the current price. Strategy and notes are trimmed (empty values stored blank), tags are normalized as above, and all metrics are derived from the trade values.
+Opened and Closed are date-only fields; editing a date preserves the stored clock time. A new Closed date is saved at the end of that day (23:59:59.999), so a same-day close stays after its open time. In the trade form, a stale cached quote is shown with its timestamp and is not treated as the current price or prefilled as entry. In the Journal Overview, open crypto rows show the current price with a **Stale** badge while their PnL and R metrics remain computed and shown in neutral styling. Strategy and notes are trimmed (empty values stored blank), tags are normalized as above, and all metrics are derived from the trade values.
 
 ## Overview and list
 
@@ -32,7 +32,7 @@ Opened and Closed are date-only fields; editing a date preserves the stored cloc
 
 ## Formulas
 
-Here `entry`, `exit`, `size`, `leverage`, `fees` (total absolute cost), `stop` and `target` are trade fields, `openedAt` and `closedAt` are the trade timestamps, and `includeFees` is the Preferences **Include fees in risk** setting.
+Here `entry`, `exit`, `size`, `leverage`, `fees` (total absolute cost), `stop` and `target` are trade fields, `openedAt` and `closedAt` are the trade timestamps, and `includeFees` is the Preferences **Include fees in risk** setting. It applies to both closed and open trade cards.
 
 $$
 margin = \frac{entry \times size}{leverage}

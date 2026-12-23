@@ -5,9 +5,11 @@ import type { AlertEvent, PriceAlert } from '@/data/models/price'
 import type { Trade } from '@/data/models/trade'
 import {
   clearAlertEvents,
+  closeTradeAtReviewLevel,
   deleteAlert,
   deleteAlertEvent,
   dismissAlertEvent,
+  getAlertEvent,
   listAlertEvents,
   listAlerts,
   markAllAlertEventsRead,
@@ -15,10 +17,11 @@ import {
   updateAlert,
 } from '@/data/repositories/alerts.repo'
 import { getPriceCache } from '@/data/repositories/prices.repo'
-import { getTrade, listTrades, updateTrade } from '@/data/repositories/trades.repo'
+import { listTrades, updateTrade } from '@/data/repositories/trades.repo'
 import { TradeFormSheet } from '@/features/journal/components/TradeFormSheet'
 import { useI18n } from '@/i18n/I18nContext'
 import { formatDateTime } from '@/lib/dates'
+import { isWatchableTrade } from '@/market/tradeEligibility'
 import { priceKeyFor, STALE_MS, type MarketRef } from '@/market/types'
 import { usePrices } from '@/market/usePrices'
 import { Button } from '@/ui/components/Button'
@@ -111,6 +114,8 @@ export function AlertsPage() {
     text: string
   } | null>(null)
   const [refreshingReviewId, setRefreshingReviewId] = useState<string | null>(null)
+  const [closingReviewId, setClosingReviewId] = useState<string | null>(null)
+  const closingReviewRef = useRef<string | null>(null)
   const [deletingEvent, setDeletingEvent] = useState<AlertEvent | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [ruleDeleteBusy, setRuleDeleteBusy] = useState(false)
@@ -135,11 +140,7 @@ export function AlertsPage() {
       })
     }
     for (const trade of trades ?? []) {
-      if (trade.isSample === true) continue
-      if (trade.market !== 'crypto') continue
-      if (trade.status !== 'open') continue
-      if (trade.targetPrice === null && trade.stopPrice === null) continue
-      if (trade.binanceSymbol === null && trade.coingeckoId === null) continue
+      if (!isWatchableTrade(trade)) continue
       mergeRef(byKey, {
         key: priceKeyFor(trade),
         symbol: trade.symbol,
@@ -226,25 +227,26 @@ export function AlertsPage() {
     const tradeId = event.tradeId
     const price = level === 'target' ? event.targetPrice : event.stopPrice
     if (tradeId === null || price === null) return
+    if (closingReviewRef.current !== null) return
+    closingReviewRef.current = event.id
+    setClosingReviewId(event.id)
     setActionError(null)
     try {
-      const trade = await getTrade(tradeId)
-      const unchanged =
-        trade !== undefined &&
-        trade.status === 'open' &&
-        trade.direction === event.direction &&
-        trade.targetPrice === event.targetPrice &&
-        trade.stopPrice === event.stopPrice
-      if (!unchanged) {
-        await dismissAlertEvent(event.id)
+      const result = await closeTradeAtReviewLevel(event, level)
+      if (result === 'changed') {
+        const latest = await getAlertEvent(event.id)
+        if (latest && latest.status !== 'resolved' && latest.status !== 'dismissed') {
+          await dismissAlertEvent(event.id)
+        }
         setReviewError(t('alerts.review.tradeChanged'))
         return
       }
       setReviewError(null)
-      await updateTrade(tradeId, { status: 'closed', exitPrice: price, closedAt: event.at })
-      await resolveAlertEvent(event.id, level)
     } catch {
       setActionError(t('alerts.review.actionFailed'))
+    } finally {
+      closingReviewRef.current = null
+      setClosingReviewId(null)
     }
   }
 
@@ -504,6 +506,7 @@ export function AlertsPage() {
             trades={trades ?? []}
             refreshDisabled={refreshDisabled}
             refreshingEventId={refreshingReviewId}
+            closingEventId={closingReviewId}
             onCloseAt={(event, level) => void handleCloseAt(event, level)}
             onEdit={handleEditReview}
             onDismiss={(event) => void handleDismiss(event)}

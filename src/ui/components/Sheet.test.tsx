@@ -202,6 +202,23 @@ describe('Sheet', () => {
     await waitFor(() => expect(window.history.state).toEqual(baseline))
     expect(window.location.hash).toBe('#/journal/overview')
   })
+
+  it('treats a stale guard state restored after reload as unguarded', async () => {
+    window.history.replaceState({ __clytradeModalGuard: true }, '', '#/journal/overview')
+    render(<Harness />, { wrapper: I18nProvider })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open sheet' }))
+    const state = window.history.state as Record<string, unknown>
+    expect(state.__clytradeModalGuard).toBe(true)
+    expect(typeof state.__clytradeModalGuardToken).toBe('string')
+    expect(typeof state.__clytradeModalGuardId).toBe('string')
+    expect(state).not.toEqual({ __clytradeModalGuard: true })
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(window.history.state).toEqual({ __clytradeModalGuard: true }))
+    expect(window.location.hash).toBe('#/journal/overview')
+  })
 })
 
 describe('Sheet modal stack', () => {

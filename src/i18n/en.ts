@@ -422,6 +422,8 @@ export const en = {
       deleteHint: 'Remove this alert rule permanently. This cannot be undone.',
       validation: {
         symbolRequired: 'Choose a coin and its market symbol.',
+        symbolTooLong: 'The symbol cannot be longer than 64 characters.',
+        noteTooLong: 'The note cannot be longer than 2000 characters.',
         priceModeRequired: 'Choose a price mode.',
         levelPositive: 'The level must be greater than 0.',
         rangePositive: 'Both range bounds must be greater than 0.',
@@ -510,10 +512,11 @@ export const en = {
       emptyTitle: 'No alert rules yet',
       emptyDescription:
         'Create a price or percent rule to be notified when the market reaches your level.',
-      editAria: 'Edit {{symbol}} alert',
-      deleteAria: 'Delete {{symbol}} alert',
-      pauseAria: 'Pause {{symbol}} alert',
-      resumeAria: 'Resume {{symbol}} alert',
+      ruleCardAria: '{{symbol}} {{mode}} alert, {{value}}',
+      editAria: 'Edit {{symbol}} {{mode}} alert, {{value}}',
+      deleteAria: 'Delete {{symbol}} {{mode}} alert, {{value}}',
+      pauseAria: 'Pause {{symbol}} {{mode}} alert, {{value}}',
+      resumeAria: 'Resume {{symbol}} {{mode}} alert, {{value}}',
       lastFired: 'Last fired {{time}}',
       stale: 'Stale · last known',
       neverFired: 'Never fired',
@@ -523,8 +526,9 @@ export const en = {
       tradeBadge: 'Journal trade',
       priceUnavailable:
         'No live price for this trade. Only crypto prices are available in this version.',
-      tradeEditAria: 'Edit {{symbol}} trade',
-      tradeDeleteAria: 'Delete {{symbol}} trade alert',
+      tradeCardAria: '{{symbol}} {{direction}} trade alert, opened {{date}}',
+      tradeEditAria: 'Edit {{symbol}} {{direction}} trade alert, opened {{date}}',
+      tradeDeleteAria: 'Delete {{symbol}} {{direction}} trade alert, opened {{date}}',
       tradeDeleteTitle: 'Delete trade alert?',
       tradeDeleteConfirm:
         'Remove the target and stop from {{symbol}}? The open trade stays in your journal.',
@@ -641,8 +645,9 @@ export const en = {
     deleteConfirm: 'Delete {{symbol}}? This cannot be undone.',
     deleteFailed: 'Could not delete this trade. Try again.',
     deleteTitle: 'Delete trade',
-    editAria: 'Edit {{symbol}}',
-    deleteAria: 'Delete {{symbol}}',
+    tradeCardAria: '{{symbol}} {{side}} trade, {{status}}, opened {{date}}',
+    editAria: 'Edit {{symbol}} {{side}} trade, {{status}}, opened {{date}}',
+    deleteAria: 'Delete {{symbol}} {{side}} trade, {{status}}, opened {{date}}',
     columns: {
       closed: 'Closed',
       currentPrice: 'Current price',
@@ -710,7 +715,15 @@ export const en = {
       exitRequiresClosed: 'A closed date is required when an exit price is set.',
       closedRequiresExit: 'An exit price is required when a closed date is set.',
       closedBeforeOpened: 'Closed date cannot be before the opened date.',
+      changedDuringEdit: 'This trade changed while you were editing. Review it and try again.',
       saveFailed: 'Could not save this trade. Check the values and try again.',
+      symbolTooLong: 'Symbol cannot be longer than 64 characters.',
+      strategyTooLong: 'Strategy cannot be longer than 2000 characters.',
+      notesTooLong: 'Notes cannot be longer than 10000 characters.',
+      tagTooLong: 'Each tag cannot be longer than 64 characters.',
+      tooManyTags: 'A trade can have at most 100 tags.',
+      amountsTooLarge:
+        'These prices, size and fees are too large to calculate safely. Check the values.',
     },
     stats: {
       averageR: 'Average R',
@@ -777,8 +790,9 @@ export const en = {
     deleteConfirm: 'Delete {{symbol}}? This cannot be undone.',
     deleteFailed: 'Could not delete this asset. Try again.',
     deleteTitle: 'Delete asset',
-    editAria: 'Edit {{symbol}}',
-    deleteAria: 'Delete {{symbol}}',
+    holdingCardAria: '{{symbol}} holding, {{market}}, quantity {{quantity}}',
+    editAria: 'Edit {{symbol}} holding, {{market}}, quantity {{quantity}}',
+    deleteAria: 'Delete {{symbol}} holding, {{market}}, quantity {{quantity}}',
     atCost: 'at cost',
     staleBadge: 'Stale',
     columns: {
@@ -808,7 +822,13 @@ export const en = {
       quantityPositive: 'Quantity must be greater than 0.',
       avgCostRequired: 'Average cost is required.',
       avgCostNegative: 'Average cost cannot be negative.',
+      changedDuringEdit: 'This asset changed while you were editing. Review it and try again.',
       saveFailed: 'Could not save this asset. Check the values and try again.',
+      symbolTooLong: 'Symbol cannot be longer than 64 characters.',
+      nameTooLong: 'Name cannot be longer than 200 characters.',
+      notesTooLong: 'Notes cannot be longer than 10000 characters.',
+      amountsTooLarge:
+        'The holding value is too large to calculate safely. Check quantity, average cost and current price.',
     },
     stats: {
       allocation: 'Allocation',
@@ -832,7 +852,8 @@ export const en = {
       totalValue: 'Total value',
       unrealizedPnl: 'Unrealized PnL',
       valuationNote:
-        'Assets without a live price are valued at cost, so their PnL shows as {{zero}}. Turn on live pricing in the overview to see live unrealized PnL.',
+        'Assets without a live price are valued at average cost, so their PnL shows as {{zero}}.',
+      valuationNoteLive: 'Turn on live pricing for a crypto holding to see live unrealized PnL.',
     },
   },
   theme: {

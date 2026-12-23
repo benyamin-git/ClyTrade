@@ -120,32 +120,32 @@ describe('assetSort', () => {
       'win',
       'zero',
       'flat',
+      'manual',
       'loss',
       'broken',
-      'manual',
     ])
     expect(ids(rows, { field: 'pnl', direction: 'asc' })).toEqual([
       'loss',
       'flat',
+      'manual',
       'zero',
       'win',
       'broken',
-      'manual',
     ])
     expect(ids(rows, { field: 'pnlPercent', direction: 'desc' })).toEqual([
       'win',
       'flat',
+      'manual',
       'loss',
       'broken',
-      'manual',
       'zero',
     ])
     expect(ids(rows, { field: 'pnlPercent', direction: 'asc' })).toEqual([
       'loss',
       'flat',
+      'manual',
       'win',
       'broken',
-      'manual',
       'zero',
     ])
   })

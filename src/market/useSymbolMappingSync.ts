@@ -53,6 +53,7 @@ export function useSymbolMappingSync(): void {
   const failuresRef = useRef(failures)
   const handledRetryTick = useRef(retryRequest.tick)
   const forceRetryRef = useRef(false)
+  const forceClearAttemptedRef = useRef(false)
 
   useEffect(() => {
     failuresRef.current = failures
@@ -81,20 +82,30 @@ export function useSymbolMappingSync(): void {
     }
     if (retryRequest.tick !== handledRetryTick.current) {
       handledRetryTick.current = retryRequest.tick
-      if (retryRequest.force) forceRetryRef.current = true
+      if (retryRequest.force) {
+        forceRetryRef.current = true
+        forceClearAttemptedRef.current = true
+      }
     }
     if (running.current) {
       if (retryRequest.force) forceRetryRef.current = true
       rerunRef.current = true
       return
     }
+    if (forceClearAttemptedRef.current) {
+      forceClearAttemptedRef.current = false
+      attempted.current.clear()
+    }
 
     const pending: PendingMapping[] = []
+    const pendingSymbols = new Set<string>()
     for (const asset of assets ?? []) {
-      if (asset.isSample === true) continue
       if (asset.market !== 'crypto' || !asset.autoPrice) continue
+      if (asset.mappingOptOut === true) continue
       if (asset.binanceSymbol !== null || asset.coingeckoId !== null) continue
-      const key = `asset:${asset.id}:${asset.symbol.trim().toUpperCase()}`
+      const symbolKey = asset.symbol.trim().toUpperCase()
+      pendingSymbols.add(symbolKey)
+      const key = `${providerChoice}|asset:${asset.id}:${symbolKey}`
       if (!attempted.current.has(key)) {
         pending.push({ key, kind: 'asset', id: asset.id, symbol: asset.symbol })
       }
@@ -102,11 +113,17 @@ export function useSymbolMappingSync(): void {
     for (const trade of trades ?? []) {
       if (trade.isSample === true) continue
       if (trade.market !== 'crypto' || trade.status !== 'open') continue
+      if (trade.mappingOptOut === true) continue
       if (trade.binanceSymbol !== null || trade.coingeckoId !== null) continue
-      const key = `trade:${trade.id}:${trade.symbol.trim().toUpperCase()}`
+      const symbolKey = trade.symbol.trim().toUpperCase()
+      pendingSymbols.add(symbolKey)
+      const key = `${providerChoice}|trade:${trade.id}:${symbolKey}`
       if (!attempted.current.has(key)) {
         pending.push({ key, kind: 'trade', id: trade.id, symbol: trade.symbol })
       }
+    }
+    for (const failure of failuresRef.current) {
+      if (!pendingSymbols.has(failure.symbol)) clearSymbolMappingFailure(failure.symbol)
     }
     if (pending.length === 0) {
       forceRetryRef.current = false

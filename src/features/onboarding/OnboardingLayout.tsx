@@ -5,6 +5,7 @@ import { useI18n } from '@/i18n/I18nContext'
 import { cn } from '@/lib/cn'
 import { Button } from '@/ui/components/Button'
 import { useFocusTrap } from '@/ui/components/useFocusTrap'
+import { useSheetBack } from '@/ui/components/useSheetBack'
 
 export interface OnboardingLayoutProps {
   step: number
@@ -36,7 +37,10 @@ export function OnboardingLayout({
   const { t } = useI18n()
   const total = steps.length
   const containerRef = useRef<HTMLDivElement>(null)
-  useFocusTrap(overlay, containerRef, busy || !overlay ? undefined : onSkip)
+  const isTop = useFocusTrap(overlay, containerRef, busy || !overlay ? undefined : onSkip)
+  useSheetBack(overlay, () => {
+    if (!busy) onSkip()
+  })
   useLayoutEffect(() => {
     if (containerRef.current) containerRef.current.scrollTop = 0
   }, [step])
@@ -47,11 +51,13 @@ export function OnboardingLayout({
       data-testid="onboarding-flow"
       data-step={step}
       role={overlay ? 'dialog' : undefined}
-      aria-modal={overlay ? true : undefined}
+      aria-modal={overlay && isTop ? true : undefined}
+      aria-hidden={overlay && !isTop ? true : undefined}
       aria-label={overlay ? t('onboarding.title') : undefined}
+      inert={overlay && !isTop}
       className={cn(
         'isolate flex h-dvh flex-col overflow-x-hidden overflow-y-auto overscroll-none bg-background text-on-surface',
-        overlay ? 'fixed inset-0 z-[60]' : 'relative',
+        overlay ? 'fixed inset-0 z-[45]' : 'relative',
       )}
     >
       <div className="mx-auto flex w-full max-w-[896px] flex-1 flex-col gap-6 px-4 pt-[calc(var(--spacing-safe-top)+1rem)] pb-[calc(var(--spacing-safe-bottom)+1rem)] sm:px-6 sm:pt-[calc(var(--spacing-safe-top)+1.5rem)] sm:pb-[calc(var(--spacing-safe-bottom)+1.5rem)]">

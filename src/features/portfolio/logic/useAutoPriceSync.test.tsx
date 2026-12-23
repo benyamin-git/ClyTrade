@@ -85,6 +85,9 @@ describe('useAutoPriceSync', () => {
         generation: 1,
         expectedMarket: 'crypto',
         expectedAutoPrice: true,
+        expectedSymbol: 'BTC',
+        expectedBinanceSymbol: 'BTCUSDT',
+        expectedCoingeckoId: null,
       }),
     )
   })
@@ -180,5 +183,69 @@ describe('useAutoPriceSync', () => {
       await Promise.resolve()
     })
     expect(vi.mocked(updateAsset)).not.toHaveBeenCalled()
+  })
+
+  it('retries the same quote after a failed write', async () => {
+    const seeded = await createAsset(
+      draft({
+        symbol: 'BTC',
+        market: 'crypto',
+        autoPrice: true,
+        binanceSymbol: 'BTCUSDT',
+      }),
+    )
+    const fetchedAt = Date.now()
+    const prices = () =>
+      new Map([
+        ['binance:BTCUSDT', providerPrice({ key: 'binance:BTCUSDT', fetchedAt })],
+      ])
+    marketState.prices = prices()
+    vi.mocked(updateAsset).mockRejectedValueOnce(new Error('write failed'))
+
+    const { rerender } = renderHook(() => useAutoPriceSync())
+    await waitFor(() => expect(vi.mocked(updateAsset)).toHaveBeenCalledTimes(1))
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    marketState.prices = prices()
+    rerender()
+    await waitFor(() => expect(vi.mocked(updateAsset)).toHaveBeenCalledTimes(2))
+    await waitFor(async () => expect((await getAsset(seeded.id))?.currentPrice).toBe(68000))
+  })
+
+  it('rewrites a cached quote after live pricing is cleared and re-enabled', async () => {
+    const seeded = await createAsset(
+      draft({
+        symbol: 'BTC',
+        market: 'crypto',
+        autoPrice: true,
+        binanceSymbol: 'BTCUSDT',
+      }),
+    )
+    const fetchedAt = Date.now()
+    marketState.prices = new Map([
+      ['binance:BTCUSDT', providerPrice({ key: 'binance:BTCUSDT', fetchedAt })],
+    ])
+    const priceWrites = () =>
+      vi.mocked(updateAsset).mock.calls.filter(([, patch]) => patch.currentPrice === 68000)
+
+    renderHook(() => useAutoPriceSync())
+    await waitFor(async () => expect((await getAsset(seeded.id))?.currentPrice).toBe(68000))
+    expect(priceWrites()).toHaveLength(1)
+
+    await act(async () => {
+      await updateAsset(seeded.id, {
+        autoPrice: false,
+        currentPrice: null,
+        priceUpdatedAt: null,
+      })
+    })
+    await act(async () => {
+      await updateAsset(seeded.id, { autoPrice: true })
+    })
+
+    await waitFor(() => expect(priceWrites()).toHaveLength(2))
+    await waitFor(async () => expect((await getAsset(seeded.id))?.currentPrice).toBe(68000))
   })
 })

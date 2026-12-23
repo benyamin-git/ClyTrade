@@ -14,6 +14,7 @@ import {
 } from '@/data/repositories/trades.repo'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
+import { formatDate } from '@/lib/dates'
 import type { ProviderPrice } from '@/market/types'
 import { JournalOverviewPage } from './JournalOverviewPage'
 
@@ -63,6 +64,12 @@ function draft(partial: Partial<TradeDraft> & Pick<TradeDraft, 'symbol'>): Trade
     tags: [],
     ...partial,
   }
+}
+
+function tradeActionLabel(verb: 'Edit' | 'Delete', trade: Trade): string {
+  const side = trade.direction === 'long' ? 'Long' : 'Short'
+  const status = trade.status === 'open' ? 'Open' : 'Closed'
+  return `${verb} ${trade.symbol} ${side} trade, ${status}, opened ${formatDate(trade.openedAt)}`
 }
 
 function renderPage() {
@@ -297,8 +304,11 @@ describe('JournalOverviewPage auto-closed trades', () => {
     expect(within(row as HTMLElement).getByText(`#${AUTO_CLOSED_TAG}`)).toBeInTheDocument()
     expect(within(row as HTMLElement).getByText('Closed')).toBeInTheDocument()
 
+    const closedTrade = { ...trade, status: 'closed' as const }
     await userEvent.click(
-      within(row as HTMLElement).getByRole('button', { name: 'Edit AUTOCLOSE' }),
+      within(row as HTMLElement).getByRole('button', {
+        name: tradeActionLabel('Edit', closedTrade),
+      }),
     )
     const dialog = await screen.findByRole('dialog', { name: 'Edit AUTOCLOSE' })
     const notes = within(dialog).getByLabelText('Notes')
@@ -413,7 +423,7 @@ describe('JournalOverviewPage persistence feedback', () => {
     renderPage()
     await screen.findByText('KEEP')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Delete KEEP' }))
+    await user.click(screen.getByRole('button', { name: tradeActionLabel('Delete', trade) }))
     const dialog = await screen.findByRole('dialog', { name: 'Delete trade' })
     const spy = vi.spyOn(db.trades, 'delete').mockRejectedValueOnce(new Error('delete failed'))
     try {
@@ -489,8 +499,8 @@ describe('JournalOverviewPage sorting', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sort: Opened, Descending' }))
 
     const sheet = await screen.findByRole('dialog', { name: 'Sort' })
-    expect(within(sheet).getByRole('button', { name: 'Opened' })).toHaveAttribute(
-      'aria-pressed',
+    expect(within(sheet).getByRole('radio', { name: 'Opened' })).toHaveAttribute(
+      'aria-checked',
       'true',
     )
     expect(within(sheet).getByRole('radio', { name: 'Descending' })).toHaveAttribute(
@@ -498,7 +508,7 @@ describe('JournalOverviewPage sorting', () => {
       'true',
     )
 
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Symbol' }))
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Symbol' }))
     expect(symbols()).toEqual(['ALPHA', 'BRAVO', 'CHARLIE'])
     expect(within(sheet).getByRole('radio', { name: 'Ascending' })).toHaveAttribute(
       'aria-checked',
@@ -508,7 +518,7 @@ describe('JournalOverviewPage sorting', () => {
     await userEvent.click(within(sheet).getByRole('radio', { name: 'Descending' }))
     expect(symbols()).toEqual(['CHARLIE', 'BRAVO', 'ALPHA'])
 
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Net PnL' }))
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Net PnL' }))
     expect(symbols()).toEqual(['BRAVO', 'CHARLIE', 'ALPHA'])
     expect(within(sheet).getByRole('radio', { name: 'Descending' })).toHaveAttribute(
       'aria-checked',

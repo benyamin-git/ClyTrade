@@ -34,7 +34,7 @@ import { useUnreadAlertCount } from '@/features/alerts/logic/useUnreadAlertCount
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { chooseOption } from '@/test/chooseOption'
 import { I18nProvider } from '@/i18n/I18nProvider'
-import { formatDateTime } from '@/lib/dates'
+import { formatDate, formatDateTime } from '@/lib/dates'
 import type { SchedulerStatus } from '@/market/scheduler'
 import { reportSymbolMappingFailure, useSymbolMappingRetryTick } from '@/market/symbolMappingStatus'
 import { STALE_MS, type MarketRef } from '@/market/types'
@@ -172,6 +172,16 @@ function tradeDraft(overrides: Partial<TradeDraft> = {}): TradeDraft {
 
 async function seedTrade(overrides: Partial<TradeDraft> = {}): Promise<Trade> {
   return createTrade(tradeDraft(overrides))
+}
+
+const defaultRuleLabels = {
+  edit: 'Edit BTC Above alert, 68,000',
+  delete: 'Delete BTC Above alert, 68,000',
+  pause: 'Pause BTC Above alert, 68,000',
+}
+
+function tradeAlertDeleteLabel(symbol: string, direction: string, openedAt: number): string {
+  return `Delete ${symbol} ${direction} trade alert, opened ${formatDate(openedAt)}`
 }
 
 function eventDraft(overrides: Partial<AlertEventDraft> = {}): AlertEventDraft {
@@ -442,6 +452,16 @@ describe('AlertsPage', () => {
       stopPrice: 0.05,
       isSample: true,
     })
+    await seedTrade({
+      symbol: 'EURUSD',
+      market: 'forex',
+      entryPrice: 1.1,
+      targetPrice: 1.2,
+      stopPrice: 1.0,
+      binanceSymbol: null,
+      coingeckoId: null,
+    })
+    await seedTrade({ symbol: 'UNMAPPED', binanceSymbol: null, coingeckoId: null })
     renderPage()
 
     await screen.findByText('68,000')
@@ -770,6 +790,88 @@ describe('AlertsPage', () => {
     await waitFor(() =>
       expect(within(review).queryByRole('button', { name: label })).not.toBeInTheDocument(),
     )
+  })
+
+  it('disables gap close actions while a close is in flight', async () => {
+    const trade = await seedTrade()
+    await seedEvent({
+      kind: 'gap',
+      tradeId: trade.id,
+      direction: 'long',
+      price: 65_000,
+      level: null,
+      targetPrice: 70_000,
+      stopPrice: 60_000,
+      at: NOW,
+    })
+    const otherTrade = await seedTrade({
+      symbol: 'SOL',
+      entryPrice: 100,
+      targetPrice: 120,
+      stopPrice: 90,
+      binanceSymbol: 'SOLUSDT',
+    })
+    await seedEvent({
+      kind: 'gap',
+      tradeId: otherTrade.id,
+      direction: 'long',
+      symbol: 'SOL',
+      price: 110,
+      level: null,
+      targetPrice: 120,
+      stopPrice: 90,
+      at: NOW - 1_000,
+    })
+    const user = userEvent.setup()
+    renderPage()
+
+    const review = await screen.findByTestId('alerts-activity')
+    const originalTransaction = db.transaction.bind(db) as unknown as (
+      ...args: unknown[]
+    ) => Promise<unknown>
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const spy = vi
+      .spyOn(db, 'transaction')
+      .mockImplementationOnce(((...args: unknown[]) =>
+        gate.then(() => originalTransaction(...args))) as never)
+    try {
+      await user.click(
+        await within(review).findByRole('button', { name: 'Close at target 70,000' }),
+      )
+      const targetButton = await within(review).findByRole('button', {
+        name: 'Close at target 70,000',
+      })
+      await waitFor(() => expect(targetButton).toBeDisabled())
+      expect(targetButton).toHaveAttribute('aria-busy', 'true')
+      expect(within(review).getByRole('button', { name: 'Close at stop 60,000' })).toBeDisabled()
+      expect(within(review).getByRole('button', { name: 'Close at target 120' })).toBeDisabled()
+      expect(within(review).getByRole('button', { name: 'Close at stop 90' })).toBeDisabled()
+      const dismissButtons = within(review).getAllByRole('button', { name: 'Dismiss' })
+      expect(dismissButtons[0]).toBeDisabled()
+      expect(dismissButtons[1]).toBeEnabled()
+
+      await act(async () => {
+        release()
+        await Promise.resolve()
+      })
+      await waitFor(async () => {
+        expect(await getTrade(trade.id)).toMatchObject({
+          status: 'closed',
+          exitPrice: 70_000,
+          closedAt: NOW,
+        })
+      })
+      await waitFor(() =>
+        expect(within(review).getByRole('button', { name: 'Close at target 120' })).toBeEnabled(),
+      )
+      expect(within(review).getByRole('button', { name: 'Close at stop 90' })).toBeEnabled()
+    } finally {
+      release()
+      spy.mockRestore()
+    }
   })
 
   it('disables gap close actions after the trade levels change', async () => {
@@ -1579,11 +1681,11 @@ describe('AlertsPage persistence feedback', () => {
     await screen.findByText('68,000')
     const spy = vi.spyOn(db.priceAlerts, 'put').mockRejectedValueOnce(new Error('write failed'))
     try {
-      await user.click(screen.getByRole('button', { name: 'Pause BTC alert' }))
+      await user.click(screen.getByRole('button', { name: defaultRuleLabels.pause }))
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Could not update this alert. Try again.',
       )
-      expect(screen.getByRole('button', { name: 'Pause BTC alert' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: defaultRuleLabels.pause })).toBeInTheDocument()
       expect((await db.priceAlerts.get(rule.id))?.enabled).toBe(true)
     } finally {
       spy.mockRestore()
@@ -1594,7 +1696,7 @@ describe('AlertsPage persistence feedback', () => {
     await seedAlert()
     const user = userEvent.setup()
     renderPage()
-    await user.click(await screen.findByRole('button', { name: 'Delete BTC alert' }))
+    await user.click(await screen.findByRole('button', { name: defaultRuleLabels.delete }))
     const dialog = await screen.findByRole('dialog', { name: 'Delete alert' })
     const spy = vi.spyOn(db.priceAlerts, 'delete').mockRejectedValueOnce(new Error('delete failed'))
     try {
@@ -1613,7 +1715,11 @@ describe('AlertsPage persistence feedback', () => {
     const trade = await seedTrade()
     const user = userEvent.setup()
     renderPage()
-    await user.click(await screen.findByRole('button', { name: 'Delete BTC trade alert' }))
+    await user.click(
+      await screen.findByRole('button', {
+        name: tradeAlertDeleteLabel('BTC', 'Long', NOW - 3_600_000),
+      }),
+    )
     const dialog = await screen.findByRole('dialog', { name: 'Delete trade alert?' })
     const spy = vi.spyOn(db.trades, 'put').mockRejectedValueOnce(new Error('write failed'))
     try {

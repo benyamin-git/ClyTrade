@@ -28,7 +28,92 @@ function expectGuideTokens(guide: string, tokens: readonly string[]) {
   }
 }
 
+function expectGuideStructure(
+  guide: string,
+  required: readonly string[],
+  localeRequired: Partial<Record<'en' | 'fa', readonly string[]>> = {},
+) {
+  for (const locale of ['en', 'fa'] as const) {
+    const body = read(`src/docs/${locale}/general/${guide}.md`)
+    expect(body, `${locale}/${guide}.md should have display formula blocks`).toMatch(
+      /\$\$[\s\S]+?\$\$/,
+    )
+    for (const token of [...required, ...(localeRequired[locale] ?? [])]) {
+      expect(body, `${locale}/${guide}.md should contain ${token}`).toContain(token)
+    }
+  }
+}
+
 const DAY = 86_400_000
+
+describe('guide formula and legend structure', () => {
+  it('keeps calculation formula and assumption structure in both locales', () => {
+    expectGuideStructure(
+      'calculations',
+      [
+        'fee =',
+        'stopD',
+        'stopD\\%',
+        'targetD',
+        'loss =',
+        'rr',
+        'beWin\\%',
+        'expR',
+        'maxLev',
+        'liqD\\%',
+        'recRisk\\%',
+      ],
+      {
+        en: ['## Formulas', '## Assumptions'],
+        fa: ['## فرمول‌ها', '## فرض‌ها'],
+      },
+    )
+  })
+
+  it('keeps journal formula and legend structure in both locales', () => {
+    expectGuideStructure(
+      'journal',
+      [
+        'margin =',
+        'grossPnl =',
+        'netPnl =',
+        'riskAmount =',
+        'rMultiple =',
+        'plannedRiskReward =',
+        'winRatePercent =',
+        'profitFactor =',
+        'includeFees',
+        '| ---',
+      ],
+      {
+        en: ['## Formulas', '## Worked example', '| Symbol', '| Meaning'],
+        fa: ['## فرمول‌ها', '## مثال عددی', '| نماد', '| معنا'],
+      },
+    )
+  })
+
+  it('keeps portfolio formula and legend structure in both locales', () => {
+    expectGuideStructure(
+      'portfolio',
+      [
+        'price =',
+        'cost =',
+        'value =',
+        'pnl =',
+        'pnlPercent',
+        'totalsCost =',
+        'totalsValue =',
+        'totalsPnl =',
+        'sharePercent',
+        '| ---',
+      ],
+      {
+        en: ['## Formulas', '## Worked example', '| Symbol', '| Meaning'],
+        fa: ['## فرمول‌ها', '## مثال عددی', '| نماد', '| معنا'],
+      },
+    )
+  })
+})
 
 describe('position calculator formula drift', () => {
   it('matches the worked example in both locale guides', () => {

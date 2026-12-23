@@ -16,6 +16,7 @@ import {
 } from '@/data/models/settings'
 import type { Trade } from '@/data/models/trade'
 import { readNativeEvents, writeNativeSnapshot } from '@/lib/native'
+import { isWatchableTrade } from './tradeEligibility'
 import { priceKeyFor, STALE_MS } from './types'
 
 export interface BackgroundTrade {
@@ -133,29 +134,20 @@ export interface BackgroundSnapshotInput {
 }
 
 export function buildBackgroundSnapshot(input: BackgroundSnapshotInput): BackgroundSnapshot {
-  const trades = input.trades
-    .filter(
-      (trade) =>
-        trade.isSample !== true &&
-        trade.market === 'crypto' &&
-        trade.status === 'open' &&
-        (trade.targetPrice !== null || trade.stopPrice !== null) &&
-        (trade.binanceSymbol !== null || trade.coingeckoId !== null),
-    )
-    .map((trade): BackgroundTrade => ({
-      id: trade.id,
-      symbol: trade.symbol,
-      direction: trade.direction,
-      entryPrice: trade.entryPrice,
-      targetPrice: trade.targetPrice,
-      stopPrice: trade.stopPrice,
-      autoClose: trade.autoClose,
-      binanceSymbol: trade.binanceSymbol,
-      coingeckoId: trade.coingeckoId,
-      updatedAt: trade.updatedAt,
-      priceKey: priceKeyFor(trade),
-      configKey: `${trade.direction}|${trade.targetPrice ?? ''}|${trade.stopPrice ?? ''}`,
-    }))
+  const trades = input.trades.filter(isWatchableTrade).map((trade): BackgroundTrade => ({
+    id: trade.id,
+    symbol: trade.symbol,
+    direction: trade.direction,
+    entryPrice: trade.entryPrice,
+    targetPrice: trade.targetPrice,
+    stopPrice: trade.stopPrice,
+    autoClose: trade.autoClose,
+    binanceSymbol: trade.binanceSymbol,
+    coingeckoId: trade.coingeckoId,
+    updatedAt: trade.updatedAt,
+    priceKey: priceKeyFor(trade),
+    configKey: `${trade.direction}|${trade.targetPrice ?? ''}|${trade.stopPrice ?? ''}`,
+  }))
 
   const rules = input.rules
     .filter((rule) => rule.enabled && (rule.binanceSymbol !== null || rule.coingeckoId !== null))

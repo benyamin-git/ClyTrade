@@ -762,7 +762,7 @@ describe('importBackup', () => {
 
     const summary = await importBackup(backup, 'replace')
 
-    expect(summary.settings).toBe(0)
+    expect(summary.settings).toBe(1)
     const preferences = await getPreferences()
     expect(preferences.currency).toBe('USD')
     expect(preferences.backgroundMonitoring).toBe(true)

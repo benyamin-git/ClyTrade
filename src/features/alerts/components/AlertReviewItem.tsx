@@ -14,6 +14,8 @@ export interface AlertReviewItemProps {
   trades: readonly Trade[]
   refreshDisabled: boolean
   refreshing?: boolean
+  closing?: boolean
+  closeBlocked?: boolean
   onCloseAt: (event: AlertEvent, level: 'target' | 'stop') => void
   onEdit: (event: AlertEvent) => void
   onDismiss: (event: AlertEvent) => void
@@ -52,6 +54,8 @@ export function AlertReviewItem({
   trades,
   refreshDisabled,
   refreshing = false,
+  closing = false,
+  closeBlocked = false,
   onCloseAt,
   onEdit,
   onDismiss,
@@ -106,7 +110,8 @@ export function AlertReviewItem({
             size="sm"
             variant="tonal"
             onClick={() => onCloseAt(event, 'target')}
-            disabled={!gapActionable(event, trades)}
+            disabled={!gapActionable(event, trades) || closing || closeBlocked}
+            aria-busy={closing || undefined}
           >
             {t('alerts.review.closeAtTarget', { level: formatPrice(event.targetPrice) })}
           </Button>
@@ -116,7 +121,8 @@ export function AlertReviewItem({
             size="sm"
             variant="tonal"
             onClick={() => onCloseAt(event, 'stop')}
-            disabled={!gapActionable(event, trades)}
+            disabled={!gapActionable(event, trades) || closing || closeBlocked}
+            aria-busy={closing || undefined}
           >
             {t('alerts.review.closeAtStop', { level: formatPrice(event.stopPrice) })}
           </Button>
@@ -137,7 +143,7 @@ export function AlertReviewItem({
             {event.tradeId !== null ? t('alerts.review.editTrade') : t('alerts.review.editRule')}
           </Button>
         ) : null}
-        <Button size="sm" variant="text" onClick={() => onDismiss(event)}>
+        <Button size="sm" variant="text" onClick={() => onDismiss(event)} disabled={closing}>
           {t('alerts.review.dismiss')}
         </Button>
         <IconButton

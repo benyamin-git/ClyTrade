@@ -127,6 +127,10 @@ export function PortfolioStatsPage() {
   const barLabel = allocationBarLabel(t('portfolio.stats.allocation'), allocationEntries)
   const mapLabel = `${t('portfolio.stats.portfolioMap')}: ${t('portfolio.stats.mapHint')}`
   const hasUnpriced = filteredRows.some((row) => row.effectivePrice.price === null)
+  const hasUnpricedManualCrypto = filteredRows.some(
+    (row) =>
+      row.effectivePrice.price === null && row.asset.market === 'crypto' && !row.asset.autoPrice,
+  )
   const shareById = useMemo(
     () => new Map(allocationEntries.map((entry) => [entry.id, entry.sharePercent])),
     [allocationEntries],
@@ -333,6 +337,11 @@ export function PortfolioStatsPage() {
               {t('portfolio.stats.valuationNote', {
                 zero: formatNumber(0, { maximumFractionDigits: 2 }),
               })}
+            </p>
+          ) : null}
+          {hasUnpriced && hasUnpricedManualCrypto ? (
+            <p className="text-2xs text-on-surface-variant">
+              {t('portfolio.stats.valuationNoteLive')}
             </p>
           ) : null}
         </>

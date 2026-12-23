@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn'
 import { tabs } from '@/navigation/tabs'
 import { IconButton } from '@/ui/components/IconButton'
 import { useFocusTrap } from '@/ui/components/useFocusTrap'
+import { useSheetBack } from '@/ui/components/useSheetBack'
 
 export interface NavDrawerProps {
   open: boolean
@@ -21,6 +22,7 @@ export function NavDrawer({ open, onClose }: NavDrawerProps) {
   const navRef = useRef<HTMLElement>(null)
 
   const isTop = useFocusTrap(open, navRef, onClose)
+  useSheetBack(open, onClose)
 
   return createPortal(
     <div

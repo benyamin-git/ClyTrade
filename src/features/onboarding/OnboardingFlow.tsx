@@ -46,6 +46,10 @@ export function OnboardingFlow({ mode: modeProp, onFinish, onSkip }: OnboardingF
 
   const [step, setStep] = useState(0)
   const [prefsValid, setPrefsValid] = useState(true)
+  const [prefsSave, setPrefsSave] = useState<{ pending: boolean; error: string | null }>({
+    pending: false,
+    error: null,
+  })
   const [existingData, setExistingData] = useState<boolean | null>(null)
   const [dataChoice, setDataChoice] = useState<OnboardingDataChoice>('fresh')
   const [backup, setBackup] = useState<BackupFile | null>(null)
@@ -126,8 +130,11 @@ export function OnboardingFlow({ mode: modeProp, onFinish, onSkip }: OnboardingF
   }
 
   const missingImport = dataChoice === 'import' && backup === null
+  const prefsSaveBlocked = prefsSave.pending || prefsSave.error !== null
   const nextDisabled =
-    (step === 2 && !prefsValid) || (step === 3 && (existingData === null || missingImport))
+    (step === 2 && !prefsValid) ||
+    (step === 3 && (existingData === null || missingImport || prefsSaveBlocked)) ||
+    (step === 4 && prefsSaveBlocked)
 
   const content = (
     <OnboardingLayout
@@ -144,11 +151,18 @@ export function OnboardingFlow({ mode: modeProp, onFinish, onSkip }: OnboardingF
       nextDisabled={nextDisabled}
       busy={busy || dataBusy}
       notice={
-        step === 2 && !prefsValid ? (
-          <p role="alert" className="text-xs text-error">
-            {t('onboarding.preferences.invalid')}
-          </p>
-        ) : null
+        <>
+          {step === 2 && !prefsValid ? (
+            <p role="alert" className="text-xs text-error">
+              {t('onboarding.preferences.invalid')}
+            </p>
+          ) : null}
+          {step !== 2 && prefsSave.error ? (
+            <p role="alert" className="text-xs text-error">
+              {prefsSave.error}
+            </p>
+          ) : null}
+        </>
       }
     >
       {resetWarning ? (
@@ -164,10 +178,16 @@ export function OnboardingFlow({ mode: modeProp, onFinish, onSkip }: OnboardingF
       ) : null}
       {step === 0 ? <WelcomeStep /> : null}
       {step === 1 ? <AppearanceStep /> : null}
-      {step === 2 ? <PreferencesStep onValidityChange={setPrefsValid} /> : null}
+      {step === 2 ? (
+        <PreferencesStep
+          onValidityChange={setPrefsValid}
+          onSaveStateChange={setPrefsSave}
+          externalSaveError={prefsSave.error}
+        />
+      ) : null}
       {step === 3 ? (
         <DataStep
-          existingData={existingData === true}
+          existingData={existingData}
           choice={dataChoice}
           onChoiceChange={changeChoice}
           backup={backup}

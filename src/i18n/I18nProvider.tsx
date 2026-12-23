@@ -30,6 +30,9 @@ export function I18nProvider({
     locale: Locale
     base: Locale | null | undefined
   } | null>(null)
+  if (optimistic !== null && (preference === optimistic.locale || preference !== optimistic.base)) {
+    setOptimistic(null)
+  }
   const optimisticLocale =
     optimistic !== null && optimistic.base === preference ? optimistic.locale : null
   const resolvedAuto = preference === undefined ? autoLocale : detectLocale()

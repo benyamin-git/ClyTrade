@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsI18nBridge } from '@/app/SettingsI18nBridge'
@@ -6,13 +6,19 @@ import type { Market } from '@/data/models/market'
 import { DEFAULT_PREFERENCES } from '@/data/models/settings'
 import type { Trade, TradeDraft } from '@/data/models/trade'
 import { clearSettings, setPreferences } from '@/data/repositories/settings.repo'
-import { clearTrades, createTrade, listTrades } from '@/data/repositories/trades.repo'
+import {
+  applyAutoClose,
+  clearTrades,
+  createTrade,
+  listTrades,
+} from '@/data/repositories/trades.repo'
 import { PreferencesGate } from '@/features/settings/components/PreferencesGate'
 import { SettingsProvider } from '@/features/settings/SettingsProvider'
 import { chooseOption } from '@/test/chooseOption'
 import type { SymbolCandidate } from '@/market/symbols'
 import { STALE_MS, type ProviderPrice } from '@/market/types'
 import { formatTime } from '@/lib/dates'
+import { useSymbolMappingSync } from '@/market/useSymbolMappingSync'
 import { TradeFormSheet } from './TradeFormSheet'
 
 const symbolState = vi.hoisted(() => ({
@@ -405,6 +411,101 @@ describe('TradeFormSheet validation', () => {
     const [saved] = await listTrades()
     expect(saved?.tags).toEqual(['scalp', 'btc', 'swing'])
   })
+
+  it('rejects an overlong symbol before saving', async () => {
+    renderForm(null)
+    await fillRequiredFields()
+    fireEvent.change(screen.getByLabelText('Symbol'), { target: { value: 'A'.repeat(65) } })
+    save()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Symbol cannot be longer than 64 characters.',
+    )
+    expect(await listTrades()).toEqual([])
+  })
+
+  it('rejects an overlong strategy', async () => {
+    renderForm(null)
+    await fillRequiredFields()
+    fireEvent.change(screen.getByLabelText('Strategy'), { target: { value: 's'.repeat(2001) } })
+    save()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Strategy cannot be longer than 2000 characters.',
+    )
+    expect(await listTrades()).toEqual([])
+  })
+
+  it('rejects overlong notes', async () => {
+    renderForm(null)
+    await fillRequiredFields()
+    fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'n'.repeat(10_001) } })
+    save()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Notes cannot be longer than 10000 characters.',
+    )
+    expect(await listTrades()).toEqual([])
+  })
+
+  it('rejects an overlong tag and too many tags', async () => {
+    renderForm(null)
+    await fillRequiredFields()
+    fireEvent.change(screen.getByLabelText('Tags'), { target: { value: 'a'.repeat(65) } })
+    save()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Each tag cannot be longer than 64 characters.',
+    )
+    expect(await listTrades()).toEqual([])
+
+    const manyTags = Array.from({ length: 101 }, (_, index) => `t${index}`).join(', ')
+    fireEvent.change(screen.getByLabelText('Tags'), { target: { value: manyTags } })
+    save()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('A trade can have at most 100 tags.')
+    expect(await listTrades()).toEqual([])
+  })
+
+  it('rejects finite values whose entry value or fees overflow', async () => {
+    renderForm(null)
+    await fillRequiredFields()
+    fireEvent.change(screen.getByLabelText('Entry price'), { target: { value: '1e308' } })
+    fireEvent.change(screen.getByLabelText('Size'), { target: { value: '1e1' } })
+    save()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'These prices, size and fees are too large to calculate safely. Check the values.',
+    )
+    expect(await listTrades()).toEqual([])
+
+    fireEvent.change(screen.getByLabelText('Entry price'), { target: { value: '100' } })
+    fireEvent.change(screen.getByLabelText('Size'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('Fees (total)'), { target: { value: '1e308' } })
+    fireEvent.change(screen.getByLabelText('Entry price'), { target: { value: '1e308' } })
+    save()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'These prices, size and fees are too large to calculate safely. Check the values.',
+    )
+    expect(await listTrades()).toEqual([])
+  })
+
+  it('rejects finite values whose exit PnL overflows', async () => {
+    renderForm(null)
+    await fillRequiredFields()
+    fireEvent.change(screen.getByLabelText('Entry price'), { target: { value: '1e154' } })
+    fireEvent.change(screen.getByLabelText('Size'), { target: { value: '1e154' } })
+    fireEvent.change(screen.getByLabelText('Exit price'), { target: { value: '1e308' } })
+    setDate('Opened', '2026-01-05')
+    setDate('Closed', '2026-01-06')
+    save()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'These prices, size and fees are too large to calculate safely. Check the values.',
+    )
+    expect(await listTrades()).toEqual([])
+  })
 })
 
 describe('TradeFormSheet auto-close', () => {
@@ -582,6 +683,88 @@ describe('TradeFormSheet auto-close', () => {
 
     const [trade] = await saveChanges(user)
     expect(trade?.autoClose).toBe(false)
+  })
+
+  it('preserves an auto-close that happens while the edit sheet is open', async () => {
+    const openedAt = Date.now()
+    const closedAt = openedAt + 1000
+    const seeded = await seedTrade({
+      market: 'crypto',
+      binanceSymbol: 'BTCUSDT',
+      stopPrice: 90,
+      targetPrice: 120,
+      autoClose: true,
+      notes: 'thesis',
+      tags: ['breakout'],
+      openedAt,
+    })
+    symbolState.bySymbol.set('BTCUSDT', [binanceCandidate()])
+    const user = userEvent.setup()
+    renderForm(seeded)
+
+    const entry = await screen.findByLabelText('Entry price')
+    fireEvent.change(entry, { target: { value: '105' } })
+    await applyAutoClose(seeded.id, {
+      level: 120,
+      at: closedAt,
+      direction: 'long',
+      targetPrice: 120,
+      stopPrice: 90,
+      note: 'hit target',
+    })
+
+    const [saved] = await saveChanges(user)
+    expect(saved).toMatchObject({
+      status: 'closed',
+      exitPrice: 120,
+      closedAt,
+      entryPrice: 105,
+      autoClose: false,
+      tags: ['breakout', 'auto-closed'],
+      notes: 'thesis\nhit target',
+    })
+  })
+
+  it('shows a conflict error when the trade auto-closed while manually closed', async () => {
+    const openedAt = Date.now() - 60_000
+    const seeded = await seedTrade({
+      market: 'crypto',
+      binanceSymbol: 'BTCUSDT',
+      stopPrice: 90,
+      targetPrice: 120,
+      autoClose: true,
+      openedAt,
+    })
+    symbolState.bySymbol.set('BTCUSDT', [binanceCandidate()])
+    const user = userEvent.setup()
+    renderForm(seeded)
+
+    await screen.findByLabelText('Symbol')
+    await user.type(screen.getByLabelText('Exit price'), '130')
+    fireEvent.change(screen.getByLabelText('Closed'), {
+      target: { value: toDateInput(Date.now()) },
+    })
+    await applyAutoClose(seeded.id, {
+      level: 120,
+      at: openedAt + 1000,
+      direction: 'long',
+      targetPrice: 120,
+      stopPrice: 90,
+      note: 'hit target',
+    })
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This trade changed while you were editing. Review it and try again.',
+    )
+    const [stored] = await listTrades()
+    expect(stored).toMatchObject({
+      status: 'closed',
+      exitPrice: 120,
+      closedAt: openedAt + 1000,
+      tags: ['auto-closed'],
+      notes: 'hit target',
+    })
   })
 })
 
@@ -1020,7 +1203,68 @@ describe('TradeFormSheet mapping clearing', () => {
     await user.type(screen.getByLabelText('Entry price'), '100')
     await user.type(screen.getByLabelText('Size'), '1')
     const [trade] = await saveNewTrade(user)
-    expect(trade).toMatchObject({ binanceSymbol: null, coingeckoId: null })
+    expect(trade).toMatchObject({ binanceSymbol: null, coingeckoId: null, mappingOptOut: true })
+  })
+
+  it('saves an explicit None opt-out for an open trade and stays unmapped after sync', async () => {
+    const seeded = await seedTrade({
+      symbol: 'BTC',
+      market: 'crypto',
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: null,
+    })
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const user = userEvent.setup()
+    renderForm(seeded)
+
+    const picker = await screen.findByLabelText('Market symbol')
+    await chooseOption(user, picker, 'Select a symbol')
+    const [saved] = await saveChanges(user)
+    expect(saved).toMatchObject({
+      symbol: 'BTC',
+      binanceSymbol: null,
+      coingeckoId: null,
+      mappingOptOut: true,
+    })
+
+    const first = renderHook(() => useSymbolMappingSync())
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    first.unmount()
+    renderHook(() => useSymbolMappingSync())
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    const [stored] = await listTrades()
+    expect(stored).toMatchObject({
+      binanceSymbol: null,
+      coingeckoId: null,
+      mappingOptOut: true,
+    })
+  })
+
+  it('clears the opt-out when a candidate is chosen for an open trade', async () => {
+    const seeded = await seedTrade({
+      symbol: 'BTC',
+      market: 'crypto',
+      binanceSymbol: null,
+      coingeckoId: null,
+      mappingOptOut: true,
+    })
+    symbolState.bySymbol.set('BTC', [binanceCandidate()])
+    const user = userEvent.setup()
+    renderForm(seeded)
+
+    const picker = await screen.findByLabelText('Market symbol')
+    await chooseOption(user, picker, 'BTCUSDT — BTCUSDT (Binance)')
+    const [saved] = await saveChanges(user)
+    expect(saved).toMatchObject({
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: null,
+      mappingOptOut: false,
+    })
   })
 })
 

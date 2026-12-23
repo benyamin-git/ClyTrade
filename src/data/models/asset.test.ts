@@ -38,6 +38,8 @@ describe('asset schema validation', () => {
     ['negative price', { currentPrice: -2 }],
     ['empty id', { id: '' }],
     ['oversized symbol', { symbol: 'x'.repeat(65) }],
+    ['overflowing cost', { quantity: 1e308, averageCost: 1e308, currentPrice: null }],
+    ['overflowing value', { quantity: 1e308, averageCost: 0, currentPrice: 1e308 }],
   ])('rejects %s', (_name, overrides) => {
     expect(assetSchema.safeParse(asset(overrides)).success).toBe(false)
   })
@@ -62,5 +64,13 @@ describe('asset schema validation', () => {
     expect([id, createdAt, updatedAt]).toEqual(['asset-1', 1000, 1000])
     expect(assetDraftSchema.safeParse(draft).success).toBe(true)
     expect(assetDraftSchema.safeParse({ ...draft, quantity: 0 }).success).toBe(false)
+    expect(
+      assetDraftSchema.safeParse({
+        ...draft,
+        quantity: 1e308,
+        averageCost: 1e308,
+        currentPrice: null,
+      }).success,
+    ).toBe(false)
   })
 })

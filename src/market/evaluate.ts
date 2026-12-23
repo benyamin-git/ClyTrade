@@ -7,6 +7,7 @@ import {
   tradeConfigKey,
   tradeDedupeKey,
 } from './dedupe'
+import { isWatchableTrade } from './tradeEligibility'
 import { priceKeyFor, type ProviderPrice } from './types'
 
 export interface EvaluationInput {
@@ -305,9 +306,7 @@ export function evaluatePrices(input: EvaluationInput): EvaluationResult {
   const ruleUpdates: AlertRuleUpdate[] = []
 
   for (const trade of input.trades) {
-    if (trade.isSample === true) continue
-    if (trade.market !== 'crypto' || trade.status !== 'open') continue
-    if (trade.binanceSymbol === null && trade.coingeckoId === null) continue
+    if (!isWatchableTrade(trade)) continue
 
     const price = input.prices.get(priceKeyFor(trade))
     if (!price) continue

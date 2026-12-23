@@ -45,6 +45,7 @@ const tradeBase = z.object({
   autoClose: z.boolean().default(false),
   binanceSymbol: z.string().max(128).nullable().default(null),
   coingeckoId: z.string().max(128).nullable().default(null),
+  mappingOptOut: z.boolean().optional(),
   isSample: z.boolean().optional(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
@@ -56,13 +57,29 @@ function refineTrade(
     status: 'open' | 'closed'
     entryPrice: number
     exitPrice: number | null
+    size: number
     stopPrice: number | null
     targetPrice: number | null
+    fees: number
     openedAt: number
     closedAt: number | null
   },
   ctx: z.RefinementCtx,
 ): void {
+  const notional = value.entryPrice * value.size
+  if (!Number.isFinite(notional)) {
+    ctx.addIssue({ code: 'custom', path: ['size'], message: 'Entry value overflows finite range' })
+  } else if (!Number.isFinite(notional + value.fees)) {
+    ctx.addIssue({ code: 'custom', path: ['fees'], message: 'Entry value plus fees overflows' })
+  }
+  if (value.exitPrice !== null) {
+    const grossPnl = (value.exitPrice - value.entryPrice) * value.size
+    if (!Number.isFinite(grossPnl)) {
+      ctx.addIssue({ code: 'custom', path: ['exitPrice'], message: 'PnL overflows finite range' })
+    } else if (!Number.isFinite(grossPnl - value.fees)) {
+      ctx.addIssue({ code: 'custom', path: ['fees'], message: 'Net PnL overflows finite range' })
+    }
+  }
   if (value.direction === 'long') {
     if (value.stopPrice !== null && value.stopPrice >= value.entryPrice) {
       ctx.addIssue({

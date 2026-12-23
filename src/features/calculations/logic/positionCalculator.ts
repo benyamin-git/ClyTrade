@@ -135,10 +135,11 @@ export function calculatePosition(input: PositionCalculatorInput): PositionCalcu
     feeKnown && feePerSide !== null && targetSide !== null && targetSide > 0 && targetPrice !== null
       ? targetSide - (entryPrice + targetPrice) * feePerSide
       : null
-  const rr =
+  const rawRr =
     netRewardPerUnit !== null && lossPerUnit !== null && lossPerUnit > 0 && netRewardPerUnit >= 0
       ? netRewardPerUnit / lossPerUnit
       : null
+  const rr = finite(rawRr)
 
   let recommendedRiskPercent: number | null = null
   if (feeKnown && rr !== null && rr > 0 && winRatePercent !== null) {
@@ -223,7 +224,7 @@ export function calculatePosition(input: PositionCalculatorInput): PositionCalcu
     recommendedRiskAmount: finite(recommendedRiskAmount),
     riskAmount: finite(riskAmount),
     riskSource,
-    rr: finite(rr),
+    rr,
     pnl: finite(pnl),
     notional: finite(notional),
     unitSize: finite(unitSize),

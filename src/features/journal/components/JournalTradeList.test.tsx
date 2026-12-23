@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Trade } from '@/data/models/trade'
 import { I18nProvider } from '@/i18n/I18nProvider'
+import { formatDate } from '@/lib/dates'
 import { STALE_MS, type ProviderPrice } from '@/market/types'
 import { toTradeRows } from '../logic/tradeRows'
 import { JournalTradeList } from './JournalTradeList'
@@ -50,6 +51,17 @@ function quote(price: number, fetchedAt: number): ProviderPrice {
     price,
     fetchedAt,
     sourceTimestamp: null,
+  }
+}
+
+function tradeLabels(trade: Trade) {
+  const side = trade.direction === 'long' ? 'Long' : 'Short'
+  const status = trade.status === 'open' ? 'Open' : 'Closed'
+  const date = formatDate(trade.openedAt)
+  return {
+    card: `${trade.symbol} ${side} trade, ${status}, opened ${date}`,
+    edit: `Edit ${trade.symbol} ${side} trade, ${status}, opened ${date}`,
+    delete: `Delete ${trade.symbol} ${side} trade, ${status}, opened ${date}`,
   }
 }
 
@@ -114,7 +126,7 @@ describe('JournalTradeList', () => {
     await userEvent.click(screen.getByText('BTCUSDT'))
     expect(onEdit).not.toHaveBeenCalled()
 
-    const editButton = screen.getByRole('button', { name: 'Edit BTCUSDT' })
+    const editButton = screen.getByRole('button', { name: tradeLabels(trade).edit })
     expect(editButton).not.toHaveAccessibleName(/private thesis/)
     expect(editButton).not.toHaveAccessibleName(/Breakout/)
     await userEvent.click(editButton)
@@ -164,8 +176,8 @@ describe('JournalTradeList', () => {
     const card = within(row).getByRole('article')
     const header = card.querySelector('header')
     expect(header).not.toBeNull()
-    expect(header).toContainElement(screen.getByRole('button', { name: 'Edit BTCUSDT' }))
-    expect(header).toContainElement(screen.getByRole('button', { name: 'Delete BTCUSDT' }))
+    expect(header).toContainElement(screen.getByRole('button', { name: tradeLabels(trade).edit }))
+    expect(header).toContainElement(screen.getByRole('button', { name: tradeLabels(trade).delete }))
 
     const metrics = card.querySelector('dl')
     expect(metrics).not.toBeNull()
@@ -175,9 +187,51 @@ describe('JournalTradeList', () => {
     const footer = card.querySelector('footer')
     expect(footer).not.toBeNull()
     expect(footer?.parentElement).toBe(card)
-    expect(footer).toContainElement(within(card).getByText('private thesis details'))
-    expect(footer).toContainElement(within(card).getByText('Breakout'))
+    const note = within(card).getByText('private thesis details')
+    expect(footer).toContainElement(note)
+    expect(note).toHaveClass('break-words', '[overflow-wrap:anywhere]')
+    const strategy = within(card).getByText('Breakout')
+    expect(footer).toContainElement(strategy)
+    expect(strategy).toHaveClass(
+      'max-w-full',
+      'min-h-6',
+      'text-start',
+      'whitespace-normal',
+      'break-words',
+    )
     expect(footer).toContainElement(within(card).getByText('#scalp'))
+  })
+
+  it('gives same-symbol cards and actions unique accessible names', () => {
+    const longTrade: Trade = closedTrade
+    const shortTrade: Trade = {
+      ...closedTrade,
+      id: 'trade-3',
+      direction: 'short',
+      openedAt: closedTrade.openedAt + 86_400_000,
+    }
+    render(
+      <I18nProvider preference="en">
+        <JournalTradeList
+          rows={toTradeRows([longTrade, shortTrade], true)}
+          currency="USD"
+          prices={new Map()}
+          now={0}
+          onEdit={() => undefined}
+          onDelete={() => undefined}
+        />
+      </I18nProvider>,
+    )
+
+    const articles = screen.getAllByRole('article')
+    expect(articles).toHaveLength(2)
+    expect(new Set(articles.map((article) => article.getAttribute('aria-label'))).size).toBe(2)
+    expect(screen.getByRole('article', { name: tradeLabels(longTrade).card })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: tradeLabels(shortTrade).card })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: tradeLabels(longTrade).edit })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: tradeLabels(shortTrade).edit })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: tradeLabels(longTrade).delete })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: tradeLabels(shortTrade).delete })).toBeInTheDocument()
   })
 
   it('shows net PnL and R on the first line and entry/exit moves on closed trades', () => {
@@ -234,6 +288,28 @@ describe('JournalTradeList', () => {
 
     expect(screen.getByText('Stale')).toBeInTheDocument()
     expect(screen.getByText('110')).toBeInTheDocument()
+  })
+
+  it('uses neutral metric styling for stale open trades without hiding values', () => {
+    const fetchedAt = 1_000_000
+    renderTrade(openTrade, {
+      prices: new Map([['binance:BTCUSDT', quote(110, fetchedAt)]]),
+      now: fetchedAt + STALE_MS + 1,
+    })
+
+    expect(screen.getByText('Stale')).toBeInTheDocument()
+    const pnl = screen.getByText('$8')
+    expect(pnl).toHaveClass('text-on-surface-variant')
+    expect(pnl).not.toHaveClass('text-profit')
+    expect(pnl).not.toHaveClass('text-loss')
+    const rMultiple = screen.getByText('1.14R')
+    expect(rMultiple).toHaveClass('text-on-surface-variant')
+    expect(rMultiple).not.toHaveClass('text-profit')
+    expect(rMultiple).not.toHaveClass('text-loss')
+    const move = screen.getByText('10%')
+    expect(move).toHaveClass('text-on-surface-variant')
+    expect(move).not.toHaveClass('text-profit')
+    expect(move).not.toHaveClass('text-loss')
   })
 
   it('shows a dash for an open trade without a quote on the first line and current price', () => {

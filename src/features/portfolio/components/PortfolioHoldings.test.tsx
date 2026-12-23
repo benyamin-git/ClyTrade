@@ -4,9 +4,32 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Asset } from '@/data/models/asset'
 import { I18nProvider } from '@/i18n/I18nProvider'
+import { formatNumber } from '@/lib/format'
 import type { ProviderPrice } from '@/market/types'
 import { toAssetRows } from '../logic/assetFilters'
 import { PortfolioHoldings } from './PortfolioHoldings'
+
+const marketLabels = {
+  crypto: 'Crypto',
+  forex: 'Forex',
+  stocks: 'Stocks',
+  futures: 'Futures',
+  commodities: 'Commodities',
+  indices: 'Indices',
+  bonds: 'Bonds',
+  options: 'Options',
+  unspecified: 'Unspecified',
+} as const
+
+function holdingLabels(asset: Asset) {
+  const market = marketLabels[asset.market]
+  const quantity = formatNumber(asset.quantity, { maximumFractionDigits: 8 })
+  return {
+    card: `${asset.symbol} holding, ${market}, quantity ${quantity}`,
+    edit: `Edit ${asset.symbol} holding, ${market}, quantity ${quantity}`,
+    delete: `Delete ${asset.symbol} holding, ${market}, quantity ${quantity}`,
+  }
+}
 
 function asset(overrides: Partial<Asset> & Pick<Asset, 'id' | 'symbol'>): Asset {
   return {
@@ -76,7 +99,7 @@ describe('PortfolioHoldings', () => {
     expect(screen.getByText('at cost')).toBeInTheDocument()
     expect(screen.queryByText('Manual')).not.toBeInTheDocument()
     expect(document.querySelector('time')).toBeNull()
-    const editButton = screen.getByRole('button', { name: 'Edit USDT' })
+    const editButton = screen.getByRole('button', { name: holdingLabels(manual).edit })
     expect(editButton.closest('.hidden')).toBeNull()
 
     await userEvent.click(screen.getByText('USDT'))
@@ -86,7 +109,7 @@ describe('PortfolioHoldings', () => {
     expect(onEdit).toHaveBeenCalledTimes(1)
     expect(onEdit.mock.calls[0]?.[0]).toMatchObject({ id: 'usdt' })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete USDT' }))
+    await userEvent.click(screen.getByRole('button', { name: holdingLabels(manual).delete }))
     expect(onDelete).toHaveBeenCalledTimes(1)
     expect(onDelete.mock.calls[0]?.[0]).toMatchObject({ id: 'usdt' })
     expect(onEdit).toHaveBeenCalledTimes(1)
@@ -107,7 +130,8 @@ describe('PortfolioHoldings', () => {
 
     expect(screen.getByText('USDT').closest('button')).toBeNull()
     expect(screen.getByText('private note').closest('button')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Edit USDT holding' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit USDT' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: holdingLabels(manual).edit })).toBeInTheDocument()
   })
 
   it('renders invalid rows without an allocation share or dot', () => {
@@ -210,8 +234,8 @@ describe('PortfolioHoldings', () => {
     const card = within(row).getByRole('article')
     const header = card.querySelector('header')
     expect(header).not.toBeNull()
-    expect(header).toContainElement(screen.getByRole('button', { name: 'Edit BTC' }))
-    expect(header).toContainElement(screen.getByRole('button', { name: 'Delete BTC' }))
+    expect(header).toContainElement(screen.getByRole('button', { name: holdingLabels(btc).edit }))
+    expect(header).toContainElement(screen.getByRole('button', { name: holdingLabels(btc).delete }))
 
     const metrics = card.querySelector('dl')
     expect(metrics).not.toBeNull()
@@ -220,5 +244,38 @@ describe('PortfolioHoldings', () => {
 
     const note = within(card).getByText('Core holding, added on dips.')
     expect(note.parentElement).toBe(card)
+    expect(note).toHaveClass('break-words', '[overflow-wrap:anywhere]')
+  })
+
+  it('gives same-symbol holdings and actions unique accessible names', () => {
+    const cryptoHolding = asset({
+      id: 'usdt-crypto',
+      symbol: 'USDT',
+      market: 'crypto',
+      quantity: 100,
+    })
+    const forexHolding = asset({
+      id: 'usdt-forex',
+      symbol: 'USDT',
+      market: 'forex',
+      quantity: 200,
+    })
+    renderHoldings({ assets: [cryptoHolding, forexHolding] })
+
+    const articles = screen.getAllByRole('article')
+    expect(articles).toHaveLength(2)
+    expect(new Set(articles.map((article) => article.getAttribute('aria-label'))).size).toBe(2)
+    expect(
+      screen.getByRole('article', { name: holdingLabels(cryptoHolding).card }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('article', { name: holdingLabels(forexHolding).card }),
+    ).toBeInTheDocument()
+    for (const holding of [cryptoHolding, forexHolding]) {
+      expect(screen.getByRole('button', { name: holdingLabels(holding).edit })).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', { name: holdingLabels(holding).delete }),
+      ).toBeInTheDocument()
+    }
   })
 })

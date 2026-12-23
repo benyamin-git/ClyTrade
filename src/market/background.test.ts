@@ -221,6 +221,7 @@ describe('buildBackgroundSnapshot', () => {
         trade({ id: 'stop-only', targetPrice: null }),
         trade({ id: 'forex', market: 'forex' }),
         trade({ id: 'unmapped', binanceSymbol: null, coingeckoId: null }),
+        trade({ id: 'sample', isSample: true }),
       ],
     })
 

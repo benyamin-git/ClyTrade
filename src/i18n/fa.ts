@@ -79,7 +79,7 @@ export const fa = {
     },
     title: 'فیلترها',
     triState: {
-      any: 'هیچ‌کدام',
+      any: 'همه',
       has: 'دارد',
       missing: 'ندارد',
     },
@@ -424,6 +424,8 @@ export const fa = {
       deleteHint: 'این قاعدهٔ هشدار را برای همیشه حذف می‌کند. این کار قابل بازگشت نیست.',
       validation: {
         symbolRequired: 'رمزارز و نماد بازار آن را انتخاب کنید.',
+        symbolTooLong: 'نماد نمی‌تواند بیشتر از 64 نویسه باشد.',
+        noteTooLong: 'یادداشت نمی‌تواند بیشتر از 2000 نویسه باشد.',
         priceModeRequired: 'حالت قیمت را انتخاب کنید.',
         levelPositive: 'سطح باید بزرگ‌تر از 0 باشد.',
         rangePositive: 'کف و سقف محدوده باید بزرگ‌تر از 0 باشند.',
@@ -512,10 +514,11 @@ export const fa = {
       emptyTitle: 'هنوز قاعدهٔ هشداری ندارید',
       emptyDescription:
         'یک قاعدهٔ قیمتی یا درصدی بسازید تا با رسیدن بازار به سطح مورد نظرتان خبردار شوید.',
-      editAria: 'ویرایش هشدار {{symbol}}',
-      deleteAria: 'حذف هشدار {{symbol}}',
-      pauseAria: 'توقف موقت هشدار {{symbol}}',
-      resumeAria: 'از سرگیری هشدار {{symbol}}',
+      ruleCardAria: 'هشدار {{mode}} {{symbol}}، {{value}}',
+      editAria: 'ویرایش هشدار {{mode}} {{symbol}}، {{value}}',
+      deleteAria: 'حذف هشدار {{mode}} {{symbol}}، {{value}}',
+      pauseAria: 'توقف موقت هشدار {{mode}} {{symbol}}، {{value}}',
+      resumeAria: 'از سرگیری هشدار {{mode}} {{symbol}}، {{value}}',
       lastFired: 'آخرین اجرا {{time}}',
       stale: 'کهنه · آخرین مقدار شناخته‌شده',
       neverFired: 'هرگز اجرا نشده',
@@ -525,8 +528,9 @@ export const fa = {
       tradeBadge: 'معاملهٔ ژورنال',
       priceUnavailable:
         'قیمت زنده‌ای برای این معامله موجود نیست. در این نسخه فقط قیمت رمزارزها ارائه می‌شود.',
-      tradeEditAria: 'ویرایش معاملهٔ {{symbol}}',
-      tradeDeleteAria: 'حذف هشدار معاملهٔ {{symbol}}',
+      tradeCardAria: 'هشدار معاملهٔ {{direction}} {{symbol}}، بازشده در {{date}}',
+      tradeEditAria: 'ویرایش هشدار معاملهٔ {{direction}} {{symbol}}، بازشده در {{date}}',
+      tradeDeleteAria: 'حذف هشدار معاملهٔ {{direction}} {{symbol}}، بازشده در {{date}}',
       tradeDeleteTitle: 'حذف هشدار معامله؟',
       tradeDeleteConfirm:
         'تارگت و حد ضرر از {{symbol}} حذف شود؟ معاملهٔ باز در ژورنال باقی می‌ماند.',
@@ -643,8 +647,9 @@ export const fa = {
     deleteConfirm: 'معاملهٔ {{symbol}} حذف شود؟ این کار قابل بازگشت نیست.',
     deleteFailed: 'حذف این معامله ممکن نشد. دوباره تلاش کنید.',
     deleteTitle: 'حذف معامله',
-    editAria: 'ویرایش {{symbol}}',
-    deleteAria: 'حذف {{symbol}}',
+    tradeCardAria: 'معاملهٔ {{side}} {{symbol}}، {{status}}، بازشده در {{date}}',
+    editAria: 'ویرایش معاملهٔ {{side}} {{symbol}}، {{status}}، بازشده در {{date}}',
+    deleteAria: 'حذف معاملهٔ {{side}} {{symbol}}، {{status}}، بازشده در {{date}}',
     columns: {
       closed: 'تاریخ خروج',
       currentPrice: 'قیمت فعلی',
@@ -712,7 +717,15 @@ export const fa = {
       exitRequiresClosed: 'با ثبت قیمت خروج، تاریخ خروج الزامی است.',
       closedRequiresExit: 'با ثبت تاریخ خروج، قیمت خروج الزامی است.',
       closedBeforeOpened: 'تاریخ خروج نمی‌تواند پیش از تاریخ ورود باشد.',
+      changedDuringEdit: 'این معامله هنگام ویرایش تغییر کرد. آن را بررسی و دوباره تلاش کنید.',
       saveFailed: 'ذخیرهٔ این معامله ممکن نشد. مقادیر را بررسی و دوباره تلاش کنید.',
+      symbolTooLong: 'نماد نمی‌تواند بیشتر از 64 نویسه باشد.',
+      strategyTooLong: 'استراتژی نمی‌تواند بیشتر از 2000 نویسه باشد.',
+      notesTooLong: 'یادداشت‌ها نمی‌توانند بیشتر از 10000 نویسه باشند.',
+      tagTooLong: 'هر برچسب نمی‌تواند بیشتر از 64 نویسه باشد.',
+      tooManyTags: 'هر معامله حداکثر می‌تواند 100 برچسب داشته باشد.',
+      amountsTooLarge:
+        'این قیمت‌ها، سایز و کارمزد برای محاسبهٔ ایمن بیش از حد بزرگ‌اند. مقادیر را بررسی کنید.',
     },
     stats: {
       averageR: 'میانگین R',
@@ -779,8 +792,9 @@ export const fa = {
     deleteConfirm: 'دارایی {{symbol}} حذف شود؟ این کار قابل بازگشت نیست.',
     deleteFailed: 'حذف این دارایی ممکن نشد. دوباره تلاش کنید.',
     deleteTitle: 'حذف دارایی',
-    editAria: 'ویرایش {{symbol}}',
-    deleteAria: 'حذف {{symbol}}',
+    holdingCardAria: 'دارایی {{symbol}}، {{market}}، مقدار {{quantity}}',
+    editAria: 'ویرایش دارایی {{symbol}}، {{market}}، مقدار {{quantity}}',
+    deleteAria: 'حذف دارایی {{symbol}}، {{market}}، مقدار {{quantity}}',
     atCost: 'به قیمت خرید',
     staleBadge: 'قدیمی',
     columns: {
@@ -810,7 +824,13 @@ export const fa = {
       quantityPositive: 'مقدار باید بزرگ‌تر از 0 باشد.',
       avgCostRequired: 'میانگین قیمت خرید الزامی است.',
       avgCostNegative: 'میانگین قیمت خرید نمی‌تواند منفی باشد.',
+      changedDuringEdit: 'این دارایی هنگام ویرایش تغییر کرد. آن را بررسی و دوباره تلاش کنید.',
       saveFailed: 'ذخیرهٔ این دارایی ممکن نشد. مقادیر را بررسی و دوباره تلاش کنید.',
+      symbolTooLong: 'نماد نمی‌تواند بیشتر از 64 نویسه باشد.',
+      nameTooLong: 'نام نمی‌تواند بیشتر از 200 نویسه باشد.',
+      notesTooLong: 'یادداشت‌ها نمی‌توانند بیشتر از 10000 نویسه باشند.',
+      amountsTooLarge:
+        'ارزش دارایی برای محاسبهٔ ایمن بیش از حد بزرگ است. مقدار، میانگین قیمت خرید و قیمت فعلی را بررسی کنید.',
     },
     stats: {
       allocation: 'تخصیص',
@@ -834,7 +854,9 @@ export const fa = {
       totalValue: 'ارزش کل',
       unrealizedPnl: 'سود و زیان تحقق‌نیافته',
       valuationNote:
-        'دارایی‌های بدون قیمت زنده به قیمت خرید ارزش‌گذاری می‌شوند، بنابراین سود و زیان آن‌ها {{zero}} نمایش داده می‌شود. برای دیدن سود و زیان تحقق‌نیافتهٔ زنده، قیمت زنده را در نمای کلی روشن کنید.',
+        'دارایی‌های بدون قیمت زنده به میانگین بها ارزش‌گذاری می‌شوند، بنابراین سود و زیان آن‌ها {{zero}} نمایش داده می‌شود.',
+      valuationNoteLive:
+        'برای دیدن سود و زیان تحقق‌نیافتهٔ زنده، قیمت زنده را برای یک دارایی رمزارز روشن کنید.',
     },
   },
   theme: {

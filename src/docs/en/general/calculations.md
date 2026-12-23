@@ -29,7 +29,7 @@ Account size and risk per trade come from **Preferences**. The currency shown is
 - **Break-even win rate** — win rate needed to break even at the current RR; stays blank when RR is unavailable.
 - **Expectancy** — expected result in R at the entered win rate and RR; stays blank when RR is unavailable.
 - **Recommended risk** — one-eighth Kelly as a percent of account.
-- **Maximum leverage** — highest multiple of 5 that keeps 20% beyond the stop, shown as the Leverage placeholder when blank.
+- **Maximum leverage** — highest multiple of 5 that keeps 20% beyond the stop, with a minimum of 1×, shown as the Leverage placeholder when blank.
 
 ## Formulas
 
@@ -157,7 +157,7 @@ $$
 - Fees are charged on notional at entry and on the exit.
 - Stops and targets are assumed to fill at their exact prices — no slippage and no funding.
 - Liquidation is an isolated-margin estimate with the full position margin posted and no added collateral. Exchange formulas differ slightly, so treat it as a planning estimate.
-- The maximum leverage keeps a 20% cushion beyond the stop distance and rounds down to the highest multiple of 5. A manual leverage above it triggers the warning when liquidation comes before the stop.
+- The maximum leverage keeps a 20% cushion beyond the stop distance and rounds down to the highest multiple of 5, with a minimum of 1×. A manual leverage above it triggers the warning when liquidation comes before the stop.
 - Distances and percentages are measured against the entry price.
 - Results that need missing inputs stay blank. Wrong-side stop or target levels produce no distance or reward for that side.
 - Risk fallbacks and "% of account" results need a positive account size; a typed currency risk still works without one.
@@ -165,7 +165,7 @@ $$
 
 ## Worked example
 
-Account size is \$10,000 with no Preferences risk per trade set. Enter Risk \$500, Entry price \$100, Target price \$110, Stop price \$95, Fee per side 0.1%, leave Leverage blank, and set Maintenance margin 0.5% and Win rate 50%.
+Account size is \$10,000 with no Preferences risk per trade set. Enter Risk \$500, Entry price \$100, Target price \$110, Stop price \$95, Fee per side 0.1%, leave Leverage blank, and set Maintenance margin 0.5% and Win rate 50%. Worked-example amounts are shown at full precision; the default **Simplified numbers** display setting rounds displayed amounts and prices to up to four significant digits.
 
 - Direction is **long**; stop distance is \$5 (5%) and target distance is \$10 (10%).
 - Loss per unit is `5 + (100 + 95) × 0.001 = 5.195` and net reward per unit is `10 − (100 + 110) × 0.001 = 9.79`, so RR is **1.8845**, shown as **1.88RR**.

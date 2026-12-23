@@ -650,3 +650,106 @@ describe('v4 data migration', () => {
     expect(longEvent?.note).toHaveLength(2000)
   })
 })
+
+describe('v5 alert percent migration', () => {
+  beforeEach(async () => {
+    await Dexie.delete(DB_NAME)
+  })
+
+  afterEach(async () => {
+    await Dexie.delete(DB_NAME)
+  })
+
+  function alertRow(id: string, overrides: Record<string, unknown> = {}) {
+    return {
+      id,
+      kind: 'percent',
+      symbol: 'BTC',
+      binanceSymbol: 'BTCUSDT',
+      coingeckoId: 'bitcoin',
+      priceMode: null,
+      level: null,
+      rangeLow: null,
+      rangeHigh: null,
+      percent: 50,
+      percentDirection: 'up',
+      repeat: 'once',
+      cooldownMinutes: 60,
+      referencePrice: 100,
+      lastPrice: null,
+      armed: true,
+      enabled: true,
+      note: null,
+      lastFiredAt: null,
+      createdAt: 1,
+      updatedAt: 2,
+      ...overrides,
+    }
+  }
+
+  async function seedV4Alerts(alerts: Record<string, unknown>[]): Promise<void> {
+    const legacy = new Dexie(DB_NAME)
+    legacy.version(4).stores({
+      trades: 'id, symbol, direction, status, openedAt, closedAt, updatedAt',
+      assets: 'id, symbol, updatedAt',
+      settings: 'key, updatedAt',
+      priceCache: 'key, symbol, provider, fetchedAt',
+      marketSymbols: 'id, provider, symbol, rank, updatedAt',
+      priceAlerts: 'id, symbol, updatedAt, lastFiredAt',
+      alertEvents: 'id, kind, tradeId, ruleId, symbol, at, status, readAt',
+      alertDedupe: 'key, updatedAt',
+    })
+    await legacy.open()
+    await legacy.table('priceAlerts').bulkAdd(alerts)
+    legacy.close()
+  }
+
+  it('clamps legacy up percent rules above 1000, clamps legacy down rules below 100, disables them and leaves valid rules untouched', async () => {
+    await seedV4Alerts([
+      alertRow('legacy-up', { percent: 5000, note: 'legacy' }),
+      alertRow('legacy-down', { percent: 5000, percentDirection: 'down', note: 'legacy-down' }),
+      alertRow('valid-up', { percent: 50, note: 'keep' }),
+    ])
+
+    const legacy = await db.priceAlerts.get('legacy-up')
+    const legacyDown = await db.priceAlerts.get('legacy-down')
+    const valid = await db.priceAlerts.get('valid-up')
+
+    expect(legacy).toMatchObject({
+      percent: 1000,
+      percentDirection: 'up',
+      enabled: false,
+      note: 'legacy',
+      updatedAt: 2,
+    })
+    expect(() => priceAlertSchema.parse(legacy)).not.toThrow()
+    expect(legacyDown).toMatchObject({
+      percent: 99.99,
+      percentDirection: 'down',
+      enabled: false,
+      note: 'legacy-down',
+      updatedAt: 2,
+    })
+    expect(() => priceAlertSchema.parse(legacyDown)).not.toThrow()
+    expect(valid).toMatchObject({
+      percent: 50,
+      percentDirection: 'up',
+      enabled: true,
+      note: 'keep',
+      updatedAt: 2,
+    })
+    expect(() => priceAlertSchema.parse(valid)).not.toThrow()
+  })
+
+  it('deletes legacy percent rules with invalid percent values and keeps valid rules', async () => {
+    await seedV4Alerts([
+      alertRow('zero-percent', { percent: 0 }),
+      alertRow('infinite-percent', { percent: Number.POSITIVE_INFINITY }),
+      alertRow('valid-up', { percent: 50 }),
+    ])
+
+    expect(await db.priceAlerts.get('zero-percent')).toBeUndefined()
+    expect(await db.priceAlerts.get('infinite-percent')).toBeUndefined()
+    expect(await db.priceAlerts.get('valid-up')).toMatchObject({ percent: 50, enabled: true })
+  })
+})
