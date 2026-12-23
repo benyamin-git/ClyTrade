@@ -606,10 +606,12 @@ describe('PreferencesPage persistence feedback', () => {
       resolveDelete = resolve
     })
     const deleteSetting = db.settings.delete.bind(db.settings)
-    const deleteSpy = vi.spyOn(db.settings, 'delete').mockImplementationOnce(async (key) => {
+    const deleteSpy = vi.spyOn(db.settings, 'delete').mockImplementationOnce((async (
+      key: string,
+    ) => {
       await pendingDelete
-      await deleteSetting(key as string)
-    })
+      await deleteSetting(key)
+    }) as never)
     try {
       await user.click(screen.getByRole('button', { name: 'Clear key' }))
       await waitFor(() => expect(deleteSpy).toHaveBeenCalledOnce())
