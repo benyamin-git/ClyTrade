@@ -515,7 +515,7 @@ dependencies = [
 
 [[package]]
 name = "clytrade"
-version = "0.13.15"
+version = "0.13.16"
 dependencies = [
  "notify-rust",
  "reqwest 0.12.28",

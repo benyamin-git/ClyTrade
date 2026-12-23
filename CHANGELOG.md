@@ -6,6 +6,29 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.16] - 2026-12-23
+
+### Changed
+
+- Auto-mapping now respects an explicit **None** symbol choice, retries after switching provider, and maps live-priced sample crypto assets.
+- Symbol and Strategy sorting is now locale-aware A→Z instead of UTF-16 code-unit order.
+- Calculator fee and maintenance defaults keep following Preferences until those fields are edited, including when Preferences load late.
+- Sort sheet field choices use a labelled radio group, and long notes and strategy chips wrap instead of clipping.
+
+### Fixed
+
+- Saving a trade edit no longer undoes a concurrent auto-close, manual close-at-level cannot race auto-close, and live-price updates no longer overwrite a newer quote or land on the wrong symbol.
+- Reopened setup and confirmation sheets stack and restore history correctly on Android back, including the Replace confirmation, the navigation drawer and the SelectField menu.
+- Preferences keep stored values when text is unparseable, CoinGecko key Clear/Save completion no longer clobbers newer typing, and a failed preference save stays visible when advancing onboarding.
+- Onboarding no longer leaves a hidden Fresh choice selected after checking existing data, and a stale optimistic locale no longer reapplies after a later preference change.
+- Alert Rules lists only watchable open crypto trades, excluding sample and non-crypto trades.
+- Static holdings sort by their displayed $0 / 0% PnL instead of treating it as missing, negative zero is formatted as zero, and extreme finite inputs no longer produce non-finite metrics or calculator RR.
+- Percent alert rules are capped at 1000%, with a Dexie v5 repair migration that clamps or disables legacy out-of-range rules; forms enforce length limits and parse `50 %` correctly.
+- Feed cards expose contextual accessible names for edit and delete actions, and the Sort button no longer squeezes the section heading on narrow screens and Persian.
+- Portfolio Stats valuation notes suggest live pricing only for live-capable crypto and use neutral cost-valuation copy for other static holdings.
+- Replace imports report the actual number of settings written, and the third-party notices now list `es-toolkit 1.54.0`.
+- Documentation, README and AGENTS copy match current behavior (live pricing, stale quotes, simplified numbers, maximum leverage), formula drift checks cover the documented formulas, and README screenshots were regenerated with localized Persian sample data.
+
 ## [0.13.15] - 2026-12-22
 
 ### Added
@@ -738,7 +761,8 @@ PWA remains the reference platform.
 - **Native builds** — Windows (`.exe`) and Android (`.apk`) wrappers built with
   Tauri v2 and published from CI.
 
-[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.15...HEAD
+[Unreleased]: https://github.com/benyamin-git/ClyTrade/compare/v0.13.16...HEAD
+[0.13.16]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.16
 [0.13.15]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.15
 [0.13.14]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.14
 [0.13.13]: https://github.com/benyamin-git/ClyTrade/releases/tag/v0.13.13
