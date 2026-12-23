@@ -164,11 +164,6 @@ export function PreferencesSettingsCards({
   const writeSeqRef = useRef(0)
   const onSaveStateChangeRef = useRef(onSaveStateChange)
 
-  if (externalSaveError !== undefined && externalSaveError !== saveErrorRef.current) {
-    saveErrorRef.current = externalSaveError
-    setSaveError(externalSaveError)
-  }
-
   useEffect(() => {
     onSaveStateChangeRef.current = onSaveStateChange
   })

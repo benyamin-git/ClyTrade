@@ -70,25 +70,23 @@ export function SortSheet<T extends string>({
   function handleFieldKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const count = fieldOptions.length
     if (count === 0) return
-    let nextIndex: number | null = null
-    switch (event.key) {
-      case 'ArrowRight':
-      case 'ArrowDown':
-        nextIndex = (index + 1) % count
-        break
-      case 'ArrowLeft':
-      case 'ArrowUp':
-        nextIndex = (index - 1 + count) % count
-        break
-      case 'Home':
-        nextIndex = 0
-        break
-      case 'End':
-        nextIndex = count - 1
-        break
-      default:
-        return
-    }
+    const nextIndex = (() => {
+      switch (event.key) {
+        case 'ArrowRight':
+        case 'ArrowDown':
+          return (index + 1) % count
+        case 'ArrowLeft':
+        case 'ArrowUp':
+          return (index - 1 + count) % count
+        case 'Home':
+          return 0
+        case 'End':
+          return count - 1
+        default:
+          return null
+      }
+    })()
+    if (nextIndex === null) return
     event.preventDefault()
     selectField(nextIndex)
   }
