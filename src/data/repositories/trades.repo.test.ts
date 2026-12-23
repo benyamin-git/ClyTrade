@@ -132,7 +132,7 @@ describe('updateTradeFromForm', () => {
 
     const saved = await updateTradeFromForm(
       original.id,
-      draftFromTrade(original, { entryPrice: 51000 }),
+      draftFromTrade(original, { entryPrice: 105 }),
       original,
     )
 
@@ -140,7 +140,7 @@ describe('updateTradeFromForm', () => {
       status: 'closed',
       exitPrice: 120,
       closedAt: 2000,
-      entryPrice: 51000,
+      entryPrice: 105,
       autoClose: false,
       tags: ['breakout', 'auto-closed'],
       notes: 'thesis\nhit target',
@@ -208,12 +208,12 @@ describe('updateTradeFromForm', () => {
 
     const saved = await updateTradeFromForm(
       original.id,
-      draftFromTrade(original, { entryPrice: 52000 }),
+      draftFromTrade(original, { entryPrice: 105 }),
       original,
     )
 
     expect(saved).toMatchObject({
-      entryPrice: 52000,
+      entryPrice: 105,
       notes: 'hit target',
     })
   })
