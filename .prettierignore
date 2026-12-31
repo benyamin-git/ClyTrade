@@ -1,12 +1,8 @@
 /.superpowers/
-docs/superpowers/
-docs/redesign/mockups/
 src-tauri/target/
 src-tauri/gen/android/**/build/
 src-tauri/gen/android/app/src/main/assets/tauri.conf.json
 src-tauri/gen/schemas/
-
-docs/mockups/
 
 THIRD_PARTY_NOTICES.md
 public/third-party-notices.txt

@@ -42,7 +42,6 @@
     "notices": "node scripts/generate-notices.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "screenshots:install": "playwright install chromium",
-    "mockups": "node scripts/mockups.mjs",
     "a11y": "node scripts/a11y.mjs",
     "tauri": "tauri",
     "tauri:build": "tauri build",

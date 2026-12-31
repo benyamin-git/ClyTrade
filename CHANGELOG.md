@@ -6,6 +6,10 @@ All notable changes to ClyTrade are documented here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- Removed the historical design mockups, completed Superpowers plans and specs, the old code review and 0.13 roadmap, `masterplan.md`, `TODO.md`, the v0.9 mockup capture script and the `screenshots/v0.9/` set; README and AGENTS no longer reference them.
+
 ## [0.13.16] - 2026-12-23
 
 ### Changed

@@ -5,7 +5,7 @@ Pure calculation modules for ClyTrade.
 ## Protection rule
 
 **These files must not be modified by any AI agent without explicit permission
-from the project owner.** See `masterplan.md` §5.
+from the project owner.**
 
 ## Rules
 

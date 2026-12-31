@@ -143,9 +143,7 @@ signing and workflow details.
 
 The in-app **Documentation** tab holds seven usage and formula guides in English
 and Persian, with a Home overview and one subtab per guide. Its source lives in
-`src/docs/**`. Product direction for pre-1.0 is preserved as a historical note
-in [`masterplan.md`](./masterplan.md); current behavior is documented in the app
-and README/AGENTS.
+`src/docs/**`, and current behavior is documented in the app and README/AGENTS.
 
 ## Limitations and non-goals
 

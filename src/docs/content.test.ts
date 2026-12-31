@@ -356,8 +356,4 @@ describe('documentation content', () => {
     expect(readme).not.toContain('ClyTrade-v0.9.0')
     expect(readme).not.toContain('ClyTrade-0.9.0')
   })
-
-  it('keeps the masterplan marked as historical', () => {
-    expect(read('masterplan.md')).toMatch(/Historical document/)
-  })
 })

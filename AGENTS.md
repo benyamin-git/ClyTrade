@@ -1,7 +1,7 @@
 # ClyTrade — Agent Notes
 
 Local-first trading app: a PWA plus Windows and Android wrappers built with
-Tauri v2. See `masterplan.md` for product direction.
+Tauri v2.
 
 Repository visibility: **public** (`benyamin-git/ClyTrade`). GitHub Actions
 minutes are free, so offload builds, tests, lint/typecheck and
@@ -42,7 +42,6 @@ export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 | `npm run test:android`                 | Android JVM unit tests (use in CI; local Android builds require owner approval)                                                                                           |
 | `npm run screenshots`                  | Capture README screenshots in Light/Dark/OLED for English and Persian into `screenshots/` (`SCREENSHOTS_URL` reuses a running server)                                     |
 | `npm run screenshots:install`          | Fetch the Chromium build Playwright needs (first run only)                                                                                                                |
-| `npm run mockups`                      | Capture the v0.9 design-pass mockups into gitignored `screenshots/v0.9/`                                                                                                  |
 | `npm run tauri:build`                  | Windows desktop build (needs Windows + Rust)                                                                                                                              |
 | `npm run android:apk`                  | Android release APK (needs JDK 17, Android SDK/NDK, Rust)                                                                                                                 |
 | `./scripts/android-signing.sh --setup` | Create/verify the Android release keystore and set the four GitHub secrets                                                                                                |
@@ -54,13 +53,10 @@ whenever feasible; local `npm run typecheck`, `npm run lint` and `npm test`
 follow the global offload-first rule (public repo: CI first, laptop next,
 local only with explicit approval and resource limits).
 
-Full code review reports live in `docs/reviews/`; read the latest one before
-large changes.
-
 ## Hard rules
 
 - **Never modify `src/calculations/**` without explicit permission from the project
-  owner** (`masterplan.md` §5). This includes adding imports of React, DOM, Dexie or
+  owner**. This includes adding imports of React, DOM, Dexie or
   anything else non-pure to those files.
 - Calculations are pure functions. Invalid input returns `null`; they never throw.
 - Every calculation module has a colocated `*.test.ts` with known values and invalid
@@ -107,8 +103,7 @@ large changes.
   generated but committed for README.md and README.fa.md. Never hand-edit the
   PNGs; regenerate them with `npm run screenshots` after UI changes that affect
   the captured pages (desktop: Journal stats with All, mobile: Journal overview,
-  Light/Dark/OLED, English and Persian). The `screenshots/v0.9/` mockup set is
-  local and gitignored.
+  Light/Dark/OLED, English and Persian).
 - `assets/readme-banner.png` and `assets/social-preview.png` are the GitHub
   presentation assets: the README banner (1760×320, displayed at 880×160) and
   the GitHub social preview card (1280×640, uploaded manually through the
@@ -347,7 +342,6 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
 - Enter/Next field navigation runs through `focusNextFieldOnEnter` in `src/ui/components/enterNextField.ts`, attached to multi-field containers (calculator, Preferences/onboarding, Trade/Asset/AlertRule forms, FilterSheet); single-line `TextField` and `NumberField` inputs set `enterKeyHint="next"`.
 - `npm run a11y:ci` runs full axe WCAG 2.x A/AA rules (serious/critical/moderate) across all main routes/overlays × en/fa × Light/Dark/OLED × desktop/mobile × glass on/off, seeds onboarding complete for route runs, audits fresh onboarding separately, and includes a real Playwright forced-colors focus check. Allowlist is narrow: accepted H-12 `meta-viewport` (`meta[name="viewport"]`) and, only for glass-on light theme, documented M-39 glass colour contrast classes. Glass-off full contrast must pass with no color-contrast exclusions.
 - Tests: `npm test`, `npm run test:tz`, `npm run test:shuffle`, `npm run test:fixtures`, `npm run test:coverage`; native scripts `npm run test:rust` and `npm run test:android` (local Android/Gradle or emulator work requires explicit owner approval per global rules; CI runs them on ubuntu/windows). Release/artifact script tests live in `scripts/*.test.mjs` and workflow static tests in `src/app/workflows.test.ts`.
-- The historical 2026-12-15 readiness plan (`docs/superpowers/plans/2026-12-15-v1.0.0-readiness.md`) records the original deferred Low/Polish backlog. Several items were pulled forward and shipped in v0.13.5 (L-01/L-02, L-06/L-07/L-10, L-46, L-53, P-01, P-05 checksums, P-06 icon-script drift and other audit fixes); remaining deferred polish (e.g. L-04/L-05/L-08/L-09, L-13, L-48, L-58, L-64 JS splitting, L-65 pool tuning) stays post-1.0 — do not fold it into v1.0 work accidentally.
 
 ## Design
 
@@ -372,7 +366,7 @@ The Calculations tab is one live page (`CalculatorPage`, the canonical calculato
   with edit/delete actions at the end, Value + PnL on their own full-width
   line, Quantity / Avg cost / Current price / Allocation as a full-width 2×2
   grid on mobile (4 across on desktop) and full-width notes (approved
-  2026-12-21; mockups in `docs/mockups/portfolio-card.html`). Journal trade
+  2026-12-21). Journal trade
   cards use the same structure: symbol + status/metadata and edit/delete in the
   identity header row, net PnL + R multiple on their own full-width line for
   both open and closed trades (open trades use the live current price when
